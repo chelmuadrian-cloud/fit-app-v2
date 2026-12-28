@@ -4,6 +4,7 @@
  */
 import { ACCORD_AMIS, ACCORD_SYNCHRO, lireCode, SURNOM_MAX, type Genre } from '../../src/compte/codes.ts'
 import { annulerMonInvitation, bravo, cacher, effacerCercle, inviterAmi, lier, lireCercle, montrer as montrerVitrine, nettoyerCercle, rejoindre, retirer } from './cercle.ts'
+import { enleverSoutien, lireSoutien, poserSoutien } from './soutien.ts'
 import { envoyer, lireFiches, lireVersions, changerCorps, FICHES_CORPS_MAX, VERSIONS_JOURS } from './fiches.ts'
 
 /* ---- La base : le strict nécessaire de D1 ---- */
@@ -277,6 +278,9 @@ export const ROUTES: Route[] = [
   { methode: 'POST', chemin: '/v1/cercle/rejoindre', qui: 'compte', faire: rejoindre, cercle: true },
   { methode: 'DELETE', chemin: '/v1/cercle/amis/:id', qui: 'compte', faire: retirer },
   { methode: 'POST', chemin: '/v1/cercle/amis/:id/bravo', qui: 'compte', faire: bravo, cercle: true },
+  { methode: 'GET', chemin: '/v1/soutien', qui: 'compte', faire: lireSoutien },
+  { methode: 'POST', chemin: '/v1/soutien', qui: 'admin', faire: poserSoutien },
+  { methode: 'DELETE', chemin: '/v1/soutien', qui: 'admin', faire: enleverSoutien },
   { methode: 'GET', chemin: '/v1/amis', qui: 'admin', faire: amis },
   { methode: 'POST', chemin: '/v1/amis/invitations', qui: 'admin', faire: inviter },
   { methode: 'DELETE', chemin: '/v1/amis/invitations/:id', qui: 'admin', faire: annulerInvitation },

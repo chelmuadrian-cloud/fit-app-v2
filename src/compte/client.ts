@@ -215,10 +215,13 @@ export const rejoindreAmi = (invitation: string, pour: string) => avecCompte<{ a
 export const retirerMonAmi = (id: string, pour: string) => avecCompte('DELETE', `/v1/cercle/amis/${id}`, undefined, pour)
 export const direBravo = (id: string, seance: string, pour: string) => avecCompte('POST', `/v1/cercle/amis/${id}/bravo`, { seance }, pour)
 
+/* ---- Soutenir l'app ---- */
+export const lireSoutien = () => avecCompte<{ numero: string | null }>('GET', '/v1/soutien')
+export const poserSoutien = (numero: string | null) => (numero ? avecCompte<{ numero: string | null }>('POST', '/v1/soutien', { numero }) : avecCompte<{ numero: string | null }>('DELETE', '/v1/soutien'))
+
 /* ---- Les comptes, pour l'administrateur ---- */
 export type Amis = { comptes: { id: string; surnom: string; creeLe: number; appareils: number }[]; invitations: { id: string; surnom: string; expireLe: number }[] }
 export const lireAmis = () => avecCompte<Amis>('GET', '/v1/amis')
-export const inviter = (surnom: string, invitation: string) => avecCompte('POST', '/v1/amis/invitations', { surnom, invitation })
 export const annulerInvitation = (id: string) => avecCompte('DELETE', `/v1/amis/invitations/${id}`)
 export const secoursAmi = (id: string, secours: string) => avecCompte('POST', `/v1/amis/comptes/${id}/secours`, { secours })
 export const retirerAmi = (id: string) => avecCompte('DELETE', `/v1/amis/comptes/${id}`)

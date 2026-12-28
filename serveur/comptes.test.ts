@@ -200,7 +200,7 @@ describe('chacun chez soi', () => {
   it('aucune route privée ne répond sans jeton, avec un faux jeton, ou avec un jeton de renouvellement', async () => {
     const a = await ami(await patron(), 'A')
     const privees = ROUTES.filter((r) => r.qui !== 'tous')
-    expect(privees.map((r) => `${r.methode} ${r.chemin}`)).toHaveLength(22)
+    expect(privees.map((r) => `${r.methode} ${r.chemin}`)).toHaveLength(25)
     for (const r of privees) for (const jeton of [undefined, 'x'.repeat(43), a.renouvellement, a.renouvellement.split('.')[1]]) {
       const x = await demander(r.methode, r.chemin.replace(':id', a.compte.id), { jeton, ...(r.methode === 'POST' && { corps: { secours: nouveauCode('secours'), surnom: 'X', invitation: nouveauCode('invitation') } }) })
       expect(x, `${r.methode} ${r.chemin}`).toMatchObject({ statut: 401, x: { erreur: 'acces-expire' } })
@@ -211,7 +211,7 @@ describe('chacun chez soi', () => {
     const moi = await patron(), a = await ami(moi, 'A'), b = await ami(moi, 'B')
     const avant = [await traces(b.compte.id), await traces(moi.compte.id)]
     const reservees = ROUTES.filter((r) => r.qui === 'admin')
-    expect(reservees).toHaveLength(5)
+    expect(reservees).toHaveLength(7)
     for (const r of reservees) for (const cible of [b.compte.id, moi.compte.id, a.compte.id]) {
       const x = await demander(r.methode, r.chemin.replace(':id', cible), { jeton: a.jeton, ...(r.methode === 'POST' && { corps: { secours: nouveauCode('secours'), surnom: 'X', invitation: nouveauCode('invitation') } }) })
       expect(x, `${r.methode} ${r.chemin}`).toMatchObject({ statut: 403, x: { erreur: 'interdit' } })

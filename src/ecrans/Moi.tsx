@@ -20,6 +20,7 @@ import { Moi as MoiEnImage } from './Salle'
 import { installee, Installer } from './Installer'
 import { MonPoids } from './Poids'
 import { UneReponse } from './Questions'
+import { LigneSoutien, Soutenir, useSoutien } from './Soutien'
 
 type Props = {
   d: Donnees
@@ -42,7 +43,7 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
     if ('erreur' in r) dire(r.erreur)
     else setLue(r.sauvegarde)
   }
-  const connexion = useConnexion(), coupe = useCoupe(), { quoi } = useSynchro()
+  const soutien = useSoutien(), connexion = useConnexion(), coupe = useCoupe(), { quoi } = useSynchro()
   if (SERVEUR && page[0] === 'compte') return <Compte d={d} page={page.slice(1)} dire={dire} />
   if (p && page[0] === 'poids') return <MonPoids d={d} page={page.slice(1)} racine="moi/poids" retour="moi/question/6" ecrire={ecrire} />
   if (p && page[0] === 'genes') return <Genes d={d} page={page.slice(1)} ecrire={ecrire} />
@@ -71,7 +72,7 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
   )
   return (
     <>
-      <Ecran titre="Moi" classe="accueil">
+      <Ecran titre="Moi" classe="accueil compact">
         {p ? (
           <>
             <MoiEnImage d={d} />
@@ -91,9 +92,11 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
           <li><span className="ligne"><span>Version</span><em>{__VERSION__}{ESSAI ? ' · essai' : ''}{pret ? ' · hors ligne' : ''}</em></span></li>
           {(p || d.historique.length > 0) && <Ligne nom="Tout effacer" ton="danger" vers="moi/effacer" />}
         </ul>
+        <LigneSoutien s={soutien} />
         <input ref={fichier} type="file" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde" onChange={(e) => { void ouvrir(e.target.files?.[0]); e.target.value = '' }} />
       </Ecran>
       {page[0] === 'installer' && <Feuille titre="Installer" fermer="moi"><Installer /></Feuille>}
+      {page[0] === 'soutenir' && soutien && <Soutenir s={soutien} page={page[1]} />}
       {page[0] === 'effacer' && <Effacer d={d} connexion={connexion} effacer={effacer} dire={dire} />}
       {lue && <Restaurer d={d} lue={lue} fermer={() => setLue(null)} restaurer={async () => {
         await enregistrer({ profil: lue.profil, programme: lue.programme, autres: lue.autres, pesees: reunirPesees(d.pesees, lue.pesees), perso: [...lue.perso, ...d.perso.filter((x) => !lue.perso.some((y) => y.id === x.id))], seances: lue.historique, boutique: reunir(d.boutique, lue.boutique), buts: reunirButs(d.buts, lue.buts), ...(lue.genes.length > 0 && { genes: lue.genes }), ...(lue.sport.principal && { sport: lue.sport }) }).then(() => dire('Sauvegarde restaurée.'), () => {})
