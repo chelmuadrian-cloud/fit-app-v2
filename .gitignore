@@ -5,3 +5,5 @@ dist
 .env*
 # jamais de sauvegarde de séances dans ce dépôt public
 fit-app*sauvegarde*.json
+serveur/wrangler.publier.jsonc
+.wrangler
