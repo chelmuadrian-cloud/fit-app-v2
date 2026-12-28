@@ -24,7 +24,7 @@ describe('soutenir l’app', () => {
     expect((await demander(moi, 'POST', { numero: '+41 79 000 00 00' })).x).toEqual({ numero: '0790000000' })
     expect((await demander(lea, 'GET')).x).toEqual({ numero: '0790000000' })
     expect((await demander(null, 'GET')).statut).toBe(401)
-    expect(await demander(lea, 'POST', { numero: '079 111 11 11' })).toMatchObject({ statut: 403 })
+    expect(await demander(lea, 'POST', { numero: '079 000 00 01' })).toMatchObject({ statut: 403 })
     expect(await demander(lea, 'DELETE')).toMatchObject({ statut: 403 })
     expect((await demander(moi, 'POST', { numero: 'pas un numéro' })).statut).toBe(400)
     expect((await demander(lea, 'GET')).x).toEqual({ numero: '0790000000' })
