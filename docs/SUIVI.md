@@ -1,7 +1,7 @@
 # Suivi de fit-app 2
 
 ## Où on en est
-Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B en ligne depuis la version 2.4.0 : le serveur est à https://fit-app-v2.fit-app-on.workers.dev, à essayer avec deux téléphones. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Étape C, la synchronisation, en ligne depuis la version 2.5.0 : à essayer avec deux téléphones. Version 2.5.1 : chacun change son surnom dans Compte. Version 2.5.2 : contrastes revus et écran de repos refait. Version 2.6.0 : la page « Gênes », à essayer. Ensuite : D.
+Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B en ligne depuis la version 2.4.0 : le serveur est à https://fit-app-v2.fit-app-on.workers.dev, à essayer avec deux téléphones. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Étape C, la synchronisation, en ligne depuis la version 2.5.0 : à essayer avec deux téléphones. Version 2.5.1 : chacun change son surnom dans Compte. Version 2.5.2 : contrastes revus et écran de repos refait. Version 2.6.0 : la page « Gênes », en ligne, à essayer. Ensuite : D, règles à valider.
 
 ## Étapes de la version 2
 | Étape | Contenu | État |
@@ -185,6 +185,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Bips : validés le 27 décembre 2026. Mode Libre par défaut, mode Guidé au choix, voix en option.
 - Le personnage est dans la salle dès le départ (28 décembre 2026), en tenue noire : `salle-homme.webp` et `salle-femme.webp`, à refaire si la 3D de la salle change. Les objets s'ajoutent avec les points.
 - Enseigne : deux fois plus grande sur la page Ma salle seulement (demande du 28 décembre 2026), au-dessus de la tête du personnage. Taille normale pendant les séances.
+- Style du personnage 3D : il reste réaliste. Un essai en dessin animé a été montré le 28 décembre 2026 (même corps, mêmes mouvements) ; le propriétaire a choisi de ne rien changer.
 - Personnage : il suit le déroulement de la séance. Peau mate, sans brillance.
 - Salle : vide au départ. Les points viennent des séries réellement faites. Une séance trop rapide est gardée, sans points. Pas de hasard, pas d'argent réel, rien ne se perd.
 - Pas de montre connectée.
