@@ -1,0 +1,21 @@
+import { PREFIXE } from './identite'
+
+/** Trois lignes au plus, courtes, dites du côté de la personne. La plus récente en premier. À compléter quand une publication change quelque chose de visible. */
+export type Nouveaute = { version: string; lignes: [string, string?, string?] }
+export const NOUVEAUTES: Nouveaute[] = [
+  { version: '2.8.0', lignes: ['Après une série : la difficulté en étoiles, et une note.', 'Autant d’objectifs que tu veux, dans Progrès.', 'Un vu vert confirme chaque changement.'] },
+]
+
+const CLE = `${PREFIXE}nouveautes`
+export const comparerVersions = (a: string, b: string): number => {
+  const [x, y] = [a, b].map((v) => v.split('.').map(Number))
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0)
+  return 0
+}
+/** Une fois par nouveauté, et jamais à quelqu'un qui découvre l'app : pour lui, tout est neuf. */
+export const aMontrer = (vue: string | null, connu: boolean, l = NOUVEAUTES): Nouveaute | null =>
+  !connu || !l.length || (vue !== null && comparerVersions(vue, l[0].version) >= 0) ? null : l[0]
+
+// si le téléphone refuse de le retenir, la carte revient à la prochaine ouverture : sans gravité
+export const derniereVue = (): string | null => { try { return localStorage.getItem(CLE) } catch { return null } }
+export const noterVue = () => { try { localStorage.setItem(CLE, NOUVEAUTES[0].version) } catch { /* sans gravité */ } }

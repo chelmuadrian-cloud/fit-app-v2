@@ -1,7 +1,7 @@
 # Suivi de fit-app 2
 
 ## Où on en est
-Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B en ligne depuis la version 2.4.0 : le serveur est à https://fit-app-v2.fit-app-on.workers.dev, à essayer avec deux téléphones. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Étape C, la synchronisation, en ligne depuis la version 2.5.0 : à essayer avec deux téléphones. Version 2.5.1 : chacun change son surnom dans Compte. Version 2.5.2 : contrastes revus et écran de repos refait. Version 2.6.0 : la page « Gênes », en ligne. Version 2.6.1 : chaque écran tient sur une page, le bandeau « Séance en cours » seulement dans Ma salle et Programme. Version 2.7.0 : coche verte, difficulté et note après une série, bouton Pause écrit, objectifs sans limite, à essayer. Ensuite : D, règles validées, à construire.
+Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B en ligne depuis la version 2.4.0 : le serveur est à https://fit-app-v2.fit-app-on.workers.dev, à essayer avec deux téléphones. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Étape C, la synchronisation, en ligne depuis la version 2.5.0 : à essayer avec deux téléphones. Version 2.5.1 : chacun change son surnom dans Compte. Version 2.5.2 : contrastes revus et écran de repos refait. Version 2.6.0 : la page « Gênes », en ligne. Version 2.6.1 : chaque écran tient sur une page, le bandeau « Séance en cours » seulement dans Ma salle et Programme. Version 2.7.0 : coche verte, difficulté et note après une série, bouton Pause écrit, objectifs sans limite, en ligne. Version 2.8.0 : étape D, invitation à partager, « Quoi de neuf » et version d'essai. Ensuite : inviter deux ou trois amis, attendre leurs retours, puis E.
 
 ## Étapes de la version 2
 | Étape | Contenu | État |
@@ -10,7 +10,7 @@
 | B | Comptes facultatifs, sans e-mail ni mot de passe : code d'invitation, code de secours ; exporter ou supprimer son compte | en ligne |
 | C | Synchronisation : le téléphone d'abord, puis le réseau ; ni perte, ni doublon, ni mélange entre deux personnes | à essayer |
 | C2 | Gênes : un corps vu de dos, « Gêne » ou « J'évite » par zone ; l'app propose un autre exercice sans rien bloquer | à essayer |
-| D | Inviter un ami, donner son avis, quoi de neuf ; essai avec 2 ou 3 amis avant de continuer | à faire |
+| D | Inviter un ami par WhatsApp, quoi de neuf, version d'essai ; essai avec 2 ou 3 amis avant de continuer | à essayer |
 | E | Poids prévu par série (un seul poids par exercice est déjà en place) ; échauffements à part ; palier de charge ; par jambe ou par bras ; RIR | à faire |
 | F | Notes : réglages de machine, consigne du programme, note de séance (la note d'exercice du jour est faite, version 2.7.0) | à faire |
 | G | Essai du coach par fichier : profil du coach, export, proposition, puis Accepter, Modifier ou Refuser | à faire |
@@ -81,14 +81,14 @@ Avis après une série (demande du 28 décembre 2026, version 2.7.0, format 12) 
 - Objectifs : autant qu'on veut, un par exercice (24 possibles), une ligne chacun. Les conseils (« pas dans ton programme », étape plus proche) sont dans le panneau de l'objectif. « Me peser » est dans la page Poids. Une app d'avant le format 12 attend sa mise à jour, sans rien écraser.
 
 Étape D, règles validées le 28 décembre 2026 :
-- Inviter : un bouton « Partager » qui envoie le lien et le code par WhatsApp ou une autre app.
-- « Quoi de neuf » : une carte de 3 lignes au plus, montrée une fois après une mise à jour.
+- Inviter : un bouton « Partager » qui envoie les étapes, le lien et le code par WhatsApp ou une autre app (`src/compte/invitation.ts`). Le message collé en entier dans l'app suffit : elle y retrouve le code. Le code n'est pas dans le lien : sur iPhone, l'app installée n'a pas les données de Safari, il faut donc l'installer avant d'entrer le code. Le même bouton envoie un nouveau code de secours.
+- L'accueil propose « J'ai un code », qui mène aux deux sortes de codes.
+- « Quoi de neuf » : une carte de 3 lignes au plus, montrée une fois après une mise à jour, dans Ma salle, jamais pendant une séance ni à quelqu'un qui découvre l'app.
 - Pas d'écran « Donner mon avis » : les avis arrivent par WhatsApp.
-- Une version d'essai pour le propriétaire, à une adresse à part, avec ses propres données.
+- Une version d'essai pour le propriétaire, à une adresse à part, avec ses propres données : `fit-app-essai` chez Cloudflare (fichiers seulement, gratuits et sans limite), icône jaune. Pas sous `/fit-app-v2/` : Android prendrait les deux pour la même app installée. Sans compte pour l'instant ; un serveur d'essai se fera si l'étape E ou H en a besoin. On y apporte ses données par « Sauvegarder » puis « Restaurer ».
 - Deux ou trois amis d'abord.
 
 À savoir pour la suite :
-- D : avant d'inviter de vrais amis, prévoir une version d'essai pour le propriétaire avant chaque publication.
 - E : le RIR réel ferait double emploi avec les étoiles de difficulté ; choisir avant de construire.
 - E : `Ligne.kg` est réservé à Hyrox, et `conseiller()` rend null quand il est rempli. Le poids choisi a son propre champ, `poids`, et l'ordre des valeurs proposées est noté dans « Valeurs préremplies ».
 - G et H : ne jamais donner les gênes au coach sans un accord à part.
@@ -210,7 +210,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 
 - 27 décembre 2026 : étapes 1 à 12 en ligne.
 - 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0, puis étape 15, version 0.14.0, puis étape 16, version 0.15.0, puis étape 17, version 0.16.0, puis étape 18, version 0.17.0.
-- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0, puis Cloudflare branché, version 2.4.0, puis étape C, version 2.5.0, puis changement de surnom, version 2.5.1, puis contrastes et écran de repos, version 2.5.2, puis page « Gênes », version 2.6.0, puis écrans sur une page, version 2.6.1, puis coche verte, avis sur les séries et objectifs sans limite, version 2.7.0.
+- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0, puis Cloudflare branché, version 2.4.0, puis étape C, version 2.5.0, puis changement de surnom, version 2.5.1, puis contrastes et écran de repos, version 2.5.2, puis page « Gênes », version 2.6.0, puis écrans sur une page, version 2.6.1, puis coche verte, avis sur les séries et objectifs sans limite, version 2.7.0, puis étape D, version 2.8.0.
 
 ## Idées
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.

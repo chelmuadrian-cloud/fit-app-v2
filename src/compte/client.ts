@@ -4,12 +4,12 @@
  */
 import { useSyncExternalStore } from 'react'
 import { ecrireCle, lireCle } from '../donnees/base'
-import { PREFIXE } from '../identite'
+import { ESSAI, PREFIXE } from '../identite'
 import type { Envoi, Recue, Reponse, VersionPerdue } from '../synchro/stock'
 import { ACCORD, nouveauCode } from './codes'
 
-/** L'adresse du serveur. Vide, l'app ne montre aucun compte. VITE_SERVEUR sert aux essais. */
-export const SERVEUR: string = import.meta.env.VITE_SERVEUR ?? 'https://fit-app-v2.fit-app-on.workers.dev'
+/** L'adresse du serveur. Vide, l'app ne montre aucun compte : c'est le cas de la version d'essai. VITE_SERVEUR sert aux tests. */
+export const SERVEUR: string = import.meta.env.VITE_SERVEUR ?? (ESSAI ? '' : 'https://fit-app-v2.fit-app-on.workers.dev')
 
 /** accord : la version de « Tes données » acceptée. corps : l'âge, la taille et le poids partent aussi. */
 export type Compte = { id: string; surnom: string; admin: boolean; accord?: number; corps?: boolean }

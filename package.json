@@ -1,11 +1,12 @@
 {
   "name": "fit-app-v2",
   "private": true,
-  "version": "2.7.0",
+  "version": "2.8.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "essai": "tsc --noEmit && ESSAI=1 vite build --outDir dist-essai --emptyOutDir",
     "preview": "vite preview",
     "test": "vitest run"
   },

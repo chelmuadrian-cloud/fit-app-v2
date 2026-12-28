@@ -6,6 +6,7 @@ import { ageActuel, LIEUX, NIVEAUX, OBJECTIFS, PERSONNAGES } from '../donnees/pr
 import { creerSauvegarde, lireSauvegarde, nomFichier, type Sauvegarde } from '../donnees/sauvegarde'
 import { reunirButs } from '../donnees/trophees'
 import { SERVEUR, useConnexion, useCoupe, type Connexion } from '../compte/client'
+import { ESSAI } from '../identite'
 import { NOMBRE_QUESTIONS } from '../navigation'
 import { donner } from '../partager'
 import { useSynchro } from '../synchro/moteur'
@@ -63,7 +64,7 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
           {!installee() && <Ligne nom="Installer l’app" vers="moi/installer" />}
         </ul>
         <ul className="liste">
-          <li><span className="ligne"><span>Version</span><em>{__VERSION__}{pret ? ' · hors ligne' : ''}</em></span></li>
+          <li><span className="ligne"><span>Version</span><em>{__VERSION__}{ESSAI ? ' · essai' : ''}{pret ? ' · hors ligne' : ''}</em></span></li>
           {(p || d.historique.length > 0) && <Ligne nom="Tout effacer" ton="danger" vers="moi/effacer" />}
         </ul>
         <input ref={fichier} type="file" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde" onChange={(e) => { void ouvrir(e.target.files?.[0]); e.target.value = '' }} />

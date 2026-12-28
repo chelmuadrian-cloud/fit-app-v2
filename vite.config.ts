@@ -1,10 +1,13 @@
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync } from 'node:fs'
+import { cpSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 import { ecrireServiceWorker } from './src/hors-ligne/modele.ts'
-import { CHEMIN } from './src/identite.ts'
+import { identite } from './src/identite.ts'
 
+/** ESSAI=1 : la version d'essai du propriétaire, avec son adresse, son nom et son icône. */
+const essai = process.env.ESSAI === '1'
+const { CHEMIN, NOM } = identite(essai)
 const version = JSON.parse(readFileSync('package.json', 'utf8')).version as string
 
 /** Écrit sw.js à la fin de la construction, avec la liste exacte des fichiers à garder hors ligne. */
@@ -37,8 +40,24 @@ function horsLigne(): Plugin {
   }
 }
 
+/** La version d'essai se reconnaît d'un coup d'œil sur l'écran d'accueil, et n'apparaît pas dans les moteurs de recherche. */
+function habillerEssai(): Plugin {
+  let sortie = ''
+  return {
+    name: 'essai',
+    apply: 'build',
+    configResolved: (c) => { sortie = c.build.outDir },
+    transformIndexHtml: (page) => page.replaceAll(identite(false).NOM, NOM).replace('</title>', '</title>\n    <meta name="robots" content="noindex" />'),
+    closeBundle() {
+      const fichier = `${sortie}/manifest.webmanifest`, m = JSON.parse(readFileSync(fichier, 'utf8'))
+      writeFileSync(fichier, JSON.stringify({ ...m, id: CHEMIN, name: NOM, short_name: NOM, start_url: CHEMIN, scope: CHEMIN }, null, 2))
+      cpSync('essai/icones', `${sortie}/icones`, { recursive: true })
+    },
+  }
+}
+
 export default defineConfig({
   base: CHEMIN,
-  plugins: [react(), horsLigne()],
-  define: { __VERSION__: JSON.stringify(version) },
+  plugins: [react(), horsLigne(), ...(essai ? [habillerEssai()] : [])],
+  define: { __VERSION__: JSON.stringify(version), __ESSAI__: JSON.stringify(essai) },
 })

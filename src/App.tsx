@@ -12,8 +12,9 @@ import { debuter, dupliquer, nouvelId, type Ligne, type Programme as Prog, type 
 import { CARDIO, commencer, mettreEnPause, revenirEnSeance } from './donnees/seance'
 import { cleSaut, lundi } from './donnees/semaine'
 import { signaler } from './coche'
+import { aMontrer, derniereVue, noterVue, type Nouveaute } from './nouveautes'
 import { Boutique } from './ecrans/Boutique'
-import { Icone } from './ecrans/Cadre'
+import { Feuille, Icone } from './ecrans/Cadre'
 import { Personnage } from './ecrans/Dessin'
 import { Moi } from './ecrans/Moi'
 import { Programme } from './ecrans/Programme'
@@ -58,6 +59,8 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
   const depuis = useRef(0)
   const setAnnulable = useCallback((m: Message | null) => { depuis.current = Date.now(); poserMessage(m) }, [])
   const [probleme, setProbleme] = useState('')
+  /** « Quoi de neuf », une fois après une mise à jour. */
+  const [neuf, setNeuf] = useState<Nouveaute | null>(null)
   const brouillon = useRef<Brouillon>({})
   const { pret, nouvelle } = useHorsLigne()
 
@@ -74,6 +77,8 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     charger().then((x) => {
       if (fini) return
       setD(x)
+      setNeuf(aMontrer(derniereVue(), !!x.profil))
+      if (!x.profil) noterVue()
       arreter = demarrerSynchro(relire)
     }, () => setProbleme('Impossible de lire tes données sur ce téléphone. Ferme l’app et rouvre-la. Rien n’a été effacé.'))
     return () => { fini = true; arreter(); removeEventListener('hashchange', suivre) }
@@ -249,6 +254,11 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       )}
       {ecran === 'progres' && <Progres d={d} page={page} ecrire={ecrire} enregistrer={enregistrer} />}
       {ecran === 'moi' && <Moi d={d} page={page} pret={pret} ecrire={ecrire} dire={(texte) => setAnnulable({ texte })} enregistrer={(x) => { setAnnulable(null); return enregistrer(x) }} effacer={effacer} />}
+      {neuf && ecran === 'salle' && !page.length && !d.encours && (
+        <Feuille titre="Quoi de neuf" fermer={() => { noterVue(); setNeuf(null) }}>
+          <ul className="neuf">{neuf.lignes.map((x) => <li key={x}><Icone n="fait" />{x}</li>)}</ul>
+        </Feuille>
+      )}
       {annulable && (
         <div className="message">
           <p role="status">

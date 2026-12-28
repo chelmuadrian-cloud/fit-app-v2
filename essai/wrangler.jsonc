@@ -1,0 +1,10 @@
+{
+  // La version d'essai du propriétaire : seulement des fichiers, sans programme ni base. Ces demandes sont gratuites et sans limite.
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "fit-app-essai",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "assets": { "directory": "../dist-essai" }
+}

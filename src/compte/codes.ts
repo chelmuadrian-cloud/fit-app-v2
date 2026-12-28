@@ -23,6 +23,12 @@ export function lireCode(texte: unknown, genre: Genre): string | null {
   return c.length === LONGUEUR[genre] && [...c].every((x) => SIGNES.includes(x)) ? c : null
 }
 
+/** Le code dans un message collé en entier. null s'il n'y en a pas un, et un seul, de ce genre. */
+export function trouverCode(texte: string, genre: Genre): string | null {
+  const l = texte.slice(0, 5000).match(new RegExp(`(?<![0-9A-Za-z-])[0-9A-Za-z]{4}(?:-[0-9A-Za-z]{4}){${LONGUEUR[genre] / 4 - 1}}(?![0-9A-Za-z-])`, 'g')) ?? []
+  return l.length === 1 ? lireCode(l[0], genre) : null
+}
+
 /** Le texte « Tes données » que la personne a accepté. À augmenter si ce texte change vraiment. */
 export const ACCORD = 2
 /** À partir de ce texte, la personne accepte que ses séances aillent sur le serveur. */
