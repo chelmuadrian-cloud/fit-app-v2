@@ -6,7 +6,7 @@ import { BUTS, type But, type Cible } from '../donnees/profil'
 import { exerciceDuBut } from '../donnees/progres'
 import { texteNombre } from '../donnees/seance'
 import { retour } from '../navigation'
-import { Feuille, Icone, LigneCible, Segments, Vide } from './Cadre'
+import { defile, Feuille, Icone, LigneCible, Segments, Vide } from './Cadre'
 import { CompteARebours } from './Hyrox'
 import { Dessin } from './Dessin'
 import { Nombre } from './Seance'
@@ -20,12 +20,12 @@ export function MesObjectifs({ d }: { d: Donnees }) {
   const course = prochaineCourse([...(d.programme ? [d.programme] : []), ...d.autres], Date.now())
   if (!l.length && !course) return <Vide n="cible" action={<a className="principal" href="#/progres/objectif">Choisir un objectif</a>}>Vise un poids, une durée ou un nombre.</Vide>
   return (
-    <ul className="liste">
+    <ul className={`liste ${defile(l.length + (course ? 1 : 0))}`}>
       {course && <CompteARebours {...course} />}
       {l.map((c, i) => {
         const s = suiviCible(c, d.historique, d.pesees), id = exerciceDuBut(c.quoi)
         // le poids du corps ouvre sa courbe : on s'y pèse, et son objectif se change de là
-        return <LigneCible key={c.quoi} vers={c.quoi === 'poids' ? 'progres/poids' : `progres/objectif/${i}`} tete={id ? <Dessin id={id} /> : <span className="badge"><Icone n="cible" /></span>} nom={BUTS[c.quoi].nom} fait={texteNombre(s.actuel)} but={`/ ${avec(c.valeur, c.quoi)}`} part={s.part} atteint={s.atteint} />
+        return <LigneCible key={c.quoi} vers={c.quoi === 'poids' ? 'progres/poids' : `progres/objectif/${i}`} tete={id ? <Dessin id={id} /> : <span className="dessin"><Icone n="balance" /></span>} nom={BUTS[c.quoi].nom} fait={texteNombre(s.actuel)} but={`/ ${avec(c.valeur, c.quoi)}`} part={s.part} atteint={s.atteint} />
       })}
     </ul>
   )

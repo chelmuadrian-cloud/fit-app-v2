@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from 'react'
-import { abonner, combien, DUREE_COCHE } from '../coche'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from 'react'
+import { abonner, combien, DUREE_COCHE, ESTOMPE } from '../coche'
 import { retour as revenir, sensActuel } from '../navigation'
 
 /** Les dessins des boutons, tous au même trait. */
@@ -13,6 +13,7 @@ const TRACES = {
   echange: 'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7', suivant: 'M6 5l9 7-9 7zM18 5v14', refaire: 'M4 9h10a5 5 0 0 1 0 10H8M4 9l4-4M4 9l4 4',
   sac: 'M5 8h14l1 12H4zM9 8a3 3 0 0 1 6 0', coupe: 'M7 4h10v6a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3.5 5M17 6h3c0 3-1 5-3.5 5M12 15v5M8.5 20h7',
   chrono: 'M12 21a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM12 10v4l2.5 1.5M9.5 3h5M12 3v3',
+  balance: 'M6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11A2.5 2.5 0 0 1 6.5 4zM7.8 12.2a4.2 4.2 0 0 1 8.4 0zM12 12l1.6-2.2',
   note: 'M5 19h14M7 15.5l.7-3.2L16 4l2.8 2.8-8.4 8.1z',
   calendrier: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
 } as const
@@ -27,21 +28,22 @@ export function Rond({ n, nom, vers, onClick, ton = '' }: { n: Trace; nom: strin
 }
 
 /**
- * La coche verte : un petit rond qui se remplit et clignote une fois, à droite du titre, reste 3 secondes, puis s'efface.
+ * La coche verte : un petit rond qui apparaît doucement à droite du titre, reste 4 secondes, puis s'estompe.
+ * Un nouveau geste pendant ce temps la garde simplement plus longtemps.
  * Elle dit « c'est gardé » là où il n'y a pas de bouton pour valider.
  */
 export function Fait() {
   const n = useSyncExternalStore(abonner, combien)
   // ce qui s'est passé avant d'ouvrir cet écran ne le concerne pas
   const [arrivee] = useState(n)
-  const [vu, setVu] = useState(0)
+  const [etat, setEtat] = useState<'' | 'la' | 'part'>('')
   useEffect(() => {
     if (n === arrivee) return
-    setVu(n)
-    const t = setTimeout(() => setVu(0), DUREE_COCHE)
-    return () => clearTimeout(t)
+    setEtat('la')
+    const part = setTimeout(() => setEtat('part'), DUREE_COCHE), fin = setTimeout(() => setEtat(''), DUREE_COCHE + ESTOMPE)
+    return () => { clearTimeout(part); clearTimeout(fin) }
   }, [n, arrivee])
-  return <span className="fait" role="status">{vu > 0 && <i key={vu} role="img" aria-label="Enregistré"><Icone n="fait" /></i>}</span>
+  return <span className="fait" role="status">{etat && <i className={etat} role="img" aria-label="Enregistré"><Icone n="fait" /></i>}</span>
 }
 
 const defilement = new Map<string, number>()
@@ -49,26 +51,28 @@ const defilement = new Map<string, number>()
 /**
  * Le cadre de tous les écrans : une barre qui ne bouge jamais (retour, titre, une action), le contenu, et l'action principale en bas.
  * retour : l'écran du dessus. entete : ce qui reste fixe sous la barre.
+ * fixe : la page ne défile pas, c'est le cadre marqué « defile » qui défile à l'intérieur.
  */
-export function Ecran({ titre, retour, action, entete, pied, classe = '', children }: {
-  titre: string; retour?: string | (() => void); action?: ReactNode; entete?: ReactNode; pied?: ReactNode; classe?: string; children: ReactNode
+export function Ecran({ titre, retour, action, entete, pied, classe = '', fixe = false, children }: {
+  titre: string; retour?: string | (() => void); action?: ReactNode; entete?: ReactNode; pied?: ReactNode; classe?: string; fixe?: boolean; children: ReactNode
 }) {
   const corps = useRef<HTMLDivElement>(null)
   const [sens] = useState(sensActuel)
   const ici = useRef(location.hash)
+  const defileur = useCallback(() => (fixe && corps.current!.querySelector('.defile')) || corps.current!, [fixe])
   useLayoutEffect(() => {
     // en revenant, on retrouve la liste là où on l'avait laissée
-    if (sens === 'recule') corps.current!.scrollTop = defilement.get(ici.current) ?? 0
-  }, [sens])
+    if (sens === 'recule') defileur().scrollTop = defilement.get(ici.current) ?? 0
+  }, [sens, defileur])
   return (
-    <main className={`ecran va-${sens} ${classe}`}>
+    <main className={`ecran va-${sens} ${classe} ${fixe ? 'fixe' : ''}`}>
       <header className={retour ? 'barre' : 'barre racine'}>
         {retour && <Rond n="retour" nom="Retour" onClick={() => (typeof retour === 'string' ? revenir(retour) : retour())} />}
         <h1><span>{titre}</span><Fait /></h1>
         {action ?? (retour ? <span /> : null)}
       </header>
       {entete && <div className="entete">{entete}</div>}
-      <div className="corps" ref={corps} onScroll={(e) => defilement.set(ici.current, e.currentTarget.scrollTop)}>{children}</div>
+      <div className="corps" ref={corps} onScrollCapture={(e) => { if (e.target === defileur()) defilement.set(ici.current, defileur().scrollTop) }}>{children}</div>
       {pied && <footer className="pied">{pied}</footer>}
     </main>
   )
@@ -169,6 +173,9 @@ export const LigneCible = ({ vers, tete, nom, fait, but, part, atteint = false }
     </a>
   </li>
 )
+
+/** Une longue liste défile dans son cadre ; une courte prend juste sa place. */
+export const defile = (n: number) => (n > 3 ? 'defile' : '')
 
 /** Rien à montrer : un dessin, trois mots, et ce qu'on peut faire. */
 export const Vide = ({ n, children, action }: { n: Trace; children: ReactNode; action?: ReactNode }) => <div className="vide"><Icone n={n} /><p>{children}</p>{action}</div>

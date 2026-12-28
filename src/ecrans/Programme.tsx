@@ -16,7 +16,7 @@ import {
   CARDIO_MINUTES, contenu, etatSemaine, joursDe, JOURS_SEMAINE, journee, nomCardio, nomCase, poserSeance, proposerJours, recuperation, seanceCardio, texteJours, type Case as CaseSemaine,
 } from '../donnees/semaine'
 import { aller, remplacerPar, retour } from '../navigation'
-import { Compteur, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
+import { defile, Compteur, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
 import { LancerCourse } from './CourseHyrox'
 import { Dessin } from './Dessin'
 import { Nombre } from './Seance'
@@ -255,7 +255,7 @@ function Lancer({ d, prog, cat, seance: s, cardio, fermer, demarrer, changerPref
         <>
           <Segments nom="Mode" valeur={p.mode} choix={[['libre', 'Libre'], ['guide', 'Guidé']]} choisir={(mode) => changerPreferences({ ...p, mode })} />
           <p className="legende-mode">{p.mode === 'libre' ? 'Tu valides chaque série.' : 'Les bips donnent le rythme, sans les mains.'}</p>
-          {p.mode === 'guide' && <div className="groupe"><Compteur nom="Une répétition" texte={`${texteNombre(p.tempo)}\u00a0s`} valeur={p.tempo} min={TEMPO.min} max={TEMPO.max} pas={TEMPO.pas} changer={(x) => changerPreferences({ ...p, tempo: borne(x) })} /></div>}
+          {p.mode === 'guide' && <div className="groupe"><Compteur nom="Vitesse de répétition" texte={`${texteNombre(p.tempo)}\u00a0s`} valeur={p.tempo} min={TEMPO.min} max={TEMPO.max} pas={TEMPO.pas} changer={(x) => changerPreferences({ ...p, tempo: borne(x) })} /></div>}
         </>
       ) : <div className="groupe"><Compteur nom="Durée" texte={`${duree}\u00a0min`} valeur={duree} min={CARDIO_MINUTES.min} max={CARDIO_MINUTES.max} pas={CARDIO_MINUTES.pas} changer={setDuree} /></div>}
     </Feuille>
@@ -268,12 +268,12 @@ function UneSeance({ prog, cat, seance: s, changer, d, racine, ordre }: Contexte
   const jours = joursDe(prog, { seance: s.id }), t = Date.now()
   const bouger = (i: number, v: number) => changer(changerSeance(prog, s.id, (y) => ({ ...y, exercices: deplacer(y.exercices, i, v) })))
   return (
-    <Ecran titre={s.nom} retour={ordre ? base : racine} classe="compact"
+    <Ecran fixe titre={s.nom} retour={ordre ? base : racine} classe="compact"
       action={ordre ? <button className="ok" onClick={() => retour(base)}>OK</button> : <Rond n="points" nom="Options de la séance" vers={`${base}/plus`} />}
       pied={n > 0 && !d.encours && !ordre && <a className="principal" href={`#/${base}/lancer`}><Icone n="jouer" />Commencer</a>}>
       {!ordre && <Jours nom="Jours de la séance" choisis={jours} basculer={(j) => changer(poserSeance(prog, s.id, j, !jours.includes(j), Date.now()))} />}
       {n === 0 && <Vide n="plus">Aucun exercice</Vide>}
-      <ul className={`liste ${ordre ? 'a-bouton' : ''} ${n > 5 ? 'serree' : ''}`}>
+      <ul className={`liste ${defile(n)} ${ordre ? 'a-bouton' : ''} ${n > 5 ? 'serree' : ''}`}>
         {s.exercices.map((l, i) => {
           const e = cat.get(l.exercice)!
           const texte = <><Dessin id={e.id} /><span className="deux-lignes"><b>{e.nom}{n > 5 && <Marque t={geneDe(e, d.genes)} court />}</b><small>{texteLigne(l, e, poidsPropose(l, e, d, t, cat))}</small>{n <= 5 && <Marque t={geneDe(e, d.genes)} />}</span></>

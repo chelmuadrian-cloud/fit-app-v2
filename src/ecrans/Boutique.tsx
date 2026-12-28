@@ -119,13 +119,13 @@ export function Boutique({ d, page, ecrire }: { d: Donnees; page?: string; ecrir
   }
   return (
     <>
-      <Ecran titre="Boutique" retour="salle" classe="magasin" action={<a className="points" href="#/salle/boutique/points" aria-label={`${points} points. Comment en gagner`}>{n(points)}<Icone n="info" /></a>}
+      <Ecran fixe titre="Boutique" retour="salle" classe="magasin" action={<a className="points" href="#/salle/boutique/points" aria-label={`${points} points. Comment en gagner`}>{n(points)}<Icone n="info" /></a>}
         entete={<><VueSalle d={d} ecrire={ecrire} /><Segments nom="Rayon" valeur={rayon} choix={RAYONS} choisir={setRayon} /></>}>
-        <ul className="articles">
+        <div className="cadre defile" key={rayon}><ul className="articles">
           {rayon === 'salle'
             ? OBJETS.map((x) => article(x, x.nom, <img src={`${BASE}boutique/${x.id}.webp`} alt="" width="56" height="56" />, <span className="acquis"><Icone n="fait" />Installé</span>))
             : HABITS.filter((x) => x.ou === rayon).map((x) => article(x, x.nom, <Vetement x={x} />, b[rayon] === x.id ? <span className="acquis"><Icone n="fait" />Porté</span> : <button className="porter" onClick={() => changer(porter(b, x))}>Porter</button>))}
-        </ul>
+        </ul></div>
       </Ecran>
       {page === 'points' && <Points d={d} />}
     </>

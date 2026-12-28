@@ -26,13 +26,11 @@ a { color: inherit; text-decoration: none; }
 :focus-visible { outline: 3px solid var(--turquoise); outline-offset: 2px; }
 
 /* ---- La coche verte : c'est gardé ---- */
-.fait { flex: none; position: relative; display: inline-block; width: 0; height: 24px; vertical-align: middle; }
-.fait > i { position: absolute; left: 8px; top: 0; width: 24px; height: 24px; display: grid; place-items: center; border: 2px solid var(--vert); border-radius: 50%; color: var(--profond); overflow: hidden; animation: coche 3.5s linear both; }
-.fait > i::before { content: ''; position: absolute; inset: -1px; border-radius: 50%; background: var(--vert); animation: remplir 0.28s ease-out both; }
-.fait .icone { position: relative; width: 15px; height: 15px; stroke-width: 3.6; stroke-dasharray: 24; animation: tracer 0.3s 0.12s ease-out both; }
-@keyframes coche { 0% { opacity: 0; } 3%, 13% { opacity: 1; } 16%, 19% { opacity: 0.1; } 23%, 86% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes remplir { from { transform: scale(0); } }
-@keyframes tracer { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+.fait { flex: none; position: relative; width: 0; height: 18px; }
+.fait > i { position: absolute; left: 7px; top: 0; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--vert); color: var(--profond); transition: opacity 0.5s; animation: poser 0.3s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.fait > .part { opacity: 0; }
+.fait .icone { width: 12px; height: 12px; stroke-width: 4; }
+@keyframes poser { from { opacity: 0; transform: scale(0.6); } }
 /* derrière un panneau ouvert, seule la coche du panneau compte */
 #app:has(.feuille[open]) .ecran .fait { visibility: hidden; }
 
@@ -42,7 +40,7 @@ a { color: inherit; text-decoration: none; }
 .barre h1 { display: flex; justify-content: center; align-items: center; font-size: 18px; white-space: nowrap; }
 h1 > span:first-child, .feuille h2 > span:first-child { overflow: hidden; text-overflow: ellipsis; }
 /* un long titre se raccourcit le temps de la coche */
-.barre h1:has(.fait > i) > span:first-child { max-width: calc(100% - 64px); }
+.barre h1:has(.fait > i) > span:first-child { max-width: calc(100% - 52px); }
 .barre.racine { grid-template-columns: 1fr auto; }
 .barre.racine h1 { justify-content: flex-start; font-size: 27px; font-weight: 700; letter-spacing: -0.025em; }
 .rond { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; border: 1px solid var(--trait); border-radius: 50%; background: var(--carte); color: var(--encre); }
@@ -54,6 +52,20 @@ h1 > span:first-child, .feuille h2 > span:first-child { overflow: hidden; text-o
 .entete { flex: none; display: grid; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--trait); }
 .corps { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; display: grid; gap: 14px; align-content: start; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; }
 .compact .corps { padding: 12px 16px 8px; gap: 11px; }
+/* la page reste fixe : une longue liste défile dans son cadre */
+.fixe .corps { display: flex; flex-direction: column; }
+.fixe .corps > * { flex: none; }
+.fixe .corps > .defile { flex: 0 1 auto; min-height: 176px; overflow-y: auto; overscroll-behavior: contain; }
+.defile::-webkit-scrollbar { width: 9px; }
+.defile::-webkit-scrollbar-track { margin: 12px 0; }
+.defile::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 5px; background: var(--trait) content-box; }
+.cadre { display: grid; gap: 14px; align-content: start; padding: 12px; border: 1px solid var(--trait); border-radius: 16px; }
+/* un graphique prend la place qui reste, ni plus ni moins */
+.fixe .corps > .a-courbe { flex: 1 1 auto; max-height: 380px; display: flex; flex-direction: column; }
+.a-courbe > * { flex: none; }
+.a-courbe > .graphique { flex: 1; display: flex; flex-direction: column; }
+.trace { flex: 1; position: relative; min-height: 84px; }
+.trace svg { position: absolute; inset: 0; height: 100%; }
 .pied { flex: none; padding: 12px 16px; background: var(--profond); border-top: 1px solid var(--trait); }
 nav { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--profond); border-top: 1px solid var(--trait); padding: 4px 6px max(4px, var(--bas)); }
 .pied + nav, .pied ~ nav { border-top: 0; }
@@ -62,6 +74,7 @@ nav a { position: relative; }
 .point-seance { position: absolute; top: 7px; left: calc(50% + 10px); width: 10px; height: 10px; border-radius: 50%; background: var(--jaune); border: 2px solid var(--profond); box-sizing: content-box; }
 nav svg { width: 24px; height: 24px; stroke-width: 2; }
 nav [aria-current] { color: var(--jaune); }
+nav a > span { max-width: 100%; padding: 0 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @keyframes avance { from { transform: translateX(36px); opacity: 0; } }
 @keyframes recule { from { transform: translateX(-36px); opacity: 0; } }
 @keyframes venir { from { opacity: 0; } }
@@ -134,6 +147,7 @@ nav [aria-current] { color: var(--jaune); }
 .case .icone { width: 17px; height: 17px; stroke-width: 3.2; }
 .groupe > * + a.ligne { border-top: 1px solid #2f5875; }
 .compteur { display: grid; grid-template-columns: 1fr 46px 78px 46px; align-items: center; min-height: 58px; padding: 0 10px 0 14px; }
+.compteur > span { padding-right: 8px; line-height: 1.25; }
 .compteur button { width: 46px; height: 46px; border: 1px solid var(--trait); border-radius: 50%; background: var(--touche); font-size: 24px; line-height: 1; }
 .compteur button:disabled { opacity: 0.35; }
 .compteur output { text-align: center; font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
@@ -397,8 +411,8 @@ section { display: grid; gap: 10px; }
 .rappel { display: flex; align-items: center; justify-content: space-between; min-height: 54px; padding: 8px 16px; border-radius: 16px; background: var(--jaune); color: var(--profond); }
 .rappel .icone { color: inherit; }
 .cible { padding-block: 9px; }
-.cible .badge, .cible .dessin { width: 44px; height: 44px; border-radius: 50%; }
-.cible .badge .icone { width: 22px; height: 22px; color: var(--jaune); }
+.cible .dessin { width: 44px; height: 44px; }
+.cible .dessin .icone { width: 27px; height: 27px; stroke-width: 1.9; }
 .suivi { flex: 1; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 6px 10px; line-height: 1.25; }
 .suivi > b { font-weight: 600; }
 .suivi .valeur { color: var(--doux); font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -467,7 +481,7 @@ section { display: grid; gap: 10px; }
 .invite { border: 0; border-radius: 16px; font-size: 18px; font-weight: 700; }
 .correction { gap: 8px; padding: 10px 14px; }
 .notee { display: grid; justify-items: center; line-height: 1.3; }
-.notee b { font-size: 17px; }
+.notee b { display: flex; align-items: center; font-size: 17px; }
 /* sur fond clair, jamais de jaune ni de gris */
 .effort .conseil, .depart .conseil { color: inherit; text-align: center; text-wrap: balance; }
 .correction .nombre { grid-template-columns: 50px 1fr 50px; }

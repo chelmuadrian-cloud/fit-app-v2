@@ -1,6 +1,6 @@
 /** La coche verte « c'est gardé » : qui la demande (App, la séance) et qui la montre (Fait, dans Cadre.tsx) ne se connaissent pas. */
-/** Trois secondes, puis le temps de s'estomper (voir « coche » dans style.css). */
-export const DUREE_COCHE = 3500
+/** Le temps qu'elle reste, puis celui de s'estomper (« .fait » dans style.css). */
+export const DUREE_COCHE = 4000, ESTOMPE = 500
 
 let nombre = 0
 const abonnes = new Set<() => void>()

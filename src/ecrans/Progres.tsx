@@ -10,7 +10,7 @@ import { estCardio, texteNombre, texteSeries, type SeanceFaite } from '../donnee
 import { joursPrevus } from '../donnees/semaine'
 import { remplacerPar, retour } from '../navigation'
 import { ChoixDifficulte, Etoiles, FeuilleNote } from './Avis'
-import { Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
+import { defile, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
 import { Graphique } from './Graphique'
 import { TempsCourse } from './CourseHyrox'
 import { Dessin } from './Dessin'
@@ -40,17 +40,17 @@ export function Progres(props: Props) {
   const plein = !!d.profil && !resteAViser(d.profil.cibles)
   return (
     <>
-      <Ecran key={vue} titre="Progrès" action={vue === 'objectifs' && d.profil && !plein ? <Rond n="plus" nom="Nouvel objectif" vers="progres/objectif" ton="fort" /> : undefined}
+      <Ecran key={vue} fixe titre="Progrès" action={vue === 'objectifs' && d.profil && !plein ? <Rond n="plus" nom="Nouvel objectif" vers="progres/objectif" ton="fort" /> : undefined}
         entete={<Segments nom="Affichage" valeur={vue === 'objectifs' ? 'progres' : `progres/${vue}`} choix={VUES} choisir={remplacerPar} />}>
         {bilanDu(d.historique, d.bilan, Date.now()) && <a className="rappel" href="#/progres/bilan"><b>Ton bilan de deux mois</b><Icone n="droite" /></a>}
         {vue === 'objectifs' && (d.profil ? <MesObjectifs d={d} /> : <Vide n="cible" action={<a className="principal" href="#/questions/1">Commencer</a>}>Crée d’abord ton profil.</Vide>)}
         {vue === 'seances' && (d.historique.length === 0 ? rien : (
-          <ul className="liste">
+          <ul className={`liste ${defile(d.historique.length)}`}>
             {parDate(d.historique).map((x) => <li key={x.id}><a className="ligne" href={`#/progres/seance/${x.id}`}><span className="deux-lignes"><b>{x.nom}</b><small>{dateCourte(x.debut)} · {resumeSeance(x)}</small></span><Icone n="droite" /></a></li>)}
           </ul>
         ))}
         {vue === 'exercices' && (d.historique.length === 0 ? rien : (
-          <ul className="liste">
+          <ul className={`liste ${defile(liste.length)}`}>
             {liste.map((x) => <li key={x.id}><a className="ligne" href={`#/progres/exercice/${x.id}`}><Dessin id={x.id} /><span className="deux-lignes"><b>{x.nom}</b><small>{texteSeries(x.seances[x.seances.length - 1].series, x.unite)}</small></span><Icone n="droite" /></a></li>)}
           </ul>
         ))}
@@ -89,11 +89,11 @@ function Bilan({ d, ecrire }: Props) {
 
 function UneSeanceFaite({ d, f, ecrire }: Props & { f: SeanceFaite }) {
   return (
-    <Ecran titre={f.nom} retour="progres/seances" action={<Rond n="poubelle" nom="Supprimer" ton="danger" onClick={() => { ecrire({ supprimer: [f.id] }, { texte: `« ${f.nom} » supprimée.`, refaire: { seances: [f] } }); retour('progres/seances') }} />}>
+    <Ecran fixe titre={f.nom} retour="progres/seances" action={<Rond n="poubelle" nom="Supprimer" ton="danger" onClick={() => { ecrire({ supprimer: [f.id] }, { texte: `« ${f.nom} » supprimée.`, refaire: { seances: [f] } }); retour('progres/seances') }} />}>
       <p className="petit-texte">{texteDate(f.debut)} · {resumeSeance(f)}</p>
       <Ressentis f={f} changer={(x) => ecrire({ seances: [x] })} />
       {f.course ? <TempsCourse f={f} historique={d.historique} /> : (
-        <ul className={`liste ${f.exercices.length > 6 ? 'serree' : ''}`}>
+        <ul className={`liste ${defile(f.exercices.length)} ${f.exercices.length > 6 ? 'serree' : ''}`}>
           {/* un cardio n'a qu'une série : on la corrige tout de suite */}
           {f.exercices.map((e, i) => <li key={i}><a className="ligne" href={`#/progres/seance/${f.id}/${estCardio(f) ? `serie/${i}-0` : `exo/${i}`}`}><Dessin id={e.exercice} /><span className="deux-lignes"><b>{e.nom}{e.note && <i className="a-note" role="img" aria-label="avec une note"><Icone n="note" /></i>}</b><small>{texteSeries(e.series, e.unite)}</small></span><Icone n="droite" /></a></li>)}
         </ul>
@@ -146,8 +146,8 @@ function UnExercice({ s, toutes }: { s: Suivi; toutes: boolean }) {
   const ici = `progres/exercice/${s.id}`
   return (
     <>
-    <Ecran titre={s.nom} retour="progres/exercices" classe="compact" entete={choix.length > 1 && <Segments nom="Mesure" valeur={m} choix={choix.map((x) => [x, nomMesure(x, s)] as const)} choisir={setM} />}>
-      <section className="carte">
+    <Ecran fixe titre={s.nom} retour="progres/exercices" classe="compact" entete={choix.length > 1 && <Segments nom="Mesure" valeur={m} choix={choix.map((x) => [x, nomMesure(x, s)] as const)} choisir={setM} />}>
+      <section className={`carte ${p.length ? 'a-courbe' : ''}`}>
         {p.length > 0 ? <Graphique key={m} p={p} m={m} s={s} /> : <p>Note un poids pendant ta prochaine séance.</p>}
         <p className="petit-texte">{FORMULES[m](s)}</p>
       </section>

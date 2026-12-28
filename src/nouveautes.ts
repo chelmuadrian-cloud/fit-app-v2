@@ -3,6 +3,7 @@ import { PREFIXE } from './identite'
 /** Trois lignes au plus, courtes, dites du côté de la personne. La plus récente en premier. À compléter quand une publication change quelque chose de visible. */
 export type Nouveaute = { version: string; lignes: [string, string?, string?] }
 export const NOUVEAUTES: Nouveaute[] = [
+  { version: '2.9.0', lignes: ['Mode Guidé : une répétition peut durer jusqu’à 7 secondes.', 'Les longues listes défilent dans leur cadre.', 'Avec un compte, ton surnom remplace « Moi » dans le menu.'] },
   { version: '2.8.0', lignes: ['Après une série : la difficulté en étoiles, et une note.', 'Autant d’objectifs que tu veux, dans Progrès.', 'Un vu vert confirme chaque changement.'] },
 ]
 

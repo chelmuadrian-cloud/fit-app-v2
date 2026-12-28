@@ -4,7 +4,7 @@ import { geneDe, menager } from '../donnees/genes'
 import { MATERIEL } from '../donnees/profil'
 import { changerSeance, equivalents, LIMITES, nouvelId, nouvelleLigne, remplacerLigne, type Ligne, type Seance } from '../donnees/programme'
 import { remplacerPar, retour } from '../navigation'
-import { Case, Ecran, Feuille, Icone, Rond, Vide } from './Cadre'
+import { Case, defile, Ecran, Feuille, Icone, Rond, Vide } from './Cadre'
 import { Dessin } from './Dessin'
 import { Marque } from './Genes'
 import { Nom, PoidsPrevu, type Contexte } from './Programme'
@@ -69,7 +69,7 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
   const n = coches.length
   return (
     <>
-      <Ecran titre={ligne ? 'Remplacer' : s ? 'Ajouter' : 'Nouvelle séance'} retour={base} action={<Rond n="plus" nom="Créer un exercice" vers={`${page}/exo`} />}
+      <Ecran fixe titre={ligne ? 'Remplacer' : s ? 'Ajouter' : 'Nouvelle séance'} retour={base} action={<Rond n="plus" nom="Créer un exercice" vers={`${page}/exo`} />}
         entete={
           <>
             {!s && <Nom valeur={nom} changer={setNom} />}
@@ -82,7 +82,7 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
           </>
         }
         pied={!ligne && <button className="principal" disabled={!n} onClick={garder}>{n === 0 ? 'Choisis des exercices' : `${s ? 'Ajouter' : 'Créer'} · ${n} exercice${n > 1 ? 's' : ''}`}</button>}>
-        <ul className="liste a-bouton">
+        <ul className={`liste a-bouton ${defile(liste.length)}`}>
           {liste.map((e) => {
             const oui = coches.includes(e.id)
             const texte = <><Dessin id={e.id} /><span className="deux-lignes"><b>{e.nom}</b><small>{detail(e)}</small><Marque t={geneDe(e, d.genes)} /></span></>
