@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { accepterAmis, actualiser, annulerInvitation, changerChoix, dejaBravo, direBravo, inviterAmi, rejoindre, retirerAmi, useCercle, type Ami, type Cercle } from '../amis/cercle'
-import { cleDe, lookVu, ouVoir, quandVu, quoiVu, REPOS, reposDe, trophesDe } from '../amis/ma-vitrine'
+import { placer, type Quelquun } from '../amis/carte'
+import { cleDe, lookVu, maVitrine, ouVoir, quandVu, quoiVu, REPOS, reposDe, trophesDe } from '../amis/ma-vitrine'
 import type { Choix, SeanceVue } from '../amis/vitrine'
 import { SPORT_NOM } from '../atelier'
 import { MESSAGES, raison, SERVEUR, useConnexion, useCoupe, type Connexion } from '../compte/client'
@@ -12,7 +13,8 @@ import { SPORTS, type QuelSport } from '../donnees/sport'
 import { aller, retour } from '../navigation'
 import { Etoiles, NiveauEtoiles } from './Boutique'
 import { Bulle } from './Bulle'
-import { Case, defile, Ecran, Feuille, Icone, Ligne, Segments, Vide } from './Cadre'
+import { Carte } from './Carte'
+import { Case, Ecran, Feuille, Icone, Ligne, Segments, Vide } from './Cadre'
 import { ChampCode, Erreur, Inviter, TesDonnees, useDemande } from './Compte'
 import { CADRAGES, Portrait } from './Portrait'
 import { Medaille } from './Trophees'
@@ -44,6 +46,10 @@ export function MesAmis({ d, page, titre }: { d: Donnees; page: string[]; titre:
   }, [oui])
   const cercle = oui && x?.compte === c.compte.id ? x : null
   const ami = page[0] === 'ami' && cercle?.amis.find((a) => a.id === page[1]), attente = page[0] === 'attente' && cercle?.invitations.find((i) => i.id === page[1])
+  // les derniers entraînés d'abord
+  const amis = useMemo(() => [...(cercle?.amis ?? [])].sort((a, b) => (b.vitrine?.dernier ?? '').localeCompare(a.vitrine?.dernier ?? '')), [cercle])
+  const poses = useMemo(() => { const v = maVitrine(d), gens: Quelquun[] = [...(v ? [{ id: 'moi', nom: 'Toi', vitrine: v, moi: true as const }] : []), ...amis.flatMap((a) => (a.vitrine ? [{ id: a.id, nom: a.surnom, vitrine: a.vitrine }] : []))]; return placer(gens) }, [d, amis])
+  const [centre, setCentre] = useState<{ id: string; n: number } | null>(null)
   const tete = { titre, choix: 'salle/mode', action: <Vue ici="amis" d={d} /> }
   if (!c) {
     return (
@@ -57,19 +63,27 @@ export function MesAmis({ d, page, titre }: { d: Donnees; page: string[]; titre:
   if (!oui) return <Accepter d={d} c={c} tete={tete} />
   return (
     <>
-      <Ecran {...tete} fixe classe="amis" pied={<a className="principal" href={`#/${ICI}/inviter`}>Inviter un ami</a>}>
-        {erreur && <p role="status" className="petit-texte">{erreur}</p>}
-        {cercle && cercle.amis.length + cercle.invitations.length > 0 && <ul className={`liste ${defile(cercle.amis.length + cercle.invitations.length)}`}>{cercle.amis.map((a) => <li key={a.id}><a className="ligne" href={`#/${ICI}/ami/${a.id}`}><Visage a={a} /><span className="deux-lignes"><b>{a.surnom}</b><small>{resume(a)}</small></span>{dejaBravo(cercle, a) && <i className="deja" role="img" aria-label="Bravo envoyé"><Icone n="bravo" /></i>}<Icone n="droite" /></a></li>)}{cercle.invitations.map((i) => <li key={i.id}><a className="ligne" href={`#/${ICI}/attente/${i.id}`}><span className="visage vide-visage" aria-hidden="true">{i.surnom.slice(0, 1).toUpperCase()}</span><span className="deux-lignes"><b>{i.surnom}</b><small>N’a pas encore répondu</small></span><Icone n="droite" /></a></li>)}</ul>}
-        {cercle && !cercle.amis.length && !cercle.invitations.length && (cercle.le > 0 || erreur) && <Vide n="amis">Invite quelqu’un : vous vous verrez dès qu’il aura dit oui.</Vide>}
-        {c.compte.surnom === 'Moi' && <ul className="liste"><Ligne nom="Tes amis te voient sous le nom « Moi »" valeur="Changer" vers="moi/compte/surnom" /></ul>}
-        <div className="deux">
-          <a className="tuile" href={`#/${ICI}/code`}><Icone n="plus" /><span><b>J’ai un code</b></span></a>
-          <a className="tuile" href={`#/${ICI}/montrer`}><Icone n="oeil" /><span><b>Ce que je montre</b></span></a>
-        </div>
+      <Ecran {...tete} fixe classe="avec-carte">
+        <Carte poses={poses} centre={centre} ouvrir={(q) => aller(q.moi ? `${ICI}/montrer` : `${ICI}/ami/${q.id}`)} />
+        <a className="rond ce-que-je-montre" href={`#/${ICI}/montrer`} aria-label="Ce que je montre"><Icone n="oeil" /></a>
+        {erreur && <p role="status" className="sur-carte">{erreur}</p>}
+        <ul className="rangee">
+          <li><a href={`#/${ICI}/inviter`}><span className="visage plus"><Icone n="plus" /></span><b>Inviter</b></a></li>
+          {amis.map((a) => <li key={a.id}>{poses.some((q) => q.id === a.id) ? <button type="button" onClick={() => setCentre({ id: a.id, n: Date.now() })}><Visage a={a} /><b>{a.surnom}</b><small>{court(a)}</small></button> : <a href={`#/${ICI}/ami/${a.id}`}><Visage a={a} /><b>{a.surnom}</b><small>{court(a)}</small></a>}</li>)}
+          {cercle?.invitations.map((x) => <li key={x.id}><a href={`#/${ICI}/attente/${x.id}`}><span className="visage vide-visage" aria-hidden="true">{x.surnom.slice(0, 1).toUpperCase()}</span><b>{x.surnom}</b><small>Invité</small></a></li>)}
+          {cercle && !cercle.amis.length && !cercle.invitations.length && <li className="mot">Vous vous verrez ici dès qu’il aura dit oui.</li>}
+        </ul>
       </Ecran>
-      {page[0] === 'inviter' && <Inviter fermer={ICI} fini={() => {}} creer={inviterAmi} />}
+      {page[0] === 'inviter' && (
+        <Inviter fermer={ICI} fini={() => {}} creer={inviterAmi}>
+          <ul className="liste">
+            {c.compte.surnom === 'Moi' && <Ligne nom="Ils te verront sous le nom « Moi »" valeur="Changer" vers="moi/compte/surnom" />}
+            <Ligne nom="J’ai reçu un code" vers={`${ICI}/code`} />
+          </ul>
+        </Inviter>
+      )}
       {page[0] === 'code' && <Rejoindre />}
-      {cercle && page[0] === 'montrer' && <Montrer d={d} x={cercle} />}
+      {cercle && page[0] === 'montrer' && <Montrer d={d} x={cercle} surnom={c.compte.surnom} />}
       {cercle && ami && <Profil key={ami.id} a={ami} x={cercle} d={d} />}
       {attente && <Attente i={attente} />}
     </>
@@ -107,14 +121,11 @@ export function Visage({ a }: { a: Ami }) {
   return <span className="visage"><Portrait ou={{ lieu: ouVoir(v).lieu, geste: 'droit' }} look={lookVu(v)} materiel={[]} cadrage={CADRAGES.visage} nom="" /></span>
 }
 
-/** Ce qu'il a fait en dernier, en une ligne. */
-function resume(a: Ami): string {
-  const v = a.vitrine, s = v?.seances[0], repos = v && reposDe(v)
-  if (!v) return 'Rien à voir pour l’instant'
-  if (repos !== null && repos >= REPOS) return `Se repose depuis ${repos}\u00a0jours`
-  if (!s) return v.total ? `${v.total}\u00a0séance${v.total > 1 ? 's' : ''}` : 'Pas encore de séance'
-  const quoi = s.quoi === 'salle' ? 'Salle' : quoiVu({ ...s, minutes: undefined, metres: undefined }), quand = quandVu(s)
-  return quand ? `${quoi}, ${quand[0].toLowerCase()}${quand.slice(1)}` : quoi
+/** Depuis quand, en un mot : « Hier », « Jeudi », « 9 jours ». */
+function court(a: Ami): string {
+  const v = a.vitrine, repos = v && reposDe(v)
+  if (!v || repos === null) return ''
+  return repos >= REPOS ? `${repos}\u00a0jours` : quandVu({ jour: v.dernier! })
 }
 
 function Profil({ a, x, d }: { a: Ami; x: Cercle; d: Donnees }) {
@@ -190,7 +201,7 @@ function Rejoindre() {
 
 const MONTRE: [keyof Choix, string, string][] = [['jours', 'Quand', 'Le jour, et matin ou soir à la salle'], ['exercices', 'Mes exercices', 'Leur nom et le nombre de séries'], ['sports', 'Mes sports', 'Le sport, la durée et la distance'], ['carte', 'Ma place', 'La machine ou le terrain où l’on me voit']]
 /** Chaque choix part tout de suite. Sans réseau, il est gardé et part à la prochaine occasion. */
-function Montrer({ d, x }: { d: Donnees; x: Cercle }) {
+function Montrer({ d, x, surnom }: { d: Donnees; x: Cercle; surnom: string }) {
   const { erreur, faire } = useDemande()
   const poser = (choix: Choix, cache: boolean) => void faire(() => changerChoix(d, choix, cache))
   return (
@@ -205,6 +216,7 @@ function Montrer({ d, x }: { d: Donnees; x: Cercle }) {
       <div className="groupe">
         <button type="button" role="checkbox" className="ligne" aria-checked={x.cache} onClick={() => poser(x.choix, !x.cache)}><Case oui={x.cache} /><span className="deux-lignes"><b>Me cacher</b><small>Mes amis ne voient plus que mon surnom</small></span></button>
       </div>
+      <ul className="liste"><Ligne nom="Mon surnom" valeur={surnom} vers="moi/compte/surnom" /></ul>
       <p className="petit-texte">Jamais montrés : l’endroit, les poids d’une séance, tes notes, tes gênes, ton âge et ton poids.</p>
       <Erreur>{erreur}</Erreur>
     </Feuille>

@@ -1,7 +1,7 @@
 # Suivi de fit-app 2
 
 ## Où on en est
-Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B en ligne depuis la version 2.4.0 : le serveur est à https://fit-app-v2.fit-app-on.workers.dev, à essayer avec deux téléphones. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Étape C, la synchronisation, en ligne depuis la version 2.5.0 : à essayer avec deux téléphones. Version 2.5.1 : chacun change son surnom dans Compte. Version 2.5.2 : contrastes revus et écran de repos refait. Version 2.6.0 : la page « Gênes », en ligne. Version 2.6.1 : chaque écran tient sur une page, le bandeau « Séance en cours » seulement dans Ma salle et Programme. Version 2.7.0 : coche verte, difficulté et note après une série, bouton Pause écrit, objectifs sans limite, en ligne. Version 2.8.0 : étape D, invitation à partager et « Quoi de neuf », en ligne ; version d'essai du propriétaire à https://fit-app-essai.fit-app-on.workers.dev. Version 2.9.0 : la page ne défile plus, seulement les cadres ; coche plus discrète, vitesse de répétition jusqu'à 7 s, comptage depuis zéro, surnom dans le menu, en ligne. Le propriétaire est encore seul sur fit-app 2 : il dira quand il la partage. Version 2.10.0 : étape E, en ligne. Le 28 décembre 2026 à 21 h 26, le propriétaire a validé en une fois les versions 2.11 à 2.15 (étapes S1 à S5 ci-dessous), mise en ligne comprise. Version 2.11.0 : « Mon sport », en ligne. Version 2.12.0 : mon personnage et la nouvelle boutique. Version 2.13.0 : les amis. La pull request n° 16 (personnage en double) est fermée sans fusion : la version 2.12 remplace cet écran. Après la 2.15 : F, règles proposées, à valider.
+Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B en ligne depuis la version 2.4.0 : le serveur est à https://fit-app-v2.fit-app-on.workers.dev, à essayer avec deux téléphones. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Étape C, la synchronisation, en ligne depuis la version 2.5.0 : à essayer avec deux téléphones. Version 2.5.1 : chacun change son surnom dans Compte. Version 2.5.2 : contrastes revus et écran de repos refait. Version 2.6.0 : la page « Gênes », en ligne. Version 2.6.1 : chaque écran tient sur une page, le bandeau « Séance en cours » seulement dans Ma salle et Programme. Version 2.7.0 : coche verte, difficulté et note après une série, bouton Pause écrit, objectifs sans limite, en ligne. Version 2.8.0 : étape D, invitation à partager et « Quoi de neuf », en ligne ; version d'essai du propriétaire à https://fit-app-essai.fit-app-on.workers.dev. Version 2.9.0 : la page ne défile plus, seulement les cadres ; coche plus discrète, vitesse de répétition jusqu'à 7 s, comptage depuis zéro, surnom dans le menu, en ligne. Le propriétaire est encore seul sur fit-app 2 : il dira quand il la partage. Version 2.10.0 : étape E, en ligne. Le 28 décembre 2026 à 21 h 26, le propriétaire a validé en une fois les versions 2.11 à 2.15 (étapes S1 à S5 ci-dessous), mise en ligne comprise. Version 2.11.0 : « Mon sport », en ligne. Version 2.12.0 : mon personnage et la nouvelle boutique. Version 2.13.0 : les amis. Version 2.14.0 : la carte commune. La pull request n° 16 (personnage en double) est fermée sans fusion : la version 2.12 remplace cet écran. Après la 2.15 : F, règles proposées, à valider.
 
 ## Étapes de la version 2
 | Étape | Contenu | État |
@@ -15,7 +15,7 @@
 | S1 | « Mon sport » : basket, foot, unihockey, course, vélo, raquettes, autre ; à côté de « Ma salle » (2.11) | en ligne |
 | S2 | Mon personnage (peau, cheveux) et la nouvelle boutique de 40 articles (2.12) | en ligne |
 | S3 | Les amis : invitation par chacun, accord des deux côtés, profil, « Bravo » (2.13) | en ligne |
-| S4 | La carte commune à Fribourg (2.14) | à faire |
+| S4 | La carte commune à Fribourg (2.14) | en ligne |
 | S5 | « Soutenir l'app » par TWINT, et le contrôle final (2.15) | à faire |
 | F | Notes : réglages de machine, consigne du programme, note de séance (la note d'exercice du jour est faite, version 2.7.0) | à faire |
 | G | Essai du coach par fichier : profil du coach, export, proposition, puis Accepter, Modifier ou Refuser | à faire |
@@ -128,6 +128,13 @@ Mon personnage et la boutique (version 2.12.0, format 15) :
 - Les anciens achats (objets de la salle, couleurs) sont oubliés à la première lecture ; les points se recalculent, donc ils reviennent. La salle des séances guidées garde ses haltères et ses lumières.
 - « Moi » : l'image, puis « Mon personnage » et « Mon profil » (but, niveau, lieu, jours, durée, corps).
 
+La carte commune (version 2.14.0) :
+- « Mes amis » ouvre une carte de Fribourg vue de haut : la salle en plein air, basket, foot, unihockey, piste de course, route à vélo, montagne, avec la cathédrale, la Sarine et ses ponts. On glisse, on zoome à deux doigts, un bouton montre tout. La rangée du bas va à la personne ; la toucher ouvre son profil. Me toucher ouvre « Ce que je montre ».
+- Chacun est là où il a fait sa dernière séance (`src/amis/carte.ts`). Moi d'abord, puis du plus récent au plus ancien : le premier garde la machine. Prise : l'exercice d'avant, sinon une place libre du plateau, puis les allées. Sept jours sans séance : le canapé, le téléphone à la main. Qui ne montre pas sa place reste dans la rangée.
+- L'image est fabriquée par `outils/carte/rendre.py` (une heure) : une vue d'ensemble, 80 morceaux deux fois plus fins chargés seulement là où l'on zoome, les machines vides et les guirlandes à part. Tout est téléchargé à la première ouverture de la carte, puis gardé pour le hors-ligne ; l'app elle-même ne grossit pas.
+- Les personnes sont dessinées sur le téléphone, une fois, avec leur tenue, vues du même endroit et sous la même lumière, puis gardées. Les nombres de la vue sont à trois endroits (`carte.ts`, `atelier.js`, `rendre.py`) ; un test vérifie qu'ils sont les mêmes.
+- Un nouvel exercice sur machine : ajouter sa place dans `MACHINES`, puis `python3 outils/carte/rendre.py machines`.
+
 Les amis (version 2.13.0, migration 0003 du serveur, accord n° 3) :
 - À l'accueil, à droite du titre : « Moi » ou « Mes amis ». Les étoiles sont passées sur l'image.
 - Chacun invite, par WhatsApp ou autrement : 10 invitations en attente, 60 amis, 400 comptes au plus. Le code crée un compte, ou lie deux comptes qui existent déjà (« J'ai un code »). Envoyer un code et l'entrer, c'est dire oui tous les deux. Chacun peut retirer l'autre, des deux côtés à la fois.
@@ -138,7 +145,6 @@ Les amis (version 2.13.0, migration 0003 du serveur, accord n° 3) :
 - « Comptes » (ancien « Amis » de la page Compte) reste réservé à l'administrateur : téléphones, nouveau code de secours, retirer un compte. On invite depuis « Mes amis ».
 
 Plan validé pour la suite (28 décembre 2026) :
-- S4, carte : image fixe de Fribourg ; chacun est là où il a fait sa dernière séance, une place libre si elle est prise, le canapé après 7 jours. Le profil s'ouvre au toucher.
 - S5, soutien : le numéro TWINT est saisi par le propriétaire dans l'app et gardé sur le serveur, jamais dans le dépôt. Un don ne donne rien dans la boutique. À revoir si l'app sort du cercle d'amis : TWINT privé interdit l'usage commercial.
 
 À savoir pour la suite :
@@ -262,7 +268,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 
 - 27 décembre 2026 : étapes 1 à 12 en ligne.
 - 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0, puis étape 15, version 0.14.0, puis étape 16, version 0.15.0, puis étape 17, version 0.16.0, puis étape 18, version 0.17.0.
-- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0, puis Cloudflare branché, version 2.4.0, puis étape C, version 2.5.0, puis changement de surnom, version 2.5.1, puis contrastes et écran de repos, version 2.5.2, puis page « Gênes », version 2.6.0, puis écrans sur une page, version 2.6.1, puis coche verte, avis sur les séries et objectifs sans limite, version 2.7.0, puis étape D, version 2.8.0, puis pages fixes et retours, version 2.9.0, puis étape E, version 2.10.0, puis « Mon sport », version 2.11.0, puis mon personnage et la boutique, version 2.12.0, puis les amis, version 2.13.0.
+- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0, puis Cloudflare branché, version 2.4.0, puis étape C, version 2.5.0, puis changement de surnom, version 2.5.1, puis contrastes et écran de repos, version 2.5.2, puis page « Gênes », version 2.6.0, puis écrans sur une page, version 2.6.1, puis coche verte, avis sur les séries et objectifs sans limite, version 2.7.0, puis étape D, version 2.8.0, puis pages fixes et retours, version 2.9.0, puis étape E, version 2.10.0, puis « Mon sport », version 2.11.0, puis mon personnage et la boutique, version 2.12.0, puis les amis, version 2.13.0, puis la carte commune, version 2.14.0.
 
 ## Idées
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.

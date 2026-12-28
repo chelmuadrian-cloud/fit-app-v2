@@ -23,10 +23,11 @@ const moyenne=async(r,w,h,n,passe,opaque=false)=>{const cible=new T.WebGLRenderT
  g.putImageData(im,0,0);return c};
 /* ---- Les lieux : où se tient la personne, et d'où on la regarde. Les décors livrés sont faits avec ces mêmes nombres. ---- */
 const TAILLE=[1200,1320],vu=(x,y,z,az,o={})=>({x,y,z,vue:{az,el:o.el??6,d:o.d??4.5,cible:[x+(o.dx||0),y+(o.h??1.02),z+(o.dz||0)],f:o.f??1930,W:1200,H:1320},elf:o.elf??3,yk:o.yk??.22,neige:!!o.neige});
-const LIEUX={salle:vu(9.2,.03,8.1,70,{f:1500,d:3.6,yk:.42}),basket:vu(8.2,-.375,29.2,26),foot:vu(31.6,-.375,6.0,74),unihockey:vu(25.4,-.375,27.2,50),course:vu(21.6,-.385,33.2,40),velo:vu(27.5,-.385,38.8,40,{d:5.0}),raquettes:vu(-13.6,0,14.2,-8,{neige:1,el:5}),autre:vu(21.1,-.385,19.4,60)};
-/* hauteur de la neige sous les raquettes, calculée par l'outil des décors */const SOL_NEIGE=3.7233;
+const LIEUX={salle:vu(9.2,.03,8.1,70,{f:1500,d:3.6,yk:.42}),basket:vu(8.2,-.375,29.2,26),foot:vu(31.6,-.375,6.0,74),unihockey:vu(25.4,-.375,27.2,50),course:vu(21.6,-.385,33.2,40),velo:vu(27.5,-.385,38.8,40,{d:5.0}),raquettes:vu(-10.6,0,10.4,-12,{neige:1,el:6}),autre:vu(21.1,-.385,19.4,60)};
+/* hauteur de la neige sous les raquettes, calculée par l'outil des décors */const SOL_NEIGE=4.2594;
 /** Le lieu d'un geste, et l'angle sous lequel il se lit le mieux. */
 const GESTES={basket:['dribble',-6],foot:['foot',20],unihockey:['unihockey',6],course:['run',-52],velo:['cycliste',-50],raquettes:['raquettes',6]};
+/* la carte vue de haut : les mêmes nombres que src/amis/carte.ts et outils/carte/rendre.py */const CARTE={az:42,el:36,d:150,f:9300,cible:[17.2,-.2,10.2],W:3500,H:4100,x0:-95,y0:-190};
 /* ---- Une personne, son geste, son matériel ---- */
 let AT=null;const ouvrir=()=>{AT??=(async()=>{const S=new F.Scene();Salle.ambiance(S);const s=S.s;/* les lumières de la scène de séance ne servent pas ici */[...s.children].forEach(o=>{if(o.isLight)s.remove(o)});S.fl.visible=S.ring.visible=S.dash.visible=false;const regler=eclairer(s),sol=solOmbre();s.add(sol);const objets=new T.Group();s.add(objets);S.r.toneMappingExposure=.80;S.c.near=.5;S.c.far=60;
  /* un sac à dos ne se porte pas allongé ou sur une machine ; en montagne, on prête un jogging à qui est en short */const adapter=(l,id)=>{const dehors=/^(droit|pouce|croises|biceps|victoire|selfie|ballon|run|marche|raquettes|cycliste)$/.test(id);return{...l,casque:id==='cycliste',acc:(l.acc||[]).filter(([a])=>a!=='sac'||dehors),...(id==='raquettes'&&/^short/.test(l.bas)&&{bas:'jogging'}),...(id==='raquettes'&&/^(debardeur|basket)$/.test(l.haut)&&{haut:'veste'})}};
@@ -36,9 +37,9 @@ let AT=null;const ouvrir=()=>{AT??=(async()=>{const S=new F.Scene();Salle.ambian
   uni.uP.value=uni.uZ.value=0;uni.uV.value=0;S.M=M;S.tm=.3;const P=M.at(o.ph??.4,B,.3);B.pose(P);B.w.qp=F.qa(F.X,P.tp??P.t);S.up.forEach(f=>f(B.w,P.k,P));mise?.suivre();B.g.visible=!o.vide;/* une seule pièce, sans la personne : pour les vignettes de la boutique */if(o.seul&&mise){B.g.children.forEach(q=>{q.visible=q===mise.g});mise.g.children.forEach(q=>{q.visible=q.userData.piece===o.seul})}
   if(o.cache==='halt'){const b=new T.Box3();S.prop.children.forEach(q=>{b.setFromObject(q);q.visible=b.min.y<.12})}else S.prop.children.forEach(q=>{if(q.visible===false)q.visible=true});
   objets.clear();for(const[n,x,z,ry]of o.objets||[]){const q=F.vestiaire.OBJ[n]?.();if(q){q.position.set(x,0,z);q.rotation.y=ry||0;objets.add(q)}}
-  sol.visible=o.sol!==false;sol.position.y=o.ysol??0;
+  sol.visible=o.sol!==false;/* assis : l'ombre reste sur le coussin */sol.position.set(0,o.assis?.44:0,0);sol.scale.setScalar(o.assis?.06:1);
   /* l'appareil photo, vu depuis la personne tournée de r */const a=Vq.az*Math.PI/180,e=Vq.el*Math.PI/180,D=Vq.d,ci=v(...Vq.cible),pos=v(ci.x+Math.sin(a)*Math.cos(e)*D,ci.y+Math.sin(e)*D,ci.z+Math.cos(a)*Math.cos(e)*D),I=new T.Matrix4().makeRotationY((o.r||0)*Math.PI/180);I.setPosition(o.x||0,o.y||0,o.z||0);I.invert();const Q=new T.Quaternion().setFromRotationMatrix(I);
-  c.fov=2*Math.atan((Vq.H||o.h)/2/Vq.f)*180/Math.PI;c.aspect=(Vq.W||o.w)/(Vq.H||o.h);c.near=Math.max(.3,D-14);c.far=D+30;c.position.copy(pos).applyMatrix4(I);c.up.set(0,1,0);c.lookAt(ci.clone().applyMatrix4(I));c.updateMatrixWorld(true);
+  c.fov=2*Math.atan((Vq.H||o.h)/2/Vq.f)*180/Math.PI;c.aspect=(Vq.W||o.w)/(Vq.H||o.h);c.near=Vq.near??Math.max(.3,D-14);c.far=Vq.far??D+30;c.position.copy(pos).applyMatrix4(I);c.up.set(0,1,0);c.lookAt(ci.clone().applyMatrix4(I));c.updateMatrixWorld(true);
   r.setPixelRatio(1);S.pw=0;const centre=v(0,o.assis?.5:.75,.1),fond=r.getClearAlpha();r.setClearColor(0,0);
   if(r.getContext().isContextLost()){AT=null;throw new Error('3D interrompue')}const toile=await moyenne(r,o.w,o.h,o.n||16,(i,n,dx,dy,cible)=>{const so=regler(i,n,Q,centre);c.setViewOffset(Vq.W||o.w,Vq.H||o.h,(Vq.x0||0)+dx,(Vq.y0||0)+dy,o.w,o.h);c.updateProjectionMatrix();uni.uK.value.copy(so).transformDirection(c.matrixWorldInverse.copy(c.matrixWorld).invert());r.setRenderTarget(cible);r.clear();r.render(s,c)});
   if(o.seul&&mise){B.g.children.forEach(q=>{q.visible=true});mise.g.children.forEach(q=>{q.visible=true});B.px.cheveux.visible=B.px.chaussures.visible=false}c.clearViewOffset();r.setClearColor(0,fond);S.prop.children.forEach(q=>q.visible=true);return toile};
@@ -51,6 +52,9 @@ let AT=null;const ouvrir=()=>{AT??=(async()=>{const S=new F.Scene();Salle.ambian
   /* une machine prend la place : on ne garde que ce qui tient devant */if(!pose&&!sport){S.load(id,o.look.perso);const b=new T.Box3().setFromObject(S.prop);if(b.max.x-b.min.x>1.3||b.max.z-b.min.z>1.3)mat=mat.filter(m=>/^(gourde|serviette|ballon)/.test(m))}
   const objets=mat.filter(m=>PLACES[m]).map(m=>{const[u,w,r]=PLACES[m];return[m,u*Math.cos(a)+w*Math.sin(a),-u*Math.sin(a)+w*Math.cos(a),a+r]});
   return rendre({look:o.look,id,ph:id==='run'?.0:id==='cycliste'?.2:pose||sport?0:.42,w:o.w,h:o.h,n:o.n||16,r:V.az-A,x:L.x,y,z:L.z,objets,vue:{...V,cible:ci,f:V.f*k,W:V.W*k,H:V.H*k,x0:o.rect[0]*k,y0:o.rect[1]*k}})};
- return{S,rendre,portrait}})();AT.catch(()=>{AT=null});return AT};
-window.Atelier={LIEUX,GESTES,TAILLE,ouvrir,eclairer,moyenne,SOLEIL,solOmbre};
+ /** Une personne à sa place sur la carte, ou une machine vide. o : { look, geste, x, y, z, r, assis, vide, rect:[x, y, largeur, hauteur] en points de la carte, k : finesse, n } */
+ const place=o=>{const id=MOUV[o.geste]?o.geste:'droit',M=MOUV[id],pose=/^(droit|pouce|croises|biceps|victoire|selfie|ballon)$/.test(id),A=pose?20:Math.max(-60,Math.min(66,M.vue?.[0]??50)),k=o.k||2,C=CARTE,[x,y,w,h]=o.rect;
+  return rendre({look:o.look||{perso:'h',peau:3,acc:[]},id,ph:id==='run'?0:id==='cycliste'?.2:pose||o.assis||/^(basket|dribble|foot|unihockey|raquettes)$/.test(id)?0:.42,w:Math.round(w*k),h:Math.round(h*k),n:o.n||12,x:o.x,y:o.y,z:o.z,r:o.r??C.az-A,assis:o.assis,vide:o.vide,cache:id==='incl'||id==='step'?'halt':null,vue:{...C,f:C.f*k,W:C.W*k,H:C.H*k,x0:(C.x0+x)*k,y0:(C.y0+y)*k,near:C.d-60,far:C.d+60}})};
+ return{S,rendre,portrait,place}})();AT.catch(()=>{AT=null});return AT};
+window.Atelier={LIEUX,GESTES,TAILLE,CARTE,ouvrir,eclairer,moyenne,SOLEIL,solOmbre};
 })();
