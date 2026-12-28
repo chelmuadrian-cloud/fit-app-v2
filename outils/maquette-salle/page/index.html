@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Maquette, la salle entre amis</title>
-<meta name="claude:search" content="Maquette interactive d'un écran d'app de musculation : une grande salle de sport en plein air, vue de haut au coucher du soleil devant une vieille ville et sa cathédrale, où chaque ami est posé sur la machine de sa dernière séance, ou sur un canapé après 7 jours sans séance. On déplace la salle au doigt, on touche une personne pour ouvrir son profil avec ses exercices et ses trophées. Un autre écran montre la demande d'ami et un bloc de soutien. Tout est inventé.">
+<meta name="claude:search" content="Maquette interactive d'une app de sport entre amis : une carte illustrée vue de haut au coucher du soleil, avec une salle de musculation en plein air, un terrain de basket, un terrain de foot, un terrain de unihockey, une piste de course, une route à vélo et une montagne enneigée devant une vieille ville et sa cathédrale. Chaque ami est posé là où il a fait sa dernière séance. On choisit « Ma salle » ou « Mon sport » et on ajoute une séance en quelques touches. Tout est inventé.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..750&display=swap">
 <style>
@@ -24,14 +24,15 @@ svg.i { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor;
 <style>
 #app { height: 100dvh; max-width: 620px; margin: auto; display: flex; flex-direction: column; background: var(--fond); overflow: hidden; position: relative; }
 .barre { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 8px 16px; background: var(--profond); }
-.barre h1 { font-size: 27px; font-weight: 700; letter-spacing: -.025em; line-height: 1.2; }
+.barre h1 { display: flex; align-items: center; gap: 4px; font-size: 27px; font-weight: 700; letter-spacing: -.025em; line-height: 1.2; }
+.titre { display: flex; align-items: center; gap: 5px; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; white-space: nowrap; } .titre .i { width: 20px; height: 20px; color: var(--turquoise); } .coche { flex: none; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: #3ddc84; color: var(--profond); } .barre h1:has([data-coche]:not([hidden])) .titre .i { display: none; } .coche { margin-left: 5px; } .coche .i { width: 12px; height: 12px; stroke-width: 4; }
 .choix2 { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border: 1px solid var(--trait); border-radius: 24px; background: var(--fond); }
-.choix2 button { min-height: 40px; padding: 0 15px; border: 0; border-radius: 20px; background: none; font-weight: 600; font-size: 15px; white-space: nowrap; }
+.choix2 button { min-height: 40px; padding: 0 12px; border: 0; border-radius: 20px; background: none; font-weight: 600; font-size: 15px; white-space: nowrap; }
 .choix2 [aria-pressed=true] { background: var(--turquoise); color: var(--profond); }
 .vue { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .scene { flex: 1; min-height: 0; position: relative; overflow: hidden; background: #24482c; border-top: 1px solid var(--trait); border-bottom: 1px solid var(--trait); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .scene:active { cursor: grabbing; }
-.scene img { position: absolute; left: 0; top: 0; width: 3000px; height: 3000px; max-width: none; transform-origin: 0 0; will-change: transform; pointer-events: none; }
+.scene img { position: absolute; left: 0; top: 0; width: 3500px; height: 4090px; max-width: none; } .monde { position: absolute; left: 0; top: 0; width: 3500px; height: 4090px; transform-origin: 0 0; will-change: transform; pointer-events: none; } .scene .monde #pose { width: 420px; height: 420px; }
 .bulle { position: absolute; left: 0; top: 0; min-height: 30px; padding: 0 11px; border: 0; border-radius: 15px; background: var(--encre); color: var(--profond); font-weight: 650; font-size: 15px; letter-spacing: -.01em; white-space: nowrap; box-shadow: 0 2px 8px #0009; will-change: transform; }
 .bulle::after { content: ''; position: absolute; left: calc(50% - 6px); top: 100%; margin-top: -1px; border: 6px solid transparent; border-top-color: var(--encre); border-bottom: 0; }
 .bulle::before { content: ''; position: absolute; inset: -8px -6px; }
@@ -53,8 +54,8 @@ nav [aria-current] { color: var(--jaune); }
 </style>
 <div id="app">
   <section class="vue" id="v-amis">
-    <header class="barre"><h1>Ma salle</h1><div class="choix2" role="group" aria-label="Qui voir"><button type="button" data-vue="seul" aria-pressed="false">Moi</button><button type="button" data-vue="amis" aria-pressed="true">Mes amis</button></div></header>
-    <div class="scene" id="scene"><img id="salle" src="salle.webp" alt="Une salle de sport en plein air à Fribourg, la cathédrale au fond : six personnes à l’entraînement, deux au repos sur un canapé." draggable="false"><p class="mot" id="mot">Maquette : personnes et séances inventées. Fais glisser la salle, touche quelqu’un.</p><button type="button" class="outil" id="tout" aria-label="Voir toute la salle"><svg class="i" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button></div>
+    <header class="barre"><h1><button type="button" class="titre" data-choix><span data-titre>Ma salle</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><i class="coche" data-coche hidden><svg class="i" viewBox="0 0 24 24"><path d="M5 13l4.5 4.5L19 7"/></svg></i></h1><div class="choix2" role="group" aria-label="Qui voir"><button type="button" data-vue="seul" aria-pressed="false">Moi</button><button type="button" data-vue="amis" aria-pressed="true">Mes amis</button></div></header>
+    <div class="scene" id="scene"><div class="monde" id="monde"><img id="salle" src="carte.webp" alt="Une carte vue de haut, à Fribourg : la salle de sport en plein air, le basket, le foot, le unihockey, la piste de course, la route à vélo et la montagne enneigée." draggable="false"><img id="pose" alt="" draggable="false"></div><p class="mot" id="mot">Maquette : personnes et séances inventées. Fais glisser la carte, touche quelqu’un.</p><button type="button" class="outil" id="tout" aria-label="Voir toute la carte"><svg class="i" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button></div>
     <div class="amis" id="amis" aria-label="Mes amis"></div>
   </section>
 
@@ -73,16 +74,23 @@ nav [aria-current] { color: var(--jaune); }
   .plan p { display: grid; gap: 4px; padding: 10px 14px 13px; } .plan span { display: flex; align-items: center; gap: 9px; } .plan em { margin-left: auto; font-style: normal; font-weight: 600; font-size: 14px; color: var(--turquoise); }
   .bande { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 8px 8px 0; } .bande span { display: grid; justify-items: center; gap: 3px; padding: 6px 0 7px; border-radius: 12px; font-size: 13px; color: var(--doux); } .bande .ce { background: var(--touche); color: var(--encre); }
   .badge { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--profond); color: var(--encre); font: 650 14px var(--police); font-style: normal; } .badge.fait { background: var(--turquoise); color: var(--profond); } .badge.rien { background: none; color: #7f9bb0; }
+  .bloc { display: grid; gap: 12px; } .pied { flex: none; padding: 10px 16px 12px; border-top: 1px solid var(--trait); background: var(--profond); }
+  .badge svg.i { width: 17px; height: 17px; } .bande .double { display: grid; gap: 3px; } .en-sport .carte img { height: min(228px, 30dvh); object-position: 50% 62%; }
+  .faites li { min-height: 46px; padding: 4px 14px 4px 8px; } .faites small { font-weight: 400; } .faites .sp { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--profond); color: var(--turquoise); }
   .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .tuile { display: flex; align-items: center; gap: 11px; min-height: 64px; padding: 8px 14px; border: 1px solid var(--trait); border-radius: 18px; background: var(--carte); } .tuile > span { display: grid; line-height: 1.3; }
   .principal { min-height: 56px; border: 0; border-radius: 16px; background: var(--jaune); color: var(--profond); font-size: 18px; font-weight: 700; }
   </style>
   <section class="vue" id="v-seul" hidden>
-    <header class="barre"><h1>Ma salle</h1><div class="choix2" role="group" aria-label="Qui voir"><button type="button" data-vue="seul" aria-pressed="true">Moi</button><button type="button" data-vue="amis" aria-pressed="false">Mes amis</button></div></header>
+    <header class="barre"><h1><button type="button" class="titre" data-choix><span data-titre>Ma salle</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><i class="coche" data-coche hidden><svg class="i" viewBox="0 0 24 24"><path d="M5 13l4.5 4.5L19 7"/></svg></i></h1><div class="choix2" role="group" aria-label="Qui voir"><button type="button" data-vue="seul" aria-pressed="true">Moi</button><button type="button" data-vue="amis" aria-pressed="false">Mes amis</button></div></header>
     <div class="corps moi">
-      <div class="carte"><img src="ami-toi.webp" alt="Toi dans la salle, au développé militaire, devant le mur Outils numériques."></div>
+      <div class="carte"><img id="moi-image" src="gros-toi-salle.webp" alt="Toi, là où tu as fait ta dernière séance."></div>
+      <div id="moi-salle" class="bloc">
       <div class="carte plan"><div class="bande" id="bande"></div><p><small>Aujourd’hui</small><span><i class="badge">A</i><b>Haut du corps</b><em>fait</em></span></p></div>
       <div class="deux"><span class="tuile"><svg class="i" viewBox="0 0 24 24"><path d="M5 8h14l1 12H4zM9 8a3 3 0 0 1 6 0"/></svg><span><b>Boutique</b><small>340 points</small></span></span><span class="tuile"><svg class="i" viewBox="0 0 24 24"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3.5 5M17 6h3c0 3-1 5-3.5 5M12 15v5M8.5 20h7"/></svg><span><b>Trophées</b><small>9 sur 29</small></span></span></div>
+      </div>
+      <div id="moi-sport" class="bloc" hidden></div>
     </div>
+    <div class="pied" id="pied-sport" hidden><button type="button" class="principal" id="ajouter">Ajouter une séance</button></div>
   </section>
   <section class="vue" id="v-moi" hidden>
     <header class="barre"><h1>Alex</h1></header>
@@ -110,10 +118,14 @@ dialog::backdrop { background: #04101c99; }
 .photo .x { position: absolute; z-index: 1; right: 14px; top: 14px; }
 .etoiles { display: flex; gap: 2px; padding-bottom: 6px; } .etoiles svg { width: 20px; height: 20px; fill: none; stroke: #6f90a6; stroke-width: 1.8; stroke-linejoin: round; } .etoiles .pleine { fill: var(--jaune); stroke: var(--jaune); }
 .fond h3 { font-size: 15px; font-weight: 600; color: var(--doux); margin-bottom: -5px; }
-.exos li { min-height: 46px; padding: 3px 14px 3px 6px; } .exos i { flex: none; width: 40px; height: 40px; border-radius: 10px; background-color: #0b1f33; }
+.exos .sp { display: grid; place-items: center; color: var(--turquoise); } .exos li { min-height: 46px; padding: 3px 14px 3px 6px; } .exos i { flex: none; width: 40px; height: 40px; border-radius: 10px; background-color: #0b1f33; }
 .medailles { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; } .medailles li { display: grid; justify-items: center; align-content: start; text-align: center; font-size: 13px; line-height: 1.25; }
 .medaille { position: relative; display: block; width: min(60px,100%); margin-bottom: 4px; container-type: inline-size; } .medaille svg { display: block; width: 100%; height: auto; } .medaille b { position: absolute; left: 0; right: 0; transform: translateY(-50%); text-align: center; font-weight: 700; line-height: 1; letter-spacing: -.03em; }
 .inter { width: 50px; height: 30px; margin-left: auto; flex: none; border-radius: 15px; border: 1px solid var(--trait); background: var(--profond); position: relative; } .inter::after { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--doux); transition: transform .15s; } [aria-checked=true] .inter { background: var(--turquoise); border-color: var(--turquoise); } [aria-checked=true] .inter::after { transform: translateX(20px); background: var(--profond); }
+.gros-choix { display: grid; gap: 10px; } .gros-choix button { display: grid; grid-template-columns: 52px 1fr 24px; align-items: center; gap: 2px 13px; min-height: 82px; padding: 12px 14px; border: 1px solid var(--trait); border-radius: 18px; background: var(--carte); text-align: left; } .gros-choix button > i { grid-row: 1 / 3; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 15px; background: var(--profond); color: var(--turquoise); } .gros-choix i .i { width: 28px; height: 28px; } .gros-choix b { align-self: end; font-size: 18px; } .gros-choix small { grid-column: 2; align-self: start; } .gros-choix button > .i { grid-column: 3; grid-row: 1 / 3; } .gros-choix [aria-pressed=true] { border-color: var(--turquoise); }
+.sports { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; } .sports button { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 72px; padding: 6px 2px; border: 1px solid var(--trait); border-radius: 16px; background: var(--carte); font-weight: 600; font-size: 15px; } .sports .i { width: 26px; height: 26px; color: var(--turquoise); } .sports [aria-pressed=true] { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); } .sports [aria-pressed=true] .i { color: var(--profond); }
+.duree { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; padding: 6px; border: 1px solid var(--trait); border-radius: 18px; background: var(--carte); text-align: center; } .duree b { font-size: 25px; font-weight: 700; } .duree button { width: 52px; height: 52px; display: grid; place-items: center; padding: 0; border: 1px solid var(--trait); border-radius: 14px; background: var(--touche); }
+.jours { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .jours button { min-height: 46px; padding: 0 4px; border: 1px solid var(--trait); border-radius: 14px; background: var(--carte); font-weight: 600; font-size: 15px; } .jours [aria-pressed=true] { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); }
 .numero { text-align: center; font-size: 30px; font-weight: 700; letter-spacing: .01em; } .etapes { margin: 0; padding: 0; list-style: none; counter-reset: n; display: grid; gap: 8px; } .etapes li { counter-increment: n; display: flex; align-items: center; gap: 11px; } .etapes li::before { content: counter(n); flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--touche); font-weight: 650; font-size: 15px; } .merci { text-align: center; font-weight: 600; color: var(--turquoise); }
 .rond-nom.petit { width: 34px; height: 34px; margin: 0; font-size: 15px; } .choixami { margin-top: 8px; } .choixami .secondaire { margin: 0; }
 </style>
@@ -123,26 +135,50 @@ dialog::backdrop { background: #04101c99; }
 <script>
 {
 const $ = (id) => document.getElementById(id)
-const W = 3000, H = 3000
+const W = 3500, H = 4090
 const ico = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
 const CROIX = 'M6 6l12 12M18 6L6 18'
 
 // ---- Les amis fictifs. x, y : au-dessus de la tête ; cx, cy : le corps (en parts de l'image).
+// où « Toi » se pose selon sa dernière séance ; x0, y0 : le coin de son morceau d'image sur la carte
+const LIEUX = {
+  salle: {x: 0.3813, y: 0.4369, cx: 0.3819, cy: 0.4485, x0: 1127, y0: 1624},
+  basket: {x: 0.1638, y: 0.6046, cx: 0.1667, cy: 0.6142, x0: 373, y0: 2302},
+  foot: {x: 0.7784, y: 0.5881, cx: 0.7763, cy: 0.5985, x0: 2507, y0: 2238},
+  unihockey: {x: 0.5336, y: 0.7201, cx: 0.5328, cy: 0.7277, x0: 1655, y0: 2766},
+  course: {x: 0.2865, y: 0.7265, cx: 0.2854, cy: 0.7381, x0: 789, y0: 2809},
+  velo: {x: 0.2899, y: 0.8224, cx: 0.2842, cy: 0.8295, x0: 785, y0: 3183},
+  raquettes: {x: 0.1016, y: 0.3353, cx: 0.1059, cy: 0.3463, x0: 161, y0: 1206},
+}
 const AMIS = [
-  { nom: 'Toi', x: 0.3906, y: 0.5051, cx: 0.3924, cy: 0.5283, image: 'toi', ton: '#3fd6cd', quand: 'ce soir' },
-  { nom: 'Léa', x: 0.5632, y: 0.4675, cx: 0.5642, cy: 0.4885, image: 'lea', ton: '#ff8a78', f: 1, quand: 'ce matin', fini: 'Ce matin, 7 h 42', etoiles: 4, sur: 'tapis de course',
+  { nom: 'Toi', ...LIEUX.salle, ton: '#3fd6cd', quand: 'ce soir' },
+  { nom: 'Eva', x: 0.2584, y: 0.5884, cx: 0.2601, cy: 0.5982, image: 'eva', ton: '#ffa98f', f: 1, sport: 'basket', quand: 'ce soir', fini: 'Ce soir, 18 h 30', etoiles: 3, sur: 'basket',
+    exos: [['s:basket', 'Entraînement', '1 h 30'], ['s:basket', 'Match, samedi', '1 h 15'], ['s:course', 'Course, jeudi', '35 min']], prix: ['s50', 'w12'] },
+  { nom: 'Léa', x: 0.4913, y: 0.4123, cx: 0.4927, cy: 0.4231, image: 'lea', ton: '#ff8a78', f: 1, quand: 'ce matin', fini: 'Ce matin, 7 h 42', etoiles: 4, sur: 'tapis de course',
     exos: [['press', 'Presse à cuisses', '4 séries'], ['fente', 'Fentes', '3 séries'], ['tapis', 'Tapis de course', '25 min']], prix: ['s100', 'w26', 'a1', 'sq6'] },
-  { nom: 'Sam', x: 0.4578, y: 0.5389, cx: 0.4456, cy: 0.5555, image: 'sam', ton: '#ff7a7e', quand: 'ce matin', fini: 'Ce matin, 8 h 05', etoiles: 3, sur: 'développé couché',
+  { nom: 'Sam', x: 0.4229, y: 0.4551, cx: 0.4155, cy: 0.464, image: 'sam', ton: '#ff7a7e', quand: 'ce matin', fini: 'Ce matin, 8 h 05', etoiles: 3, sur: 'développé couché',
     exos: [['tirh', 'Tirage horizontal', '4 séries'], ['mil', 'Développé militaire', '3 séries'], ['dc', 'Développé couché', '4 séries']], prix: ['s50', 'w12', 'dc1', 't10'] },
-  { nom: 'Inès', x: 0.5455, y: 0.5813, cx: 0.5334, cy: 0.5977, image: 'ines', ton: '#5cd694', f: 1, quand: 'hier', fini: 'Hier, 18 h 30', etoiles: 3, sur: 'développé haltères',
+  { nom: 'Zoé', x: 0.2024, y: 0.6828, cx: 0.2022, cy: 0.6943, image: 'zoe', ton: '#8fe3dc', f: 1, sport: 'course', quand: 'ce matin', fini: 'Ce matin, 6 h 50', etoiles: 4, sur: 'course à pied',
+    exos: [['s:course', 'Footing, 8 km', '45 min'], ['s:course', 'Fractionné, vendredi', '40 min'], ['s:raquettes', 'Raquettes, dimanche', '2 h']], prix: ['s100', 'w26', 'a1'] },
+  { nom: 'Marc', x: 0.0849, y: 0.7066, cx: 0.0807, cy: 0.7139, image: 'marc', ton: '#8fbcf2', sport: 'velo', quand: 'hier', fini: 'Hier, 14 h', etoiles: 4, sur: 'vélo',
+    exos: [['s:velo', 'Sortie, 72 km', '3 h'], ['s:velo', 'Sortie, mercredi', '1 h 30'], ['s:course', 'Course, lundi', '30 min']], prix: ['s100', 'w12', 'a1'] },
+  { nom: 'Inès', x: 0.4742, y: 0.4788, cx: 0.4669, cy: 0.4871, image: 'ines', ton: '#5cd694', f: 1, dx: -6, quand: 'hier', fini: 'Hier, 18 h 30', etoiles: 3, sur: 'développé haltères',
     exos: [['tirv', 'Tirage vertical', '4 séries'], ['dch', 'Développé haltères', '3 séries'], ['dc', 'Développé couché', '4 séries']], prix: ['s50', 'w12', 'p20', 'dc'] },
-  { nom: 'Malik', x: 0.6408, y: 0.498, cx: 0.6456, cy: 0.5143, image: 'malik', ton: '#ffd968', quand: 'hier', fini: 'Hier, 12 h 15', etoiles: 2, sur: 'vélo',
+  { nom: 'Malik', x: 0.5365, y: 0.4328, cx: 0.5412, cy: 0.4405, image: 'malik', ton: '#ffd968', dx: 8, quand: 'hier', fini: 'Hier, 12 h 15', etoiles: 2, sur: 'vélo en salle',
     exos: [['goblet', 'Goblet squat', '3 séries'], ['pompe4', 'Pompes', '3 séries'], ['velo', 'Vélo', '20 min']], prix: ['s10', 'w4', 'p20'] },
-  { nom: 'Nora', x: 0.4809, y: 0.4839, cx: 0.4805, cy: 0.5063, image: 'nora', ton: '#b0a5ff', f: 1, quand: 'samedi', fini: 'Samedi, 17 h 50', etoiles: 5, sur: 'tirage horizontal',
+  { nom: 'Anna', x: 0.1849, y: 0.3247, cx: 0.1857, cy: 0.3352, image: 'anna', ton: '#ffb27a', f: 1, sport: 'raquettes', quand: 'hier', fini: 'Hier, 9 h 15', etoiles: 2, sur: 'raquettes',
+    exos: [['s:raquettes', 'Sortie, 9 km', '3 h 15'], ['s:raquettes', 'Sortie, 20 décembre', '2 h 30']], prix: ['s10', 'w4'] },
+  { nom: 'Théo', x: 0.1631, y: 0.5643, cx: 0.1644, cy: 0.5768, image: 'theo', ton: '#b99cff', sport: 'basket', quand: 'vendredi', fini: 'Vendredi, 19 h', etoiles: 5, sur: 'basket',
+    exos: [['s:basket', 'Entraînement', '1 h 30'], ['s:basket', 'Match, mercredi', '1 h 20'], ['s:basket', 'Entraînement, lundi', '1 h 30']], prix: ['s100', 'w26', 'a1'] },
+  { nom: 'Nora', x: 0.4377, y: 0.4217, cx: 0.4375, cy: 0.4334, image: 'nora', ton: '#b0a5ff', f: 1, quand: 'samedi', fini: 'Samedi, 17 h 50', etoiles: 5, sur: 'tirage horizontal',
     exos: [['sdt', 'Soulevé de terre', '4 séries'], ['trac', 'Tractions', '4 séries'], ['tirh', 'Tirage horizontal', '3 séries']], prix: ['s100', 'st', 'sq', 't10'] },
-  { nom: 'Maya', x: 0.6496, y: 0.6411, cx: 0.6442, cy: 0.6684, image: 'maya', ton: '#f5b5c1', f: 1, repos: 9, dx: 8, quand: '9 jours', fini: 'Dernière séance, 19 décembre', etoiles: 2, sur: 'canapé',
+  { nom: 'Luca', x: 0.6765, y: 0.6006, cx: 0.6766, cy: 0.611, image: 'luca', ton: '#ff9c9f', sport: 'foot', quand: 'samedi', fini: 'Samedi, 15 h', etoiles: 3, sur: 'foot',
+    exos: [['s:foot', 'Match', '1 h 30'], ['s:foot', 'Entraînement, mardi', '1 h 30']], prix: ['s50', 'w12'] },
+  { nom: 'Tim', x: 0.4325, y: 0.7232, cx: 0.4318, cy: 0.7308, image: 'tim', ton: '#ffe07a', sport: 'unihockey', quand: 'jeudi', fini: 'Jeudi, 20 h', etoiles: 2, sur: 'unihockey',
+    exos: [['s:unihockey', 'Entraînement', '1 h 45'], ['s:unihockey', 'Tournoi, 21 décembre', '3 h']], prix: ['s10', 'w4'] },
+  { nom: 'Maya', x: 0.5238, y: 0.5081, cx: 0.5221, cy: 0.5206, image: 'maya', ton: '#f5b5c1', f: 1, repos: 9, dx: 22, quand: '9 jours', fini: 'Dernière séance, 19 décembre', etoiles: 2, sur: 'canapé',
     exos: [['hip', 'Hip thrust', '4 séries'], ['fente', 'Fentes', '3 séries'], ['escalier', 'Escalier', '15 min']], prix: ['s10', 'w4', 'sq6'] },
-  { nom: 'Jonas', x: 0.6112, y: 0.6215, cx: 0.6074, cy: 0.649, image: 'jonas', ton: '#7fe3dc', repos: 12, dx: -22, quand: '12 jours', fini: 'Dernière séance, 16 décembre', etoiles: 1, sur: 'canapé',
+  { nom: 'Jonas', x: 0.5052, y: 0.4993, cx: 0.5041, cy: 0.5119, image: 'jonas', ton: '#7fe3dc', repos: 12, dx: -26, quand: '12 jours', fini: 'Dernière séance, 16 décembre', etoiles: 1, sur: 'canapé',
     exos: [['sqb', 'Squat', '3 séries'], ['curl', 'Curl', '3 séries'], ['rameur', 'Rameur', '15 min']], prix: ['s1'] },
 ]
 // l'ordre des dessins sur la planche de l'app
@@ -150,8 +186,8 @@ const DESSINS = 'sqb press goblet sqh sqc fente step fentec sdt sdtr hip swing p
 const dessin = (id, f) => { const i = DESSINS.indexOf(id); return `background-image:url(dessins-${f ? 'femme' : 'homme'}.webp);background-size:1000% 500%;background-position:${i % 10 / 9 * 100}% ${Math.floor(i / 10) / 4 * 100}%` }
 
 // ---- La salle : on la déplace au doigt, on l'agrandit à deux doigts
-const scene = $('scene'), img = $('salle')
-let e = .29, px = 0, py = 0, anim = 0
+const scene = $('scene'), img = $('monde')
+let e = .3, px = 0, py = 0, anim = 0
 const bulles = AMIS.map((a) => {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'bulle' + (a.nom === 'Toi' ? ' toi' : a.repos ? ' repos' : '')
   b.innerHTML = `${a.nom[0]}<span>${a.nom.slice(1)}</span>`; b.setAttribute('aria-label', a.nom === 'Toi' ? 'Toi : ce que tes amis voient' : `Voir ${a.nom}`)
@@ -167,8 +203,8 @@ const borner = () => {
 const peindre = () => {
   borner()
   img.style.transform = `translate(${px}px,${py}px) scale(${e})`
-  scene.classList.toggle('loin', e < .24)
-  AMIS.forEach((a, i) => { bulles[i].style.transform = `translate(${px + a.x * W * e + (e < .55 && e >= .24 ? a.dx || 0 : 0)}px,${py + a.y * H * e - 6}px) translate(-50%,-100%)` })
+  scene.classList.toggle('loin', e < .27)
+  AMIS.forEach((a, i) => { bulles[i].style.transform = `translate(${px + a.x * W * e + (e < .55 ? (a.dx || 0) * (e < .27 ? .3 : 1) : 0)}px,${py + a.y * H * e - 6}px) translate(-50%,-100%)` })
 }
 const aller = (e2, cx, cy, ouX = .5, ouY = .5) => {
   cancelAnimationFrame(anim)
@@ -200,14 +236,15 @@ scene.addEventListener('click', (ev) => {
   if (glisse || ev.target.closest('button')) return
   const r = scene.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top
   const l = AMIS.map((a) => [Math.hypot(px + a.cx * W * e - x, py + a.cy * H * e - y), a]).sort((a, b) => a[0] - b[0])
-  if (l[0][0] < Math.max(26, 95 * e)) ouvrir(l[0][1])
+  if (l[0][0] < Math.max(24, 80 * e)) ouvrir(l[0][1])
 })
-$('tout').addEventListener('click', () => { $('mot').hidden = true; e > mini() * 1.05 ? aller(0, .5, .5) : aller(.29, .478, .45) })
+$('tout').addEventListener('click', () => { $('mot').hidden = true; e > mini() * 1.05 ? aller(0, .5, .5) : aller(.3, .42, .42) })
 new ResizeObserver(() => { if (scene.clientWidth) peindre() }).observe(scene)
 
 // ---- La rangée d'amis, de la dernière séance à la plus ancienne
-$('amis').innerHTML = AMIS.map((a, i) => `<button type="button" data-i="${i}"><span class="rond-nom" style="background:${a.ton}">${a.nom[0]}</span>${a.nom}<small>${a.quand}</small></button>`).join('')
-$('amis').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; const a = AMIS[b.dataset.i]; $('mot').hidden = true; aller(Math.max(.72, e), a.cx, a.cy, .5, .55) })
+const ranger = () => $('amis').innerHTML = AMIS.map((a, i) => `<button type="button" data-i="${i}"><span class="rond-nom" style="background:${a.ton}">${a.nom[0]}</span>${a.nom}<small>${a.quand}</small></button>`).join('')
+ranger()
+$('amis').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; const a = AMIS[b.dataset.i]; $('mot').hidden = true; aller(Math.max(.85, e), a.cx, a.cy, .5, .55) })
 
 // ---- Les panneaux
 const feuille = $('feuille'), fond = $('fond')
@@ -215,12 +252,12 @@ const montrer = (html) => { fond.innerHTML = html; if (!feuille.open) feuille.sh
 const entete = (t) => `<header><h2>${t}</h2><button type="button" class="x" data-ferme aria-label="Fermer">${ico(CROIX)}</button></header>`
 feuille.addEventListener('click', (ev) => { if (ev.target === feuille || ev.target.closest('[data-ferme]')) feuille.close() })
 const etoiles = (k) => `<span class="etoiles" role="img" aria-label="${k} étoiles sur 5">${[1, 2, 3, 4, 5].map((i) => `<svg viewBox="0 0 24 24" class="${i <= k ? 'pleine' : ''}"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.5 1.2 6.4L12 17.3l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>`).join('')}</span>`
-const VU = [['Mon statut et mes trophées', 1], ['Le jour et l’heure de ma séance', 1], ['Mes exercices, sans les poids', 1], ['Me montrer dans la salle', 1]]
+const VU = [['Mon statut et mes trophées', 1], ['Le jour et l’heure de mes séances', 1], ['Mes exercices, sans les poids', 1], ['Mes sports et leur durée', 1], ['Me montrer sur la carte', 1]]
 const ouvrir = (a) => {
-  if (a.nom === 'Toi') return montrer(entete('Ce que tes amis voient') + `<div class="carte liste">${VU.map((v, i) => `<button type="button" role="switch" aria-checked="${!!v[1]}" data-vu="${i}">${v[0]}<span class="inter"></span></button>`).join('')}</div><p><small>Jamais montré : tes poids séance par séance, tes notes, tes douleurs, ton âge, ton poids.</small></p>`)
-  montrer(`<div class="photo"><img src="ami-${a.image}.webp" alt="${a.nom} : ${a.sur}"><button type="button" class="x" data-ferme aria-label="Fermer">${ico(CROIX)}</button></div>
+  if (a.nom === 'Toi') return montrer(entete('Ce que tes amis voient') + `<div class="carte liste">${VU.map((v, i) => `<button type="button" role="switch" aria-checked="${!!v[1]}" data-vu="${i}">${v[0]}<span class="inter"></span></button>`).join('')}</div><p><small>Jamais montré : où tu étais, tes poids séance par séance, tes notes, tes douleurs, ton âge, ton poids.</small></p>`)
+  montrer(`<div class="photo"><img src="gros-${a.image}.webp" alt="${a.nom} : ${a.sur}"><button type="button" class="x" data-ferme aria-label="Fermer">${ico(CROIX)}</button></div>
   <div><h2>${a.nom}</h2>${etoiles(a.etoiles)}</div>
-  ${a.repos ? `<p>Au repos depuis ${a.repos} jours.</p>` : ''}<h3>${a.fini}</h3><ul class="carte liste exos">${a.exos.map((x) => `<li><i style="${dessin(x[0], a.f)}"></i>${x[1]}<span class="fin">${x[2]}</span></li>`).join('')}</ul>
+  ${a.repos ? `<p>Au repos depuis ${a.repos} jours.</p>` : ''}<h3>${a.fini}</h3><ul class="carte liste exos">${a.exos.map((x) => `<li>${x[0].startsWith('s:') ? `<i class="sp">${ico(SPORTS[x[0].slice(2)].trait)}</i>` : `<i style="${dessin(x[0], a.f)}"></i>`}${x[1]}<span class="fin">${x[2]}</span></li>`).join('')}</ul>
   <h3>Trophées</h3><ul class="medailles">${a.prix.map((k) => `<li>${MEDAILLES[k][1]}${MEDAILLES[k][0]}</li>`).join('')}</ul>`)
 }
 fond.addEventListener('click', (ev) => {
@@ -234,23 +271,75 @@ $('ouvrir-don').addEventListener('click', () => montrer(entete('Soutenir l’app
 
 // ---- Les amis : chacun doit accepter l'autre
 let amiEnPlus = 1
-const lesAmis = () => montrer(entete('Mes amis') + (amiEnPlus === 1 ? '<div class="carte don"><h2>Karim veut être ton ami</h2><p>Si tu acceptes, vous vous voyez tous les deux dans la salle.</p><div class="deux choixami"><button type="button" class="secondaire" id="non">Refuser</button><button type="button" class="secondaire" id="oui">Accepter</button></div></div>' : '')
-  + `<ul class="carte liste">${[...(amiEnPlus === 2 ? [{ nom: 'Karim', ton: '#9fd0ff', quand: 'nouveau' }] : []), ...AMIS.slice(1)].map((a) => `<li><span class="rond-nom petit" style="background:${a.ton}">${a.nom[0]}</span>${a.nom}<span class="fin">${a.repos ? 'au repos' : a.quand}</span></li>`).join('')}</ul>`)
+const lesAmis = () => montrer(entete('Mes amis') + (amiEnPlus === 1 ? '<div class="carte don"><h2>Karim veut être ton ami</h2><p>Si tu acceptes, vous vous voyez tous les deux sur la carte.</p><div class="deux choixami"><button type="button" class="secondaire" id="non">Refuser</button><button type="button" class="secondaire" id="oui">Accepter</button></div></div>' : '')
+  + `<ul class="carte liste">${[...(amiEnPlus === 2 ? [{ nom: 'Karim', ton: '#9fd0ff', quand: 'nouveau' }] : []), ...AMIS.slice(1, 6)].map((a) => `<li><span class="rond-nom petit" style="background:${a.ton}">${a.nom[0]}</span>${a.nom}<span class="fin">${a.repos ? 'au repos' : a.quand}</span></li>`).join('')}</ul>`)
+
+// ---- « Ma salle » ou « Mon sport » : le même compte, deux façons de noter
+const SPORTS = {
+  basket: { nom: 'Basket', quoi: 'Entraînement', min: 90, trait: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3v18M5.7 5.7c3.4 3.4 3.4 9.2 0 12.6M18.3 5.7c-3.4 3.4-3.4 9.2 0 12.6' },
+  foot: { nom: 'Foot', quoi: 'Entraînement', min: 90, trait: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8.2l3.6 2.6-1.4 4.2H9.8l-1.4-4.2zM12 3v5.2M20.6 9.6l-5 1.2M17.4 19.1L14.2 15M6.6 19.1L9.8 15M3.4 9.6l5 1.2' },
+  unihockey: { nom: 'Unihockey', quoi: 'Entraînement', min: 105, trait: 'M18.5 3L10 17c-1.2 2-2.6 3-4.8 3H3.5M18.5 20.5a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4z' },
+  course: { nom: 'Course', quoi: 'Footing', min: 45, trait: 'M15 5.6a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM7.5 9.5l4-2.2 3 1.2 1.6 2.4 3 .8M12.2 8l-2 5.2 3.6 2.8-1 5.5M9.6 14.6L8.4 18H4.6' },
+  velo: { nom: 'Vélo', quoi: 'Sortie', min: 180, trait: 'M5.8 18.5a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2zM18.2 18.5a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2zM5.8 14.9l3.6-6.4h6l2.8 6.4M9.4 8.5l3 6.4H5.8M12.4 14.9l3-6.4L14.6 6h2.6M8 8.5h2.6' },
+  raquettes: { nom: 'Raquettes', quoi: 'Sortie', min: 150, trait: 'M2.5 19.5L9 7l4.4 7.2 2.1-3L21.500 19.500zM7 11l2 1.700 2.200-1.900' },
+}
+const HALTERE = 'M2 12h2M20 12h2M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10'
+let mode = 'salle', sport = 'basket', choisi = 'basket', duree = 90, jour = 0, revient = false, minuteur = 0
+const faites = [], prevus = [], JOURS = ['Ce soir', 'Hier', 'Samedi']
+const SEMAINE = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'], PREVU = { basket: 4, foot: 1, unihockey: 3, course: 2, velo: 5, raquettes: 6 }
+const heures = (m) => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}`
+/** Pose « Toi » sur la carte, au terrain de la dernière séance. */
+const poser = (lieu) => { const l = LIEUX[lieu]; Object.assign(AMIS[0], l); const p = $('pose'); p.src = `pose-${lieu}.webp`; p.style.left = l.x0 + 'px'; p.style.top = l.y0 + 'px'; $('moi-image').src = `gros-toi-${lieu}.webp`; if (scene.clientWidth) peindre() }
+const adapter = () => {
+  const s = mode === 'sport'
+  for (const t of document.querySelectorAll('[data-titre]')) t.textContent = s ? 'Mon sport' : 'Ma salle'
+  $('moi-salle').hidden = s; $('moi-sport').hidden = $('pied-sport').hidden = !s; $('v-seul').classList.toggle('en-sport', s)
+  if (s) {
+    const n = PREVU[sport], pour = (i) => i === n ? sport : prevus.find((p) => p.jour === i)?.sport, fait0 = faites.find((f) => f.jour === 0)
+    $('moi-sport').innerHTML = `<div class="carte plan"><div class="bande">${'LMMJVSD'.split('').map((j, i) => `<span class="${i ? '' : 'ce'}">${j}<i class="badge ${i === 0 && fait0 ? 'fait' : pour(i) ? '' : 'rien'}">${i === 0 && fait0 ? ico(SPORTS[fait0.sport].trait) : pour(i) ? ico(SPORTS[pour(i)].trait) : '·'}</i></span>`).join('')}</div>
+      <p><small>${SEMAINE[n]}</small><span><i class="badge">${ico(SPORTS[sport].trait)}</i><b>${SPORTS[sport].nom}, ${SPORTS[sport].quoi.toLowerCase()}</b><em>${heures(SPORTS[sport].min)}</em></span></p></div>
+      <ul class="carte liste faites">${[...faites, { sport, jour: 9, min: SPORTS[sport].min, quoi: SPORTS[sport].quoi }].slice(0, 2).map((f) => `<li><i class="sp">${ico(SPORTS[f.sport].trait)}</i><span>${SPORTS[f.sport].nom}, ${f.quoi.toLowerCase()}<br><small>${JOURS[f.jour] ?? SEMAINE[PREVU[f.sport]] + ' dernier'}</small></span><span class="fin">${heures(f.min)}</span></li>`).join('')}</ul>`
+  }
+  onglets()
+}
+const cocher = () => { clearTimeout(minuteur); for (const c of document.querySelectorAll('[data-coche]')) c.hidden = false; minuteur = setTimeout(() => { for (const c of document.querySelectorAll('[data-coche]')) c.hidden = true }, 4000) }
+const grille = (actif) => `<div class="sports">${Object.entries(SPORTS).map(([k, s]) => `<button type="button" data-s="${k}" aria-pressed="${k === actif}">${ico(s.trait)}${s.nom}</button>`).join('')}</div>`
+const choisirMode = () => montrer(entete('Que veux-tu noter ?') + `<div class="gros-choix"><button type="button" data-m="salle" aria-pressed="${mode === 'salle'}"><i>${ico(HALTERE)}</i><b>Ma salle</b><small>Programme, séries et charges</small>${ico('M9 5l7 7-7 7')}</button><button type="button" data-m="sport" aria-pressed="${mode === 'sport'}"><i>${ico(SPORTS.basket.trait)}</i><b>Mon sport</b><small>Une séance en trois touches</small>${ico('M9 5l7 7-7 7')}</button></div><p><small>Tu peux changer quand tu veux, rien n’est perdu.</small></p>`)
+const choisirSport = () => montrer(entete('Ton sport principal') + grille('') + '<p><small>Tu pourras noter tous les autres aussi.</small></p>')
+const formulaire = () => montrer(entete('Ajouter une séance') + grille(choisi)
+  + `<div class="duree"><button type="button" data-d="-15" aria-label="Moins">${ico('M5 12h14')}</button><b id="duree">${heures(duree)}</b><button type="button" data-d="15" aria-label="Plus">${ico('M12 5v14M5 12h14')}</button></div>
+  <div class="jours">${['Aujourd’hui', 'Hier', 'Samedi'].map((j, i) => `<button type="button" data-j="${i}" aria-pressed="${i === jour}">${j}</button>`).join('')}</div>
+  <div class="carte liste"><button type="button" role="switch" aria-checked="${revient}" data-revient>Revient chaque semaine<span class="inter"></span></button></div>
+  <button type="button" class="principal" id="garder">Ajouter</button>`)
+fond.addEventListener('click', (ev) => {
+  const b = ev.target.closest('button'); if (!b) return
+  if (b.dataset.m === 'salle') { mode = 'salle'; poser('salle'); feuille.close(); adapter(); vue('seul') }
+  if (b.dataset.m === 'sport') choisirSport()
+  if (b.dataset.s && !$('garder')) { mode = 'sport'; sport = choisi = b.dataset.s; duree = SPORTS[sport].min; poser(sport); feuille.close(); adapter(); vue('seul') }
+  else if (b.dataset.s) { choisi = b.dataset.s; duree = SPORTS[choisi].min; for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b); $('duree').textContent = heures(duree) }
+  if (b.dataset.d) { duree = Math.min(600, Math.max(15, duree + +b.dataset.d)); $('duree').textContent = heures(duree) }
+  if (b.dataset.j) { jour = +b.dataset.j; for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b) }
+  if ('revient' in b.dataset) { revient = !revient; b.setAttribute('aria-checked', revient) }
+  if (b.id === 'garder') { faites.unshift({ sport: choisi, jour, min: duree, quoi: SPORTS[choisi].quoi }); faites.sort((a, c) => a.jour - c.jour); if (revient) prevus.push({ sport: choisi, jour: [0, 6, 5][jour] }); AMIS[0].quand = ['ce soir', 'hier', 'samedi'][faites[0].jour]; poser(faites[0].sport); ranger(); feuille.close(); adapter(); cocher() }
+})
+$('ajouter').addEventListener('click', () => { jour = 0; revient = false; choisi = sport; duree = SPORTS[sport].min; formulaire() })
+document.addEventListener('click', (ev) => { if (ev.target.closest('[data-choix]')) choisirMode() })
 
 // ---- Les onglets
 $('bande').innerHTML = [['L', 'A', 'fait'], ['M', '', 'rien'], ['M', 'B', ''], ['J', '', 'rien'], ['V', 'A', ''], ['S', '', 'rien'], ['D', '', 'rien']].map((j, i) => `<span class="${i === 0 ? 'ce' : ''}">${j[0]}<i class="badge ${j[2]}">${j[1] || '·'}</i></span>`).join('')
 $('lignes').innerHTML = [['Mon profil', ''], ['Mes amis', '1 demande'], ['Ce que mes amis voient', ''], ['Mes données', '']].map((l) => `<button type="button" data-l="${l[0]}">${l[0]}<span class="fin">${l[1]}</span></button>`).join('')
 $('lignes').addEventListener('click', (ev) => { const l = ev.target.closest('button')?.dataset.l; if (l === 'Ce que mes amis voient') ouvrir(AMIS[0]); if (l === 'Mes amis') lesAmis() })
 const ONGLETS = [['amis', 'Ma salle', 'M2 12h2M20 12h2M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10'], ['', 'Programme', 'M8 6h12M8 12h12M8 18h12M3.5 6h.01M3.5 12h.01M3.5 18h.01'], ['', 'Progrès', 'M4 19V5M4 19h16M8 15l4-5 3 3 5-7'], ['moi', 'Moi', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4.5 4-6.5 8-6.5s7 2 8 6.5']]
+let ici = 'amis'
+const onglets = () => { $('nav').innerHTML = ONGLETS.map((o) => { const s = mode === 'sport'; return `<button type="button" data-o="${o[0]}" ${o[0] === (ici === 'seul' ? 'amis' : ici) ? 'aria-current="page"' : ''}>${ico(o[0] === 'amis' && s ? SPORTS[sport].trait : o[2])}${o[1] === 'Moi' ? 'Alex' : s && o[0] === 'amis' ? 'Mon sport' : s && o[1] === 'Programme' ? 'Séances' : o[1]}</button>` }).join('') }
 const vue = (v) => {
-  for (const x of ['amis', 'seul', 'moi']) $('v-' + x).hidden = x !== v
-  $('nav').innerHTML = ONGLETS.map((o) => `<button type="button" data-o="${o[0]}" ${o[0] === (v === 'seul' ? 'amis' : v) ? 'aria-current="page"' : ''}>${ico(o[2])}${o[1] === 'Moi' ? 'Alex' : o[1]}</button>`).join('')
-  if (v === 'amis') peindre()
+  ici = v; for (const x of ['amis', 'seul', 'moi']) $('v-' + x).hidden = x !== v
+  onglets(); if (v === 'amis') peindre()
 }
 $('nav').addEventListener('click', (ev) => { const o = ev.target.closest('button'); if (!o) return; if (o.dataset.o) vue(o.dataset.o); else montrer(entete(o.textContent) + '<p>Cette page ne fait pas partie de la maquette.</p>') })
 document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-vue]'); if (b) vue(b.dataset.vue) })
-vue('amis')
-px = scene.clientWidth / 2 - .478 * W * e; py = scene.clientHeight / 2 - .45 * H * e; peindre()
+vue('amis'); poser('salle')
+px = scene.clientWidth / 2 - .42 * W * e; py = scene.clientHeight / 2 - .42 * H * e; peindre()
 }
 </script>
 </body>
