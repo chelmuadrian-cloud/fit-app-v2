@@ -424,7 +424,7 @@ function EcranAmis({ page }: { page: string[] }) {
 }
 
 /** creer : range le code sur le serveur. */
-export function Inviter({ fermer, fini, creer }: { fermer: string; fini: () => void; creer: (surnom: string, code: string) => Promise<unknown> }) {
+export function Inviter({ fermer, fini, creer, children }: { fermer: string; fini: () => void; creer: (surnom: string, code: string) => Promise<unknown>; children?: ReactNode }) {
   const [surnom, setSurnom] = useState('')
   const [fait, setFait] = useState(false)
   // le même code repart si la réponse s'est perdue
@@ -443,6 +443,7 @@ export function Inviter({ fermer, fini, creer }: { fermer: string; fini: () => v
     <Feuille titre="Inviter" bouton="Annuler" fermer={fermer} pied={<button className="principal" disabled={!surnom.trim() || occupe} onClick={() => void faire(() => creer(surnom.trim(), code.current), () => { setFait(true); fini() })}>{occupe ? 'Un instant…' : 'Créer le code'}</button>}>
       <ChampSurnom valeur={surnom} changer={setSurnom} />
       <p className="petit-texte">Pour le reconnaître. Un prénom ou un surnom suffit.</p>
+      {children}
       <Erreur>{erreur}</Erreur>
     </Feuille>
   )
