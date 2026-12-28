@@ -35,6 +35,8 @@ Lire `docs/SUIVI.md` au début de chaque séance, dire en 3 lignes où on en est
 - Couleurs : bleu nuit `#11283E` et `#0B1F33`, turquoise `#3FD6CD`, jaune plein `#FFD21F`. Police Inter partout (Instrument Sans seulement sur l'enseigne).
 - Comme une app, pas comme une page : la barre du haut ne bouge jamais (retour à gauche, titre au milieu, une action à droite), l'action principale est un bouton jaune fixe en bas, seule la liste défile. Composants dans `src/ecrans/Cadre.tsx` (`Ecran`, `Feuille`, `Segments`, `Compteur`, `Ligne`).
 - Un réglage s'ouvre dans un panneau qui monte du bas : fermé par « OK », en le tirant, en touchant à côté ou avec le retour du téléphone. « OK » si c'est déjà enregistré, une croix si rien n'est fait tant qu'on n'a pas touché le bouton jaune.
+- Contraste : 4,5 au moins pour un texte, 3 pour un contour (`src/contraste.test.ts`). Sur turquoise ou jaune, le texte est bleu nuit, jamais jaune ni gris.
+- Le bouton jaune ne doit pas laisser croire qu'il valide autre chose que ce qu'il fait. Pas de bouton jaune pendant le repos.
 - Une fonction = un seul bouton. Un seul bouton jaune plein par écran. Tout ce qui se touche a un contour. Turquoise = choisi.
 - Peu de texte. On ne dit pas « enregistré » ; un message ne sert qu'à annuler (enlever, supprimer, remplacer, sauter).
 - Mise en page : bords à 16 px, 12 à 14 px entre les blocs, cartes arrondies à 16 px, zones à toucher de 44 px au moins. Vérifier en 385 × 752 et 320 × 568, avec de vrais touchers.
