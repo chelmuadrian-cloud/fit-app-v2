@@ -117,6 +117,14 @@ export function enregistrer({ seances, supprimer, ...x }: Ecriture): Promise<voi
   return suite
 }
 
+/** Une clé à part des données d'entraînement (la connexion au compte) : jamais dans une sauvegarde, mais effacée par « Tout effacer ». */
+export const lireCle = (cle: string): Promise<unknown> => avec('readonly', (r) => attendre(r.get(cle)))
+export function ecrireCle(cle: string, valeur: unknown): Promise<void> {
+  const suite = file.then(() => avec('readwrite', async (r) => { await (valeur === null ? attendre(r.delete(cle)) : attendre(r.put(valeur, cle))) }))
+  file = suite.catch(() => {})
+  return suite
+}
+
 /** Remet l'app à zéro : profil, programme, séances, achats, trophées. Rien ne reste sur le téléphone. */
 export function toutEffacer(): Promise<void> {
   const suite = file.then(() => avec('readwrite', async (r, s) => {

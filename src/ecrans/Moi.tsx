@@ -5,9 +5,11 @@ import { reunirPesees } from '../donnees/objectifs'
 import { LIEUX, NIVEAUX, OBJECTIFS, PERSONNAGES } from '../donnees/profil'
 import { creerSauvegarde, lireSauvegarde, nomFichier, type Sauvegarde } from '../donnees/sauvegarde'
 import { reunirButs } from '../donnees/trophees'
+import { SERVEUR, useConnexion, useCoupe, type Connexion } from '../compte/client'
 import { NOMBRE_QUESTIONS } from '../navigation'
 import { donner } from '../partager'
 import { Ecran, Feuille, Ligne, Vide } from './Cadre'
+import { Compte } from './Compte'
 import { installee, Installer } from './Installer'
 import { UneReponse } from './Questions'
 
@@ -30,6 +32,8 @@ export function Moi({ d, page, pret, enregistrer, dire, effacer }: Props) {
     if ('erreur' in r) dire(r.erreur)
     else setLue(r.sauvegarde)
   }
+  const connexion = useConnexion(), coupe = useCoupe()
+  if (SERVEUR && page[0] === 'compte') return <Compte page={page.slice(1)} />
   const n = page[0] === 'question' ? Number(page[1]) : 0
   return (
     <>
@@ -45,6 +49,7 @@ export function Moi({ d, page, pret, enregistrer, dire, effacer }: Props) {
           </ul>
         ) : <Vide n="cible" action={<a className="principal" href="#/questions/1">Commencer</a>}>Quelques questions pour te connaître.</Vide>}
         <ul className="liste">
+          {SERVEUR && <Ligne nom="Compte" valeur={connexion ? connexion.compte.surnom : coupe ? 'Déconnecté' : 'Facultatif'} vers="moi/compte" />}
           {p && <Ligne nom="Sauvegarder" onClick={() => void donnerFichier(d).then((x) => x && dire(x))} />}
           <Ligne nom="Restaurer" onClick={() => fichier.current?.click()} />
           {!installee() && <Ligne nom="Installer l’app" vers="moi/installer" />}
@@ -57,7 +62,7 @@ export function Moi({ d, page, pret, enregistrer, dire, effacer }: Props) {
       </Ecran>
       {p && n >= 1 && n <= NOMBRE_QUESTIONS && <UneReponse key={n} n={n} profil={p} changer={(profil) => { enregistrer({ profil }).catch(() => {}) }} />}
       {page[0] === 'installer' && <Feuille titre="Installer" fermer="moi"><Installer /></Feuille>}
-      {page[0] === 'effacer' && <Effacer d={d} effacer={effacer} dire={dire} />}
+      {page[0] === 'effacer' && <Effacer d={d} connexion={connexion} effacer={effacer} dire={dire} />}
       {lue && <Restaurer d={d} lue={lue} fermer={() => setLue(null)} restaurer={async () => {
         await enregistrer({ profil: lue.profil, programme: lue.programme, autres: lue.autres, pesees: reunirPesees(d.pesees, lue.pesees), perso: lue.perso, seances: lue.historique, boutique: reunir(d.boutique, lue.boutique), buts: reunirButs(d.buts, lue.buts) }).then(() => dire('Sauvegarde restaurée.'), () => {})
         setLue(null)
@@ -90,12 +95,14 @@ function Restaurer({ d, lue, fermer, restaurer }: { d: Donnees; lue: Sauvegarde;
 }
 
 /** Ce qui part, une sauvegarde proposée, et un seul bouton rouge. */
-function Effacer({ d, effacer, dire }: { d: Donnees; effacer: () => Promise<void>; dire: (x: string) => void }) {
+function Effacer({ d, connexion, effacer, dire }: { d: Donnees; connexion: Connexion | null; effacer: () => Promise<void>; dire: (x: string) => void }) {
   const [erreur, setErreur] = useState('')
   const n = d.historique.length
   return (
     <Feuille titre="Tout effacer ?" bouton="Annuler" fermer="moi" pied={<button className="principal rouge" onClick={() => effacer().catch(() => setErreur('Rien n’a été effacé. Réessaie.'))}>Tout effacer</button>}>
       <p className="attention">Profil, programmes, {n ? `${n} séance${n > 1 ? 's' : ''}` : 'séances'}, points et trophées. Impossible de revenir en arrière.</p>
+      {connexion && <p className="petit-texte">Ce téléphone sera déconnecté. Ton compte reste : pour le supprimer, va dans Compte.</p>}
+      {connexion?.aNoter && <a className="secondaire" href="#/moi/compte/code">Noter d’abord mon code de secours</a>}
       <p role="alert" className="erreur">{erreur}</p>
       {d.profil && <button className="secondaire" onClick={() => void donnerFichier(d).then((x) => x && dire(x))}>Sauvegarder d’abord</button>}
     </Feuille>

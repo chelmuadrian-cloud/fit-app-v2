@@ -1,0 +1,181 @@
+/**
+ * Le compte, facultatif. Rien ici n'est nécessaire à l'app : sans réseau ou sans compte, tout marche pareil.
+ * Les jetons sont courts et révocables, car les autres apps du même domaine pourraient les lire.
+ */
+import { useSyncExternalStore } from 'react'
+import { ecrireCle, lireCle } from '../donnees/base'
+import { PREFIXE } from '../identite'
+import { ACCORD, nouveauCode } from './codes'
+
+/** L'adresse du serveur. Vide tant que Cloudflare n'est pas branché : l'app ne montre alors aucun compte. */
+export const SERVEUR: string = import.meta.env.VITE_SERVEUR ?? ''
+
+export type Compte = { id: string; surnom: string; admin: boolean }
+/**
+ * Ce que ce téléphone garde du compte.
+ * aNoter : le code de secours, jusqu'à ce que la personne dise l'avoir noté. aEnvoyer : un nouveau code dont le serveur n'a pas confirmé la réception.
+ */
+export type Connexion = { compte: Compte; jeton: string; renouvellement: string; fin: number; vuLe: number; aNoter?: string; aEnvoyer?: string }
+type Recu = { compte: Compte; jeton: string; renouvellement: string; fin: number }
+
+export type Raison = 'reseau' | 'code-inconnu' | 'trop-d-essais' | 'deconnecte' | 'acces-expire' | 'panne'
+export class Echec extends Error {
+  constructor(readonly raison: Raison) { super(raison) }
+}
+export const MESSAGES: Record<Raison, string> = {
+  reseau: 'Pas de réseau. Réessaie plus tard.',
+  'code-inconnu': 'Ce code ne marche pas. Vérifie-le, ou demande-en un autre.',
+  'trop-d-essais': 'Trop d’essais. Réessaie dans une heure.',
+  deconnecte: 'Ce téléphone est déconnecté. Entre ton code de secours.',
+  'acces-expire': 'Le serveur a un problème. Réessaie plus tard.',
+  panne: 'Le serveur a un problème. Réessaie plus tard.',
+}
+export const raison = (e: unknown): Raison => (e instanceof Echec ? e.raison : 'panne')
+
+/* ---- Ce que le téléphone garde ---- */
+/** COUPE : ce téléphone a été déconnecté par le serveur, pas par la personne. On le lui dit jusqu'à ce qu'elle revienne. */
+const CLE = 'compte', ATTENTE = 'compte-attente', COUPE = 'compte-coupe'
+let actuelle: Connexion | null = null
+let coupe = false
+const ecoutent = new Set<() => void>()
+const montrer = (c: Connexion | null, x: boolean) => {
+  actuelle = c
+  coupe = x
+  ecoutent.forEach((f) => f())
+}
+const ecouter = (f: () => void) => { ecoutent.add(f); return () => ecoutent.delete(f) }
+export const useConnexion = () => useSyncExternalStore(ecouter, () => actuelle)
+export const useCoupe = () => useSyncExternalStore(ecouter, () => coupe)
+
+const lire = async (): Promise<Connexion | null> => {
+  const c = (await lireCle(CLE)) as Connexion | undefined
+  return c && typeof c.jeton === 'string' && typeof c.renouvellement === 'string' && typeof c.compte?.surnom === 'string' ? c : null
+}
+const garder = async (c: Connexion | null, x = false) => {
+  await ecrireCle(CLE, c)
+  await ecrireCle(COUPE, x || null)
+  montrer(c, x)
+}
+/** Une seule chose à la fois, même avec l'app ouverte deux fois : un jeton de renouvellement ne sert qu'une fois. */
+let suite: Promise<unknown> = Promise.resolve()
+function seul<T>(faire: () => Promise<T>): Promise<T> {
+  if (navigator.locks) return navigator.locks.request(`${PREFIXE}compte`, faire) as Promise<T>
+  const r = suite.then(faire)
+  suite = r.catch(() => {})
+  return r
+}
+
+/* ---- Parler au serveur ---- */
+async function appeler<T = object>(methode: string, chemin: string, corps?: object, jeton?: string): Promise<T> {
+  const arret = new AbortController(), t = setTimeout(() => arret.abort(), 15_000)
+  let r: Response, x: { erreur?: string }
+  try {
+    r = await fetch(SERVEUR + chemin, {
+      method: methode, signal: arret.signal, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store',
+      headers: { ...(corps && { 'Content-Type': 'application/json' }), ...(jeton && { Authorization: `Bearer ${jeton}` }) },
+      ...(corps && { body: JSON.stringify(corps) }),
+    })
+    x = await r.json()
+  } catch {
+    throw new Echec('reseau')
+  } finally {
+    clearTimeout(t)
+  }
+  if (r.ok) return x as T
+  throw new Echec(x.erreur && Object.hasOwn(MESSAGES, x.erreur) ? (x.erreur as Raison) : 'panne')
+}
+const depuis = ({ compte, jeton, renouvellement, fin }: Recu): Connexion => ({ compte, jeton, renouvellement, fin, vuLe: Date.now() })
+
+/** vu : le jeton qu'on croit bon. Si une autre fenêtre l'a déjà changé, on prend le sien. */
+const renouveler = (vu: string): Promise<Connexion> => seul(async () => {
+  const c = await lire()
+  if (!c) throw new Echec('deconnecte')
+  if (c.renouvellement !== vu) return c
+  try {
+    // le nouveau jeton est écrit avant de servir : si l'app se ferme ici, l'ancien marche encore
+    const neuve = { ...c, ...depuis(await appeler<Recu>('POST', '/v1/renouveler', { renouvellement: vu })) }
+    await garder(neuve)
+    return neuve
+  } catch (e) {
+    if (raison(e) === 'deconnecte') await garder(null, true)
+    throw e
+  }
+})
+async function avecCompte<T = object>(methode: string, chemin: string, corps?: object): Promise<T> {
+  let c = await lire()
+  if (!c) throw new Echec('deconnecte')
+  if (c.fin - 60_000 < Date.now()) c = await renouveler(c.renouvellement)
+  try {
+    return await appeler<T>(methode, chemin, corps, c.jeton)
+  } catch (e) {
+    if (raison(e) !== 'acces-expire') throw e
+    c = await renouveler(c.renouvellement)
+    return appeler<T>(methode, chemin, corps, c.jeton)
+  }
+}
+
+/* ---- Entrer ---- */
+/** Le code de secours est fabriqué ici et gardé avant l'envoi : si la réponse se perd, la même invitation retrouve le compte déjà créé. */
+export const inscrire = (invitation: string): Promise<void> => seul(async () => {
+  const avant = (await lireCle(ATTENTE)) as { invitation: string; secours: string } | undefined
+  const repris = avant?.invitation === invitation
+  const secours = repris ? avant.secours : nouveauCode('secours')
+  if (!repris) await ecrireCle(ATTENTE, { invitation, secours })
+  const recu = await appeler<Recu>('POST', '/v1/inscription', { invitation, secours, accord: ACCORD })
+    .catch((e) => { if (repris && raison(e) === 'code-inconnu') return appeler<Recu>('POST', '/v1/connexion', { secours }); throw e })
+  await garder({ ...depuis(recu), aNoter: secours })
+  await ecrireCle(ATTENTE, null)
+})
+export const connecter = (secours: string): Promise<void> => seul(async () => {
+  await garder(depuis(await appeler<Recu>('POST', '/v1/connexion', { secours })))
+  await ecrireCle(ATTENTE, null)
+})
+
+/* ---- Son compte ---- */
+const noter = (x: Partial<Connexion>) => seul(async () => {
+  const c = await lire()
+  if (c) await garder({ ...c, ...x })
+})
+/** Le code est noté : le téléphone l'oublie. */
+export const codeNote = () => noter({ aNoter: undefined })
+/** Annule l'ancien code et déconnecte les autres téléphones. Le même code repart tant que le serveur n'a pas répondu. */
+export async function nouveauSecours(): Promise<void> {
+  const secours = (await lire())?.aEnvoyer ?? nouveauCode('secours')
+  await noter({ aEnvoyer: secours })
+  await avecCompte('POST', '/v1/compte/secours', { secours })
+  await noter({ aEnvoyer: undefined, aNoter: secours })
+}
+export const exporterCompte = () => avecCompte('GET', '/v1/compte')
+export async function supprimerCompte(): Promise<void> {
+  await avecCompte('DELETE', '/v1/compte').catch((e) => { if (raison(e) !== 'deconnecte') throw e })
+  await seul(() => garder(null))
+}
+/** Efface la connexion du téléphone, puis prévient le serveur s'il est joignable. faire : ce qui s'efface en même temps. */
+export async function oublier(faire: () => Promise<void> = async () => {}): Promise<void> {
+  const c = await seul(async () => {
+    const x = await lire().catch(() => null)
+    await faire()
+    await garder(null)
+    return x
+  })
+  if (c && SERVEUR) void appeler('POST', '/v1/deconnexion', { renouvellement: c.renouvellement }).catch(() => {})
+}
+/** À l'ouverture, une fois par jour au plus : la connexion reste bonne tant qu'on se sert de l'app. Sans réseau, rien ne se passe. */
+export async function entretenir(): Promise<void> {
+  if (!SERVEUR) return
+  try {
+    const c = await lire()
+    montrer(c, !c && (await lireCle(COUPE)) === true)
+    if (!c) return
+    if (c.aEnvoyer) await nouveauSecours()
+    else if (Date.now() - c.vuLe > 86_400_000) await renouveler(c.renouvellement)
+  } catch { /* on réessaiera à la prochaine ouverture */ }
+}
+
+/* ---- Les amis, pour l'administrateur ---- */
+export type Amis = { comptes: { id: string; surnom: string; creeLe: number; appareils: number }[]; invitations: { id: string; surnom: string; expireLe: number }[] }
+export const lireAmis = () => avecCompte<Amis>('GET', '/v1/amis')
+export const inviter = (surnom: string, invitation: string) => avecCompte('POST', '/v1/amis/invitations', { surnom, invitation })
+export const annulerInvitation = (id: string) => avecCompte('DELETE', `/v1/amis/invitations/${id}`)
+export const secoursAmi = (id: string, secours: string) => avecCompte('POST', `/v1/amis/comptes/${id}/secours`, { secours })
+export const retirerAmi = (id: string) => avecCompte('DELETE', `/v1/amis/comptes/${id}`)

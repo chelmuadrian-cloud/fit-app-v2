@@ -16,7 +16,7 @@ h2 { font-size: 15px; color: var(--doux); font-weight: 600; letter-spacing: 0; m
 h3 { font-size: 15px; color: var(--doux); font-weight: 600; letter-spacing: 0; }
 small { font-size: 14px; color: var(--doux); font-weight: 400; }
 em { font-style: normal; }
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; touch-action: manipulation; }
 a { color: inherit; text-decoration: none; }
 .icone, nav svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -462,3 +462,18 @@ section { display: grid; gap: 10px; }
   .mini i { width: 22px; height: 22px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; } }
+
+/* ---- Compte ---- */
+.code-affiche.long { grid-template-columns: repeat(3, 1fr); }
+textarea.code { display: block; resize: none; padding: 11px 14px; line-height: 1.4; }
+.code { text-transform: uppercase; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.code::placeholder { letter-spacing: 0.12em; }
+.code-affiche { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; user-select: all; -webkit-user-select: all; }
+.code-affiche span { display: grid; place-items: center; min-height: 48px; border: 1px solid var(--trait); border-radius: 12px; background: var(--profond); font-size: 20px; font-weight: 700; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+.accord { border: 1px solid var(--trait); border-radius: 16px; background: var(--carte); }
+.repli > summary { list-style: none; cursor: pointer; }
+.repli > summary::-webkit-details-marker { display: none; }
+.repli[open] > summary .icone { transform: rotate(180deg); }
+.repli > div { padding: 12px 14px; }
+.tes-donnees { display: grid; gap: 12px; font-size: 15px; }
+.tes-donnees h3 { color: var(--turquoise); }
