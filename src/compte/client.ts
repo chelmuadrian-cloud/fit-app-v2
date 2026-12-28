@@ -196,6 +196,9 @@ export async function accepter(id: string): Promise<void> {
 export async function changerCorps(id: string, oui: boolean): Promise<void> {
   await noterCompte(id, await avecCompte<{ corps: boolean }>('POST', '/v1/compte/corps', { oui }, id))
 }
+export async function changerSurnom(id: string, surnom: string): Promise<void> {
+  await noterCompte(id, await avecCompte<{ surnom: string }>('POST', '/v1/compte/surnom', { surnom }, id))
+}
 /** Un autre téléphone du même compte a changé ce choix. */
 export const noterCorps = (id: string, corps: boolean) => noterCompte(id, { corps })
 export const lireConnexion = lire

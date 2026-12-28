@@ -197,6 +197,18 @@ async function accorder({ base, qui, t, corps }: Contexte) {
   return { accord: Math.max(a as number, qui.accord) }
 }
 
+function lireSurnom(x: unknown): string {
+  const surnom = typeof x === 'string' ? x.trim() : ''
+  if (!surnom || surnom.length > SURNOM_MAX) throw new Refus(400, 'invalide')
+  return surnom
+}
+/** Chacun change le sien ; l'administrateur voit le nouveau dans « Amis ». */
+async function changerSurnom({ base, qui, corps }: Contexte) {
+  const surnom = lireSurnom(corps.surnom)
+  await base.prepare('UPDATE comptes SET surnom = ? WHERE id = ?').bind(surnom, qui.compte).run()
+  return { surnom }
+}
+
 /* ---- Les amis : l'administrateur seulement ---- */
 async function amis({ base, t }: Contexte) {
   const [c, i] = await base.batch<unknown>([
@@ -209,8 +221,7 @@ async function amis({ base, t }: Contexte) {
   }
 }
 async function inviter({ base, t, corps }: Contexte) {
-  const surnom = typeof corps.surnom === 'string' ? corps.surnom.trim() : ''
-  if (!surnom || surnom.length > SURNOM_MAX) throw new Refus(400, 'invalide')
+  const surnom = lireSurnom(corps.surnom)
   const e = await empreinte('invitation', code(corps.invitation, 'invitation'))
   // la même demande envoyée deux fois ne fait qu'une invitation
   await base.prepare('INSERT INTO invitations (id, empreinte, surnom, cree_le, expire_le) VALUES (?, ?, ?, ?, ?) ON CONFLICT (empreinte) DO NOTHING').bind(crypto.randomUUID(), e, surnom, t, t + DUREES.invitation).run()
@@ -248,6 +259,7 @@ export const ROUTES: Route[] = [
   { methode: 'GET', chemin: '/v1/compte', qui: 'compte', faire: exporter },
   { methode: 'DELETE', chemin: '/v1/compte', qui: 'compte', faire: supprimer },
   { methode: 'POST', chemin: '/v1/compte/secours', qui: 'compte', faire: secours },
+  { methode: 'POST', chemin: '/v1/compte/surnom', qui: 'compte', faire: changerSurnom },
   { methode: 'POST', chemin: '/v1/compte/accord', qui: 'compte', faire: accorder },
   { methode: 'POST', chemin: '/v1/compte/corps', qui: 'compte', faire: changerCorps, synchro: true },
   { methode: 'GET', chemin: '/v1/fiches', qui: 'compte', faire: lireFiches, synchro: true },

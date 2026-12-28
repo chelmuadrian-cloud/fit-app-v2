@@ -132,6 +132,11 @@ export async function choisir(qui: S.Personne, reunir: boolean): Promise<void> {
   await relire()
   await synchroniser()
 }
+export async function changerSurnom(id: string, surnom: string): Promise<void> {
+  await C.changerSurnom(id, surnom)
+  // le nom noté avec les données de ce téléphone suit, si elles sont bien à elle
+  if ((await S.situation(id)).qui?.id === id) await S.donnerA({ id, surnom }, false, false)
+}
 export async function changerCorps(id: string, oui: boolean): Promise<void> {
   await seul(async () => {
     await C.changerCorps(id, oui)

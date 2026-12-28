@@ -200,7 +200,7 @@ describe('chacun chez soi', () => {
   it('aucune route privée ne répond sans jeton, avec un faux jeton, ou avec un jeton de renouvellement', async () => {
     const a = await ami(await patron(), 'A')
     const privees = ROUTES.filter((r) => r.qui !== 'tous')
-    expect(privees.map((r) => `${r.methode} ${r.chemin}`)).toHaveLength(13)
+    expect(privees.map((r) => `${r.methode} ${r.chemin}`)).toHaveLength(14)
     for (const r of privees) for (const jeton of [undefined, 'x'.repeat(43), a.renouvellement, a.renouvellement.split('.')[1]]) {
       const x = await demander(r.methode, r.chemin.replace(':id', a.compte.id), { jeton, ...(r.methode === 'POST' && { corps: { secours: nouveauCode('secours'), surnom: 'X', invitation: nouveauCode('invitation') } }) })
       expect(x, `${r.methode} ${r.chemin}`).toMatchObject({ statut: 401, x: { erreur: 'acces-expire' } })
@@ -235,6 +235,15 @@ describe('chacun chez soi', () => {
     expect((await demander('DELETE', `/v1/compte?id=${b.compte.id}`, { jeton: encore.jeton })).statut).toBe(200)
     expect([await traces(b.compte.id), await traces(moi.compte.id)]).toEqual(avant)
     expect(await traces(a.compte.id)).toEqual({ compte: [], appareils: [], acces: [] })
+  })
+  it('chacun change son surnom, et seulement le sien', async () => {
+    const moi = await patron(), a = await ami(moi, 'Alice'), b = await ami(moi, 'Bob')
+    const avant = [await traces(b.compte.id), await traces(moi.compte.id)]
+    expect(await demander('POST', '/v1/compte/surnom', { jeton: a.jeton, corps: { surnom: '  Ali « 💪 » ', id: b.compte.id, compte: b.compte.id, admin: true } })).toMatchObject({ statut: 200, x: { surnom: 'Ali « 💪 »' } })
+    expect((await demander('GET', '/v1/compte', { jeton: a.jeton })).x.compte).toMatchObject({ id: a.compte.id, surnom: 'Ali « 💪 »', admin: false })
+    expect((await demander('GET', '/v1/amis', { jeton: moi.jeton })).x.comptes.map((x: any) => x.surnom).sort()).toEqual(['Ali « 💪 »', 'Bob'])
+    for (const surnom of ['', '   ', 'x'.repeat(31), 5, null, undefined]) expect((await demander('POST', '/v1/compte/surnom', { jeton: a.jeton, corps: { surnom } })).statut).toBe(400)
+    expect([await traces(b.compte.id), await traces(moi.compte.id)]).toEqual(avant)
   })
   it('un code de secours déjà pris par un autre n’ouvre pas son compte et ne change rien', async () => {
     const moi = await patron(), a = await ami(moi, 'A'), b = await ami(moi, 'B')
