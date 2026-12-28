@@ -1,3 +1,4 @@
+import { comparables, complete, meilleure, totalDe } from './course'
 import type { SeanceFaite } from './seance'
 import { dureeSeance, estCardio, nombreSeries } from './seance'
 
@@ -45,8 +46,13 @@ export function gains(h: SeanceFaite[]): Map<string, Gain> {
     for (const [cle, v] of vus) {
       const avant = meilleurs.get(cle)
       // la première fois sert de départ : ce n'est pas encore un record
-      if (avant !== undefined && v > avant) records++
+      if (avant !== undefined && v > avant && !f.course) records++
       meilleurs.set(cle, Math.max(avant ?? 0, v))
+    }
+    // une course a un seul record : son temps
+    if (f.course && complete(f)) {
+      const m = meilleure(comparables(f.course, h, f.debut))
+      if (m && totalDe(f) < totalDe(m)) records++
     }
     const n = nombreSeries(f)
     const refus = dureeSeance(f) < DUREE_MIN ? 'courte' : f.prevu && n * 2 < f.prevu.series ? 'incomplete' : ''

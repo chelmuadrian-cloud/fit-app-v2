@@ -13,8 +13,8 @@ export type Conseil = { texte: string; poids: number | null; nombres: number[]; 
 type Fois = { le: number; series: Serie[]; ressenti: Ressenti | null }
 function foisPrecedentes(id: string, h: SeanceFaite[]): Fois[] {
   return h
-    // 20 minutes de vélo ne disent rien des 3 minutes d'une séance
-    .filter((f) => !estCardio(f))
+    // 20 minutes de vélo ne disent rien des 3 minutes d'une séance, et 50 répétitions en pleine course non plus
+    .filter((f) => !estCardio(f) && !f.course)
     .map((f) => ({ le: f.debut, ressenti: f.ressenti, series: f.exercices.filter((e) => e.exercice === id).flatMap((e) => e.series) }))
     .filter((f) => f.series.length)
     .sort((a, b) => b.le - a.le)

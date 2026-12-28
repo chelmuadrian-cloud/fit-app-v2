@@ -75,7 +75,8 @@ export function etatSemaine(p: Programme, h: SeanceFaite[], sauts: string[], t: 
   const faites = h.filter((f) => f.debut >= debut && f.debut < fin).sort((a, b) => a.debut - b.debut)
   const libres = new Set(faites)
   const prises = new Set<string>()
-  const pareil = (c: Case, f: SeanceFaite) => ('seance' in c ? f.seance === c.seance : estCardio(f) && f.exercices.some((e) => e.exercice === c.cardio))
+  // une course complète tient lieu de « Course et ateliers »
+  const pareil = (c: Case, f: SeanceFaite) => ('seance' in c ? f.seance === c.seance || (!!f.course && p.hyrox?.enchaine === c.seance) : estCardio(f) && f.exercices.some((e) => e.exercice === c.cardio))
   const plan = [...p.plan].sort((a, b) => a.jour - b.jour)
   const prendre = (c: Case, f?: SeanceFaite) => {
     if (!f) return

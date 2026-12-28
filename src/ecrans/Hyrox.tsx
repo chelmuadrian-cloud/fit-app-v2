@@ -55,12 +55,12 @@ function Etapes({ r, profil, cat }: { r: Reponses; profil: Profil; cat: Catalogu
 }
 
 /** Un nouveau programme Hyrox : quelques choix, et la semaine est prête. */
-export function NouvelHyrox({ profil, cat, noms, ajouter }: { profil: Profil; cat: Catalogue; noms: string[]; ajouter: (p: Programme) => void }) {
+export function NouvelHyrox({ profil, cat, nomVoulu, noms, ajouter }: { profil: Profil; cat: Catalogue; nomVoulu: string; noms: string[]; ajouter: (p: Programme) => void }) {
   const [r, setR] = useState<Reponses>({ qui: profil.personnage === 'femme' ? 'femmes' : 'hommes', division: 'open', date: null })
   const [jours, setJours] = useState(profil.jours)
   const creer = () => {
-    let nom = 'Hyrox'
-    for (let n = 2; noms.includes(nom); n++) nom = `Hyrox ${n}`
+    let nom = nomVoulu || 'Hyrox'
+    for (let n = 2; !nomVoulu && noms.includes(nom); n++) nom = `Hyrox ${n}`
     ajouter(creerHyrox({ ...r, nom, jours }, profil, cat, Date.now()))
   }
   return (

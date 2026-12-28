@@ -8,13 +8,15 @@ import {
   REGLAGES, texteLigne, texteQuantite, texteRepos, toutRegler, type Ligne as LigneProg, type Programme as Prog, type Seance,
 } from '../donnees/programme'
 import type { Exercice } from '../donnees/exercices'
-import { texteKg } from '../donnees/hyrox'
+import { comparables, meilleure, texteTemps, totalDe } from '../donnees/course'
+import { texteKg, versionMaison, type Hyrox } from '../donnees/hyrox'
 import { TEMPO, texteNombre, type Preferences } from '../donnees/seance'
 import {
   CARDIO_MINUTES, contenu, etatSemaine, joursDe, JOURS_SEMAINE, journee, nomCardio, nomCase, poserSeance, proposerJours, recuperation, seanceCardio, texteJours, type Case as CaseSemaine,
 } from '../donnees/semaine'
 import { aller, remplacerPar, retour } from '../navigation'
 import { Compteur, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
+import { LancerCourse } from './CourseHyrox'
 import { Dessin } from './Dessin'
 import { Exercices } from './Exercices'
 import { EtatCourse, MaCourse, NouvelHyrox } from './Hyrox'
@@ -33,19 +35,22 @@ type Props = {
   changerPerso: (l: Perso[]) => Promise<void>
   changerPreferences: (p: Preferences) => void
   demarrer: (s: Seance) => void
+  lancerCourse: (h: Hyrox) => void
 }
 /** racine : l'adresse du programme ouvert. */
 export type Contexte = Props & { profil: Profil; prog: Prog; cat: Catalogue; racine: string }
 
 export function Programme(props: Props) {
   const { d } = props
+  // le nom écrit dans « Nouveau programme » suit jusqu'à l'écran Hyrox
+  const [nomVoulu, setNomVoulu] = useState('')
   if (!d.profil) return <Ecran titre="Programme"><Vide n="calendrier" action={<a className="principal" href="#/questions/1">Commencer</a>}>Quelques questions, et ton programme est prêt.</Vide></Ecran>
   const cat = catalogue(d.perso), profil = d.profil
   const [ou, nom, a, b] = props.page
   const tous = tousLesProgrammes(d)
   const prog = tous.find((p) => p.id === ou)
-  if (ou === 'nouveau' && nom === 'hyrox' && tous.length < LIMITES.programmes) return <NouvelHyrox profil={profil} cat={cat} noms={tous.map((p) => p.nom)} ajouter={props.ajouter} />
-  if (!prog) return <><Liste {...props} profil={profil} cat={cat} />{ou === 'nouveau' && tous.length > 0 && <Feuille titre="Nouveau programme" bouton="Annuler" fermer="programme"><Nouveau {...props} profil={profil} cat={cat} /></Feuille>}</>
+  if (ou === 'nouveau' && nom === 'hyrox' && tous.length < LIMITES.programmes) return <NouvelHyrox profil={profil} cat={cat} nomVoulu={nomVoulu} noms={tous.map((p) => p.nom)} ajouter={props.ajouter} />
+  if (!prog) return <><Liste {...props} profil={profil} cat={cat} surHyrox={setNomVoulu} />{ou === 'nouveau' && tous.length > 0 && <Feuille titre="Nouveau programme" bouton="Annuler" fermer="programme"><Nouveau {...props} profil={profil} cat={cat} surHyrox={setNomVoulu} /></Feuille>}</>
   const c: Contexte = { ...props, profil, prog, cat, racine: `programme/${prog.id}` }
   const seance = prog.seances.find((s) => s.id === a)
   const ligne = seance?.exercices.find((l) => l.id === b)
@@ -79,6 +84,7 @@ export function Programme(props: Props) {
       {nom === 'ajout' && <ChoisirCardio {...c} jour={/^[0-6]$/.test(a ?? '') ? Number(a) : undefined} />}
       {nom === 'plus' && <Plus {...c} />}
       {nom === 'course' && prog.hyrox && <MaCourse {...c} />}
+      {nom === 'complete' && prog.hyrox && <LancerCourse {...c} />}
       {nom === 'lancer' && (seance || cardio) && <Lancer key={a} {...c} seance={seance} cardio={seance ? undefined : a} fermer={c.racine} />}
     </>
   )
@@ -90,7 +96,7 @@ export const tousLesProgrammes = (d: Donnees): Prog[] => {
   return [...(d.programme ? [d.programme] : []), ...d.autres].sort((a, b) => (rang(a) < rang(b) ? -1 : 1))
 }
 
-function Liste(c: Props & { profil: Profil; cat: Catalogue }) {
+function Liste(c: Props & { profil: Profil; cat: Catalogue; surHyrox: (nom: string) => void }) {
   const { d, utiliser } = c
   const l = tousLesProgrammes(d)
   if (!l.length) return <Ecran titre="Programme"><div className="milieu-page"><Nouveau {...c} /></div></Ecran>
@@ -118,7 +124,7 @@ function Liste(c: Props & { profil: Profil; cat: Catalogue }) {
 }
 
 /** Un nom, puis deux entrées : l'app propose, ou la personne crée tout. */
-function Nouveau({ d, cat, profil, ajouter }: Props & { cat: Catalogue; profil: Profil }) {
+function Nouveau({ d, cat, profil, ajouter, surHyrox }: Props & { cat: Catalogue; profil: Profil; surHyrox: (nom: string) => void }) {
   const n = tousLesProgrammes(d).length
   const propose = n ? `Programme ${n + 1}` : NOM_PROGRAMME
   const [nom, setNom] = useState(propose)
@@ -128,7 +134,7 @@ function Nouveau({ d, cat, profil, ajouter }: Props & { cat: Catalogue; profil: 
       <Nom valeur={nom} changer={setNom} />
       {/* qui a choisi « Hyrox » dans son profil n'a qu'une seule proposition : le vrai programme Hyrox */}
       {profil.objectif !== 'hyrox' && <button className="choix" onClick={() => ajouter({ ...creerProgramme(profil, cat), nom: choisi })}><b>Proposé pour moi</b><span>Séances et jours prêts, à ajuster</span></button>}
-      <button className="choix" onClick={() => remplacerPar('programme/nouveau/hyrox')}><b>Hyrox</b><span>Les 8 ateliers, avec ou sans date</span></button>
+      <button className="choix" onClick={() => { surHyrox(choisi === propose ? '' : choisi); remplacerPar('programme/nouveau/hyrox') }}><b>Hyrox</b><span>Les 8 ateliers, avec ou sans date</span></button>
       <button className="choix" onClick={() => ajouter(programmeVide(choisi, profil))}><b>Vide</b><span>Je crée mes séances</span></button>
     </div>
   )
@@ -188,11 +194,23 @@ function UnProgramme(c: Contexte) {
           {cardios.map((x) => rang(x, null, nomCase(prog.plan.find((y) => 'cardio' in y && y.cardio === x)!, prog, cat), joursDe(prog, { cardio: x }), '', `cardio/${x}`))}
         </ul>
       )}
+      {prog.hyrox && <CourseComplete {...c} />}
       <div className="deux">
         {prog.seances.length < LIMITES.seances && <a className="secondaire" href={`#/${racine}/creer`}><Icone n="plus" />Séance</a>}
         <a className="secondaire" href={`#/${racine}/ajout`}><Icone n="plus" />Cardio</a>
       </div>
     </Ecran>
+  )
+}
+
+/** À part de la semaine : on ne la fait pas toutes les semaines. */
+function CourseComplete({ prog, profil, cat, d, racine }: Contexte) {
+  const h = prog.hyrox!
+  const m = meilleure(comparables({ qui: h.qui, division: h.division, maison: versionMaison(profil, cat) }, d.historique))
+  return (
+    <ul className="liste">
+      <li><a className="ligne" href={`#/${racine}/complete`}><span className="badge" aria-hidden="true"><Icone n="chrono" /></span><span className="deux-lignes"><b>Course complète</b><small>{m ? `Meilleur temps ${texteTemps(totalDe(m))}` : '8 × 1\u00a0km et 8 ateliers'}</small></span><Icone n="droite" /></a></li>
+    </ul>
   )
 }
 

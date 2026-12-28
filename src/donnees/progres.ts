@@ -1,4 +1,5 @@
 import { BUTS, type But } from './profil'
+import { complete, texteTemps, totalDe } from './course'
 import { dureeSeance, estCardio, texteSeries, nombreSeries, texteDuree, texteNombre, texteSecondes, volume, type ExerciceFait, type SeanceFaite, type Serie } from './seance'
 
 /** Force estimée sur une répétition (formule d'Epley) : poids × (1 + répétitions ÷ 30). Pour une répétition, c'est le poids lui-même. */
@@ -107,6 +108,7 @@ export const texteDate = (t: number) => new Date(t).toLocaleDateString('fr-CH', 
 export const dateCourte = (t: number) => new Date(t).toLocaleDateString('fr-CH', { day: 'numeric', month: 'short', year: '2-digit' })
 export function resumeSeance(f: SeanceFaite): string {
   const n = nombreSeries(f), v = volume(f)
+  if (f.course) return complete(f) ? texteTemps(totalDe(f)) : `arrêtée après ${n} étape${n > 1 ? 's' : ''}, ${texteTemps(totalDe(f))}`
   if (estCardio(f)) return f.exercices.map((e) => texteSeries(e.series, e.unite)).join(', ')
   return [texteDuree(dureeSeance(f)), `${n}\u00a0série${n > 1 ? 's' : ''}`, v > 0 ? `${Math.round(v).toLocaleString('fr-CH')}\u00a0kg` : ''].filter(Boolean).join(', ')
 }

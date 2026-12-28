@@ -25,7 +25,7 @@ type Props = { e: EnCours; d: Donnees; remplacement: boolean; enregistrer: (x: E
 export const UNITES = { rep: 'répétitions', s: 'secondes', m: 'mètres' }
 
 /** Garde l'écran allumé tant que la séance est affichée. */
-function useEcranAllume(actif: boolean) {
+export function useEcranAllume(actif: boolean) {
   useEffect(() => {
     if (!actif || !navigator.wakeLock) return
     let verrou: WakeLockSentinel | null = null
