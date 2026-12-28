@@ -25,7 +25,7 @@ export function MonPoids({ d, page, racine, retour, ecrire }: { d: Donnees; page
   const liste = l.filter((x) => x.le >= p.debut && x.le < p.fin).reverse()
   return (
     <>
-      <Ecran titre="Poids" retour={retour} pied={<button className="principal" onClick={() => aller(`${racine}/noter`)}><Icone n="plus" />Me peser</button>}
+      <Ecran titre="Poids" retour={retour} classe="compact" pied={<button className="principal" onClick={() => aller(`${racine}/noter`)}><Icone n="plus" />Me peser</button>}
         entete={<Segments nom="Période" valeur={vue} choix={VUES} choisir={(x) => { setVue(x); setRecul(0) }} />}>
         {!l.length ? <Vide n="cible">Ta première pesée s’affichera ici.</Vide> : (
           <>
@@ -38,11 +38,14 @@ export function MonPoids({ d, page, racine, retour, ecrire }: { d: Donnees; page
               {points.length ? <Courbe key={`${vue}${recul}`} l={points} p={p} vue={vue} change={change} but={i < 0 ? null : cibles[i].valeur} /> : <p className="petit-texte">Aucune pesée.</p>}
               {vue === 'annee' && points.length > 0 && <p className="petit-texte">Un point = la moyenne des pesées du mois.</p>}
             </section>
-            {(i >= 0 || cibles.length < CIBLES_MAX) && <ul className="liste"><Ligne nom="Objectif" valeur={i < 0 ? 'Aucun' : kilos(cibles[i].valeur)} vers={i < 0 ? 'progres/objectif' : `progres/objectif/${i}`} /></ul>}
-            {liste.length > 0 && <><h2>Pesées</h2><ul className="liste">{liste.map((x) => <Ligne key={x.le} nom={dateCourte(x.le)} valeur={kilos(x.kg)} vers={`${racine}/jour/${x.le}`} />)}</ul></>}
+            <ul className="liste">
+              {(i >= 0 || cibles.length < CIBLES_MAX) && <Ligne nom="Objectif" valeur={i < 0 ? 'Aucun' : kilos(cibles[i].valeur)} vers={i < 0 ? 'progres/objectif' : `progres/objectif/${i}`} />}
+              {liste.length > 0 && <Ligne nom="Corriger une pesée" valeur={String(liste.length)} vers={`${racine}/pesees`} />}
+            </ul>
           </>
         )}
       </Ecran>
+      {page[0] === 'pesees' && liste.length > 0 && <Feuille titre={p.titre} fermer={racine}><ul className="liste">{liste.map((x) => <Ligne key={x.le} nom={dateCourte(x.le)} valeur={kilos(x.kg)} vers={`${racine}/jour/${x.le}`} />)}</ul></Feuille>}
       {page[0] === 'noter' && <Peser d={d} fermer={racine} ecrire={ecrire} />}
       {choisie && (
         <Feuille key={choisie.le} titre={dateCourte(choisie.le)} fermer={racine}>
@@ -54,7 +57,7 @@ export function MonPoids({ d, page, racine, retour, ecrire }: { d: Donnees; page
   )
 }
 
-const L = 340, H = 200, G = 40, D = 12, HAUT = 14, BAS = 28
+const L = 340, H = 180, G = 40, D = 12, HAUT = 14, BAS = 28
 
 /** La courbe d'une période. Toucher un point donne sa valeur ; sinon on lit la dernière, et le chemin fait. */
 function Courbe({ l, p, vue, change, but }: { l: PointPoids[]; p: Periode; vue: VuePoids; change: number | null; but: number | null }) {

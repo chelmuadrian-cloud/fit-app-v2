@@ -7,7 +7,6 @@ import type { Programme } from '../donnees/programme'
 import { plusJours } from '../donnees/semaine'
 import type { Donnees } from '../donnees/base'
 import { Compteur, Ecran, Feuille, Icone, Segments } from './Cadre'
-import { Dessin } from './Dessin'
 import type { Contexte } from './Programme'
 
 const choix = <T extends string>(x: Record<T, string>) => Object.entries(x) as [T, string][]
@@ -37,17 +36,12 @@ function Etapes({ r, profil, cat }: { r: Reponses; profil: Profil; cat: Catalogu
   return (
     <>
       <h2>Le jour J : 1 km à pied avant chaque atelier</h2>
-      <ol className="liste">
+      <ol className="etapes-hyrox">
         {ATELIERS.map((a, i) => {
           const e = exerciceAtelier(a, profil, cat, pris)
           if (e) pris.add(e.id)
           return (
-            <li key={a.id}>
-              <span className="ligne">
-                <Dessin id={a.id} />
-                <span className="deux-lignes"><b>{i + 1}. {cat.get(a.id)!.nom}</b><small>{[texteTotal(a), texteCharge(a, r)].filter(Boolean).join(' à ')}</small>{e && e.id !== a.id && <small className="chez-toi">Chez toi : {e.nom}</small>}</span>
-              </span>
-            </li>
+            <li key={a.id}><b>{i + 1}. {cat.get(a.id)!.nom}</b><small>{[texteTotal(a), texteCharge(a, r)].filter(Boolean).join(' à ')}</small>{e && e.id !== a.id && <small className="chez-toi">Chez toi : {e.nom}</small>}</li>
           )
         })}
       </ol>
@@ -65,7 +59,7 @@ export function NouvelHyrox({ profil, cat, genes, nomVoulu, noms, ajouter }: { g
     ajouter(creerHyrox({ ...r, nom, jours }, profil, cat, Date.now(), genes))
   }
   return (
-    <Ecran titre="Hyrox" retour="programme" pied={<button className="principal" onClick={creer}>Créer</button>}>
+    <Ecran titre="Hyrox" retour="programme" classe="compact" pied={<button className="principal" onClick={creer}>Créer</button>}>
       <Course r={r} changer={setR} />
       <div className="groupe"><Compteur nom="Jours par semaine" texte={String(jours)} valeur={jours} min={JOURS[0]} max={JOURS[JOURS.length - 1]} pas={1} changer={(n) => setJours(n as Profil['jours'])} /></div>
       <Etapes r={r} profil={profil} cat={cat} />

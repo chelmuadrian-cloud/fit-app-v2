@@ -223,6 +223,8 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
   }
   const ecran: Ecran = 'ecran' in lieu ? lieu.ecran : 'salle'
   const page = 'page' in lieu ? lieu.page : []
+  // le rappel de la séance ouverte : à l'accueil et dans Programme, là où on la reprend. Ailleurs, un point sur l'onglet suffit.
+  const bandeau = ecran === 'salle' ? !page.length : ecran === 'programme' && !['creer', 'ajouter', 'remplacer', 'mois', 'reglages', 'hyrox'].includes(page[1])
 
   return (
     <>
@@ -250,7 +252,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
           </p>
         </div>
       )}
-      {d.encours && (
+      {d.encours && bandeau && (
         <button className="en-cours" onClick={() => { void reveillerSon(); enregistrer({ encours: revenirEnSeance(d.encours!, Date.now()) }).catch(() => {}); aller('seance') }}>
           <span><small>Séance en cours</small><b>{d.encours.nom}</b></span><i><Icone n="jouer" />Reprendre</i>
         </button>
@@ -265,6 +267,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
           }}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d={TRAITS[e.id]} /></svg>
             {e.nom}
+            {e.id === 'programme' && d.encours && !bandeau && <i className="point-seance" role="img" aria-label="séance en cours" />}
           </a>
         ))}
       </nav>

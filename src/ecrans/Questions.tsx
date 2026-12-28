@@ -3,7 +3,7 @@ import { AGE, ageActuel, DUREES, JOURS, LIEUX, MACHINES, MATERIEL, NIVEAUX, OBJE
 import { POIDS } from '../donnees/objectifs'
 import { texteNombre } from '../donnees/seance'
 import { NOMBRE_QUESTIONS } from '../navigation'
-import { Ecran, Feuille, Icone, Ligne } from './Cadre'
+import { Ecran, Feuille, Icone } from './Cadre'
 import { Nombre } from './Seance'
 
 const cles = <T extends object>(o: T) => Object.keys(o) as (keyof T)[]
@@ -52,15 +52,16 @@ function Reponses({ n, b, choisir }: { n: number; b: Brouillon; choisir: (x: Bro
 }
 
 /** L'âge, la taille et le poids : facultatifs, sous le personnage. Le poids se change dans sa propre page une fois l'app commencée. */
-function Mesures({ b, choisir, poids }: { b: Brouillon; choisir: (x: Brouillon) => void; poids: ReactNode }) {
+function Mesures({ b, choisir, poids, genes }: { b: Brouillon; choisir: (x: Brouillon) => void; poids: ReactNode; genes?: ReactNode }) {
   return (
     <>
       <div className="groupe">
         <Nombre rang nom="Âge" unite="ans" valeur={ageActuel(b, Date.now())} pas={1} min={AGE.min} max={AGE.max} vide depart={30} changer={(n) => choisir({ age: n === null ? undefined : { ans: Math.round(n), le: Date.now() } })} />
         <Nombre rang nom="Taille" unite="cm" valeur={b.taille ?? null} pas={1} min={TAILLE.min} max={TAILLE.max} vide depart={170} changer={(n) => choisir({ taille: n === null ? undefined : Math.round(n) })} />
         {poids}
+        {genes}
       </div>
-      <p className="petit-texte">Facultatif. Sert à proposer un premier poids, et des séries adaptées avant 18 ans et dès 65 ans.</p>
+      <p className="petit-texte">Facultatif. Sert à te proposer un premier poids et des séries adaptées.</p>
     </>
   )
 }
@@ -84,8 +85,8 @@ export function UneReponse({ n, profil, poids, genes, changer }: { n: number; pr
   return (
     <Feuille titre={TITRES[n - 1]} fermer="moi">
       <Reponses n={n} b={profil} choisir={choisir} />
-      {n === 6 && <Mesures b={profil} choisir={choisir} poids={<a className="ligne" href="#/moi/poids"><span className="nom-ligne">Poids</span><em>{poids ? `${texteNombre(poids)}\u00a0kg` : 'À noter'}</em><Icone n="droite" /></a>} />}
-      {n === 6 && <ul className="liste"><Ligne nom="Gênes et douleurs" valeur={genes ? `${genes} zone${genes > 1 ? 's' : ''}` : 'Aucune'} vers="moi/genes" /></ul>}
+      {n === 6 && <Mesures b={profil} choisir={choisir} poids={<a className="ligne" href="#/moi/poids"><span className="nom-ligne">Poids</span><em>{poids ? `${texteNombre(poids)}\u00a0kg` : 'À noter'}</em><Icone n="droite" /></a>}
+        genes={<a className="ligne" href="#/moi/genes"><span className="nom-ligne">Gênes et douleurs</span><em>{genes ? `${genes} zone${genes > 1 ? 's' : ''}` : 'Aucune'}</em><Icone n="droite" /></a>} />}
     </Feuille>
   )
 }
