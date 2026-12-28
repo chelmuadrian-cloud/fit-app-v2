@@ -1,3 +1,4 @@
+import { texteMinutes } from '../donnees/sport'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   annulerInvitation, codeNote, connecter, exporterCompte, inscrire, inviter, lireAmis, lireAnciennes, MESSAGES, nouveauSecours, oublier, raison, retirerAmi, secoursAmi, useConnexion, useCoupe, type Amis, type Ancienne, type Connexion,
@@ -223,7 +224,7 @@ function Recuperer({ c, d, page, dire }: { c: Connexion; d: Donnees; page: strin
         <Feuille titre={un.x.nom} bouton="Annuler" fermer={racine} pied={<button className="principal" disabled={occupe} onClick={() => void faire(async () => { if (!(await remettre(id, un.v))) throw new Error('illisible') }, () => { dire(`« ${un.x.nom} » est de retour.`); retour(racine) })}>Remettre</button>}>
           <ul className="liste">
             <li><span className="ligne"><span>{'fin' in un.x ? 'Séance du' : 'Programme'}</span><em>{'fin' in un.x ? dateCourte(un.x.fin) : compter(un.x.seances.length, 'séance')}</em></span></li>
-            {'fin' in un.x && <li><span className="ligne"><span>Séries</span><em>{un.x.exercices.reduce((n, e) => n + e.series.length, 0)}</em></span></li>}
+            {'fin' in un.x && <li><span className="ligne"><span>{un.x.sport ? 'Durée' : 'Séries'}</span><em>{un.x.sport ? texteMinutes(un.x.sport.minutes) : un.x.exercices.reduce((n, e) => n + e.series.length, 0)}</em></span></li>}
             <li><span className="ligne"><span>{un.v.raison === 'supprimee' ? 'Supprimé le' : 'Remplacé le'}</span><em>{dateCourte(un.v.gardeLe)}</em></span></li>
           </ul>
           {un.la && <p className="petit-texte">Elle prend la place de la version actuelle, gardée 30 jours à son tour.</p>}

@@ -2,12 +2,13 @@ import { gains } from './boutique'
 import { BUTS, lireBut, type But } from './profil'
 import { avancement } from './progres'
 import { estCardio, type SeanceFaite } from './seance'
+import { minutesSport, texteMinutes } from './sport'
 
 /** Un but précis atteint. Gardé à part, parce que le but peut changer ensuite. */
 export type ButAtteint = But & { le: number }
 
-export type Famille = 'seances' | 'semaines' | 'fidelite' | 'force' | 'but'
-export const FAMILLES: Record<Famille, string> = { but: 'Ton but', seances: 'Séances', semaines: 'Semaines tenues', fidelite: 'Fidélité', force: 'Force' }
+export type Famille = 'seances' | 'semaines' | 'fidelite' | 'sport' | 'force' | 'but'
+export const FAMILLES: Record<Famille, string> = { but: 'Ton but', seances: 'Séances', semaines: 'Semaines tenues', fidelite: 'Fidélité', sport: 'Heures de sport', force: 'Force' }
 export type Niveau = 'bronze' | 'argent' | 'or' | 'diamant'
 export type Trophee = { id: string; famille: Famille; niveau: Niveau; chiffre: string; nom: string; le: number | null; manque: string }
 
@@ -15,6 +16,7 @@ const pluriel = (n: number, mot: string) => `${n.toLocaleString('fr-CH')}\u00a0$
 const SEANCES: [number, Niveau][] = [[1, 'bronze'], [10, 'bronze'], [50, 'argent'], [100, 'argent'], [250, 'or'], [500, 'or'], [1000, 'diamant']]
 const SEMAINES: [number, Niveau][] = [[4, 'bronze'], [12, 'argent'], [26, 'or'], [52, 'diamant']]
 const ANS: [number, Niveau][] = [[1, 'bronze'], [2, 'argent'], [5, 'or'], [10, 'diamant']]
+const HEURES: [number, Niveau][] = [[10, 'bronze'], [50, 'argent'], [100, 'or'], [250, 'diamant']]
 const FORCE: [But['quoi'], number, Niveau, string][] = [
   ['tractions', 1, 'bronze', '1re traction'], ['tractions', 10, 'or', '10 tractions'], ['pompes', 20, 'argent', '20 pompes'], ['gainage', 120, 'argent', '2 min de gainage'],
   ...(['squat', 'developpe', 'souleve'] as const).flatMap((q) => ([[60, 'bronze'], [100, 'argent'], [140, 'or']] as [number, Niveau][])
@@ -42,6 +44,12 @@ export function trophees(h: SeanceFaite[], buts: ButAtteint[]): Trophee[] {
   for (const [n, niveau] of ANS) {
     const des = l[0] && plusTard(l[0].debut, n)
     r.push({ id: `ans-${n}`, famille: 'fidelite', niveau, chiffre: String(n), nom: pluriel(n, 'an'), le: (des && l.find((f) => f.debut >= des)?.debut) || null, manque: des ? `Dès le ${new Date(des).toLocaleDateString('fr-CH', { day: 'numeric', month: 'short', year: 'numeric' })}` : 'Dès ta 1re séance' })
+  }
+  const sport = h.filter((f) => f.sport).sort((a, b) => a.debut - b.debut), total = minutesSport(sport)
+  for (const [n, niveau] of HEURES) {
+    let m = 0
+    const f = sport.find((x) => (m += x.sport!.minutes) >= n * 60)
+    r.push({ id: `sport-${n}`, famille: 'sport', niveau, chiffre: String(n), nom: `${n}\u00a0h de sport`, le: f?.debut ?? null, manque: `Encore ${texteMinutes(Math.max(0, n * 60 - total))}` })
   }
   for (const [quoi, valeur, niveau, nom] of FORCE) {
     const but = { quoi, valeur }

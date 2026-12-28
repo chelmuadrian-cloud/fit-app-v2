@@ -5,6 +5,7 @@ import { catalogue, EXERCICES, possible } from './exercices'
 import type { Profil } from './profil'
 import { creerProgramme, enleverSeance, lireProgramme, type Programme } from './programme'
 import { creerSauvegarde, FORMAT, lireSauvegarde } from './sauvegarde'
+import { SPORT_VIDE } from './sport'
 import { commencer, corriger, dureeSeance, finPrevue, lancerGuide, lireSeanceFaite, seriefinie, terminer, texteSeries, type SeanceFaite } from './seance'
 import { cleSaut, etatSemaine, joursDe, joursPrevus, journee, lundi, mois, numeroJour, plusJours, poserCardio, poserSeance, proposerJours, recuperation, repartir, seanceCardio, texteJours } from './semaine'
 import { trophees } from './trophees'
@@ -134,7 +135,7 @@ describe('cardio', () => {
 })
 
 describe('sauvegarde', () => {
-  const d = { profil, programme: p, autres: [], pesees: [], perso: [], historique: [cardio(jour(0))], boutique: { achats: [], haut: '', bas: '' }, buts: [], genes: [] }
+  const d = { profil, programme: p, autres: [], pesees: [], perso: [], historique: [cardio(jour(0))], boutique: { achats: [], haut: '', bas: '' }, buts: [], genes: [], sport: SPORT_VIDE }
   it('garde la semaine et le cardio, et relit une sauvegarde au format 5', () => {
     const boutique = lireDonnees({ profil, programme: null })!.boutique
     const s = JSON.parse(JSON.stringify(creerSauvegarde({ ...d, boutique })))

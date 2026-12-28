@@ -10,7 +10,7 @@ export const FICHES_CORPS_MAX = 400_000
 const FICHE_MAX = 100_000, LOT_MAX = 100, PAGE = 100
 export const VERSIONS_JOURS = 30
 
-const CLE = /^(?:(?:seance|programme|exercice|pesee)\/[^\u0000-\u001f]{1,120}|reglage\/(?:profil|suivi|boutique|buts)|corps\/profil)$/
+const CLE = /^(?:(?:seance|programme|exercice|pesee)\/[^\u0000-\u001f]{1,120}|reglage\/(?:profil|suivi|boutique|buts|sport)|corps\/profil)$/
 /** L'âge, la taille et le poids : seulement si la personne l'a voulu. */
 const DU_CORPS = "(cle LIKE 'corps/%' OR cle LIKE 'pesee/%')"
 const duCorps = (cle: string) => /^(?:corps|pesee)\//.test(cle)

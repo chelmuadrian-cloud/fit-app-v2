@@ -75,7 +75,7 @@ describe('envoyer et lire', () => {
   })
   it('refuse ce qui est mal formé, et n’écrit rien', async () => {
     const a = await compte()
-    for (const x of [f('autre/x', {}), f('seance/', {}), f('reglage/inconnu', {}), { ...f('seance/a', {}), le: 'hier' }, { ...f('seance/a', {}), contenu: 5 }, { ...f('seance/a', {}), base: -1 }, { ...f('seance/a', {}), contenu: 'x'.repeat(100_001) }, null, f('seance/a\n', {})]) {
+    for (const x of [f('autre/x', {}), f('seance/', {}), f('reglage/inconnu', {}), f('reglage/sport/x', {}), { ...f('seance/a', {}), le: 'hier' }, { ...f('seance/a', {}), contenu: 5 }, { ...f('seance/a', {}), base: -1 }, { ...f('seance/a', {}), contenu: 'x'.repeat(100_001) }, null, f('seance/a\n', {})]) {
       expect((await envoyer(a, [x as object])).statut, JSON.stringify(x)?.slice(0, 60)).toBe(400)
     }
     expect((await envoyer(a, [f('seance/a', {}), f('seance/a', {})])).statut).toBe(400)

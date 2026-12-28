@@ -14,13 +14,14 @@ import { cleSaut, lundi } from './donnees/semaine'
 import { signaler } from './coche'
 import { aMontrer, derniereVue, noterVue, type Nouveaute } from './nouveautes'
 import { Boutique } from './ecrans/Boutique'
-import { Feuille, Icone } from './ecrans/Cadre'
+import { Feuille, Icone, TRACES } from './ecrans/Cadre'
 import { Personnage } from './ecrans/Dessin'
 import { Moi } from './ecrans/Moi'
 import { Programme } from './ecrans/Programme'
 import { Progres } from './ecrans/Progres'
 import { complete, Question } from './ecrans/Questions'
 import { Salle } from './ecrans/Salle'
+import { AccueilSport, ChoisirMode, ChoisirSport, SeancesSport } from './ecrans/Sport'
 import { CourseEnCours, FinCourse } from './ecrans/CourseHyrox'
 import { FinSeance, SeanceEnCours } from './ecrans/Seance'
 import { Trophees } from './ecrans/Trophees'
@@ -198,7 +199,9 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     if (f) return <FinSeance f={f} historique={d.historique} buts={d.buts} enregistrer={enregistrer} />
   }
   const alerte = probleme && <p role="alert" className="erreur bandeau">{probleme}</p>
-  if ('questions' in lieu && !profil) {
+  if ('questions' in lieu && (!profil || profil.rapide)) {
+    // quelqu'un qui faisait du sport ouvre « Ma salle » : ce qu'il a déjà dit est repris
+    if (profil && !brouillon.current.personnage) brouillon.current = { personnage: profil.personnage, cibles: profil.cibles, ...(profil.age && { age: profil.age }), ...(profil.taille !== undefined && { taille: profil.taille }), ...brouillon.current }
     // après un rechargement, on reprend à la première question sans réponse
     let n = lieu.questions
     for (let i = 1; i < n; i++) if (!complete(i, brouillon.current)) n = i
@@ -214,7 +217,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
             brouillon.current = b
             if (n < NOMBRE_QUESTIONS) return aller(`questions/${n + 1}`)
             const p = lireProfil({ cibles: [], ...b })
-            if (p) await enregistrer({ profil: p, ...(b.poids && { pesees: noterPesee(d.pesees, b.poids, Date.now()) }) }).then(() => aller('programme'), () => {})
+            if (p) await enregistrer({ profil: p, ...(d.sport.mode === 'sport' && { sport: { ...d.sport, mode: 'salle' as const } }), ...(b.poids && { pesees: noterPesee(d.pesees, b.poids, Date.now()) }) }).then(() => aller('programme'), () => {})
           }}
         />
       </>
@@ -235,6 +238,8 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
   }
   const ecran: Ecran = 'ecran' in lieu ? lieu.ecran : 'salle'
   const page = 'page' in lieu ? lieu.page : []
+  /** « Mon sport » : l'accueil et l'onglet Programme changent, le reste s'adapte. */
+  const sportif = !!profil && d.sport.mode === 'sport'
   // le rappel de la séance ouverte : à l'accueil et dans Programme, là où on la reprend. Ailleurs, un point sur l'onglet suffit.
   const bandeau = ecran === 'salle' ? !page.length : ecran === 'programme' && !['creer', 'ajouter', 'remplacer', 'mois', 'reglages', 'hyrox'].includes(page[1])
 
@@ -247,8 +252,10 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
         </div>
       )}
       {alerte}
-      {ecran === 'salle' && (page[0] === 'trophees' ? <Trophees d={d} /> : page[0] === 'boutique' && profil ? <Boutique d={d} page={page[1]} ecrire={ecrire} /> : <Salle d={d} ecrire={ecrire} />)}
-      {ecran === 'programme' && (
+      {ecran === 'salle' && (page[0] === 'trophees' ? <Trophees d={d} /> : page[0] === 'boutique' && profil ? <Boutique d={d} page={page[1]} ecrire={ecrire} /> : page[0] === 'sport' ? <ChoisirSport d={d} ecrire={ecrire} />
+        : <>{sportif ? <AccueilSport d={d} page={page} ecrire={ecrire} /> : <Salle d={d} ecrire={ecrire} />}{page[0] === 'mode' && <ChoisirMode d={d} ecrire={ecrire} />}</>)}
+      {ecran === 'programme' && sportif && <SeancesSport d={d} page={page} ecrire={ecrire} />}
+      {ecran === 'programme' && !sportif && (
         <Programme d={d} page={page} changer={changerProgramme} ajouter={ajouterProgramme} utiliser={utiliser}
           dupliquer={(p) => ajouterProgramme(dupliquer(p, `${p.nom.slice(0, 32)} (copie)`, Date.now()))} supprimer={supprimerProgramme}
           sauter={(c) => ecrire({ sauts: [...d.sauts.filter((x) => x.endsWith(`|${lundi(Date.now())}`)), cleSaut(c, Date.now())] }, { texte: 'Séance sautée.', refaire: { sauts: d.sauts } })}
@@ -282,8 +289,8 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
             x.preventDefault()
             retour(e.id)
           }}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={TRAITS[e.id]} /></svg>
-            <span>{e.id === 'moi' ? surnom ?? e.nom : e.nom}</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={sportif && e.id === 'salle' ? TRACES[d.sport.principal ?? 'basket'] : TRAITS[e.id]} /></svg>
+            <span>{e.id === 'moi' ? surnom ?? e.nom : sportif && e.id === 'salle' ? 'Mon sport' : sportif && e.id === 'programme' ? 'Séances' : e.nom}</span>
             {e.id === 'programme' && d.encours && !bandeau && <i className="point-seance" role="img" aria-label="séance en cours" />}
           </a>
         ))}

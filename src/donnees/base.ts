@@ -4,6 +4,7 @@ import { lireGenes, type Gene } from './genes'
 import { lireProfil, type Profil } from './profil'
 import { lirePesees, type Pesee } from './objectifs'
 import { lireProgramme, type Programme } from './programme'
+import { lireMonSport, SPORT_VIDE, type MonSport } from './sport'
 import { lireButs, type ButAtteint } from './trophees'
 import { NOM_BASE } from '../identite'
 import { assembler, canon, cleSeance, differences, enFiches, LISTES, type Listes } from '../synchro/fiches'
@@ -11,8 +12,8 @@ import { lirePreferences, lireSeanceFaite, PREFERENCES, type EnCours, type Prefe
 
 /** programme : celui qu'on suit. autres : ceux qui sont de côté. */
 /** Tout ce que l'app garde. Une valeur absente du téléphone vaut null ou une liste vide. */
-export type Donnees = { profil: Profil | null; programme: Programme | null; autres: Programme[]; pesees: Pesee[]; perso: Perso[]; encours: EnCours | null; historique: SeanceFaite[]; preferences: Preferences; bilan: number | null; boutique: Boutique; buts: ButAtteint[]; photo: { cle: string; image: string } | null; sauts: string[]; genes: Gene[] }
-export const VIDE: Donnees = { profil: null, programme: null, autres: [], pesees: [], perso: [], encours: null, historique: [], preferences: PREFERENCES, bilan: null, boutique: BOUTIQUE_VIDE, buts: [], photo: null, sauts: [], genes: [] }
+export type Donnees = { profil: Profil | null; programme: Programme | null; autres: Programme[]; pesees: Pesee[]; perso: Perso[]; encours: EnCours | null; historique: SeanceFaite[]; preferences: Preferences; bilan: number | null; boutique: Boutique; buts: ButAtteint[]; photo: { cle: string; image: string } | null; sauts: string[]; genes: Gene[]; sport: MonSport }
+export const VIDE: Donnees = { profil: null, programme: null, autres: [], pesees: [], perso: [], encours: null, historique: [], preferences: PREFERENCES, bilan: null, boutique: BOUTIQUE_VIDE, buts: [], photo: null, sauts: [], genes: [], sport: SPORT_VIDE }
 /** Ce qu'on peut écrire. Les séances s'ajoutent ou se corrigent une par une ; seule une suppression demandée, avec « Annuler », en enlève. */
 export type Ecriture = Partial<Omit<Donnees, 'historique'>> & { seances?: SeanceFaite[]; supprimer?: string[] }
 
@@ -77,7 +78,7 @@ export async function avec<T>(mode: IDBTransactionMode, faire: (reglages: IDBObj
 }
 
 /** Vérifie un ensemble de données. Rend null si quelque chose est illisible : on ne jette jamais rien en silence. */
-export function lireDonnees(x: { profil?: unknown; programme?: unknown; autres?: unknown; pesees?: unknown; perso?: unknown; historique?: unknown; boutique?: unknown; buts?: unknown; genes?: unknown }): Omit<Donnees, 'encours' | 'preferences' | 'bilan' | 'photo' | 'sauts'> | null {
+export function lireDonnees(x: { profil?: unknown; programme?: unknown; autres?: unknown; pesees?: unknown; perso?: unknown; historique?: unknown; boutique?: unknown; buts?: unknown; genes?: unknown; sport?: unknown }): Omit<Donnees, 'encours' | 'preferences' | 'bilan' | 'photo' | 'sauts'> | null {
   const profil = x.profil == null ? null : lireProfil(x.profil)
   if (x.profil != null && !profil) return null
   if (x.perso != null && !Array.isArray(x.perso)) return null
@@ -97,8 +98,9 @@ export function lireDonnees(x: { profil?: unknown; programme?: unknown; autres?:
   const boutique = lireBoutique(x.boutique)
   const buts = lireButs(x.buts)
   const genes = lireGenes(x.genes)
-  if (!boutique || !buts || !genes) return null
-  return { genes, profil, programme, autres: autres as Programme[], pesees, boutique, buts, perso: perso as Perso[], historique: historique as SeanceFaite[] }
+  const sport = lireMonSport(x.sport)
+  if (!boutique || !buts || !genes || !sport) return null
+  return { genes, sport, profil, programme, autres: autres as Programme[], pesees, boutique, buts, perso: perso as Perso[], historique: historique as SeanceFaite[] }
 }
 
 /** La séance ouverte est écrite par l'app elle-même : on vérifie seulement qu'elle est utilisable. */
@@ -109,9 +111,9 @@ const lireEnCours = (x: unknown): EnCours | null => {
 }
 
 export async function charger(): Promise<Donnees> {
-  const [profil, programme, autres, pesees, perso, encours, preferences, bilan, boutique, buts, photo, sauts, genes, historique] = await avec('readonly', (r, s) =>
-    Promise.all([attendre(r.get('profil')), attendre(r.get('programme')), attendre(r.get('autres')), attendre(r.get('pesees')), attendre(r.get('perso')), attendre(r.get('encours')), attendre(r.get('preferences')), attendre(r.get('bilan')), attendre(r.get('boutique')), attendre(r.get('buts')), attendre(r.get('photo')), attendre(r.get('sauts')), attendre(r.get('genes')), attendre(s.getAll())]))
-  const d = lireDonnees({ profil, programme, autres, pesees, perso, historique, boutique, buts, genes })
+  const [profil, programme, autres, pesees, perso, encours, preferences, bilan, boutique, buts, photo, sauts, genes, sport, historique] = await avec('readonly', (r, s) =>
+    Promise.all([attendre(r.get('profil')), attendre(r.get('programme')), attendre(r.get('autres')), attendre(r.get('pesees')), attendre(r.get('perso')), attendre(r.get('encours')), attendre(r.get('preferences')), attendre(r.get('bilan')), attendre(r.get('boutique')), attendre(r.get('buts')), attendre(r.get('photo')), attendre(r.get('sauts')), attendre(r.get('genes')), attendre(r.get('sport')), attendre(s.getAll())]))
+  const d = lireDonnees({ profil, programme, autres, pesees, perso, historique, boutique, buts, genes, sport })
   if (!d) throw new Error('Données enregistrées illisibles')
   return { ...d, encours: lireEnCours(encours), preferences: lirePreferences(preferences), bilan: typeof bilan === 'number' ? bilan : null, photo: typeof photo?.image === 'string' ? photo : null, sauts: Array.isArray(sauts) ? sauts.filter((x) => typeof x === 'string') : [] }
 }

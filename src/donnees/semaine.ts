@@ -2,6 +2,7 @@ import { MUSCLES, type Catalogue, type Muscle } from './exercices'
 import type { Profil } from './profil'
 import { nouvelId, type Programme, type Seance } from './programme'
 import { CARDIO, estCardio, type SeanceFaite } from './seance'
+import { estSport } from './sport'
 
 /**
  * Une chose posée sur un jour de la semaine type (0 = lundi) : une séance, ou du cardio sur une machine.
@@ -106,7 +107,7 @@ export function journee(p: Programme, h: SeanceFaite[], sauts: string[], t: numb
   const premier = suite.length ? suite.filter((c) => c.jour === suite[0].jour).sort(ordre)[0] : null
   return {
     aFaire: l.filter((x) => x.etat === 'aujourdhui').map((x) => x.c).sort(ordre),
-    dejaFait: h.some((f) => debutJour(f.debut) === debutJour(t)),
+    dejaFait: h.some((f) => !estSport(f) && debutJour(f.debut) === debutJour(t)),
     manquee: l.filter((x) => x.etat === 'manque').map((x) => x.c).at(-1) ?? null,
     prochaine: premier,
   }

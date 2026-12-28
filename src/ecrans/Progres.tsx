@@ -16,16 +16,20 @@ import { TempsCourse } from './CourseHyrox'
 import { Dessin } from './Dessin'
 import { MesObjectifs, UnObjectif } from './Objectifs'
 import { MonPoids } from './Poids'
+import { HeuresDeSport, UneSeanceDeSport } from './Sport'
 import { MinutesEtKm, Nombre, pasNombre, Ressentis, UNITES } from './Seance'
 
 type Props = { d: Donnees; page: string[]; ecrire: (x: Ecriture, annulable?: { texte: string; refaire?: Ecriture }) => void; enregistrer: (x: Ecriture) => Promise<void> }
 const VUES = [['progres', 'Objectifs'], ['progres/seances', 'Séances'], ['progres/exercices', 'Exercices']] as const
+/** Avec « Mon sport », les heures d'abord ; les exercices restent là pour qui en a. */
+const VUES_SPORT = [['progres', 'Heures'], ['progres/seances', 'Séances']] as const
 
 export function Progres(props: Props) {
   const { d, page, ecrire, enregistrer } = props
   const [nom, a, b, k] = page
   const liste = suivis(d.historique)
   const f = nom === 'seance' && d.historique.find((x) => x.id === a)
+  if (f && f.sport) return <UneSeanceDeSport key={f.id} d={d} f={f} ecrire={ecrire} />
   if (f) {
     const [i, j] = (b === 'serie' || b === 'exo' || b === 'note' ? k ?? '' : '').split('-').map(Number)
     return <><UneSeanceFaite key={f.id} {...props} f={f} />{!f.course && b === 'exo' && f.exercices[i] && <SesSeries key={`e${i}`} f={f} i={i} />}{!f.course && b === 'serie' && f.exercices[i]?.series[j] && <UneSerie key={k} {...props} f={f} i={i} k={j} />}{!f.course && b === 'note' && f.exercices[i] && <FeuilleNote key={`n${i}`} nom={f.exercices[i].nom} note={f.exercices[i].note} fermer={`progres/seance/${f.id}/${estCardio(f) ? `serie/${i}-0` : `exo/${i}`}`} changer={(x) => ecrire({ seances: [annoterSeance(f, i, x)] })} />}</>
@@ -38,12 +42,14 @@ export function Progres(props: Props) {
   const vue = nom === 'seances' || nom === 'exercices' ? nom : 'objectifs'
   const rien = <Vide n="calendrier">Rien pour l’instant. Ta première séance s’affichera ici.</Vide>
   const plein = !!d.profil && !resteAViser(d.profil.cibles)
+  const sportif = !!d.profil && d.sport.mode === 'sport'
+  const choix: readonly (readonly [string, string])[] = sportif ? (liste.length ? [...VUES_SPORT, VUES[2]] : VUES_SPORT) : VUES
   return (
     <>
-      <Ecran key={vue} fixe titre="Progrès" action={vue === 'objectifs' && d.profil && !plein ? <Rond n="plus" nom="Nouvel objectif" vers="progres/objectif" ton="fort" /> : undefined}
-        entete={<Segments nom="Affichage" valeur={vue === 'objectifs' ? 'progres' : `progres/${vue}`} choix={VUES} choisir={remplacerPar} />}>
-        {bilanDu(d.historique, d.bilan, Date.now()) && <a className="rappel" href="#/progres/bilan"><b>Ton bilan de deux mois</b><Icone n="droite" /></a>}
-        {vue === 'objectifs' && (d.profil ? <MesObjectifs d={d} /> : <Vide n="cible" action={<a className="principal" href="#/questions/1">Commencer</a>}>Crée d’abord ton profil.</Vide>)}
+      <Ecran key={vue} fixe titre="Progrès" action={vue === 'objectifs' && d.profil && !plein && !sportif ? <Rond n="plus" nom="Nouvel objectif" vers="progres/objectif" ton="fort" /> : undefined}
+        entete={<Segments nom="Affichage" valeur={vue === 'objectifs' ? 'progres' : `progres/${vue}`} choix={choix} choisir={remplacerPar} />}>
+        {!sportif && bilanDu(d.historique, d.bilan, Date.now()) && <a className="rappel" href="#/progres/bilan"><b>Ton bilan de deux mois</b><Icone n="droite" /></a>}
+        {vue === 'objectifs' && (sportif ? <HeuresDeSport d={d} /> : d.profil ? <MesObjectifs d={d} /> : <Vide n="cible" action={<a className="principal" href="#/questions/1">Commencer</a>}>Crée d’abord ton profil.</Vide>)}
         {vue === 'seances' && (d.historique.length === 0 ? rien : (
           <ul className={`liste ${defile(d.historique.length)}`}>
             {parDate(d.historique).map((x) => <li key={x.id}><a className="ligne" href={`#/progres/seance/${x.id}`}><span className="deux-lignes"><b>{x.nom}</b><small>{dateCourte(x.debut)} · {resumeSeance(x)}</small></span><Icone n="droite" /></a></li>)}

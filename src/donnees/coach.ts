@@ -5,6 +5,7 @@ import { enDouceur, type Profil } from './profil'
 import type { Ligne } from './programme'
 import { points, suivis, type Suivi } from './progres'
 import { derniereFois, estCardio, texteNombre, type Ressenti, type SeanceFaite, type Serie } from './seance'
+import { estSport } from './sport'
 
 const JOUR = 86_400_000
 export const PERIODE_BILAN = 56 * JOUR
@@ -151,14 +152,17 @@ export const poidsPropose = (l: Ligne, e: Exercice, d: Connu, t: number, cat?: C
   !e.charge ? null : proposer(l, e, d, t, cat)?.poids ?? derniereFois(e.id, d.historique)?.series[0].poids ?? l.kg ?? l.poids?.kg ?? null
 
 /* ---- Bilan tous les deux mois ---- */
-export function bilanDu(h: SeanceFaite[], dernier: number | null, t: number): boolean {
+/** Le bilan parle de musculation : le sport a ses heures. */
+export function bilanDu(tout: SeanceFaite[], dernier: number | null, t: number): boolean {
+  const h = tout.filter((f) => !estSport(f))
   if (!h.length) return false
   const depart = dernier ?? Math.min(...h.map((f) => f.debut))
   return t - depart >= PERIODE_BILAN && h.some((f) => f.debut > depart)
 }
 
 export type Avancee = { suivi: Suivi; mesure: 'poids' | 'nombre'; de: number; a: number }
-export function bilan(h: SeanceFaite[], dernier: number | null, t: number): { depuis: number; seances: number; parSemaine: number; avancees: Avancee[]; stables: number } {
+export function bilan(faites: SeanceFaite[], dernier: number | null, t: number): { depuis: number; seances: number; parSemaine: number; avancees: Avancee[]; stables: number } {
+  const h = faites.filter((f) => !estSport(f))
   const depuis = dernier ?? Math.min(...h.map((f) => f.debut))
   const tout = h.filter((f) => f.debut >= depuis), periode = tout.filter((f) => !estCardio(f))
   const avancees: Avancee[] = []

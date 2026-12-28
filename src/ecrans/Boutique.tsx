@@ -134,7 +134,7 @@ export function Boutique({ d, page, ecrire }: { d: Donnees; page?: string; ecrir
 
 function Points({ d }: { d: Donnees }) {
   const total = totalGagne(d.historique), suivante = ETOILES[etoiles(total)]
-  const l: [string, number, string?][] = [['Séance', POINTS.seance, '15 min et la moitié des séries'], ['Série', POINTS.serie], ['Record', POINTS.record], ['Cardio', POINTS.cardio, '10 min'], ['Semaine tenue', POINTS.semaine]]
+  const l: [string, number, string?][] = [['Séance', POINTS.seance, '15 min et la moitié des séries'], ['Série', POINTS.serie], ['Record', POINTS.record], ['Cardio', POINTS.cardio, '10 min'], ['Sport', POINTS.sport, 'et 1 par 5 min, 30 au plus'], ['Semaine tenue', POINTS.semaine]]
   return (
     <Feuille titre="Gagner des points" fermer="salle/boutique">
       <ul className="liste">
