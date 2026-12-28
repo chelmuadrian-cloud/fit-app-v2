@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Maquette, la salle entre amis</title>
+<meta name="claude:search" content="Maquette interactive d'un écran d'app de musculation : une grande salle de sport en 3D vue de haut, où chaque ami est posé sur la machine de sa dernière séance. On déplace la salle au doigt, on touche une personne pour ouvrir son profil avec ses exercices et ses trophées. Un second écran montre un bloc de soutien par don. Tout est inventé.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..750&display=swap">
+<style>
+:root { color-scheme: dark; --fond: #11283e; --profond: #0b1f33; --carte: #183a56; --touche: #23506f; --trait: #5786a6; --encre: #f4fbfa; --doux: #bfd1de; --turquoise: #3fd6cd; --jaune: #ffd21f; --police: 'Inter', system-ui, sans-serif; }
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--profond); color: var(--encre); font: 400 16px/1.4 var(--police); overscroll-behavior: none; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; } ul { list-style: none; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+small { font-size: 14px; color: var(--doux); }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--turquoise); outline-offset: 2px; }
+svg.i { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<style>
+#app { height: 100dvh; max-width: 620px; margin: auto; display: flex; flex-direction: column; background: var(--fond); overflow: hidden; position: relative; }
+.barre { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 8px 16px; background: var(--profond); }
+.barre h1 { font-size: 27px; font-weight: 700; letter-spacing: -.025em; line-height: 1.2; }
+.choix2 { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border: 1px solid var(--trait); border-radius: 24px; background: var(--fond); }
+.choix2 button { min-height: 40px; padding: 0 15px; border: 0; border-radius: 20px; background: none; font-weight: 600; font-size: 15px; white-space: nowrap; }
+.choix2 [aria-pressed=true] { background: var(--turquoise); color: var(--profond); }
+.vue { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.scene { flex: 1; min-height: 0; position: relative; overflow: hidden; background: rgb(10 31 50); border-top: 1px solid var(--trait); border-bottom: 1px solid var(--trait); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.scene:active { cursor: grabbing; }
+.scene img { position: absolute; left: 0; top: 0; width: 2400px; height: 1504px; max-width: none; transform-origin: 0 0; will-change: transform; pointer-events: none; }
+.bulle { position: absolute; left: 0; top: 0; min-height: 30px; padding: 0 11px; border: 0; border-radius: 15px; background: var(--encre); color: var(--profond); font-weight: 650; font-size: 15px; letter-spacing: -.01em; white-space: nowrap; box-shadow: 0 2px 8px #0009; will-change: transform; }
+.bulle::after { content: ''; position: absolute; left: calc(50% - 6px); top: 100%; margin-top: -1px; border: 6px solid transparent; border-top-color: var(--encre); border-bottom: 0; }
+.bulle::before { content: ''; position: absolute; inset: -8px -6px; }
+.bulle.toi { background: var(--turquoise); } .bulle.toi::after { border-top-color: var(--turquoise); }
+.loin .bulle { min-width: 24px; min-height: 24px; padding: 0 6px; font-size: 13px; } .loin .bulle span { display: none; } .loin .bulle:not(.toi)::before { inset: -4px; }
+.outil { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--trait); border-radius: 50%; background: #183a56e6; }
+.mot { position: absolute; left: 12px; top: 12px; max-width: calc(100% - 80px); padding: 5px 11px; border-radius: 13px; background: #0b1f33d9; color: var(--doux); font-size: 13px; line-height: 1.35; pointer-events: none; }
+.amis { flex: none; display: flex; gap: 4px; padding: 10px 10px 8px; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.amis::-webkit-scrollbar { display: none; }
+.amis button { flex: none; width: 74px; display: grid; justify-items: center; gap: 1px; padding: 4px 0; border: 0; border-radius: 14px; background: none; font-size: 14px; font-weight: 600; line-height: 1.25; }
+.amis button:active { background: var(--carte); }
+.amis small { font-size: 13px; }
+.rond-nom { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; margin-bottom: 3px; color: var(--profond); font-weight: 700; font-size: 18px; }
+nav { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); padding: 4px 6px; background: var(--profond); border-top: 1px solid var(--trait); }
+nav button { min-height: 54px; display: grid; justify-items: center; align-content: center; gap: 3px; border: 0; background: none; font-size: 12px; font-weight: 550; color: var(--doux); }
+nav svg.i { width: 24px; height: 24px; stroke-width: 2; }
+nav [aria-current] { color: var(--jaune); }
+</style>
+<div id="app">
+  <section class="vue" id="v-amis">
+    <header class="barre"><h1>Ma salle</h1><div class="choix2" role="group" aria-label="Qui voir"><button type="button" data-vue="seul" aria-pressed="false">Moi</button><button type="button" data-vue="amis" aria-pressed="true">Mes amis</button></div></header>
+    <div class="scene" id="scene"><img id="salle" src="salle.jpg" alt="Une grande salle de sport en 3D : machines, tapis de course, rameurs, bancs, et sept personnes à l’entraînement." draggable="false"><p class="mot" id="mot">Maquette : personnes et séances inventées. Fais glisser la salle, touche quelqu’un.</p><button type="button" class="outil" id="tout" aria-label="Voir toute la salle"><svg class="i" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button></div>
+    <div class="amis" id="amis" aria-label="Mes amis"></div>
+  </section>
+
+  <style>
+  .corps { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: grid; gap: 14px; align-content: start; border-top: 1px solid var(--trait); }
+  .carte { border: 1px solid var(--trait); border-radius: 22px; background: var(--carte); overflow: hidden; }
+  .carte img { display: block; width: 100%; }
+  .liste button, .liste li { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 7px 14px; border: 0; background: none; text-align: left; font-weight: 600; }
+  .liste > * + *, .liste button + button { border-top: 1px solid #5786a680; }
+  .liste .fin { margin-left: auto; font-weight: 400; color: var(--doux); font-size: 15px; white-space: nowrap; }
+  .don { display: grid; gap: 4px; padding: 16px; } .don h2 { font-size: 19px; letter-spacing: -.02em; line-height: 1.25; } .don p { color: var(--doux); }
+  .secondaire, .principal { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 50px; padding: 6px 14px; border: 1px solid var(--trait); border-radius: 14px; background: var(--touche); font-weight: 600; }
+  .don .secondaire { margin-top: 10px; }
+  .principal { min-height: 56px; border: 0; border-radius: 16px; background: var(--jaune); color: var(--profond); font-size: 18px; font-weight: 700; }
+  </style>
+  <section class="vue" id="v-seul" hidden>
+    <header class="barre"><h1>Ma salle</h1><div class="choix2" role="group" aria-label="Qui voir"><button type="button" data-vue="seul" aria-pressed="true">Moi</button><button type="button" data-vue="amis" aria-pressed="false">Mes amis</button></div></header>
+    <div class="corps"><div class="carte"><img src="salle-homme.webp" alt="Ta salle à toi, avec ton personnage et tes achats."></div><p><small>Ta salle à toi ne change pas : ton personnage, ta tenue, tes achats, ta semaine.</small></p></div>
+  </section>
+  <section class="vue" id="v-moi" hidden>
+    <header class="barre"><h1>Alex</h1></header>
+    <div class="corps">
+      <div class="carte liste" id="lignes"></div>
+      <div class="carte don"><h2>Soutenir l’app</h2><p>Elle est gratuite et sans publicité. Un don paie le serveur.</p><button type="button" class="secondaire" id="ouvrir-don">Faire un don</button></div>
+      <p><small>Maquette : exemple de bas de page, aucun paiement n’est possible ici.</small></p>
+    </div>
+  </section>
+  <nav id="nav"></nav>
+</div>
+
+<style>
+dialog { position: fixed; inset: auto 0 0; width: 100%; max-width: 620px; max-height: 90dvh; margin: 0 auto; padding: 0; border: 1px solid var(--trait); border-bottom: 0; border-radius: 24px 24px 0 0; background: var(--fond); color: var(--encre); overflow: hidden; }
+dialog[open] { animation: monter .28s cubic-bezier(.2,.85,.3,1); }
+@keyframes monter { from { transform: translateY(100%); } }
+dialog::backdrop { background: #04101c99; }
+.fond { max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 12px; padding: 0 16px 18px; }
+.fond > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; } .fond h2 { font-size: 20px; letter-spacing: -.02em; line-height: 1.25; }
+.photo { position: relative; margin: 0 -16px; height: 214px; background: rgb(10 31 50); }
+.photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; display: block; }
+.photo::after { content: ''; position: absolute; inset: 45% 0 0; background: linear-gradient(#11283e00, #11283e); }
+.photo + div { margin-top: -46px; position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; } .photo + div h2 { font-size: 27px; font-weight: 700; }
+.x { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; border: 1px solid var(--trait); border-radius: 50%; background: var(--carte); }
+.photo .x { position: absolute; z-index: 1; right: 14px; top: 14px; }
+.etoiles { display: flex; gap: 2px; padding-bottom: 6px; } .etoiles svg { width: 20px; height: 20px; fill: none; stroke: #6f90a6; stroke-width: 1.8; stroke-linejoin: round; } .etoiles .pleine { fill: var(--jaune); stroke: var(--jaune); }
+.fond h3 { font-size: 15px; font-weight: 600; color: var(--doux); margin-bottom: -5px; }
+.exos li { min-height: 46px; padding: 3px 14px 3px 6px; } .exos i { flex: none; width: 40px; height: 40px; border-radius: 10px; background-color: #0b1f33; }
+.medailles { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; } .medailles li { display: grid; justify-items: center; align-content: start; text-align: center; font-size: 13px; line-height: 1.25; }
+.medaille { position: relative; display: block; width: min(60px,100%); margin-bottom: 4px; container-type: inline-size; } .medaille svg { display: block; width: 100%; height: auto; } .medaille b { position: absolute; left: 0; right: 0; transform: translateY(-50%); text-align: center; font-weight: 700; line-height: 1; letter-spacing: -.03em; }
+.inter { width: 50px; height: 30px; margin-left: auto; flex: none; border-radius: 15px; border: 1px solid var(--trait); background: var(--profond); position: relative; } .inter::after { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--doux); transition: transform .15s; } [aria-checked=true] .inter { background: var(--turquoise); border-color: var(--turquoise); } [aria-checked=true] .inter::after { transform: translateX(20px); background: var(--profond); }
+.sommes { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; } .sommes button { min-height: 50px; padding: 0; border: 1px solid var(--trait); border-radius: 14px; background: var(--carte); font-weight: 600; } .sommes [aria-pressed=true] { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); }
+.qr { display: grid; place-items: center; text-align: center; aspect-ratio: 1; width: 180px; margin: auto; padding: 14px; border: 2px dashed var(--trait); border-radius: 18px; color: var(--doux); }
+</style>
+<dialog id="feuille"><div class="fond" id="fond"></div></dialog>
+
+<script src="medailles.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id)
+const W = 2400, H = 1504
+const ico = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
+const CROIX = 'M6 6l12 12M18 6L6 18'
+
+// ---- Les amis fictifs. x, y : au-dessus de la tête ; cx, cy : le corps (en parts de l'image).
+const AMIS = [
+  { nom: 'Toi', image: 'toi', x: .2751, y: .3791, cx: .2911, cy: .4162, ton: '#3fd6cd', quand: 'ce matin' },
+  { nom: 'Léa', image: 'lea', x: .6015, y: .29, cx: .6031, cy: .3449, ton: '#ff8a78', f: 1, quand: 'ce matin', fini: 'Ce matin, 7 h 42', etoiles: 4, sur: 'Tapis de course',
+    exos: [['press', 'Presse à cuisses', '4 séries'], ['fente', 'Fentes', '3 séries'], ['tapis', 'Tapis de course', '25 min']], prix: ['s100', 'w26', 'a1', 'g2'] },
+  { nom: 'Sam', image: 'sam', x: .382, y: .4413, cx: .3632, cy: .4864, ton: '#ff7a7e', quand: 'ce matin', fini: 'Ce matin, 8 h 05', etoiles: 3, sur: 'Développé couché',
+    exos: [['tirh', 'Tirage horizontal', '4 séries'], ['mil', 'Développé militaire', '3 séries'], ['dc', 'Développé couché', '4 séries']], prix: ['s50', 'w12', 't10', 'p20'] },
+  { nom: 'Inès', image: 'ines', x: .5561, y: .564, cx: .5377, cy: .6087, ton: '#5cd694', f: 1, quand: 'hier', fini: 'Hier, 18 h 30', etoiles: 3, sur: 'Développé couché',
+    exos: [['tirv', 'Tirage vertical', '4 séries'], ['dch', 'Développé haltères', '3 séries'], ['dc', 'Développé couché', '4 séries']], prix: ['s50', 'w12', 'p20'] },
+  { nom: 'Malik', image: 'malik', x: .7778, y: .3983, cx: .7845, cy: .4386, ton: '#ffd968', quand: 'hier', fini: 'Hier, 12 h 15', etoiles: 2, sur: 'Vélo',
+    exos: [['goblet', 'Goblet squat', '3 séries'], ['pompe4', 'Pompes', '3 séries'], ['velo', 'Vélo', '20 min']], prix: ['s10', 'w4', 'p20'] },
+  { nom: 'Nora', image: 'nora', x: .4531, y: .2282, cx: .4527, cy: .2847, ton: '#b0a5ff', f: 1, quand: 'lundi', fini: 'Lundi, 17 h 50', etoiles: 5, sur: 'Tirage horizontal',
+    exos: [['sdt', 'Soulevé de terre', '4 séries'], ['trac', 'Tractions', '4 séries'], ['tirh', 'Tirage horizontal', '3 séries']], prix: ['s100', 'w26', 'a1', 't10'] },
+  { nom: 'Jonas', image: 'jonas', x: .7219, y: .4948, cx: .7157, cy: .5606, ton: '#7fe3dc', quand: 'dimanche', fini: 'Dimanche, 10 h 20', etoiles: 1, sur: 'Rameur',
+    exos: [['sqb', 'Squat', '3 séries'], ['curl', 'Curl', '3 séries'], ['rameur', 'Rameur', '15 min']], prix: ['s1'] },
+]
+// l'ordre des dessins sur la planche de l'app
+const DESSINS = 'sqb press goblet sqh sqc fente step fentec sdt sdtr hip swing pont mollets dc dch incl pompe4 mil mile pike row tirh rowh rowe sup tirv trac lat curl curle tri dips gain4 jambes run velo corde ski spush spull burpee rameur farm fentesac wall marche tapis elliptique escalier'.split(' ')
+const dessin = (id, f) => { const i = DESSINS.indexOf(id); return `background-image:url(dessins-${f ? 'femme' : 'homme'}.webp);background-size:1000% 500%;background-position:${i % 10 / 9 * 100}% ${Math.floor(i / 10) / 4 * 100}%` }
+
+// ---- La salle : on la déplace au doigt, on l'agrandit à deux doigts
+const scene = $('scene'), img = $('salle')
+let e = .36, px = 0, py = 0, anim = 0
+const bulles = AMIS.map((a) => {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'bulle' + (a.nom === 'Toi' ? ' toi' : '')
+  b.innerHTML = `${a.nom[0]}<span>${a.nom.slice(1)}</span>`; b.setAttribute('aria-label', a.nom === 'Toi' ? 'Toi : ce que tes amis voient' : `Voir ${a.nom}`)
+  b.addEventListener('click', (ev) => { ev.stopPropagation(); if (!glisse) ouvrir(a) }); scene.append(b); return b
+})
+const mini = () => Math.min(scene.clientWidth / W, scene.clientHeight / H)
+const borner = () => {
+  e = Math.min(1.1, Math.max(mini(), e))
+  const w = scene.clientWidth, h = scene.clientHeight, iw = W * e, ih = H * e
+  px = iw <= w ? (w - iw) / 2 : Math.min(24, Math.max(w - iw - 24, px))
+  py = ih <= h ? (h - ih) / 2 : Math.min(16, Math.max(h - ih - 16, py))
+}
+const peindre = () => {
+  borner()
+  img.style.transform = `translate(${px}px,${py}px) scale(${e})`
+  scene.classList.toggle('loin', e < .3)
+  AMIS.forEach((a, i) => { bulles[i].style.transform = `translate(${px + a.x * W * e}px,${py + a.y * H * e - 6}px) translate(-50%,-100%)` })
+}
+const aller = (e2, cx, cy, ouX = .5, ouY = .5) => {
+  cancelAnimationFrame(anim)
+  const d = { e, px, py }, but = Math.min(1.1, Math.max(mini(), e2)), x2 = scene.clientWidth * ouX - cx * W * but, y2 = scene.clientHeight * ouY - cy * H * but
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { e = but; px = x2; py = y2; return peindre() }
+  const t0 = performance.now()
+  const pas = (t) => { const k = Math.min(1, (t - t0) / 420), u = 1 - (1 - k) ** 3; e = d.e + (but - d.e) * u; px = d.px + (x2 - d.px) * u; py = d.py + (y2 - d.py) * u; peindre(); if (k < 1) anim = requestAnimationFrame(pas) }
+  anim = requestAnimationFrame(pas)
+}
+const doigts = new Map(); let glisse = false, dep = null, ecart = 0
+scene.addEventListener('pointerdown', (ev) => { cancelAnimationFrame(anim); doigts.set(ev.pointerId, [ev.clientX, ev.clientY]); if (doigts.size === 1) { glisse = false; dep = [ev.clientX, ev.clientY] } ecart = 0 })
+addEventListener('pointermove', (ev) => {
+  const d = doigts.get(ev.pointerId); if (!d) return
+  if (!glisse && doigts.size === 1 && Math.hypot(ev.clientX - dep[0], ev.clientY - dep[1]) < 8) return
+  if (!glisse) { glisse = true; $('mot').hidden = true }
+  if (doigts.size === 1) { px += ev.clientX - d[0]; py += ev.clientY - d[1] }
+  doigts.set(ev.pointerId, [ev.clientX, ev.clientY])
+  if (doigts.size === 2) {
+    const [a, b] = [...doigts.values()], r = scene.getBoundingClientRect(), l = Math.hypot(a[0] - b[0], a[1] - b[1]), mx = (a[0] + b[0]) / 2 - r.left, my = (a[1] + b[1]) / 2 - r.top
+    if (ecart) grossir(l / ecart, mx, my); ecart = l
+  }
+  peindre()
+})
+const grossir = (k, x, y) => { const v = Math.min(1.1, Math.max(mini(), e * k)); px = x - (x - px) * v / e; py = y - (y - py) * v / e; e = v }
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (ev) => { doigts.delete(ev.pointerId); ecart = 0 })
+scene.addEventListener('wheel', (ev) => { ev.preventDefault(); const r = scene.getBoundingClientRect(); grossir(Math.exp(-ev.deltaY / 500), ev.clientX - r.left, ev.clientY - r.top); peindre() }, { passive: false })
+// toucher la personne elle-même marche aussi : la plus proche du doigt
+scene.addEventListener('click', (ev) => {
+  if (glisse || ev.target.closest('button')) return
+  const r = scene.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top
+  const l = AMIS.map((a) => [Math.hypot(px + a.cx * W * e - x, py + a.cy * H * e - y), a]).sort((a, b) => a[0] - b[0])
+  if (l[0][0] < Math.max(30, 75 * e)) ouvrir(l[0][1])
+})
+$('tout').addEventListener('click', () => e > mini() * 1.05 ? aller(0, .5, .5) : aller(.36, .44, .46))
+new ResizeObserver(() => { if (scene.clientWidth) peindre() }).observe(scene)
+
+// ---- La rangée d'amis, de la dernière séance à la plus ancienne
+$('amis').innerHTML = AMIS.map((a, i) => `<button type="button" data-i="${i}"><span class="rond-nom" style="background:${a.ton}">${a.nom[0]}</span>${a.nom}<small>${a.quand}</small></button>`).join('')
+$('amis').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; const a = AMIS[b.dataset.i]; $('mot').hidden = true; aller(Math.max(.62, e), a.cx, a.cy, .5, .5) })
+
+// ---- Les panneaux
+const feuille = $('feuille'), fond = $('fond')
+const montrer = (html) => { fond.innerHTML = html; if (!feuille.open) feuille.showModal(); fond.scrollTop = 0 }
+const entete = (t) => `<header><h2>${t}</h2><button type="button" class="x" data-ferme aria-label="Fermer">${ico(CROIX)}</button></header>`
+feuille.addEventListener('click', (ev) => { if (ev.target === feuille || ev.target.closest('[data-ferme]')) feuille.close() })
+const etoiles = (k) => `<span class="etoiles" role="img" aria-label="${k} étoiles sur 5">${[1, 2, 3, 4, 5].map((i) => `<svg viewBox="0 0 24 24" class="${i <= k ? 'pleine' : ''}"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.5 1.2 6.4L12 17.3l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>`).join('')}</span>`
+const VU = [['Mon statut et mes trophées', 1], ['Le jour et l’heure de ma séance', 1], ['Mes exercices, sans les poids', 1], ['Me montrer dans la salle', 1]]
+const ouvrir = (a) => {
+  if (a.nom === 'Toi') return montrer(entete('Ce que tes amis voient') + `<div class="carte liste">${VU.map((v, i) => `<button type="button" role="switch" aria-checked="${!!v[1]}" data-vu="${i}">${v[0]}<span class="inter"></span></button>`).join('')}</div><p><small>Jamais montré : tes charges et leurs trophées, tes notes, tes douleurs, ton âge, ton poids.</small></p>`)
+  montrer(`<div class="photo"><img src="ami-${a.image}.jpg" alt="${a.nom} : ${a.sur}"><button type="button" class="x" data-ferme aria-label="Fermer">${ico(CROIX)}</button></div>
+  <div><h2>${a.nom}</h2>${etoiles(a.etoiles)}</div>
+  <h3>${a.fini}</h3><ul class="carte liste exos">${a.exos.map((x) => `<li><i style="${dessin(x[0], a.f)}"></i>${x[1]}<span class="fin">${x[2]}</span></li>`).join('')}</ul>
+  <h3>Trophées</h3><ul class="medailles">${a.prix.map((k) => `<li>${MEDAILLES[k][1]}${MEDAILLES[k][0]}</li>`).join('')}</ul>`)
+}
+fond.addEventListener('click', (ev) => {
+  const v = ev.target.closest('[data-vu]'); if (v) { VU[v.dataset.vu][1] = !VU[v.dataset.vu][1]; v.setAttribute('aria-checked', !!VU[v.dataset.vu][1]) }
+  const s = ev.target.closest('.sommes button'); if (s) for (const b of s.parentNode.children) b.setAttribute('aria-pressed', b === s)
+  if (ev.target.closest('#payer')) montrer(entete('Faire un don') + '<p>Ici, le téléphone ouvrirait TWINT avec le montant déjà rempli. Dans la maquette, rien n’est payé.</p>')
+  if (ev.target.closest('#code')) montrer(entete('QR code') + '<div class="qr">Ton QR code TWINT viendra ici</div><p><small>Utile pour quelqu’un à côté de toi : on ne peut pas scanner son propre écran.</small></p>')
+})
+$('ouvrir-don').addEventListener('click', () => montrer(entete('Faire un don') + '<div class="sommes">' + ['5 frs', '10 frs', '20 frs', 'Autre'].map((x, i) => `<button type="button" aria-pressed="${i === 1}">${x}</button>`).join('') + '</div><button type="button" class="principal" id="payer">Ouvrir TWINT</button><button type="button" class="secondaire" id="code">Montrer le QR code</button>'))
+
+// ---- Les onglets
+$('lignes').innerHTML = [['Mon profil', ''], ['Mes amis', '6'], ['Ce que mes amis voient', ''], ['Mes données', '']].map((l) => `<button type="button" data-l="${l[0]}">${l[0]}<span class="fin">${l[1]}</span></button>`).join('')
+$('lignes').addEventListener('click', (ev) => { const l = ev.target.closest('button')?.dataset.l; if (l === 'Ce que mes amis voient') ouvrir(AMIS[0]); if (l === 'Mes amis') vue('amis') })
+const ONGLETS = [['amis', 'Ma salle', 'M2 12h2M20 12h2M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10'], ['', 'Programme', 'M8 6h12M8 12h12M8 18h12M3.5 6h.01M3.5 12h.01M3.5 18h.01'], ['', 'Progrès', 'M4 19V5M4 19h16M8 15l4-5 3 3 5-7'], ['moi', 'Moi', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4.5 4-6.5 8-6.5s7 2 8 6.5']]
+const vue = (v) => {
+  for (const x of ['amis', 'seul', 'moi']) $('v-' + x).hidden = x !== v
+  $('nav').innerHTML = ONGLETS.map((o) => `<button type="button" data-o="${o[0]}" ${o[0] === (v === 'seul' ? 'amis' : v) ? 'aria-current="page"' : ''}>${ico(o[2])}${o[1] === 'Moi' ? 'Alex' : o[1]}</button>`).join('')
+  if (v === 'amis') peindre()
+}
+$('nav').addEventListener('click', (ev) => { const o = ev.target.closest('button'); if (!o) return; if (o.dataset.o) vue(o.dataset.o); else montrer(entete(o.textContent) + '<p>Cette page ne fait pas partie de la maquette.</p>') })
+document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-vue]'); if (b) vue(b.dataset.vue) })
+vue('amis')
+px = scene.clientWidth / 2 - .44 * W * e; py = scene.clientHeight / 2 - .46 * H * e; peindre()
+}
+</script>
+</body>
+</html>
