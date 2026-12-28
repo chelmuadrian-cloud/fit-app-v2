@@ -23,6 +23,9 @@ Lire `docs/SUIVI.md` au début de chaque séance, dire en 3 lignes où on en est
 - La 3D a son propre cache : une mise à jour ne la retélécharge que si elle change.
 - Le domaine est partagé : tout ce qui distingue l'app est dans `src/identite.ts` (nom, chemin, base, préfixe des caches et des réglages, marque des sauvegardes), à répéter dans `index.html` et `public/manifest.webmanifest`. Les caches commencent par `fitv2-`, jamais par `fit-app-`, que fit-app efface. `src/separation.test.ts` le vérifie.
 - Icônes : `python3 outils/icones/icones.py`.
+- Serveur des comptes dans `serveur/` : un Worker Cloudflare et une base D1. `src/index.ts` n'exporte que le Worker, tout est dans `src/comptes.ts`. Une nouvelle route se déclare dans `ROUTES` avec qui y a droit (`tous`, `compte`, `admin`) ; elle agit sur le compte du jeton, jamais sur un identifiant reçu. Aucun code ni jeton en clair dans la base, les journaux ou les réponses d'erreur.
+- Côté app, `src/compte/client.ts` garde la connexion à part des données d'entraînement : jamais dans une sauvegarde. Le compte n'apparaît que si `SERVEUR` est rempli.
+- Essai local : dans `serveur/`, `npx wrangler d1 migrations apply fit-app-v2 --local`, puis `npx wrangler dev --var ORIGINES:http://localhost:5173 --var CODE_ADMIN:` suivi de 16 signes ; et `VITE_SERVEUR=http://localhost:8787 npm run dev`.
 
 ## Interface
 - Français, kg, une main, gros boutons, peu de saisie, dernières valeurs préremplies, mode sombre.

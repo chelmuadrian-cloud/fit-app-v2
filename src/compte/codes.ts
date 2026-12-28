@@ -1,0 +1,28 @@
+/**
+ * Les codes qu'on recopie à la main. Partagé entre l'app et le serveur.
+ * 32 signes, sans I, L, O ni U : chacun vaut 5 bits. Invitation : 80 bits. Secours : 120 bits. Impossibles à deviner.
+ */
+const SIGNES = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+export const LONGUEUR = { invitation: 16, secours: 24 } as const
+export type Genre = keyof typeof LONGUEUR
+
+export const nouveauCode = (genre: Genre): string =>
+  Array.from(crypto.getRandomValues(new Uint8Array(LONGUEUR[genre])), (x) => SIGNES[x & 31]).join('')
+
+/** ABCD-EFGH-… : plus facile à recopier. */
+export const ecrireCode = (code: string): string => code.match(/.{1,4}/g)?.join('-') ?? ''
+
+/** Ce que la personne tape : tirets, espaces et minuscules ne comptent pas, un O est un zéro, un I ou un L est un un. */
+export const nettoyer = (texte: string): string =>
+  texte.toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/[^0-9A-Z]/g, '')
+
+/** null si ce n'est pas un code de ce genre. */
+export function lireCode(texte: unknown, genre: Genre): string | null {
+  if (typeof texte !== 'string' || texte.length > 100) return null
+  const c = nettoyer(texte)
+  return c.length === LONGUEUR[genre] && [...c].every((x) => SIGNES.includes(x)) ? c : null
+}
+
+/** Le texte « Tes données » que la personne a accepté. À augmenter si ce texte change vraiment. */
+export const ACCORD = 1
+export const SURNOM_MAX = 30

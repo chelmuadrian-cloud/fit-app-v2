@@ -21,6 +21,7 @@ import { CourseEnCours, FinCourse } from './ecrans/CourseHyrox'
 import { FinSeance, SeanceEnCours } from './ecrans/Seance'
 import { Trophees } from './ecrans/Trophees'
 import { useHorsLigne } from './hors-ligne/enregistrer'
+import { entretenir, oublier } from './compte/client'
 import { reveillerSon } from './sons'
 import { aller, ECRANS, enArriere, lireAdresse, NOMBRE_QUESTIONS, noterNavigation, remplacerPar, retour, type Ecran } from './navigation'
 
@@ -57,6 +58,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       if (Date.now() - depuis.current > 800) setAnnulable((a) => (a?.refaire?.boutique ? a : null))
     }
     addEventListener('hashchange', suivre)
+    void entretenir()
     charger().then(setD, () => setProbleme('Impossible de lire tes données sur ce téléphone. Ferme l’app et rouvre-la. Rien n’a été effacé.'))
     return () => removeEventListener('hashchange', suivre)
   }, [])
@@ -180,7 +182,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     )
   }
   const effacer = async () => {
-    await toutEffacer()
+    await oublier(toutEffacer)
     brouillon.current = {}
     setAnnulable(null)
     setD(VIDE)

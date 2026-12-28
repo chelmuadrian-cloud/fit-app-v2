@@ -1,13 +1,13 @@
 # Suivi de fit-app 2
 
 ## Où on en est
-Étape A (28 décembre 2026) : copie séparée de fit-app, fusionnée, publication à activer. La course Hyrox complète de fit-app 0.16.0 est reprise ici, version 2.1.0, à essayer. Prochaine étape : B, les comptes, à valider avant de construire.
+Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B construite, version 2.2.0 : les comptes, invisibles tant que Cloudflare n'est pas branché. Prochaine étape : brancher Cloudflare avec le propriétaire (liste plus bas), puis C, la synchronisation, à valider avant de construire.
 
 ## Étapes de la version 2
 | Étape | Contenu | État |
 | --- | --- | --- |
-| A | Copie séparée : base, caches, chemin, nom, icône ; import d'une sauvegarde de fit-app | à essayer |
-| B | Comptes facultatifs, sans e-mail ni mot de passe : code d'invitation, code de secours ; exporter ou supprimer son compte | à faire |
+| A | Copie séparée : base, caches, chemin, nom, icône ; import d'une sauvegarde de fit-app | en ligne |
+| B | Comptes facultatifs, sans e-mail ni mot de passe : code d'invitation, code de secours ; exporter ou supprimer son compte | construit, à brancher |
 | C | Synchronisation : le téléphone d'abord, puis le réseau ; ni perte, ni doublon, ni mélange entre deux personnes | à faire |
 | D | Inviter un ami, donner son avis, quoi de neuf ; essai avec 2 ou 3 amis avant de continuer | à faire |
 | E | Poids prévu, réglable par série ; échauffements à part ; palier de charge ; par jambe ou par bras ; RIR | à faire |
@@ -26,6 +26,24 @@ fit-app s'arrête à la version 0.16.0 : partagée avec les amis du propriétair
 - La sauvegarde ne contient pas la séance en cours, les réglages du mode Guidé, la date du bilan ni les jours sautés.
 - `src/donnees/anciennes` : une sauvegarde fictive par format, faite avec le code de l'époque. On en ajoute, on ne les modifie jamais.
 - GitHub Pages ne s'active qu'après la fusion de l'étape A : la copie d'avant porte encore les noms de fit-app.
+
+Comptes (étape B, règles validées le 28 décembre 2026) :
+- Invitation : 16 signes, une seule fois, 14 jours. Code de secours : 24 signes, montré une fois. Sans I, L, O ni U ; un O tapé vaut zéro, un I ou un L vaut un.
+- Les codes sont fabriqués par l'app, le serveur n'en garde que l'empreinte (SHA-256 : ils sont au hasard et assez longs). Ainsi, si une réponse se perd, la même demande repart sans rien créer deux fois.
+- Accès d'une heure, renouvelé tout seul. Sans ouvrir l'app pendant 60 jours, il faut le code de secours. Un vieux jeton qui revient a été copié : l'appareil est déconnecté.
+- Dix codes faux en une heure bloquent les essais du même réseau. Un téléphone déjà connecté n'est pas gêné.
+- Un seul administrateur, créé une fois par le secret `CODE_ADMIN` posé dans Cloudflare. Il invite, refait un code de secours (ce qui coupe tous les téléphones de cet ami) et retire un compte. Il ne voit jamais un code.
+- Chacun peut aussi refaire son propre code : ses autres téléphones sont coupés, pas celui qu'il tient.
+- « Tout effacer » vide le téléphone et le déconnecte ; supprimer son compte est à part. Se déconnecter est refusé tant que le code de secours n'est pas noté.
+- Façons d'entrer dans la table `acces`, à part des comptes : un e-mail pourra s'ajouter sans les changer.
+- Texte « Tes données » dans `Compte.tsx`. S'il change vraiment, augmenter `ACCORD`.
+
+À faire pour brancher Cloudflare :
+1. Compte Cloudflare ouvert par le propriétaire, avec la double authentification.
+2. Base D1 « fit-app-v2 » créée avec la juridiction « eu » : elle ne peut plus changer ensuite. Vérifier que la formule gratuite le permet ; sinon, corriger « Tes données » et redemander au propriétaire.
+3. Son identifiant dans `serveur/wrangler.jsonc`, puis les migrations et la mise en ligne du Worker.
+4. Le secret `CODE_ADMIN`, 16 signes au hasard, posé par le propriétaire. L'enlever après la création de son compte.
+5. L'adresse du Worker dans `SERVEUR` (`src/compte/client.ts`), puis un essai avec deux téléphones.
 
 À savoir pour la suite :
 - D : les avis arrivent déjà par WhatsApp. Demander si « Donner mon avis » dans l'app reste utile.
@@ -138,7 +156,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 
 - 27 décembre 2026 : étapes 1 à 12 en ligne.
 - 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0, puis étape 15, version 0.14.0, puis étape 16, version 0.15.0, puis étape 17, version 0.16.0.
-- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0 (à essayer).
+- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher).
 
 ## Idées
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.
