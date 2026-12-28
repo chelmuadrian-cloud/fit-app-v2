@@ -1,14 +1,16 @@
 import { BUTS, type But } from './profil'
 import { complete, texteTemps, totalDe } from './course'
-import { dureeSeance, estCardio, texteSeries, nombreSeries, texteDuree, texteNombre, texteSecondes, volume, avecNote, type Correction, type ExerciceFait, type SeanceFaite, type Serie } from './seance'
+import { dureeSeance, estCardio, texteSeries, nombreSeries, texteDuree, texteNombre, texteSecondes, volume, volumeDe, avecNote, type Correction, type ExerciceFait, type SeanceFaite, type Serie } from './seance'
 
 /** Force estimée sur une répétition (formule d'Epley) : poids × (1 + répétitions ÷ 30). Pour une répétition, c'est le poids lui-même. */
 export const forceEstimee = (poids: number, repetitions: number) => (repetitions <= 1 ? poids : poids * (1 + repetitions / 30))
 
 export type Mesure = 'poids' | 'volume' | 'force' | 'nombre' | 'total'
 export type Point = { le: number; seance: string; valeur: number }
-type Resume = { le: number; seance: string; series: Serie[] }
-export type Suivi = { id: string; nom: string; unite: ExerciceFait['unite']; charge: boolean; seances: Resume[] }
+/** volume et total comptent les deux côtés ; series garde ce qui a été noté, par côté. */
+type Resume = { le: number; seance: string; series: Serie[]; volume: number; total: number }
+/** cotes : au moins une fois compté par jambe, par bras ou par côté. */
+export type Suivi = { id: string; nom: string; unite: ExerciceFait['unite']; charge: boolean; cotes?: true; seances: Resume[] }
 
 export const parDate = (h: SeanceFaite[]) => [...h].sort((a, b) => b.debut - a.debut)
 
@@ -16,13 +18,15 @@ export const parDate = (h: SeanceFaite[]) => [...h].sort((a, b) => b.debut - a.d
 export function suivis(h: SeanceFaite[]): Suivi[] {
   const r = new Map<string, Suivi>()
   for (const f of parDate(h)) {
-    const vus = new Map<string, Serie[]>()
+    const vus = new Map<string, Pick<Resume, 'series' | 'volume' | 'total'>>()
     for (const e of f.exercices) {
-      vus.set(e.exercice, [...(vus.get(e.exercice) ?? []), ...e.series])
+      const v = vus.get(e.exercice) ?? { series: [], volume: 0, total: 0 }
+      vus.set(e.exercice, { series: [...v.series, ...e.series], volume: v.volume + volumeDe(e), total: v.total + e.series.reduce((x, s) => x + s.nombre, 0) * (e.cote ? 2 : 1) })
       if (!r.has(e.exercice)) r.set(e.exercice, { id: e.exercice, nom: e.nom, unite: e.unite, charge: false, seances: [] })
       if (e.series.some((s) => (s.poids ?? 0) > 0)) r.get(e.exercice)!.charge = true
+      if (e.cote) r.get(e.exercice)!.cotes = true
     }
-    for (const [id, series] of vus) if (series.length) r.get(id)!.seances.unshift({ le: f.debut, seance: f.id, series })
+    for (const [id, v] of vus) if (v.series.length) r.get(id)!.seances.unshift({ le: f.debut, seance: f.id, ...v })
   }
   return [...r.values()].filter((s) => s.seances.length)
 }
@@ -32,26 +36,26 @@ export const nomMesure = (m: Mesure, s: Suivi) =>
   ({ poids: 'Poids', volume: 'Volume', force: 'Force estimée', nombre: s.unite === 's' ? 'Plus long' : s.unite === 'm' ? 'Plus loin' : 'Répétitions', total: 'Total' })[m]
 export const FORMULES: Record<Mesure, (s: Suivi) => string> = {
   poids: () => 'Le poids le plus lourd de chaque séance.',
-  volume: () => 'Volume = poids noté × répétitions, additionné sur la séance.',
+  volume: (s) => `Volume = poids noté × répétitions, additionné sur la séance${s.cotes ? ', les deux côtés compris' : ''}.`,
   force: () => 'Force estimée sur une répétition = poids × (1 + répétitions ÷ 30). Moins précis au-delà de 12 répétitions.',
   nombre: () => 'La meilleure série de chaque séance.',
-  total: () => 'Toutes les séries de la séance additionnées.',
+  total: (s) => `Toutes les séries de la séance additionnées${s.cotes ? ', les deux côtés compris' : ''}.`,
 }
 const uniteMesure = (m: Mesure, s: Suivi) => (m === 'poids' || m === 'volume' || m === 'force' ? 'kg' : s.unite === 'rep' ? 'rép.' : s.unite)
 export const texteMesure = (v: number, m: Mesure, s: Suivi) =>
   s.unite === 's' && v >= 120 ? texteSecondes(v) : `${m === 'volume' ? Math.round(v).toLocaleString('fr-CH') : m === 'force' ? texteNombre(Math.round(v * 2) / 2) : texteNombre(v)}\u00a0${uniteMesure(m, s)}`
 
-function mesurer(series: Serie[], m: Mesure): number {
+function mesurer({ series, volume, total }: Resume, m: Mesure): number {
   const max = (f: (s: Serie) => number) => series.reduce((x, s) => Math.max(x, f(s)), 0)
   if (m === 'poids') return max((s) => s.poids ?? 0)
   if (m === 'force') return max((s) => (s.poids ? forceEstimee(s.poids, s.nombre) : 0))
-  if (m === 'volume') return series.reduce((x, s) => x + (s.poids ?? 0) * s.nombre, 0)
+  if (m === 'volume') return volume
   if (m === 'nombre') return max((s) => s.nombre)
-  return series.reduce((x, s) => x + s.nombre, 0)
+  return total
 }
 /** Les séances où la mesure n'existe pas (poids non noté) ne donnent pas de point. */
 export const points = (s: Suivi, m: Mesure): Point[] =>
-  s.seances.map((x) => ({ le: x.le, seance: x.seance, valeur: mesurer(x.series, m) })).filter((p) => p.valeur > 0)
+  s.seances.map((x) => ({ le: x.le, seance: x.seance, valeur: mesurer(x, m) })).filter((p) => p.valeur > 0)
 
 export type Record_ = { nom: string; valeur: string; le: number }
 /** À égalité, le record garde sa première date. */

@@ -43,7 +43,7 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
   const prendre = (e: Exercice, p?: Ligne['poids']) => {
     // même genre d'exercice : on garde les réglages choisis
     const garde = ancien!.unite === e.unite && ancien!.gros === e.gros && !ancien!.fixe && !e.fixe && ancien!.charge === e.charge
-    changer(remplacerLigne(prog, s!.id, ligne!.id, { ...(garde ? { exercice: e.id } : { ...nouvelleLigne(e, profil), id: ligne!.id }), ...(p && { poids: p }) }), `${ancien!.nom} remplacé.`)
+    changer(remplacerLigne(prog, s!.id, ligne!.id, { ...(garde ? { exercice: e.id, ...(ligne!.echauffement && { echauffement: ligne!.echauffement }) } : { ...nouvelleLigne(e, profil), id: ligne!.id }), ...(p && { poids: p }) }), `${ancien!.nom} remplacé.`)
     retour(base)
   }
   const garder = () => {
