@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   annulerInvitation, codeNote, connecter, exporterCompte, inscrire, inviter, lireAmis, lireAnciennes, MESSAGES, nouveauSecours, oublier, raison, retirerAmi, secoursAmi, useConnexion, useCoupe, type Amis, type Ancienne, type Connexion,
 } from '../compte/client'
-import { ACCORD_SYNCHRO, ecrireCode, lireCode, LONGUEUR, nettoyer, nouveauCode, SURNOM_MAX, type Genre } from '../compte/codes'
+import { ACCORD_SYNCHRO, ecrireCode, lireCode, LONGUEUR, nettoyer, nouveauCode, SURNOM_MAX, trouverCode, type Genre } from '../compte/codes'
+import { adresse, texteInvitation, texteSecours } from '../compte/invitation'
 import type { Donnees } from '../donnees/base'
 import { dateCourte } from '../donnees/progres'
 import type { Programme } from '../donnees/programme'
@@ -10,7 +11,7 @@ import { creerSauvegarde } from '../donnees/sauvegarde'
 import type { SeanceFaite } from '../donnees/seance'
 import { MARQUE } from '../identite'
 import { aller, remplacerPar, retour } from '../navigation'
-import { donner } from '../partager'
+import { donner, envoyerTexte } from '../partager'
 import { canon, enFiches, genreDe, lireFiche } from '../synchro/fiches'
 import { activer, changerCorps, changerSurnom, choisir, maintenant, remettre, supprimerCompte, toutLire, useSynchro, type Etat } from '../synchro/moteur'
 import { effacerTiroir, lireTiroir, lireTiroirs, type Range } from '../synchro/stock'
@@ -282,15 +283,25 @@ function Ranges({ l, relire, page, dire }: { l: Range[]; relire: () => void; pag
 function ChampCode({ genre, valeur, changer }: { genre: Genre; valeur: string; changer: (x: string) => void }) {
   // le code de secours est long : deux lignes, coupées à un tiret, pour le voir en entier sur un petit écran
   return (
-    <textarea className="nom code" rows={genre === 'secours' ? 2 : 1} aria-label="Code" placeholder={ecrireCode('·'.repeat(LONGUEUR[genre]))} value={valeur} maxLength={60} autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="done"
+    <textarea className="nom code" rows={genre === 'secours' ? 2 : 1} aria-label="Code" placeholder={ecrireCode('·'.repeat(LONGUEUR[genre]))} value={valeur} autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="done"
       onChange={(e) => {
         const x = e.target
+        // le message d'invitation collé en entier : on n'en garde que le code
+        const trouve = trouverCode(x.value, genre)
+        if (trouve) return changer(ecrireCode(trouve))
+        if (x.value.length > 60) return
         // les tirets s'ajoutent tout seuls, sauf quand on corrige au milieu
         changer(x.selectionStart === x.value.length && x.value.length > valeur.length ? ecrireCode(nettoyer(x.value).slice(0, LONGUEUR[genre])) : x.value.toUpperCase())
       }}
       onKeyDown={(e) => { if (e.key !== 'Enter') return; e.preventDefault(); e.currentTarget.blur() }} />
   )
 }
+/** Tout le message d'un coup : ce qu'il faut faire, le lien et le code. */
+function Envoyer({ texte }: { texte: string }) {
+  const [copie, setCopie] = useState(false)
+  return <button className="principal" onClick={() => void envoyerTexte(texte).then((x) => setCopie(x === 'copie'))}><Icone n={copie ? 'fait' : 'partager'} />{copie ? 'Message copié' : 'Partager'}</button>
+}
+
 /** Un code en grand, par groupes de quatre. */
 function CodeAffiche({ code }: { code: string }) {
   const [copie, setCopie] = useState(false)
@@ -419,10 +430,10 @@ function Inviter({ fermer, fini }: { fermer: string; fini: () => void }) {
   const { occupe, erreur, faire } = useDemande()
   if (fait) {
     return (
-      <Feuille titre={`Pour ${surnom.trim()}`} fermer={fermer}>
+      <Feuille titre={`Pour ${surnom.trim()}`} fermer={fermer} pied={<Envoyer texte={texteInvitation(code.current, adresse())} />}>
         <CodeAffiche code={code.current} />
-        <p className="attention">Envoie-lui ce code : il ne s’affichera plus. Il sert une fois, pendant 14 jours.</p>
-        <p className="petit-texte">Dans l’app : Moi, Compte, « J’ai une invitation ».</p>
+        <p className="attention">Ce code ne s’affichera plus. Il sert une fois, pendant 14 jours.</p>
+        <p className="petit-texte">« Partager » envoie le lien, les étapes et le code, par WhatsApp par exemple.</p>
       </Feuille>
     )
   }
@@ -441,10 +452,9 @@ function UnAmi({ x, fermer, fini }: { x: Amis['comptes'][number]; fermer: string
   const { occupe, erreur, faire } = useDemande()
   if (quoi === 'fait') {
     return (
-      <Feuille titre={`Pour ${x.surnom}`} fermer={fermer}>
+      <Feuille titre={`Pour ${x.surnom}`} fermer={fermer} pied={<Envoyer texte={texteSecours(code.current)} />}>
         <CodeAffiche code={code.current} />
-        <p className="attention">Envoie-lui ce code : il ne s’affichera plus.</p>
-        <p className="petit-texte">Dans l’app : Moi, Compte, « J’ai un code de secours ».</p>
+        <p className="attention">Ce code ne s’affichera plus. Envoie-le seulement à cette personne.</p>
       </Feuille>
     )
   }

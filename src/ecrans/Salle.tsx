@@ -19,7 +19,7 @@ export function Salle({ d, ecrire }: { d: Donnees; ecrire: (x: Ecriture) => void
     return (
       <Ecran titre={NOM} classe="accueil" pied={<a className="principal" href="#/questions/1">Commencer</a>}>
         <VueSalle d={d} ecrire={ecrire} />
-        {SERVEUR && <a className="secondaire" href="#/moi/compte/secours">J’ai déjà un compte</a>}
+        {SERVEUR && <a className="secondaire" href="#/moi/compte">J’ai un code</a>}
         {!installee() && <Installer />}
       </Ecran>
     )

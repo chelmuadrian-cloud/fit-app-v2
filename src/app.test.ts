@@ -52,7 +52,7 @@ describe('installation', () => {
     expect([m.name, m.short_name]).toEqual([NOM, NOM])
     const page = readFileSync('index.html', 'utf8')
     expect(page).toContain(`<title>${NOM}</title>`)
-    expect([...page.matchAll(/href="([^"]+)"/g)].every((x) => x[1].startsWith(CHEMIN))).toBe(true)
+    expect([...page.matchAll(/href="([^"]+)"/g)].every((x) => x[1].startsWith('%BASE_URL%'))).toBe(true)
     for (const i of m.icons) expect(existsSync(`public/${i.src}`)).toBe(true)
   })
 })

@@ -233,6 +233,11 @@ ol.liste { list-style: none; padding: 0; margin: 0; }
 .etoiles.petites { display: inline-flex; gap: 0; margin-right: 8px; vertical-align: -2px; }
 .etoiles.petites svg { width: 14px; height: 14px; }
 
+/* ---- Quoi de neuf ---- */
+.neuf { display: grid; gap: 14px; font-size: 17px; line-height: 1.35; }
+.neuf li { display: flex; gap: 12px; }
+.neuf .icone { margin-top: 1px; stroke-width: 3; color: var(--turquoise); }
+
 /* ---- Un avis sur la série : difficulté et note, facultatifs ---- */
 .mon-avis { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .difficulte { flex: 0 1 220px; display: grid; justify-items: center; }

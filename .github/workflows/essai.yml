@@ -1,0 +1,37 @@
+name: Version d'essai
+# Pousser une branche sur « essai » met cette version en ligne pour le propriétaire, à part de la vraie app :
+# git push origin ma-branche:essai --force
+on:
+  push:
+    branches: [essai]
+permissions:
+  contents: read
+concurrency:
+  group: essai
+  cancel-in-progress: true
+jobs:
+  mettre-en-ligne:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run essai
+      # les clés ne sont données qu'à cette étape
+      - env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: npx wrangler deploy -c essai/wrangler.jsonc | tee sortie.txt
+      - run: |
+          adresse=$(grep -o 'https://[a-z0-9.-]*\.workers\.dev' sortie.txt | head -1)
+          for i in $(seq 1 20); do
+            if curl -fsS "$adresse/" | grep -q 'fit-app essai'; then echo "En ligne : $adresse" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+            sleep 5
+          done
+          echo "Publiée, mais elle ne répond pas."; exit 1
