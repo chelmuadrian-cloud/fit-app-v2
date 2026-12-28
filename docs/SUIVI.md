@@ -230,6 +230,8 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0, puis Cloudflare branché, version 2.4.0, puis étape C, version 2.5.0, puis changement de surnom, version 2.5.1, puis contrastes et écran de repos, version 2.5.2, puis page « Gênes », version 2.6.0, puis écrans sur une page, version 2.6.1, puis coche verte, avis sur les séries et objectifs sans limite, version 2.7.0, puis étape D, version 2.8.0, puis pages fixes et retours, version 2.9.0, puis étape E, version 2.10.0.
 
 ## Idées
+- Salle commune (maquette faite le 28.12.2026, règles à valider) : une grande salle en 3D, image fixe, chaque ami posé sur la machine de sa dernière séance, son nom dans une bulle, son profil au toucher (étoiles, trophées, exercices sans les poids). Il faut d'abord un lien d'amitié accepté des deux côtés, un choix de ce qui est montré et un nouvel accord : aujourd'hui l'app promet que les amis ne voient rien. Source de la salle : branche `maquette-salle`.
+- « Soutenir l'app » en bas de Moi : don par TWINT (lien et QR code). Il faut un compte TWINT pour association ou pour entreprise.
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.
 - Compte à rebours pour un autre événement que Hyrox (semi-marathon, compétition).
 - Image de sa salle à partager avec ses amis.
