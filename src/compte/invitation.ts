@@ -4,7 +4,7 @@ import { ecrireCode } from './codes'
 export const adresse = () => location.origin + import.meta.env.BASE_URL
 
 /** Le message prêt à envoyer, par WhatsApp ou une autre app : quoi faire, dans l'ordre, et le code seul sur sa ligne. */
-export const texteInvitation = (code: string, lien: string): string => `Je t’invite sur fit-app 2, mon app de musculation.
+export const texteInvitation = (code: string, lien: string): string => `Je t’invite sur fit-app 2 : on note nos séances, et on se voit entre amis.
 
 1. Ouvre ce lien sur ton téléphone :
 ${lien}
@@ -19,6 +19,8 @@ ${lien}
 ${ecrireCode(code)}
 
 Il sert une seule fois, dans les 14 jours.
+
+Tu as déjà un compte ? Ma salle, « Mes amis », puis « J’ai un code ».
 
 Tu as déjà fit-app ? Touche « Sauvegarder » dans Moi là-bas, puis « Restaurer » ici : tu gardes tes séances.`
 

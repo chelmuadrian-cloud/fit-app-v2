@@ -14,7 +14,9 @@ export const texteEtoiles = (k: number) => `${k} étoile${k > 1 ? 's' : ''} sur 
 
 /** Le niveau de la salle. Il ne redescend jamais. */
 export function Etoiles({ historique }: { historique: Donnees['historique'] }) {
-  const total = totalGagne(historique), k = etoiles(total)
+  return <NiveauEtoiles k={etoiles(totalGagne(historique))} />
+}
+export function NiveauEtoiles({ k }: { k: number }) {
   return (
     <span className="etoiles" role="img" aria-label={texteEtoiles(k)}>
       {[1, 2, 3, 4, 5].map((i) => <svg key={i} viewBox="0 0 24 24" className={i <= k ? 'pleine' : ''}><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.5 1.2 6.4L12 17.3l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" /></svg>)}

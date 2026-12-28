@@ -13,6 +13,7 @@ import { CARDIO, commencer, mettreEnPause, revenirEnSeance } from './donnees/sea
 import { cleSaut, lundi } from './donnees/semaine'
 import { signaler } from './coche'
 import { aMontrer, derniereVue, noterVue, type Nouveaute } from './nouveautes'
+import { MesAmis } from './ecrans/Amis'
 import { Boutique } from './ecrans/Boutique'
 import { Feuille, Icone, TRACES } from './ecrans/Cadre'
 import { Personnage } from './ecrans/Dessin'
@@ -26,7 +27,8 @@ import { CourseEnCours, FinCourse } from './ecrans/CourseHyrox'
 import { FinSeance, SeanceEnCours } from './ecrans/Seance'
 import { Trophees } from './ecrans/Trophees'
 import { useHorsLigne } from './hors-ligne/enregistrer'
-import { entretenir, oublier, useConnexion } from './compte/client'
+import { actualiser, bientot } from './amis/cercle'
+import { entretenir, oublier, SERVEUR, useConnexion } from './compte/client'
 import { LISTES } from './synchro/fiches'
 import { apresEcriture, demarrer as demarrerSynchro, maintenant } from './synchro/moteur'
 import { reveillerSon } from './sons'
@@ -75,6 +77,8 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       if (Date.now() - depuis.current > 800) poserMessage((a) => (a?.refaire?.boutique ? a : null))
     }
     addEventListener('hashchange', suivre)
+    const revenir = () => { if (!document.hidden && actuelles.current) void actualiser(actuelles.current).catch(() => {}) }
+    document.addEventListener('visibilitychange', revenir)
     void entretenir()
     let arreter = () => {}, fini = false
     charger().then((x) => {
@@ -83,8 +87,10 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       setNeuf(aMontrer(derniereVue(), !!x.profil))
       if (!x.profil) noterVue()
       arreter = demarrerSynchro(relire)
+      // les bravos reçus, et ce que je montre : sans réseau, on garde ce qu'on sait
+      void actualiser(x).catch(() => {})
     }, () => setProbleme('Impossible de lire tes données sur ce téléphone. Ferme l’app et rouvre-la. Rien n’a été effacé.'))
-    return () => { fini = true; arreter(); removeEventListener('hashchange', suivre) }
+    return () => { fini = true; arreter(); removeEventListener('hashchange', suivre); document.removeEventListener('visibilitychange', revenir) }
   }, [])
 
   const actuelles = useRef(d)
@@ -119,7 +125,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       if (vue) await relire()
       setProbleme('')
       if (!vue && !muet && aDire(demande)) signaler()
-      if (voyage(x)) apresEcriture()
+      if (voyage(x)) { apresEcriture(); bientot(() => actuelles.current ?? null) }
       // demande au téléphone de ne pas effacer les données quand il manque de place
       void navigator.storage?.persist?.()
     } catch (e) {
@@ -252,7 +258,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
         </div>
       )}
       {alerte}
-      {ecran === 'salle' && (page[0] === 'trophees' ? <Trophees d={d} /> : page[0] === 'boutique' && profil ? <Boutique d={d} page={page[1]} ecrire={ecrire} /> : page[0] === 'sport' ? <ChoisirSport d={d} ecrire={ecrire} />
+      {ecran === 'salle' && (page[0] === 'trophees' ? <Trophees d={d} /> : page[0] === 'boutique' && profil ? <Boutique d={d} page={page[1]} ecrire={ecrire} /> : page[0] === 'sport' ? <ChoisirSport d={d} ecrire={ecrire} /> : page[0] === 'amis' && profil && SERVEUR ? <MesAmis d={d} page={page.slice(1)} titre={sportif ? 'Mon sport' : 'Ma salle'} />
         : <>{sportif ? <AccueilSport d={d} page={page} ecrire={ecrire} /> : <Salle d={d} />}{page[0] === 'mode' && <ChoisirMode d={d} ecrire={ecrire} />}</>)}
       {ecran === 'programme' && sportif && <SeancesSport d={d} page={page} ecrire={ecrire} />}
       {ecran === 'programme' && !sportif && (

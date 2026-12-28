@@ -20,7 +20,7 @@ export type Compte = { id: string; surnom: string; admin: boolean; accord?: numb
 export type Connexion = { compte: Compte; jeton: string; renouvellement: string; fin: number; vuLe: number; aNoter?: string; aEnvoyer?: string }
 type Recu = { compte: Compte; jeton: string; renouvellement: string; fin: number }
 
-export type Raison = 'reseau' | 'code-inconnu' | 'trop-d-essais' | 'deconnecte' | 'acces-expire' | 'autre-compte' | 'accord' | 'panne'
+export type Raison = 'reseau' | 'code-inconnu' | 'trop-d-essais' | 'deconnecte' | 'acces-expire' | 'autre-compte' | 'accord' | 'complet' | 'panne'
 export class Echec extends Error {
   constructor(readonly raison: Raison) { super(raison) }
 }
@@ -31,7 +31,8 @@ export const MESSAGES: Record<Raison, string> = {
   deconnecte: 'Ce téléphone est déconnecté. Entre ton code de secours.',
   'acces-expire': 'Le serveur a un problème. Réessaie plus tard.',
   'autre-compte': 'Ce téléphone a changé de compte. Réessaie.',
-  accord: 'Active d’abord la synchronisation.',
+  accord: 'Accepte d’abord le texte « Tes données ».',
+  complet: 'Tu as déjà dix invitations en attente. Annules-en une.',
   panne: 'Le serveur a un problème. Réessaie plus tard.',
 }
 export const raison = (e: unknown): Raison => (e instanceof Echec ? e.raison : 'panne')
@@ -203,7 +204,18 @@ export async function changerSurnom(id: string, surnom: string): Promise<void> {
 export const noterCorps = (id: string, corps: boolean) => noterCompte(id, { corps })
 export const lireConnexion = lire
 
-/* ---- Les amis, pour l'administrateur ---- */
+/* ---- Mes amis ---- */
+export type CercleRecu = { amis: { id: string; surnom: string; depuis: number; vitrine: unknown }[]; invitations: { id: string; surnom: string; expireLe: number }[]; recus: { de: string; surnom: string; seance: string; le: number }[]; donnes: { pour: string; seance: string }[] }
+export const lireCercle = (pour: string) => avecCompte<CercleRecu>('GET', '/v1/cercle', undefined, pour)
+export const montrerVitrine = (pour: string, vitrine: object) => avecCompte('POST', '/v1/cercle/vitrine', { compte: pour, vitrine }, pour)
+export const cacherVitrine = (pour: string) => avecCompte('DELETE', '/v1/cercle/vitrine', undefined, pour)
+export const inviterAmi = (surnom: string, invitation: string, pour: string) => avecCompte('POST', '/v1/cercle/invitations', { surnom, invitation }, pour)
+export const annulerMonInvitation = (id: string, pour: string) => avecCompte('DELETE', `/v1/cercle/invitations/${id}`, undefined, pour)
+export const rejoindreAmi = (invitation: string, pour: string) => avecCompte<{ ami: { id: string; surnom: string } }>('POST', '/v1/cercle/rejoindre', { invitation }, pour)
+export const retirerMonAmi = (id: string, pour: string) => avecCompte('DELETE', `/v1/cercle/amis/${id}`, undefined, pour)
+export const direBravo = (id: string, seance: string, pour: string) => avecCompte('POST', `/v1/cercle/amis/${id}/bravo`, { seance }, pour)
+
+/* ---- Les comptes, pour l'administrateur ---- */
 export type Amis = { comptes: { id: string; surnom: string; creeLe: number; appareils: number }[]; invitations: { id: string; surnom: string; expireLe: number }[] }
 export const lireAmis = () => avecCompte<Amis>('GET', '/v1/amis')
 export const inviter = (surnom: string, invitation: string) => avecCompte('POST', '/v1/amis/invitations', { surnom, invitation })

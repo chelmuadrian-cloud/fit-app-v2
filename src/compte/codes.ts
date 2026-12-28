@@ -30,7 +30,9 @@ export function trouverCode(texte: string, genre: Genre): string | null {
 }
 
 /** Le texte « Tes données » que la personne a accepté. À augmenter si ce texte change vraiment. */
-export const ACCORD = 2
+export const ACCORD = 3
 /** À partir de ce texte, la personne accepte que ses séances aillent sur le serveur. */
 export const ACCORD_SYNCHRO = 2
+/** À partir de ce texte, la personne accepte de se montrer à ses amis. */
+export const ACCORD_AMIS = 3
 export const SURNOM_MAX = 30

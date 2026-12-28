@@ -9,6 +9,7 @@ import { texteNombre } from '../donnees/seance'
 import { contenu, etatSemaine, JOURS_SEMAINE, nomCase, numeroJour } from '../donnees/semaine'
 import { trophees } from '../donnees/trophees'
 import { NOM } from '../identite'
+import { Bravos, Vue } from './Amis'
 import { Etoiles } from './Boutique'
 import { Ecran, Icone } from './Cadre'
 import { CADRAGES, Portrait } from './Portrait'
@@ -28,8 +29,8 @@ export function Salle({ d }: { d: Donnees }) {
   }
   const gagnes = trophees(d.historique, d.buts)
   return (
-    <Ecran titre="Ma salle" choix="salle/mode" classe="accueil" action={<Etoiles historique={d.historique} />}>
-      <Moi d={d} />
+    <Ecran titre="Ma salle" choix="salle/mode" classe="accueil" action={<Vue ici="moi" d={d} />}>
+      <Moi d={d} accueil />
       <Plan d={d} />
       <div className="deux">
         <a className="tuile" href="#/salle/boutique"><Icone n="sac" /><span><b>Boutique</b><small>{texteNombre(solde(d.historique, d.boutique))} points</small></span></a>
@@ -39,11 +40,13 @@ export function Salle({ d }: { d: Donnees }) {
   )
 }
 
-/** Mon personnage, là où j'ai fait ma dernière séance, avec la pose choisie. Un bouton pour le changer. */
-export function Moi({ d }: { d: Donnees }) {
+/** Mon personnage, là où j'ai fait ma dernière séance, avec la pose choisie. Un bouton pour le changer. À l'accueil, aussi les étoiles et les bravos. */
+export function Moi({ d, accueil }: { d: Donnees; accueil?: boolean }) {
   const t = maTenue(d), ou = ouEst(d)
   return (
     <Portrait ou={t.pose ? { ...ou, geste: t.pose } : ou} look={lookDe(t, d.profil!.personnage)} materiel={t.materiel} cadrage={CADRAGES.corps} nom={`Ton personnage, ${SPORT_NOM[ou.lieu]}`}>
+      {accueil && SERVEUR && <span className="ses-etoiles"><Etoiles historique={d.historique} /></span>}
+      {accueil && <Bravos d={d} />}
       <a className="modifier" href="#/moi/personnage" aria-label="Modifier mon personnage"><Icone n="crayon" /></a>
     </Portrait>
   )

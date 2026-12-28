@@ -1,0 +1,99 @@
+/**
+ * Les amis : inviter, accepter, se voir, dire bravo.
+ * On ne voit que la vitrine d'un ami accepté, jamais ses fiches. Sans le nouvel accord, on ne voit personne et personne ne nous voit.
+ */
+import { ACCORD_AMIS } from '../../src/compte/codes.ts'
+import { lireVitrine, VITRINE_MAX } from '../../src/amis/vitrine.ts'
+import { code, DUREES, empreinte, essayer, lireSurnom, Refus, type Base, type Contexte } from './comptes.ts'
+
+export const LIMITES = { invitations: 10, amis: 60, comptes: 400 }
+const BRAVOS_JOURS = 30
+
+type Ami = { id: string; surnom: string; depuis: number; accord: number; contenu: string | null }
+export async function lireCercle({ base, qui, t }: Contexte) {
+  const [a, i, r, d] = await base.batch<unknown>([
+    base.prepare('SELECT c.id, c.surnom, m.depuis, c.accord, v.contenu FROM amities m JOIN comptes c ON c.id = m.b LEFT JOIN vitrines v ON v.compte = m.b WHERE m.a = ? ORDER BY m.depuis, c.surnom, c.id').bind(qui.compte),
+    base.prepare('SELECT id, surnom, expire_le AS expireLe FROM invitations WHERE par = ? AND expire_le > ? ORDER BY cree_le').bind(qui.compte, t),
+    base.prepare('SELECT b.de, c.surnom, b.seance, b.le FROM bravos b JOIN comptes c ON c.id = b.de WHERE b.pour = ? AND b.le > ? ORDER BY b.le DESC LIMIT 100').bind(qui.compte, t - BRAVOS_JOURS * 86_400_000),
+    base.prepare('SELECT pour, seance FROM bravos WHERE de = ? AND le > ? LIMIT 200').bind(qui.compte, t - BRAVOS_JOURS * 86_400_000),
+  ])
+  return {
+    // un ami qui n'a pas accepté le nouveau texte reste dans la liste, sans rien montrer
+    amis: (a.results as Ami[]).map((x) => ({ id: x.id, surnom: x.surnom, depuis: x.depuis, vitrine: x.accord >= ACCORD_AMIS && x.contenu ? JSON.parse(x.contenu) : null })),
+    invitations: i.results, recus: r.results, donnes: d.results,
+  }
+}
+
+export async function montrer({ base, qui, t, corps }: Contexte) {
+  // le téléphone dit pour quel compte il croit parler : s'il s'est trompé, rien n'est écrit
+  if (corps.compte !== qui.compte) throw new Refus(409, 'autre-compte')
+  const v = lireVitrine(corps.vitrine)
+  if (!v) throw new Refus(400, 'invalide')
+  const texte = JSON.stringify(v)
+  if (texte.length > VITRINE_MAX) throw new Refus(400, 'invalide')
+  await base.prepare('INSERT INTO vitrines (compte, contenu, le) VALUES (?1, ?2, ?3) ON CONFLICT (compte) DO UPDATE SET contenu = excluded.contenu, le = excluded.le').bind(qui.compte, texte, t).run()
+  return {}
+}
+/** Se cacher : la vitrine disparaît tout de suite, les amitiés restent. */
+export async function cacher({ base, qui }: Contexte) {
+  await base.prepare('DELETE FROM vitrines WHERE compte = ?').bind(qui.compte).run()
+  return {}
+}
+
+export async function inviterAmi({ base, t, qui, corps }: Contexte) {
+  const surnom = lireSurnom(corps.surnom), e = await empreinte('invitation', code(corps.invitation, 'invitation'))
+  const n = await base.prepare('SELECT (SELECT COUNT(*) FROM invitations WHERE par = ?1 AND expire_le > ?2 AND empreinte <> ?3) AS i, (SELECT COUNT(*) FROM amities WHERE a = ?1) AS a, (SELECT COUNT(*) FROM comptes) AS c').bind(qui.compte, t, e).first<{ i: number; a: number; c: number }>()
+  if (n!.i >= LIMITES.invitations || n!.a >= LIMITES.amis || n!.c >= LIMITES.comptes) throw new Refus(409, 'complet')
+  // la même demande envoyée deux fois ne fait qu'une invitation
+  await base.prepare('INSERT INTO invitations (id, empreinte, surnom, cree_le, expire_le, par) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (empreinte) DO NOTHING').bind(crypto.randomUUID(), e, surnom, t, t + DUREES.invitation, qui.compte).run()
+  return { expireLe: t + DUREES.invitation }
+}
+export async function annulerMonInvitation({ base, qui, cible }: Contexte) {
+  await base.prepare('DELETE FROM invitations WHERE id = ? AND par = ?').bind(cible, qui.compte).run()
+  return {}
+}
+
+/** L'invitation devient une amitié, dans les deux sens. À placer avant son effacement. qui : le compte qui accepte. */
+export const lier = (base: Base, invitation: string, qui: string, t: number) => [
+  base.prepare('INSERT INTO amities (a, b, depuis) SELECT i.par, c.id, ?3 FROM invitations i JOIN comptes p ON p.id = i.par JOIN comptes c ON c.id = ?2 WHERE i.empreinte = ?1 AND i.expire_le > ?3 AND i.par <> ?2 ON CONFLICT (a, b) DO NOTHING').bind(invitation, qui, t),
+  base.prepare('INSERT INTO amities (a, b, depuis) SELECT c.id, i.par, ?3 FROM invitations i JOIN comptes p ON p.id = i.par JOIN comptes c ON c.id = ?2 WHERE i.empreinte = ?1 AND i.expire_le > ?3 AND i.par <> ?2 ON CONFLICT (a, b) DO NOTHING').bind(invitation, qui, t),
+]
+/** Quelqu'un qui a déjà un compte entre le code reçu : il dit oui, comme celui qui a invité. */
+export async function rejoindre(c: Contexte) {
+  const { base, t, qui } = c, e = await empreinte('invitation', code(c.corps.invitation, 'invitation'))
+  return essayer(c, async () => {
+    const i = await base.prepare('SELECT i.par, p.surnom FROM invitations i JOIN comptes p ON p.id = i.par WHERE i.empreinte = ? AND i.expire_le > ?').bind(e, t).first<{ par: string; surnom: string }>()
+    if (!i || i.par === qui.compte) return null
+    await base.batch([...lier(base, e, qui.compte, t), base.prepare('DELETE FROM invitations WHERE empreinte = ?').bind(e)])
+    return { ami: { id: i.par, surnom: i.surnom } }
+  })
+}
+
+const sontAmis = (base: Base, a: string, b: string) => base.prepare('SELECT 1 AS oui FROM amities WHERE a = ? AND b = ?').bind(a, b).first<{ oui: number }>()
+/** Retirer un ami : chacun disparaît chez l'autre, sans message. */
+export async function retirer({ base, qui, cible }: Contexte) {
+  await base.batch([
+    base.prepare('DELETE FROM amities WHERE (a = ?1 AND b = ?2) OR (a = ?2 AND b = ?1)').bind(qui.compte, cible),
+    base.prepare('DELETE FROM bravos WHERE (de = ?1 AND pour = ?2) OR (de = ?2 AND pour = ?1)').bind(qui.compte, cible),
+  ])
+  return {}
+}
+
+/** Une fois par séance, et seulement pour la dernière séance montrée par un ami. */
+export async function bravo({ base, qui, cible, corps, t }: Contexte) {
+  if (!(await sontAmis(base, qui.compte, cible))) throw new Refus(404, 'introuvable')
+  const v = await base.prepare('SELECT v.contenu FROM vitrines v JOIN comptes c ON c.id = v.compte WHERE v.compte = ? AND c.accord >= ?').bind(cible, ACCORD_AMIS).first<{ contenu: string }>()
+  const seance = v && (JSON.parse(v.contenu) as { seances: { cle: string }[] }).seances[0]?.cle
+  if (!seance || corps.seance !== seance) throw new Refus(404, 'introuvable')
+  await base.prepare('INSERT INTO bravos (de, pour, seance, le) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING').bind(qui.compte, cible, seance, t).run()
+  return {}
+}
+
+export const effacerCercle = (base: Base, id: string) => [
+  base.prepare('DELETE FROM bravos WHERE de = ?1 OR pour = ?1').bind(id),
+  base.prepare('DELETE FROM amities WHERE a = ?1 OR b = ?1').bind(id),
+  base.prepare('DELETE FROM vitrines WHERE compte = ?').bind(id),
+  base.prepare('DELETE FROM invitations WHERE par = ?').bind(id),
+]
+/** Chaque nuit : les bravos anciens. */
+export const nettoyerCercle = (base: Base, t: number) => base.prepare('DELETE FROM bravos WHERE le <= ?').bind(t - 2 * BRAVOS_JOURS * 86_400_000)

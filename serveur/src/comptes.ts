@@ -2,7 +2,8 @@
  * Le serveur des comptes : un Worker Cloudflare et une base D1.
  * Il ne crée, ne renvoie et ne garde aucun code en clair : l'app les fabrique, il n'en garde que l'empreinte.
  */
-import { ACCORD_SYNCHRO, lireCode, SURNOM_MAX, type Genre } from '../../src/compte/codes.ts'
+import { ACCORD_AMIS, ACCORD_SYNCHRO, lireCode, SURNOM_MAX, type Genre } from '../../src/compte/codes.ts'
+import { annulerMonInvitation, bravo, cacher, effacerCercle, inviterAmi, lier, lireCercle, montrer as montrerVitrine, nettoyerCercle, rejoindre, retirer } from './cercle.ts'
 import { envoyer, lireFiches, lireVersions, changerCorps, FICHES_CORPS_MAX, VERSIONS_JOURS } from './fiches.ts'
 
 /* ---- La base : le strict nécessaire de D1 ---- */
@@ -60,7 +61,7 @@ async function reconnaitre(base: Base, entete: string | null, t: number): Promis
 }
 
 /** Compte l'essai avant de vérifier le code, pour que mille demandes en même temps ne passent pas. Un code juste ne compte pas. */
-async function essayer<T>({ base, t, ip }: Contexte, faire: () => Promise<T | null>): Promise<T> {
+export async function essayer<T>({ base, t, ip }: Contexte, faire: () => Promise<T | null>): Promise<T> {
   const cle = await empreinte('reseau', reseau(ip))
   const deja = await base.prepare('SELECT nombre FROM essais WHERE cle = ? AND fin > ?').bind(cle, t).first<{ nombre: number }>()
   if (deja && deja.nombre >= ESSAIS_MAX) throw new Refus(429, 'trop-d-essais')
@@ -77,7 +78,7 @@ async function essayer<T>({ base, t, ip }: Contexte, faire: () => Promise<T | nu
   return x
 }
 
-const code = (x: unknown, genre: Genre): string => {
+export const code = (x: unknown, genre: Genre): string => {
   const c = lireCode(x, genre)
   if (!c) throw new Refus(400, 'invalide')
   return c
@@ -100,6 +101,8 @@ async function inscription(c: Contexte) {
       ...(admin && (await empreinte('invitation', admin)) === invitation ? [base.prepare(`INSERT INTO invitations (id, empreinte, surnom, admin, cree_le, expire_le)
         SELECT ?, ?, 'Moi', 1, ?, ? WHERE NOT EXISTS (SELECT 1 FROM comptes WHERE admin = 1)`).bind(crypto.randomUUID(), invitation, t, t + MINUTE)] : []),
       base.prepare('INSERT INTO comptes (id, surnom, admin, cree_le, accord, accord_le) SELECT ?, surnom, admin, ?, ?, ? FROM invitations WHERE empreinte = ? AND expire_le > ?').bind(id, t, accord, t, invitation, t),
+      // invité par quelqu'un : les deux deviennent amis
+      ...lier(base, invitation, id, t),
       base.prepare('DELETE FROM invitations WHERE empreinte = ?').bind(invitation),
       base.prepare("INSERT INTO acces (id, compte, genre, empreinte, cree_le) SELECT ?, id, 'secours', ?, ? FROM comptes WHERE id = ?").bind(crypto.randomUUID(), secours, t, id),
       base.prepare('INSERT INTO appareils (id, compte, jeton, jeton_fin, renouvellement, cree_le, renouvele_le, expire_le) SELECT ?, id, ?, ?, ?, ?, ?, ? FROM comptes WHERE id = ?')
@@ -169,6 +172,7 @@ async function exporter({ base, qui }: Contexte) {
   }
 }
 const effacerCompte = (base: Base, id: string) => [
+  ...effacerCercle(base, id),
   base.prepare('DELETE FROM versions WHERE compte = ?').bind(id),
   base.prepare('DELETE FROM fiches WHERE compte = ?').bind(id),
   base.prepare('DELETE FROM appareils WHERE compte = ?').bind(id),
@@ -197,7 +201,7 @@ async function accorder({ base, qui, t, corps }: Contexte) {
   return { accord: Math.max(a as number, qui.accord) }
 }
 
-function lireSurnom(x: unknown): string {
+export function lireSurnom(x: unknown): string {
   const surnom = typeof x === 'string' ? x.trim() : ''
   if (!surnom || surnom.length > SURNOM_MAX) throw new Refus(400, 'invalide')
   return surnom
@@ -220,11 +224,11 @@ async function amis({ base, t }: Contexte) {
     invitations: (i.results as { id: string; surnom: string; expire_le: number }[]).map((x) => ({ id: x.id, surnom: x.surnom, expireLe: x.expire_le })),
   }
 }
-async function inviter({ base, t, corps }: Contexte) {
+async function inviter({ base, t, corps, qui }: Contexte) {
   const surnom = lireSurnom(corps.surnom)
   const e = await empreinte('invitation', code(corps.invitation, 'invitation'))
   // la même demande envoyée deux fois ne fait qu'une invitation
-  await base.prepare('INSERT INTO invitations (id, empreinte, surnom, cree_le, expire_le) VALUES (?, ?, ?, ?, ?) ON CONFLICT (empreinte) DO NOTHING').bind(crypto.randomUUID(), e, surnom, t, t + DUREES.invitation).run()
+  await base.prepare('INSERT INTO invitations (id, empreinte, surnom, cree_le, expire_le, par) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (empreinte) DO NOTHING').bind(crypto.randomUUID(), e, surnom, t, t + DUREES.invitation, qui.compte).run()
   return { expireLe: t + DUREES.invitation }
 }
 async function annulerInvitation({ base, cible }: Contexte) {
@@ -248,8 +252,8 @@ async function retirerAmi(c: Contexte) {
 }
 
 /* ---- Les routes ---- */
-/** qui : « tous » sans compte, « compte » avec un jeton, « admin » pour l'administrateur. synchro : seulement après l'accord. max : taille de la demande. */
-export type Route = { methode: 'GET' | 'POST' | 'DELETE'; chemin: string; qui: 'tous' | 'compte' | 'admin'; faire: (c: Contexte) => Promise<object>; synchro?: true; max?: number }
+/** qui : « tous » sans compte, « compte » avec un jeton, « admin » pour l'administrateur. synchro, cercle : seulement après l'accord qui va avec. max : taille de la demande. */
+export type Route = { methode: 'GET' | 'POST' | 'DELETE'; chemin: string; qui: 'tous' | 'compte' | 'admin'; faire: (c: Contexte) => Promise<object>; synchro?: true; cercle?: true; max?: number }
 export const ROUTES: Route[] = [
   { methode: 'GET', chemin: '/v1/etat', qui: 'tous', faire: async () => ({ ok: true }) },
   { methode: 'POST', chemin: '/v1/inscription', qui: 'tous', faire: inscription },
@@ -265,6 +269,14 @@ export const ROUTES: Route[] = [
   { methode: 'GET', chemin: '/v1/fiches', qui: 'compte', faire: lireFiches, synchro: true },
   { methode: 'POST', chemin: '/v1/fiches', qui: 'compte', faire: envoyer, synchro: true, max: FICHES_CORPS_MAX },
   { methode: 'GET', chemin: '/v1/versions', qui: 'compte', faire: lireVersions, synchro: true },
+  { methode: 'GET', chemin: '/v1/cercle', qui: 'compte', faire: lireCercle, cercle: true },
+  { methode: 'POST', chemin: '/v1/cercle/vitrine', qui: 'compte', faire: montrerVitrine, cercle: true, max: 12_000 },
+  { methode: 'DELETE', chemin: '/v1/cercle/vitrine', qui: 'compte', faire: cacher },
+  { methode: 'POST', chemin: '/v1/cercle/invitations', qui: 'compte', faire: inviterAmi, cercle: true },
+  { methode: 'DELETE', chemin: '/v1/cercle/invitations/:id', qui: 'compte', faire: annulerMonInvitation },
+  { methode: 'POST', chemin: '/v1/cercle/rejoindre', qui: 'compte', faire: rejoindre, cercle: true },
+  { methode: 'DELETE', chemin: '/v1/cercle/amis/:id', qui: 'compte', faire: retirer },
+  { methode: 'POST', chemin: '/v1/cercle/amis/:id/bravo', qui: 'compte', faire: bravo, cercle: true },
   { methode: 'GET', chemin: '/v1/amis', qui: 'admin', faire: amis },
   { methode: 'POST', chemin: '/v1/amis/invitations', qui: 'admin', faire: inviter },
   { methode: 'DELETE', chemin: '/v1/amis/invitations/:id', qui: 'admin', faire: annulerInvitation },
@@ -293,7 +305,7 @@ async function repondre(d: Request, env: Env): Promise<object> {
   const t = Date.now()
   const qui = m.r.qui === 'tous' ? null : await reconnaitre(env.BASE, d.headers.get('Authorization'), t)
   if (m.r.qui === 'admin' && !qui!.admin) throw new Refus(403, 'interdit')
-  if (m.r.synchro && qui!.accord < ACCORD_SYNCHRO) throw new Refus(403, 'accord')
+  if ((m.r.synchro && qui!.accord < ACCORD_SYNCHRO) || (m.r.cercle && qui!.accord < ACCORD_AMIS)) throw new Refus(403, 'accord')
   return m.r.faire({ env, base: env.BASE, t, ip: d.headers.get('CF-Connecting-IP') ?? '', corps: await lireCorps(d, m.r.max ?? CORPS_MAX), qui: qui!, cible: m.motif.exec(pathname)![1] ?? '', question: searchParams })
 }
 
@@ -324,6 +336,7 @@ export default {
       env.BASE.prepare('DELETE FROM invitations WHERE expire_le <= ?').bind(t),
       env.BASE.prepare('DELETE FROM appareils WHERE expire_le <= ?').bind(t),
       env.BASE.prepare('DELETE FROM versions WHERE garde_le <= ?').bind(t - VERSIONS_JOURS * JOUR),
+      nettoyerCercle(env.BASE, t),
     ])
   },
 }

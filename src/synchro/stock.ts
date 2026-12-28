@@ -21,7 +21,7 @@ const QUI = 'proprietaire', DEPUIS = 'synchro-depuis', FORMAT_VU = 'synchro-form
 /** Les copies d'avant une réunion : elles seules s'effacent toutes seules. */
 const COPIE = 'copie-'
 /** Ne vaut pas la peine d'être rangé s'il n'y a rien d'autre. */
-const SANS_VALEUR = [DEPUIS, FORMAT_VU, 'preferences', 'photo', 'bilan', 'sauts']
+const SANS_VALEUR = [DEPUIS, FORMAT_VU, 'preferences', 'photo', 'bilan', 'sauts', 'cercle']
 /** Ce qui appartient au téléphone ou à la connexion, pas aux données d'une personne. */
 const AU_TELEPHONE = ['compte', 'compte-attente', 'compte-coupe', QUI]
 const estVersion = (x: Marque | EnAttente): x is EnAttente => x.cle.startsWith('version/')

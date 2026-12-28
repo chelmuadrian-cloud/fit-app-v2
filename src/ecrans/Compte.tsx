@@ -1,7 +1,7 @@
 import { texteMinutes } from '../donnees/sport'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  annulerInvitation, codeNote, connecter, exporterCompte, inscrire, inviter, lireAmis, lireAnciennes, MESSAGES, nouveauSecours, oublier, raison, retirerAmi, secoursAmi, useConnexion, useCoupe, type Amis, type Ancienne, type Connexion,
+  annulerInvitation, codeNote, connecter, exporterCompte, inscrire, lireAmis, lireAnciennes, MESSAGES, nouveauSecours, oublier, raison, retirerAmi, secoursAmi, useConnexion, useCoupe, type Amis, type Ancienne, type Connexion,
 } from '../compte/client'
 import { ACCORD_SYNCHRO, ecrireCode, lireCode, LONGUEUR, nettoyer, nouveauCode, SURNOM_MAX, trouverCode, type Genre } from '../compte/codes'
 import { adresse, texteInvitation, texteSecours } from '../compte/invitation'
@@ -11,17 +11,17 @@ import type { Programme } from '../donnees/programme'
 import { creerSauvegarde } from '../donnees/sauvegarde'
 import type { SeanceFaite } from '../donnees/seance'
 import { MARQUE } from '../identite'
-import { aller, remplacerPar, retour } from '../navigation'
+import { remplacerPar, retour } from '../navigation'
 import { donner, envoyerTexte } from '../partager'
 import { canon, enFiches, genreDe, lireFiche } from '../synchro/fiches'
 import { activer, changerCorps, changerSurnom, choisir, maintenant, remettre, supprimerCompte, toutLire, useSynchro, type Etat } from '../synchro/moteur'
 import { effacerTiroir, lireTiroir, lireTiroirs, type Range } from '../synchro/stock'
-import { Case, Ecran, Feuille, Icone, Ligne, Rond, Vide } from './Cadre'
+import { Case, Ecran, Feuille, Icone, Ligne, Vide } from './Cadre'
 
 const ICI = 'moi/compte'
 
 /** Une demande au serveur : le bouton attend, l'erreur s'écrit. */
-function useDemande() {
+export function useDemande() {
   const [occupe, setOccupe] = useState(false)
   const [erreur, setErreur] = useState('')
   const faire = useCallback(async (f: () => Promise<unknown>, apres?: () => void) => {
@@ -38,7 +38,7 @@ function useDemande() {
   }, [])
   return { occupe, erreur, faire }
 }
-const Erreur = ({ children }: { children: string }) => <p role="alert" className="erreur">{children}</p>
+export const Erreur = ({ children }: { children: string }) => <p role="alert" className="erreur">{children}</p>
 
 /** Le compte est facultatif : on y entre par une invitation ou un code de secours. */
 export function Compte({ d, page, dire }: { d: Donnees; page: string[]; dire: (texte: string) => void }) {
@@ -95,7 +95,7 @@ function Connecte({ c, etat, ranges }: { c: Connexion; etat: Etat; ranges: numbe
       <ul className="liste">
         <Ligne nom="Surnom" valeur={c.compte.surnom} vers={`${ICI}/surnom`} />
         <Ligne nom="Code de secours" valeur={c.aNoter ? 'À noter' : c.aEnvoyer ? 'À confirmer' : undefined} vers={`${ICI}/code`} />
-        {c.compte.admin && <Ligne nom="Amis" vers={`${ICI}/amis`} />}
+        {c.compte.admin && <Ligne nom="Comptes" vers={`${ICI}/amis`} />}
       </ul>
       <ul className="liste">
         {!arrete && etat.quoi !== 'eteint' && (
@@ -128,7 +128,7 @@ async function toutExporter(id: string) {
   return { compte, ...reste, fiches: clair(fiches), anciennes: clair(anciennes) }
 }
 
-const ChampSurnom = ({ valeur, changer }: { valeur: string; changer: (x: string) => void }) => (
+export const ChampSurnom = ({ valeur, changer }: { valeur: string; changer: (x: string) => void }) => (
   <input className="nom" placeholder="Surnom" aria-label="Surnom" value={valeur} maxLength={SURNOM_MAX} autoComplete="off" enterKeyHint="done" onChange={(e) => changer(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
 )
 
@@ -152,7 +152,7 @@ function Surnom({ c }: { c: Connexion }) {
   return (
     <Feuille titre="Surnom" bouton="Annuler" fermer={ICI} pied={<button className="principal" disabled={!x || x === c.compte.surnom || occupe} onClick={() => void faire(() => changerSurnom(c.compte.id, x), () => retour(ICI))}>{occupe ? 'Un instant…' : 'Changer'}</button>}>
       <ChampSurnom valeur={surnom} changer={setSurnom} />
-      {!c.compte.admin && <p className="petit-texte">La personne qui t’a invité le voit aussi.</p>}
+      <p className="petit-texte">Tes amis le voient aussi.</p>
       <Erreur>{erreur}</Erreur>
     </Feuille>
   )
@@ -281,7 +281,7 @@ function Ranges({ l, relire, page, dire }: { l: Range[]; relire: () => void; pag
 }
 
 /* ---- Les codes ---- */
-function ChampCode({ genre, valeur, changer }: { genre: Genre; valeur: string; changer: (x: string) => void }) {
+export function ChampCode({ genre, valeur, changer }: { genre: Genre; valeur: string; changer: (x: string) => void }) {
   // le code de secours est long : deux lignes, coupées à un tiret, pour le voir en entier sur un petit écran
   return (
     <textarea className="nom code" rows={genre === 'secours' ? 2 : 1} aria-label="Code" placeholder={ecrireCode('·'.repeat(LONGUEUR[genre]))} value={valeur} autoComplete="off" autoCorrect="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="done"
@@ -298,13 +298,13 @@ function ChampCode({ genre, valeur, changer }: { genre: Genre; valeur: string; c
   )
 }
 /** Tout le message d'un coup : ce qu'il faut faire, le lien et le code. */
-function Envoyer({ texte }: { texte: string }) {
+export function Envoyer({ texte }: { texte: string }) {
   const [copie, setCopie] = useState(false)
   return <button className="principal" onClick={() => void envoyerTexte(texte).then((x) => setCopie(x === 'copie'))}><Icone n={copie ? 'fait' : 'partager'} />{copie ? 'Message copié' : 'Partager'}</button>
 }
 
 /** Un code en grand, par groupes de quatre. */
-function CodeAffiche({ code }: { code: string }) {
+export function CodeAffiche({ code }: { code: string }) {
   const [copie, setCopie] = useState(false)
   const texte = ecrireCode(code)
   return (
@@ -384,23 +384,24 @@ function Supprimer({ c }: { c: Connexion }) {
 }
 
 /** Ce que la personne accepte. Si ce texte change vraiment, augmenter ACCORD dans codes.ts. */
-function TesDonnees() {
+export function TesDonnees() {
   const p = (titre: string, texte: ReactNode) => <div><h3>{titre}</h3><p>{texte}</p></div>
   return (
     <div className="tes-donnees">
-      {p('Ce qui est gardé', 'Tes séances avec tes notes, programmes, exercices créés, réponses du profil, achats et trophées. Ton surnom, que tu peux changer, tes dates de création et d’accord, tes téléphones connectés. De tes codes, seulement une empreinte illisible. Ni e-mail, ni nom.')}
+      {p('Ce qui est gardé', 'Tes séances avec tes notes, programmes, exercices créés, réponses du profil, achats et trophées. Ton surnom, que tu peux changer, tes amis, tes bravos, tes dates de création et d’accord, tes téléphones connectés. De tes codes, seulement une empreinte illisible. Ni e-mail, ni nom.')}
+      {p('Tes amis', 'Seulement si vous avez dit oui tous les deux. Ils voient ton surnom, ton personnage, tes trophées (ceux de force aussi) et tes cinq dernières séances : le jour, les exercices et le nombre de séries, ou le sport et sa durée. Jamais l’endroit, les poids d’une séance, tes notes, tes gênes, ton âge ni ton poids. Tu choisis ce que tu montres. Tu peux te cacher ou retirer quelqu’un à tout moment.')}
       {p('Âge, taille et poids', 'Ils restent sur ton téléphone, sauf si tu choisis de les envoyer. Tes gênes et douleurs, elles, ne partent jamais.')}
       {p('Après un code faux', 'Une empreinte de ton adresse internet, effacée sous deux jours.')}
       {p('Où', 'Chez Cloudflare. La base est dans l’Union européenne ; les demandes passent par leur réseau, qui est mondial.')}
-      {p('Pourquoi', 'Retrouver tes séances sur tous tes téléphones. Ni publicité, ni statistiques, ni partage.')}
-      {p('Qui peut voir', 'Toi, et la personne qui gère l’app : l’app lui montre ton surnom et ton nombre de téléphones, mais elle peut techniquement lire toute la base, donc tes séances. Pas les autres amis.')}
-      {p('Ce que tu supprimes', 'Une séance ou un programme supprimé ou remplacé reste récupérable 30 jours, puis s’efface.')}
+      {p('Pourquoi', 'Retrouver tes séances sur tous tes téléphones, et tes amis. Ni publicité, ni statistiques, rien n’est vendu.')}
+      {p('Qui peut voir', 'Toi. Tes amis, seulement ce qui est écrit plus haut. La personne qui gère l’app : l’app lui montre ton surnom et ton nombre de téléphones, mais elle peut techniquement lire toute la base, donc tes séances.')}
+      {p('Ce que tu supprimes', 'Une séance ou un programme supprimé ou remplacé reste récupérable 30 jours, puis s’efface. Un bravo s’efface après deux mois.')}
       {p('Partir', 'Dans Compte, tu peux exporter ou supprimer à tout moment. Tout part aussitôt, sauf l’historique technique de la base, gardé 7 jours.')}
     </div>
   )
 }
 
-/* ---- Les amis ---- */
+/* ---- Les comptes, pour la personne qui gère l'app ---- */
 function EcranAmis({ page }: { page: string[] }) {
   const { erreur, faire } = useDemande()
   const [l, setL] = useState<Amis | null>(null)
@@ -410,20 +411,20 @@ function EcranAmis({ page }: { page: string[] }) {
   const compte = l?.comptes.find((x) => x.id === page[0]), invitation = l?.invitations.find((x) => x.id === page[0])
   return (
     <>
-      <Ecran titre="Amis" retour={ICI} classe="compact" action={<Rond n="plus" nom="Inviter" vers={`${racine}/inviter`} ton="fort" />}>
+      <Ecran titre="Comptes" retour={ICI} classe="compact">
         <Erreur>{erreur}</Erreur>
-        {l && !l.comptes.length && !l.invitations.length && <Vide n="partager" action={<button className="secondaire" onClick={() => aller(`${racine}/inviter`)}>Inviter</button>}>Personne pour l’instant.</Vide>}
+        {l && !l.comptes.length && !l.invitations.length && <Vide n="partager" action={<a className="secondaire" href="#/salle/amis">Mes amis</a>}>Personne pour l’instant. On invite depuis « Mes amis ».</Vide>}
         {!!l?.comptes.length && <ul className="liste">{l.comptes.map((x) => <Ligne key={x.id} nom={x.surnom} valeur={x.appareils ? `${x.appareils} téléphone${x.appareils > 1 ? 's' : ''}` : 'Déconnecté'} vers={`${racine}/${x.id}`} />)}</ul>}
         {!!l?.invitations.length && <><h2>Invitations en attente</h2><ul className="liste">{l.invitations.map((x) => <Ligne key={x.id} nom={x.surnom} valeur={`Jusqu’au ${dateCourte(x.expireLe)}`} vers={`${racine}/${x.id}`} />)}</ul></>}
       </Ecran>
-      {page[0] === 'inviter' && <Inviter fermer={racine} fini={() => void relire()} />}
       {compte && <UnAmi key={compte.id} x={compte} fermer={racine} fini={() => void relire()} />}
       {invitation && <UneInvitation key={invitation.id} x={invitation} fermer={racine} fini={() => void relire()} />}
     </>
   )
 }
 
-function Inviter({ fermer, fini }: { fermer: string; fini: () => void }) {
+/** creer : range le code sur le serveur. */
+export function Inviter({ fermer, fini, creer }: { fermer: string; fini: () => void; creer: (surnom: string, code: string) => Promise<unknown> }) {
   const [surnom, setSurnom] = useState('')
   const [fait, setFait] = useState(false)
   // le même code repart si la réponse s'est perdue
@@ -439,7 +440,7 @@ function Inviter({ fermer, fini }: { fermer: string; fini: () => void }) {
     )
   }
   return (
-    <Feuille titre="Inviter" bouton="Annuler" fermer={fermer} pied={<button className="principal" disabled={!surnom.trim() || occupe} onClick={() => void faire(() => inviter(surnom.trim(), code.current), () => { setFait(true); fini() })}>{occupe ? 'Un instant…' : 'Créer le code'}</button>}>
+    <Feuille titre="Inviter" bouton="Annuler" fermer={fermer} pied={<button className="principal" disabled={!surnom.trim() || occupe} onClick={() => void faire(() => creer(surnom.trim(), code.current), () => { setFait(true); fini() })}>{occupe ? 'Un instant…' : 'Créer le code'}</button>}>
       <ChampSurnom valeur={surnom} changer={setSurnom} />
       <p className="petit-texte">Pour le reconnaître. Un prénom ou un surnom suffit.</p>
       <Erreur>{erreur}</Erreur>
