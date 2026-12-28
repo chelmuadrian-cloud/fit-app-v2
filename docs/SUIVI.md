@@ -1,13 +1,13 @@
 # Suivi de fit-app 2
 
 ## Où on en est
-Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B construite : les comptes, invisibles tant que Cloudflare n'est pas branché. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Prochaine étape : brancher Cloudflare avec le propriétaire (liste plus bas), puis C, la synchronisation, à valider avant de construire.
+Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B en ligne depuis la version 2.4.0 : le serveur est à https://fit-app-v2.fit-app-on.workers.dev, à essayer avec deux téléphones. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Prochaine étape : C, la synchronisation, à valider avant de construire.
 
 ## Étapes de la version 2
 | Étape | Contenu | État |
 | --- | --- | --- |
 | A | Copie séparée : base, caches, chemin, nom, icône ; import d'une sauvegarde de fit-app | en ligne |
-| B | Comptes facultatifs, sans e-mail ni mot de passe : code d'invitation, code de secours ; exporter ou supprimer son compte | construit, à brancher |
+| B | Comptes facultatifs, sans e-mail ni mot de passe : code d'invitation, code de secours ; exporter ou supprimer son compte | en ligne, à essayer |
 | C | Synchronisation : le téléphone d'abord, puis le réseau ; ni perte, ni doublon, ni mélange entre deux personnes | à faire |
 | D | Inviter un ami, donner son avis, quoi de neuf ; essai avec 2 ou 3 amis avant de continuer | à faire |
 | E | Poids prévu par série (un seul poids par exercice est déjà en place) ; échauffements à part ; palier de charge ; par jambe ou par bras ; RIR | à faire |
@@ -42,7 +42,7 @@ Mise en ligne du serveur (`.github/workflows/serveur.yml`, `serveur/publier.mjs`
 1. Le propriétaire pose trois secrets dans GitHub : `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` (deux droits seulement : Workers Scripts et D1), `CODE_ADMIN` (16 signes au hasard).
 2. Une fois en ligne, l'adresse du Worker va dans `SERVEUR` (`src/compte/client.ts`).
 3. Le propriétaire crée son compte avec `CODE_ADMIN`, puis enlève ce secret de GitHub : la mise en ligne suivante l'enlève aussi de Cloudflare.
-4. Essai avec deux téléphones. Vérifier que la formule gratuite accepte la juridiction ; sinon, corriger « Tes données » et redemander au propriétaire.
+4. Essai avec deux téléphones. (La formule gratuite accepte la juridiction « eu » : confirmé par Cloudflare le 28 décembre 2026.)
 
 À savoir pour la suite :
 - D : les avis arrivent déjà par WhatsApp. Demander si « Donner mon avis » dans l'app reste utile.
@@ -163,7 +163,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 
 - 27 décembre 2026 : étapes 1 à 12 en ligne.
 - 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0, puis étape 15, version 0.14.0, puis étape 16, version 0.15.0, puis étape 17, version 0.16.0, puis étape 18, version 0.17.0.
-- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0 (à essayer).
+- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0, puis Cloudflare branché, version 2.4.0 (à essayer).
 
 ## Idées
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.
