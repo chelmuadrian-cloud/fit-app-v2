@@ -7,8 +7,8 @@ import { ecrireCle, lireCle } from '../donnees/base'
 import { PREFIXE } from '../identite'
 import { ACCORD, nouveauCode } from './codes'
 
-/** L'adresse du serveur. Vide tant que Cloudflare n'est pas branché : l'app ne montre alors aucun compte. */
-export const SERVEUR: string = import.meta.env.VITE_SERVEUR ?? ''
+/** L'adresse du serveur. Vide, l'app ne montre aucun compte. VITE_SERVEUR sert aux essais. */
+export const SERVEUR: string = import.meta.env.VITE_SERVEUR ?? 'https://fit-app-v2.fit-app-on.workers.dev'
 
 export type Compte = { id: string; surnom: string; admin: boolean }
 /**

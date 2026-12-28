@@ -110,6 +110,7 @@ nav [aria-current] { color: var(--jaune); }
 .case { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border: 2px solid #6f90a6; border-radius: 50%; }
 .case.oui { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); }
 .case .icone { width: 17px; height: 17px; stroke-width: 3.2; }
+.groupe > * + a.ligne { border-top: 1px solid #2f5875; }
 .compteur { display: grid; grid-template-columns: 1fr 46px 78px 46px; align-items: center; min-height: 58px; padding: 0 10px 0 14px; }
 .compteur button { width: 46px; height: 46px; border: 1px solid var(--trait); border-radius: 50%; background: var(--touche); font-size: 24px; line-height: 1; }
 .compteur button:disabled { opacity: 0.35; }
