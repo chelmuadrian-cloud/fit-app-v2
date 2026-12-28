@@ -6,7 +6,7 @@ import type { Donnees } from '../donnees/base'
 import { lireBoutique, reunir, type Boutique } from '../donnees/boutique'
 import { catalogue, lirePerso, type Perso } from '../donnees/exercices'
 import { lirePesees, type Pesee } from '../donnees/objectifs'
-import { CIBLES_MAX, lireProfil, type Cible, type Profil } from '../donnees/profil'
+import { lireProfil, type Cible, type Profil } from '../donnees/profil'
 import { dupliquer, lireProgramme, type Programme } from '../donnees/programme'
 import { lireSeanceFaite, type SeanceFaite } from '../donnees/seance'
 import { lireButs, reunirButs, type ButAtteint } from '../donnees/trophees'
@@ -57,8 +57,7 @@ export function assembler(f: Fiches, avant: Listes): Listes {
   const suivi = (f.get('reglage/suivi') as { id: string | null } | undefined)?.id
   const programme = programmes.find((x) => x.id === suivi) ?? null
   return {
-    // quatre objectifs venus de deux téléphones ne doivent pas rendre le profil illisible : on montre les trois premiers
-    profil: p ? { ...p, cibles: [...p.cibles, ...(c?.cible ? [c.cible] : [])].slice(0, CIBLES_MAX), ...(c?.age && { age: c.age }), ...(c?.taille !== undefined && { taille: c.taille }) } : null,
+    profil: p ? { ...p, cibles: [...p.cibles, ...(c?.cible ? [c.cible] : [])], ...(c?.age && { age: c.age }), ...(c?.taille !== undefined && { taille: c.taille }) } : null,
     programme, autres: programmes.filter((x) => x !== programme),
     perso: de<Perso>('exercice'),
     pesees: de<Pesee>('pesee').sort((a, b) => a.le - b.le),

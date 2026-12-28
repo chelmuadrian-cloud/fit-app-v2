@@ -39,7 +39,8 @@ Lire `docs/SUIVI.md` au début de chaque séance, dire en 3 lignes où on en est
 - Contraste : 4,5 au moins pour un texte, 3 pour un contour (`src/contraste.test.ts`). Sur turquoise ou jaune, le texte est bleu nuit, jamais jaune ni gris.
 - Le bouton jaune ne doit pas laisser croire qu'il valide autre chose que ce qu'il fait. Pas de bouton jaune pendant le repos.
 - Une fonction = un seul bouton. Un seul bouton jaune plein par écran. Tout ce qui se touche a un contour. Turquoise = choisi.
-- Peu de texte. On ne dit pas « enregistré » ; un message ne sert qu'à annuler (enlever, supprimer, remplacer, sauter).
+- Peu de texte. On n'écrit pas « enregistré » : la coche verte le dit (`Fait` dans `Cadre.tsx`, `signaler` dans `src/coche.ts`). Un petit rond se remplit de vert à droite du titre, clignote une fois, reste 3 secondes et s'estompe, à chaque info modifiée ou ajoutée. `App` la demande après l'écriture ; pas de coche si un message « Annuler » s'affiche déjà. Un message ne sert qu'à annuler (enlever, supprimer, remplacer, sauter).
+- Pendant la séance, « Pause » est écrit : clair sur fond sombre, sombre sur fond clair.
 - Un écran de réglage ou de lecture tient sur une page en 385 × 752, sans défiler. Seules défilent les vraies listes (catalogue, historique, trophées, boutique) et le texte « Tes données ». Une longue liste secondaire s'ouvre dans un panneau.
 - Le bandeau « Séance en cours » : seulement dans Ma salle et Programme. Ailleurs, un point jaune sur l'onglet Programme.
 - Mise en page : bords à 16 px, 12 à 14 px entre les blocs, cartes arrondies à 16 px, zones à toucher de 44 px au moins. Vérifier en 385 × 752 et 320 × 568, avec de vrais touchers.

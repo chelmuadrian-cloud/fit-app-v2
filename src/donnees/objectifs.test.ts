@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { catalogue } from './exercices'
-import { actuel, avisCible, lirePesees, noterPesee, refusCible, reunirPesees, suiviCible } from './objectifs'
+import { actuel, avisCible, lirePesees, noterPesee, refusCible, resteAViser, reunirPesees, suiviCible } from './objectifs'
 import { BUTS, lireProfil, type But } from './profil'
 import { creerProgramme, debuter, dupliquer, lireProgramme, NOM_PROGRAMME } from './programme'
 import { exerciceDuBut } from './progres'
@@ -28,7 +28,12 @@ describe('objectifs', () => {
     expect(lireProfil({ ...ancien, but: null })?.cibles).toEqual([])
     const c = { quoi: 'squat', valeur: 80, depart: 0 }
     expect(lireProfil({ ...profil, cibles: [c, c] })).toBeNull()
-    expect(lireProfil({ ...profil, cibles: [c, { ...c, quoi: 'poids' }, { ...c, quoi: 'velo-km' }, { ...c, quoi: 'pompes' }] })).toBeNull()
+  })
+  it('accepte autant d’objectifs qu’on veut, un par exercice', () => {
+    const cibles = (Object.keys(BUTS) as But['quoi'][]).map((quoi) => ({ quoi, valeur: 50, depart: 0 }))
+    expect(cibles.length).toBeGreaterThan(20)
+    expect(lireProfil({ ...profil, cibles })?.cibles).toEqual(cibles)
+    expect([resteAViser(cibles.slice(1)), resteAViser(cibles)]).toEqual([true, false])
   })
   it('mesure la part faite depuis le départ, à la hausse comme à la baisse', () => {
     const h = [fait('developpe', [{ poids: 70, nombre: 5 }])]

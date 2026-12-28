@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from 'react'
+import { abonner, combien, DUREE_COCHE } from '../coche'
 import { retour as revenir, sensActuel } from '../navigation'
 
 /** Les dessins des boutons, tous au même trait. */
@@ -12,6 +13,7 @@ const TRACES = {
   echange: 'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7', suivant: 'M6 5l9 7-9 7zM18 5v14', refaire: 'M4 9h10a5 5 0 0 1 0 10H8M4 9l4-4M4 9l4 4',
   sac: 'M5 8h14l1 12H4zM9 8a3 3 0 0 1 6 0', coupe: 'M7 4h10v6a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3.5 5M17 6h3c0 3-1 5-3.5 5M12 15v5M8.5 20h7',
   chrono: 'M12 21a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM12 10v4l2.5 1.5M9.5 3h5M12 3v3',
+  note: 'M5 19h14M7 15.5l.7-3.2L16 4l2.8 2.8-8.4 8.1z',
   calendrier: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
 } as const
 export type Trace = keyof typeof TRACES
@@ -22,6 +24,24 @@ export function Rond({ n, nom, vers, onClick, ton = '' }: { n: Trace; nom: strin
   return vers !== undefined
     ? <a className={`rond ${ton}`} href={`#/${vers}`} aria-label={nom}><Icone n={n} /></a>
     : <button type="button" className={`rond ${ton}`} aria-label={nom} onClick={onClick}><Icone n={n} /></button>
+}
+
+/**
+ * La coche verte : un petit rond qui se remplit et clignote une fois, à droite du titre, reste 3 secondes, puis s'efface.
+ * Elle dit « c'est gardé » là où il n'y a pas de bouton pour valider.
+ */
+export function Fait() {
+  const n = useSyncExternalStore(abonner, combien)
+  // ce qui s'est passé avant d'ouvrir cet écran ne le concerne pas
+  const [arrivee] = useState(n)
+  const [vu, setVu] = useState(0)
+  useEffect(() => {
+    if (n === arrivee) return
+    setVu(n)
+    const t = setTimeout(() => setVu(0), DUREE_COCHE)
+    return () => clearTimeout(t)
+  }, [n, arrivee])
+  return <span className="fait" role="status">{vu > 0 && <i key={vu} role="img" aria-label="Enregistré"><Icone n="fait" /></i>}</span>
 }
 
 const defilement = new Map<string, number>()
@@ -44,7 +64,7 @@ export function Ecran({ titre, retour, action, entete, pied, classe = '', childr
     <main className={`ecran va-${sens} ${classe}`}>
       <header className={retour ? 'barre' : 'barre racine'}>
         {retour && <Rond n="retour" nom="Retour" onClick={() => (typeof retour === 'string' ? revenir(retour) : retour())} />}
-        <h1>{titre}</h1>
+        <h1><span>{titre}</span><Fait /></h1>
         {action ?? (retour ? <span /> : null)}
       </header>
       {entete && <div className="entete">{entete}</div>}
@@ -98,7 +118,7 @@ export function Feuille({ titre, fermer, bouton = 'OK', pied, children }: { titr
           f.current!.classList.add('tiree')
         }} onPointerMove={bouger} onPointerUp={lacher} onPointerCancel={lacher}>
           {bouton === 'OK' ? <button type="button" className="ok" onClick={partir}>OK</button> : <Rond n="croix" nom={bouton} onClick={partir} />}
-          <h2>{titre}</h2>
+          <h2><span>{titre}</span><Fait /></h2>
         </header>
         <div className="feuille-corps">{children}</div>
         {pied && <footer className="pied">{pied}</footer>}
@@ -131,10 +151,24 @@ export function Compteur({ nom, texte, valeur, min, max, pas, changer }: { nom: 
 export const Case = ({ oui }: { oui: boolean }) => <span className={`case ${oui ? 'oui' : ''}`} aria-hidden="true">{oui && <Icone n="fait" />}</span>
 
 /** Une ligne qui ouvre quelque chose. */
-export const Ligne = ({ vers, onClick, nom, valeur, ton = '', tete }: { tete?: ReactNode; vers?: string; onClick?: () => void; nom: string; valeur?: string; ton?: string }) => {
+export const Ligne = ({ vers, onClick, nom, valeur, ton = '', tete }: { tete?: ReactNode; vers?: string; onClick?: () => void; nom: string; valeur?: ReactNode; ton?: string }) => {
   const dedans = <>{tete}<span className="nom-ligne">{nom}</span>{valeur !== undefined && <em>{valeur}</em>}{ton !== 'danger' && <Icone n="droite" />}</>
   return <li>{vers !== undefined ? <a className={`ligne ${ton}`} href={`#/${vers}`}>{dedans}</a> : <button type="button" className={`ligne ${ton}`} onClick={onClick}>{dedans}</button>}</li>
 }
+
+/** Un objectif sur une ligne : où on en est, où on va, et la barre. */
+export const LigneCible = ({ vers, tete, nom, fait, but, part, atteint = false }: { vers: string; tete: ReactNode; nom: string; fait: string; but: string; part: number; atteint?: boolean }) => (
+  <li>
+    <a className={`ligne cible ${atteint ? 'atteinte' : ''}`} href={`#/${vers}`}>
+      {tete}
+      <span className="suivi">
+        <b>{nom}</b><span className="valeur">{atteint && <Icone n="fait" />}<b>{fait}</b> {but}</span>
+        <span className="avance" role="progressbar" aria-label="Avancement" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(part * 100)}><i style={{ width: `${part * 100}%` }} /></span>
+      </span>
+      <Icone n="droite" />
+    </a>
+  </li>
+)
 
 /** Rien à montrer : un dessin, trois mots, et ce qu'on peut faire. */
 export const Vide = ({ n, children, action }: { n: Trace; children: ReactNode; action?: ReactNode }) => <div className="vide"><Icone n={n} /><p>{children}</p>{action}</div>

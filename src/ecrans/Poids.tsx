@@ -2,7 +2,6 @@ import { useState, type PointerEvent } from 'react'
 import type { Donnees, Ecriture } from '../donnees/base'
 import { POIDS } from '../donnees/objectifs'
 import { corrigerPesee, enleverPesee, evolution, periode, pointsPoids, texteEvolution, VUES_POIDS, type Periode, type PointPoids, type VuePoids } from '../donnees/poids'
-import { CIBLES_MAX } from '../donnees/profil'
 import { dateCourte } from '../donnees/progres'
 import { texteNombre } from '../donnees/seance'
 import { aller, retour as revenir } from '../navigation'
@@ -39,7 +38,7 @@ export function MonPoids({ d, page, racine, retour, ecrire }: { d: Donnees; page
               {vue === 'annee' && points.length > 0 && <p className="petit-texte">Un point = la moyenne des pesées du mois.</p>}
             </section>
             <ul className="liste">
-              {(i >= 0 || cibles.length < CIBLES_MAX) && <Ligne nom="Objectif" valeur={i < 0 ? 'Aucun' : kilos(cibles[i].valeur)} vers={i < 0 ? 'progres/objectif' : `progres/objectif/${i}`} />}
+              <Ligne nom="Objectif" valeur={i < 0 ? 'Aucun' : kilos(cibles[i].valeur)} vers={i < 0 ? 'progres/objectif' : `progres/objectif/${i}`} />
               {liste.length > 0 && <Ligne nom="Corriger une pesée" valeur={String(liste.length)} vers={`${racine}/pesees`} />}
             </ul>
           </>

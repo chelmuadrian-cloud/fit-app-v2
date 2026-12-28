@@ -12,9 +12,17 @@ export function lirePreferences(x: unknown): Preferences {
   return { mode: p?.mode === 'guide' ? 'guide' : 'libre', tempo }
 }
 
-/** distance en mètres, facultative, pour le cardio à la durée. poids en kg, null si l'exercice n'en a pas ou s'il n'est pas noté. nombre : répétitions, secondes ou mètres. */
-export type Serie = { poids: number | null; nombre: number; le: number; distance?: number }
-export type ExerciceFait = { exercice: string; nom: string; unite: Exercice['unite']; series: Serie[] }
+/** distance en mètres, facultative, pour le cardio à la durée. poids en kg, null si l'exercice n'en a pas ou s'il n'est pas noté. nombre : répétitions, secondes ou mètres. difficulte : facultative, de 1 à 5 étoiles. */
+export type Serie = { poids: number | null; nombre: number; le: number; distance?: number; difficulte?: Difficulte }
+export type Difficulte = 1 | 2 | 3 | 4 | 5
+export const DIFFICULTES: Record<Difficulte, string> = { 1: 'Très facile', 2: 'Facile', 3: 'Juste', 4: 'Dur', 5: 'Très dur' }
+/** note : une remarque de la personne sur cet exercice, ce jour-là. */
+export type ExerciceFait = { exercice: string; nom: string; unite: Exercice['unite']; series: Serie[]; note?: string }
+export const NOTE_MAX = 500
+/** Une note vide n'est pas gardée. */
+export const lireNote = (x: unknown): { note?: string } => (typeof x === 'string' && x.trim() ? { note: x.slice(0, NOTE_MAX) } : {})
+/** Remplace la note d'un exercice, ou l'enlève si le texte est vide. */
+export const avecNote = <T extends { note?: string }>({ note: _, ...x }: T, texte: string): T => ({ ...x, ...lireNote(texte) }) as T
 export type Ressenti = 'facile' | 'juste' | 'dur'
 export type SeanceFaite = { id: string; seance: string; nom: string; debut: number; fin: number; ressenti: Ressenti | null; exercices: ExerciceFait[]; prevu?: { series: number; jours: number }; course?: Course }
 /** Une course Hyrox complète (voir course.ts). On ne compare que des courses pareilles. maison : avec des remplaçants. */
@@ -25,7 +33,7 @@ export const HYROX = 'hyrox'
 export const CARDIO = 'cardio'
 export const estCardio = (f: { seance: string }) => f.seance === CARDIO
 
-type LigneEnCours = Ligne & { nom: string; unite: Exercice['unite']; charge: boolean; faites: Serie[]; passe: boolean; conseil?: Conseil | null }
+type LigneEnCours = Ligne & { nom: string; unite: Exercice['unite']; charge: boolean; faites: Serie[]; passe: boolean; conseil?: Conseil | null; note?: string }
 /**
  * La séance ouverte. Elle est enregistrée à chaque geste. Tous les temps sont des dates, pas des compteurs :
  * si l'app se ferme, on retrouve le bon repos en la rouvrant.
@@ -155,12 +163,20 @@ export const passerRepos = (e: EnCours, t: number): EnCours =>
 export const changerRepos = (e: EnCours, s: number, t: number): EnCours => (e.phase === 'repos' ? { ...e, finRepos: Math.max(t, e.finRepos + s * 1000) } : e)
 export const lancerChrono = (e: EnCours, t: number): EnCours => ({ ...e, chrono: t + MISE_EN_PLACE })
 
-export const corriger = (e: EnCours, x: Partial<Pick<Serie, 'poids' | 'nombre' | 'distance'>>): EnCours => {
+/** Ce qu'on peut changer dans une série déjà notée. */
+export type Correction = Partial<Pick<Serie, 'poids' | 'nombre' | 'distance' | 'difficulte'>>
+export const corriger = (e: EnCours, x: Correction): EnCours => {
   const d = derniereNotee(e)
   if (!d) return e
   const r = maj(e, d.i, { faites: e.lignes[d.i].faites.map((s, k) => (k === d.k ? { ...s, ...x } : s)) })
   // la série suivante du même exercice reprend le poids corrigé
   return x.poids !== undefined && r.phase !== 'bilan' && r.i === d.i ? { ...r, poids: x.poids } : r
+}
+
+/** La remarque sur l'exercice qu'on vient de faire. */
+export const annoter = (e: EnCours, texte: string): EnCours => {
+  const d = derniereNotee(e)
+  return d ? { ...e, lignes: e.lignes.map((l, i) => (i === d.i ? avecNote(l, texte) : l)) } : e
 }
 
 /** Écran touché trop tôt : la dernière série redevient à faire. */
@@ -218,7 +234,7 @@ export const faitesEnCours = (e: EnCours) => e.lignes.reduce((n, l) => n + l.fai
 
 /** null si aucune série n'est notée : il n'y a rien à garder. */
 export function terminer(e: EnCours, t: number, jours?: number): SeanceFaite | null {
-  const exercices = e.lignes.filter((l) => l.faites.length).map((l) => ({ exercice: l.exercice, nom: l.nom, unite: l.unite, series: l.faites }))
+  const exercices = e.lignes.filter((l) => l.faites.length).map((l) => ({ exercice: l.exercice, nom: l.nom, unite: l.unite, series: l.faites, ...lireNote(l.note) }))
   if (!exercices.length) return null
   const derniere = derniereNotee(e)!.serie.le
   // séance laissée ouverte : la fin est celle de la dernière série
@@ -249,7 +265,7 @@ function lireSeries(x: unknown): Serie[] | null {
   for (const s of x) {
     if (!s || !(s.poids === null || nombre(s.poids, 0, POIDS_MAX)) || !nombre(s.nombre, 0, 100_000) || !nombre(s.le, 1, 1e14)) return null
     if (s.distance !== undefined && !nombre(s.distance, 1, 1_000_000)) return null
-    r.push({ poids: s.poids, nombre: s.nombre, le: s.le, ...(s.distance !== undefined && { distance: s.distance }) })
+    r.push({ poids: s.poids, nombre: s.nombre, le: s.le, ...(s.distance !== undefined && { distance: s.distance }), ...(Number.isInteger(s.difficulte) && s.difficulte in DIFFICULTES && { difficulte: s.difficulte }) })
   }
   return r
 }
@@ -263,7 +279,7 @@ export function lireSeanceFaite(x: unknown): SeanceFaite | null {
   for (const e of f.exercices) {
     const series = e && lireSeries(e.series)
     if (!series || !texte(e.exercice) || !texte(e.nom) || !unite(e.unite)) return null
-    exercices.push({ exercice: e.exercice, nom: e.nom, unite: e.unite, series })
+    exercices.push({ exercice: e.exercice, nom: e.nom, unite: e.unite, series, ...lireNote(e.note) })
   }
   const c = f.course
   if (c !== undefined && !(c && (c.qui === 'femmes' || c.qui === 'hommes') && (c.division === 'open' || c.division === 'pro') && typeof c.maison === 'boolean')) return null

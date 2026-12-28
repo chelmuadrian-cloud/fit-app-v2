@@ -3,17 +3,18 @@ import type { Donnees, Ecriture } from '../donnees/base'
 import { bilan, bilanDu } from '../donnees/coach'
 import { catalogue } from '../donnees/exercices'
 import {
-  corrigerSerie, dateCourte, enleverSerie, FORMULES, mesures, nomMesure, parDate, points, records, resumeSeance, suivis, texteDate, texteMesure, type Mesure, type Suivi,
+  annoterSeance, corrigerSerie, dateCourte, enleverSerie, FORMULES, mesures, nomMesure, parDate, points, records, resumeSeance, suivis, texteDate, texteMesure, type Mesure, type Suivi,
 } from '../donnees/progres'
+import { resteAViser } from '../donnees/objectifs'
 import { estCardio, texteNombre, texteSeries, type SeanceFaite } from '../donnees/seance'
 import { joursPrevus } from '../donnees/semaine'
-import { CIBLES_MAX } from '../donnees/profil'
 import { remplacerPar, retour } from '../navigation'
+import { ChoixDifficulte, Etoiles, FeuilleNote } from './Avis'
 import { Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
 import { Graphique } from './Graphique'
 import { TempsCourse } from './CourseHyrox'
 import { Dessin } from './Dessin'
-import { MesObjectifs, Peser, UnObjectif } from './Objectifs'
+import { MesObjectifs, UnObjectif } from './Objectifs'
 import { MonPoids } from './Poids'
 import { MinutesEtKm, Nombre, pasNombre, Ressentis, UNITES } from './Seance'
 
@@ -26,8 +27,8 @@ export function Progres(props: Props) {
   const liste = suivis(d.historique)
   const f = nom === 'seance' && d.historique.find((x) => x.id === a)
   if (f) {
-    const [i, j] = (b === 'serie' || b === 'exo' ? k ?? '' : '').split('-').map(Number)
-    return <><UneSeanceFaite key={f.id} {...props} f={f} />{!f.course && b === 'exo' && f.exercices[i] && <SesSeries key={`e${i}`} f={f} i={i} />}{!f.course && b === 'serie' && f.exercices[i]?.series[j] && <UneSerie key={k} {...props} f={f} i={i} k={j} />}</>
+    const [i, j] = (b === 'serie' || b === 'exo' || b === 'note' ? k ?? '' : '').split('-').map(Number)
+    return <><UneSeanceFaite key={f.id} {...props} f={f} />{!f.course && b === 'exo' && f.exercices[i] && <SesSeries key={`e${i}`} f={f} i={i} />}{!f.course && b === 'serie' && f.exercices[i]?.series[j] && <UneSerie key={k} {...props} f={f} i={i} k={j} />}{!f.course && b === 'note' && f.exercices[i] && <FeuilleNote key={`n${i}`} nom={f.exercices[i].nom} note={f.exercices[i].note} fermer={`progres/seance/${f.id}/${estCardio(f) ? `serie/${i}-0` : `exo/${i}`}`} changer={(x) => ecrire({ seances: [annoterSeance(f, i, x)] })} />}</>
   }
   const s = nom === 'exercice' && liste.find((x) => x.id === a)
   if (s) return <UnExercice key={s.id} s={s} toutes={b === 'seances'} />
@@ -36,7 +37,7 @@ export function Progres(props: Props) {
 
   const vue = nom === 'seances' || nom === 'exercices' ? nom : 'objectifs'
   const rien = <Vide n="calendrier">Rien pour l’instant. Ta première séance s’affichera ici.</Vide>
-  const plein = (d.profil?.cibles.length ?? 0) >= CIBLES_MAX
+  const plein = !!d.profil && !resteAViser(d.profil.cibles)
   return (
     <>
       <Ecran key={vue} titre="Progrès" action={vue === 'objectifs' && d.profil && !plein ? <Rond n="plus" nom="Nouvel objectif" vers="progres/objectif" ton="fort" /> : undefined}
@@ -55,7 +56,6 @@ export function Progres(props: Props) {
         ))}
       </Ecran>
       {nom === 'objectif' && d.profil && (a === undefined ? !plein : !!d.profil.cibles[Number(a)]) && <UnObjectif key={a} d={d} n={a === undefined ? undefined : Number(a)} enregistrer={enregistrer} />}
-      {nom === 'pesee' && d.profil && <Peser d={d} ecrire={ecrire} />}
     </>
   )
 }
@@ -94,25 +94,29 @@ function UneSeanceFaite({ d, f, ecrire }: Props & { f: SeanceFaite }) {
       <Ressentis f={f} changer={(x) => ecrire({ seances: [x] })} />
       {f.course ? <TempsCourse f={f} historique={d.historique} /> : (
         <ul className={`liste ${f.exercices.length > 6 ? 'serree' : ''}`}>
-          {/* une seule série : on la corrige tout de suite, sinon on choisit laquelle */}
-          {f.exercices.map((e, i) => <li key={i}><a className="ligne" href={`#/progres/seance/${f.id}/${e.series.length > 1 ? `exo/${i}` : `serie/${i}-0`}`}><Dessin id={e.exercice} /><span className="deux-lignes"><b>{e.nom}</b><small>{texteSeries(e.series, e.unite)}</small></span><Icone n="droite" /></a></li>)}
+          {/* un cardio n'a qu'une série : on la corrige tout de suite */}
+          {f.exercices.map((e, i) => <li key={i}><a className="ligne" href={`#/progres/seance/${f.id}/${estCardio(f) ? `serie/${i}-0` : `exo/${i}`}`}><Dessin id={e.exercice} /><span className="deux-lignes"><b>{e.nom}{e.note && <i className="a-note" role="img" aria-label="avec une note"><Icone n="note" /></i>}</b><small>{texteSeries(e.series, e.unite)}</small></span><Icone n="droite" /></a></li>)}
         </ul>
       )}
     </Ecran>
   )
 }
 
+/** La note se lit ici, en entier. La toucher la change. */
+const SaNote = ({ f, i }: { f: SeanceFaite; i: number }) => <ul className="liste"><Ligne tete={<Icone n="note" />} nom={f.exercices[i].note ?? 'Ajouter une note'} vers={`progres/seance/${f.id}/note/${i}`} ton="sa-note" /></ul>
+
 function SesSeries({ f, i }: { f: SeanceFaite; i: number }) {
   const e = f.exercices[i]
   return (
     <Feuille titre={e.nom} fermer={`progres/seance/${f.id}`}>
-      <ul className="liste">{e.series.map((s, k) => <Ligne key={k} nom={`Série ${k + 1}`} valeur={texteSeries([s], e.unite)} vers={`progres/seance/${f.id}/serie/${i}-${k}`} />)}</ul>
+      <ul className="liste">{e.series.map((s, k) => <Ligne key={k} nom={`Série ${k + 1}`} valeur={<><Etoiles n={s.difficulte} />{texteSeries([s], e.unite)}</>} vers={`progres/seance/${f.id}/serie/${i}-${k}`} />)}</ul>
+      <SaNote f={f} i={i} />
     </Feuille>
   )
 }
 
 function UneSerie({ d, f, i, k, ecrire }: Props & { f: SeanceFaite; i: number; k: number }) {
-  const e = f.exercices[i], s = e.series[k], seance = `progres/seance/${f.id}`, base = e.series.length > 1 ? `${seance}/exo/${i}` : seance
+  const e = f.exercices[i], s = e.series[k], seance = `progres/seance/${f.id}`, base = estCardio(f) ? seance : `${seance}/exo/${i}`
   const charge = s.poids !== null || (catalogue(d.perso).get(e.exercice)?.charge ?? true)
   return (
     <Feuille titre={estCardio(f) ? e.nom : `${e.nom}, série ${k + 1}`} fermer={base}>
@@ -122,11 +126,14 @@ function UneSerie({ d, f, i, k, ecrire }: Props & { f: SeanceFaite; i: number; k
           <Nombre nom="Nombre" unite={UNITES[e.unite]} valeur={s.nombre} pas={pasNombre(e.unite, s.nombre)} max={10_000} changer={(nombre) => nombre !== null && ecrire({ seances: [corrigerSerie(f, i, k, { nombre })] })} />
         </>
       )}
+      <ChoixDifficulte n={s.difficulte} changer={(difficulte) => ecrire({ seances: [corrigerSerie(f, i, k, { difficulte })] })} />
+      {estCardio(f) && <SaNote f={f} i={i} />}
       <button className="secondaire danger" onClick={() => {
         const x = enleverSerie(f, i, k)
         if (x) ecrire({ seances: [x] }, { texte: 'Série enlevée.', refaire: { seances: [f] } })
         else ecrire({ supprimer: [f.id] }, { texte: 'Séance supprimée.', refaire: { seances: [f] } })
-        retour(!x ? 'progres/seances' : base)
+        // c'était sa seule série : l'exercice n'est plus là
+        retour(!x ? 'progres/seances' : e.series.length > 1 ? base : seance)
       }}><Icone n="poubelle" />Enlever</button>
     </Feuille>
   )

@@ -11,6 +11,7 @@ import { butGagne, reunirButs } from './donnees/trophees'
 import { debuter, dupliquer, nouvelId, type Ligne, type Programme as Prog, type Seance } from './donnees/programme'
 import { CARDIO, commencer, mettreEnPause, revenirEnSeance } from './donnees/seance'
 import { cleSaut, lundi } from './donnees/semaine'
+import { signaler } from './coche'
 import { Boutique } from './ecrans/Boutique'
 import { Icone } from './ecrans/Cadre'
 import { Personnage } from './ecrans/Dessin'
@@ -40,6 +41,8 @@ const TRAITS: Record<Ecran, string> = {
 type Message = { texte: string; refaire?: Ecriture; apres?: Donnees }
 /** Ce qui part vers le compte : inutile de réveiller le réseau à chaque série de la séance en cours. */
 const voyage = (x: Ecriture) => !!x.seances || !!x.supprimer || LISTES.some((k) => k in x)
+/** La coche verte : une info que la personne vient de modifier ou d'ajouter. La séance ouverte s'en occupe elle-même. */
+const aDire = (x: Ecriture) => !('encours' in x) && !x.supprimer && (!!x.seances || !!x.genes || LISTES.some((k) => k in x))
 
 /** Le personnage du profil est connu de tous les dessins. */
 export function App() {
@@ -90,7 +93,8 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       return
     }
   }, [])
-  const enregistrer = useCallback(async (demande: Ecriture, vue?: Donnees) => {
+  /** vue : pour « Annuler ». muet : un message s'affiche déjà, la coche ferait double emploi. */
+  const enregistrer = useCallback(async (demande: Ecriture, vue?: Donnees, muet = false) => {
     ecritures.current++
     let x = demande
     const a = actuelles.current
@@ -106,6 +110,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       await garder(x, vue ?? a)
       if (vue) await relire()
       setProbleme('')
+      if (!vue && !muet && aDire(demande)) signaler()
       if (voyage(x)) apresEcriture()
       // demande au téléphone de ne pas effacer les données quand il manque de place
       void navigator.storage?.persist?.()
@@ -139,7 +144,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
   // les programmes : celui qu'on suit et ceux de côté changent ensemble, et s'annulent ensemble
   const poser = (x: Pick<Ecriture, 'programme' | 'autres'>, texte?: string) => {
     setAnnulable(texte ? { texte, refaire: { programme: d.programme, autres: d.autres }, apres: appliquer(d, x) } : null)
-    enregistrer(x).catch(() => {})
+    enregistrer(x, undefined, !!texte).catch(() => {})
   }
   const changerProgramme = (p: Prog, texte?: string) =>
     poser(d.programme?.id === p.id ? { programme: p } : { autres: d.autres.map((x) => (x.id === p.id ? p : x)) }, texte)
@@ -179,7 +184,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
   }
 
   if ('seance' in lieu && d.encours?.course) return <CourseEnCours e={d.encours} d={d} menu={lieu.seance === 'plus'} enregistrer={enregistrer} probleme={probleme} />
-  if ('seance' in lieu && d.encours && profil) return <SeanceEnCours e={d.encours} d={d} remplacement={lieu.seance === 'remplacer'} enregistrer={enregistrer} probleme={probleme} />
+  if ('seance' in lieu && d.encours && profil) return <SeanceEnCours e={d.encours} d={d} ouvert={lieu.seance === 'remplacer' || lieu.seance === 'note' ? lieu.seance : null} enregistrer={enregistrer} probleme={probleme} />
   if ('fin' in lieu) {
     const f = d.historique.find((x) => x.id === lieu.fin)
     if (f?.course) return <FinCourse f={f} historique={d.historique} buts={d.buts} enregistrer={enregistrer} />
@@ -219,7 +224,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
   const ecrire = (x: Ecriture, a?: Message) => {
     // l'image de la salle se garde toute seule : elle n'efface pas un « Annuler » en cours
     if (!x.photo) setAnnulable(a ? { ...a, apres: appliquer(d, x) } : null)
-    enregistrer(x).catch(() => {})
+    enregistrer(x, undefined, !!a).catch(() => {})
   }
   const ecran: Ecran = 'ecran' in lieu ? lieu.ecran : 'salle'
   const page = 'page' in lieu ? lieu.page : []
