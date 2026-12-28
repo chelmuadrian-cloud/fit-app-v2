@@ -1,9 +1,11 @@
-# fit-app
+# fit-app 2
 
-App de musculation pour téléphone, en français : créer son programme, suivre ses séances, remplir sa salle.
-Gratuite, sans compte. Les données restent sur le téléphone.
+Version 2, en développement, de [fit-app](https://github.com/chelmuadrian-cloud/fit-app) : créer son programme, suivre ses séances, remplir sa salle.
+Gratuite, sans compte. Les données restent sur le téléphone, à part de celles de fit-app.
 
-**Ouvrir l'app :** https://chelmuadrian-cloud.github.io/fit-app/
+**Adresse prévue :** https://chelmuadrian-cloud.github.io/fit-app-v2/
+
+Pour reprendre ses données : dans fit-app, Moi, puis « Sauvegarder » ; ici, Moi, puis « Restaurer ».
 
 - iPhone : dans Safari, Partager, puis « Sur l'écran d'accueil ».
 - Android : dans Chrome, menu ⋮, puis « Ajouter à l'écran d'accueil ».

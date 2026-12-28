@@ -25,7 +25,10 @@ export function useHorsLigne(): EtatHorsLigne {
         reg.addEventListener('updatefound', () => reg.installing?.addEventListener('statechange', attend))
       })
       .catch((e) => console.warn('fit-app : mode hors ligne indisponible', e))
-    sw.ready.then(() => setEtat((e) => ({ ...e, pret: true })))
+    sw.ready.then((reg) => {
+      setEtat((e) => ({ ...e, pret: true }))
+      reg.active?.postMessage('verifier')
+    })
     return () => sw.removeEventListener('controllerchange', surChangement)
   }, [])
   return etat

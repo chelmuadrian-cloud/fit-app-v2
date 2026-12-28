@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Donnees, Ecriture } from '../donnees/base'
 import { acheter, decor, ETOILES, etoiles, HABITS, OBJETS, POINTS, porter, possede, solde, totalGagne, type Article, type Boutique as Achats, type Habit } from '../donnees/boutique'
+import { PREFIXE } from '../identite'
 import { ouvrirScene } from '../scene3d'
 import { Ecran, Feuille, Icone, Segments } from './Cadre'
 
@@ -23,7 +24,7 @@ export function Etoiles({ historique }: { historique: Donnees['historique'] }) {
 /** L'image livrée avec l'app : sans profil la salle seule, sinon le personnage choisi, en tenue noire. */
 export const imageDepart = (d: Donnees) => `${BASE}salle-${d.profil ? d.profil.personnage : 'vide'}.webp`
 
-const TOURNE = 'fit-app-tourne'
+const TOURNE = `${PREFIXE}tourne`
 const dejaTourne = () => { try { return localStorage.getItem(TOURNE) === '1' } catch { return false } }
 const noterTourne = () => { try { localStorage.setItem(TOURNE, '1') } catch { /* sans importance */ } }
 const cadrage = (i: HTMLImageElement | null): [number, number] => {

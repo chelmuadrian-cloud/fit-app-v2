@@ -3,6 +3,7 @@ import type { Donnees } from '../donnees/base'
 import { totalGagne } from '../donnees/boutique'
 import { dateCourte } from '../donnees/progres'
 import { comptees, FAMILLES, trophees, type Famille, type Trophee } from '../donnees/trophees'
+import { NOM } from '../identite'
 import { donner } from '../partager'
 import { imageDepart } from './Boutique'
 import { CHIFFRE, dessinMedaille, metal } from './Medaille'
@@ -110,6 +111,6 @@ async function imageDuMur(l: Trophee[], seances: number, points: number, photo: 
   }
   g.fillStyle = '#3fd6cd'
   g.font = titre(32)
-  g.fillText('fit-app', L / 2, c.height - 44)
+  g.fillText(NOM, L / 2, c.height - 44)
   return new Promise((ok, non) => c.toBlob((b) => (b ? ok(b) : non(new Error('image vide'))), 'image/png'))
 }

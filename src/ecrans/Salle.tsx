@@ -6,6 +6,7 @@ import { minutes } from '../donnees/programme'
 import { texteNombre } from '../donnees/seance'
 import { contenu, etatSemaine, JOURS_SEMAINE, nomCase, numeroJour } from '../donnees/semaine'
 import { trophees } from '../donnees/trophees'
+import { NOM } from '../identite'
 import { Etoiles, VueSalle } from './Boutique'
 import { Ecran, Icone } from './Cadre'
 import { installee, Installer } from './Installer'
@@ -15,7 +16,7 @@ import { Bande, DIT, lettre, majuscule } from './Semaine'
 export function Salle({ d, ecrire }: { d: Donnees; ecrire: (x: Ecriture) => void }) {
   if (!d.profil) {
     return (
-      <Ecran titre="fit-app" classe="accueil" pied={<a className="principal" href="#/questions/1">Commencer</a>}>
+      <Ecran titre={NOM} classe="accueil" pied={<a className="principal" href="#/questions/1">Commencer</a>}>
         <VueSalle d={d} ecrire={ecrire} />
         {!installee() && <Installer />}
       </Ecran>
