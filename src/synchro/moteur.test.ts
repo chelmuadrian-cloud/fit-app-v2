@@ -268,6 +268,19 @@ describe('deux personnes sur le même téléphone', () => {
     expect((await synchro(p.t)).quoi).toBe('ajour')
     expect((await surServeur()).filter((x) => x.cle.startsWith('seance/'))).toHaveLength(avant.historique.length)
   })
+  it('chaque lecture et chaque écriture vérifie à qui sont les données', async () => {
+    const lea = await personne('Léa'), sam = await personne('Sam'), t = lea.t
+    await remplir(t); await synchro(t)
+    const avant = await lire(t), f = { ...avant.historique[0], id: 'intrus' }
+    const recue = { cle: 'seance/intrus', rev: 9, le: 1, format: FORMAT, contenu: JSON.stringify(f) }
+    for (const faire of [() => S.aEnvoyer(sam.id, true, FORMAT), () => S.recevoir(sam.id, [recue], 9, FORMAT), () => S.accuser(sam.id, { fiches: [] }, { de: 0, a: 1, acceptees: [], conflits: [recue], versions: [] }, FORMAT), () => S.remettre(sam.id, recue, FORMAT), () => S.oublierCorps(sam.id), () => S.debloquer(sam.id, 1), () => S.depuis(sam.id)] as (() => Promise<unknown>)[]) {
+      await expect(sur(t, faire)).rejects.toThrow(S.AutrePersonne)
+    }
+    expect(await lire(t)).toEqual(avant)
+    demandes = 0
+    for (const faire of [() => C.lirePage(sam.id, 0), () => C.envoyerLot(sam.id, [], []), () => C.lireAnciennes(sam.id), () => C.changerCorps(sam.id, true), () => C.accepter(sam.id)] as (() => Promise<unknown>)[]) expect(await sur(t, () => faire().then(() => 'ok', C.raison))).toBe('autre-compte')
+    expect(demandes).toBe(0)
+  })
   it('quelqu’un d’autre se connecte pendant un envoi : rien ne part sous son nom', async () => {
     const lea = await personne('Léa'), sam = await personne('Sam')
     await remplir(lea.t)
@@ -393,6 +406,27 @@ describe('le réseau coupe', () => {
     await synchro(p.t)
     expect((await surServeur()).find((x) => x.cle === `seance/${f.id}`)!.contenu).toContain('"Deux"')
     expect((await lire(p.t)).historique.find((x) => x.id === f.id)!.nom).toBe('Deux')
+  })
+  it('une séance arrivée d’ailleurs entre la lecture et l’envoi n’est pas sautée', async () => {
+    const p = await personne()
+    await remplir(p.t); await synchro(p.t)
+    const f = (await lire(p.t)).historique[0]
+    await ecrire(p.t, { seances: [{ ...f, id: 'dici' }] })
+    const vrai = globalThis.fetch
+    let fait = false
+    vi.stubGlobal('fetch', async (u: string, x: RequestInit) => {
+      const r = await vrai(u, x)
+      if (x.method === 'GET' && !fait) {
+        fait = true
+        await env.BASE.prepare('UPDATE comptes SET rev = rev + 1').run()
+        await env.BASE.prepare('INSERT INTO fiches (compte, cle, rev, le, format, contenu) VALUES (?1, ?2, (SELECT rev FROM comptes), ?3, ?4, ?5)').bind(p.id, 'seance/dailleurs', temps, FORMAT, JSON.stringify({ ...f, id: 'dailleurs' })).run()
+      }
+      return r
+    })
+    await synchro(p.t)
+    vi.stubGlobal('fetch', vrai)
+    await synchro(p.t)
+    expect((await lire(p.t)).historique.map((x) => x.id)).toEqual(expect.arrayContaining(['dici', 'dailleurs']))
   })
   it('sans réseau, l’app garde tout et dit que ça attend', async () => {
     const p = await personne()

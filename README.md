@@ -1,9 +1,9 @@
 # fit-app 2
 
 Version 2, en développement, de [fit-app](https://github.com/chelmuadrian-cloud/fit-app) : créer son programme, suivre ses séances, remplir sa salle.
-Gratuite, sans compte. Les données restent sur le téléphone, à part de celles de fit-app.
+Gratuite. Les données restent sur le téléphone, à part de celles de fit-app. Un compte facultatif, sur invitation, les synchronise entre ses téléphones.
 
-**Adresse prévue :** https://chelmuadrian-cloud.github.io/fit-app-v2/
+**Adresse :** https://chelmuadrian-cloud.github.io/fit-app-v2/
 
 Pour reprendre ses données : dans fit-app, Moi, puis « Sauvegarder » ; ici, Moi, puis « Restaurer ».
 

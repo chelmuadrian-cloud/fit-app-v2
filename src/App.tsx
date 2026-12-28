@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { appliquer, charger, enregistrer as garder, toutEffacer, VIDE, type Donnees, type Ecriture } from './donnees/base'
+import { flushSync } from 'react-dom'
+import { appliquer, charger, enFile, enregistrer as garder, toutEffacer, VIDE, type Donnees, type Ecriture } from './donnees/base'
 import { proposer } from './donnees/coach'
 import { commencerCourse } from './donnees/course'
 import { catalogue } from './donnees/exercices'
@@ -23,6 +24,8 @@ import { FinSeance, SeanceEnCours } from './ecrans/Seance'
 import { Trophees } from './ecrans/Trophees'
 import { useHorsLigne } from './hors-ligne/enregistrer'
 import { entretenir, oublier } from './compte/client'
+import { LISTES } from './synchro/fiches'
+import { apresEcriture, demarrer as demarrerSynchro, maintenant } from './synchro/moteur'
 import { reveillerSon } from './sons'
 import { aller, ECRANS, enArriere, lireAdresse, NOMBRE_QUESTIONS, noterNavigation, remplacerPar, retour, type Ecran } from './navigation'
 
@@ -33,8 +36,10 @@ const TRAITS: Record<Ecran, string> = {
   moi: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4.5 4-6.5 8-6.5s7 2 8 6.5',
 }
 
-/** Un message court en bas de l'écran, avec « Annuler » quand on peut revenir en arrière. */
-type Message = { texte: string; refaire?: Ecriture }
+/** Un message court en bas de l'écran, avec « Annuler » quand on peut revenir en arrière. apres : l'état juste après le geste, pour n'annuler que lui. */
+type Message = { texte: string; refaire?: Ecriture; apres?: Donnees }
+/** Ce qui part vers le compte : inutile de réveiller le réseau à chaque série de la séance en cours. */
+const voyage = (x: Ecriture) => !!x.seances || !!x.supprimer || LISTES.some((k) => k in x)
 
 /** Le personnage du profil est connu de tous les dessins. */
 export function App() {
@@ -60,13 +65,31 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     }
     addEventListener('hashchange', suivre)
     void entretenir()
-    charger().then(setD, () => setProbleme('Impossible de lire tes données sur ce téléphone. Ferme l’app et rouvre-la. Rien n’a été effacé.'))
-    return () => removeEventListener('hashchange', suivre)
+    let arreter = () => {}, fini = false
+    charger().then((x) => {
+      if (fini) return
+      setD(x)
+      arreter = demarrerSynchro(relire)
+    }, () => setProbleme('Impossible de lire tes données sur ce téléphone. Ferme l’app et rouvre-la. Rien n’a été effacé.'))
+    return () => { fini = true; arreter(); removeEventListener('hashchange', suivre) }
   }, [])
 
   const actuelles = useRef(d)
   actuelles.current = d
-  const enregistrer = useCallback(async (demande: Ecriture) => {
+  const ecritures = useRef(0)
+  /** Remontre ce que garde le téléphone, après tout ce qui attend d'être écrit. */
+  const relire = useCallback(async () => {
+    for (;;) {
+      const n = ecritures.current, x = await enFile(charger)
+      // un geste est arrivé pendant la lecture : elle ne le contient pas
+      if (n !== ecritures.current) continue
+      // tout de suite, pour que le prochain geste parte de ce qui est affiché
+      flushSync(() => setD(x))
+      return
+    }
+  }, [])
+  const enregistrer = useCallback(async (demande: Ecriture, vue?: Donnees) => {
+    ecritures.current++
     let x = demande
     const a = actuelles.current
     // une séance finie ou corrigée peut atteindre le but précis (pas une restauration, qui amène ses propres trophées)
@@ -76,18 +99,20 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       if (l.length) x = { ...x, buts: reunirButs(a.buts, l) }
     }
     // l'écran change tout de suite ; si l'écriture échoue, on le dit et on relit ce qui est vraiment gardé
-    setD((a) => a && appliquer(a, x))
+    if (!vue) setD((a) => a && appliquer(a, x))
     try {
-      await garder(x)
+      await garder(x, vue ?? a)
+      if (vue) await relire()
       setProbleme('')
+      if (voyage(x)) apresEcriture()
       // demande au téléphone de ne pas effacer les données quand il manque de place
       void navigator.storage?.persist?.()
     } catch (e) {
       setProbleme('L’enregistrement n’a pas marché. Vérifie qu’il reste de la place sur ton téléphone, puis réessaie.')
-      await charger().then(setD, () => {})
+      await relire().catch(() => {})
       throw e
     }
-  }, [])
+  }, [relire])
   // on quitte l'écran de la séance : elle se met en pause toute seule, rien ne tourne dans le dos
   useEffect(() => {
     const e = actuelles.current?.encours
@@ -112,7 +137,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
   const profil = d.profil
   // les programmes : celui qu'on suit et ceux de côté changent ensemble, et s'annulent ensemble
   const poser = (x: Pick<Ecriture, 'programme' | 'autres'>, texte?: string) => {
-    setAnnulable(texte ? { texte, refaire: { programme: d.programme, autres: d.autres } } : null)
+    setAnnulable(texte ? { texte, refaire: { programme: d.programme, autres: d.autres }, apres: appliquer(d, x) } : null)
     enregistrer(x).catch(() => {})
   }
   const changerProgramme = (p: Prog, texte?: string) =>
@@ -187,11 +212,12 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     brouillon.current = {}
     setAnnulable(null)
     setD(VIDE)
+    void maintenant()
     aller('salle')
   }
   const ecrire = (x: Ecriture, a?: Message) => {
     // l'image de la salle se garde toute seule : elle n'efface pas un « Annuler » en cours
-    if (!x.photo) setAnnulable(a ?? null)
+    if (!x.photo) setAnnulable(a ? { ...a, apres: appliquer(d, x) } : null)
     enregistrer(x).catch(() => {})
   }
   const ecran: Ecran = 'ecran' in lieu ? lieu.ecran : 'salle'
@@ -219,7 +245,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
         <div className="message">
           <p role="status">
             <span>{annulable.texte}</span>
-            {annulable.refaire && <button onClick={() => { enregistrer(annulable.refaire!).catch(() => {}); setAnnulable(null) }}>Annuler</button>}
+            {annulable.refaire && <button onClick={() => { enregistrer(annulable.refaire!, annulable.apres).catch(() => {}); setAnnulable(null) }}>Annuler</button>}
           </p>
         </div>
       )}

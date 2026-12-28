@@ -1,14 +1,14 @@
 # Suivi de fit-app 2
 
 ## Où on en est
-Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B en ligne depuis la version 2.4.0 : le serveur est à https://fit-app-v2.fit-app-on.workers.dev, à essayer avec deux téléphones. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Prochaine étape : C, la synchronisation, à valider avant de construire.
+Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B en ligne depuis la version 2.4.0 : le serveur est à https://fit-app-v2.fit-app-on.workers.dev, à essayer avec deux téléphones. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Version 2.5.0 : étape C, la synchronisation, à essayer avec deux téléphones. Ensuite : D.
 
 ## Étapes de la version 2
 | Étape | Contenu | État |
 | --- | --- | --- |
 | A | Copie séparée : base, caches, chemin, nom, icône ; import d'une sauvegarde de fit-app | en ligne |
-| B | Comptes facultatifs, sans e-mail ni mot de passe : code d'invitation, code de secours ; exporter ou supprimer son compte | en ligne, à essayer |
-| C | Synchronisation : le téléphone d'abord, puis le réseau ; ni perte, ni doublon, ni mélange entre deux personnes | à faire |
+| B | Comptes facultatifs, sans e-mail ni mot de passe : code d'invitation, code de secours ; exporter ou supprimer son compte | en ligne |
+| C | Synchronisation : le téléphone d'abord, puis le réseau ; ni perte, ni doublon, ni mélange entre deux personnes | à essayer |
 | D | Inviter un ami, donner son avis, quoi de neuf ; essai avec 2 ou 3 amis avant de continuer | à faire |
 | E | Poids prévu par série (un seul poids par exercice est déjà en place) ; échauffements à part ; palier de charge ; par jambe ou par bras ; RIR | à faire |
 | F | Notes : réglages de machine, consigne du programme, note du jour, note de séance | à faire |
@@ -38,6 +38,19 @@ Comptes (étape B, règles validées le 28 décembre 2026) :
 - Façons d'entrer dans la table `acces`, à part des comptes : un e-mail pourra s'ajouter sans les changer.
 - Texte « Tes données » dans `Compte.tsx`. S'il change vraiment, augmenter `ACCORD`.
 
+Synchronisation (étape C, règles validées le 28 décembre 2026) :
+- Le téléphone enregistre d'abord, puis envoie : quelques secondes après un changement, à l'ouverture, au retour du réseau, en quittant l'app. Sans réseau ou sans compte, tout marche pareil.
+- Partent : séances, programmes, exercices créés, réponses du profil, achats, trophées. Restent sur le téléphone : la séance en cours, les réglages du mode Guidé, la date du bilan, les jours sautés, l'image de la salle.
+- L'âge, la taille, les pesées et l'objectif de poids ne partent que si la personne le demande (Compte, « Âge, taille et poids »), pour tous ses téléphones. Si elle arrête, le serveur les efface aussitôt.
+- Un compte d'avant doit accepter le nouveau texte « Tes données » (`ACCORD` 2) avant le premier envoi.
+- Première connexion : compte vide, tout part sans question. Compte déjà rempli, ou données d'une autre personne : rien ne part avant la réponse. « Réunir » garde une copie d'avant 30 jours. « Ranger à part » met les données de côté sur le téléphone, sans date limite ; leur propriétaire les retrouve en se connectant ici.
+- La même séance changée sur deux téléphones : la plus récente reste, l'autre se récupère 30 jours. Programme : les deux restent, avec « (autre version) ». Une suppression cède à un changement fait ailleurs. Achats et trophées se réunissent. Réglages : le plus récent.
+- Une date dans le futur est ramenée à l'heure du serveur : une horloge en avance ne gagne pas toujours.
+- « Récupérer » remet une séance ou un programme supprimé ou remplacé depuis 30 jours. La marque de suppression reste, pour qu'un vieux téléphone ne fasse rien revenir.
+- « Annuler » n'annule que le geste : ce qui est arrivé d'un autre téléphone entre-temps reste.
+- « Tout effacer » vide le téléphone, rangements compris ; ce qui est déjà envoyé reste sur le compte. Supprimer son compte efface tout du serveur et laisse les téléphones comme ils sont.
+- Essais : plusieurs téléphones simulés avec le vrai serveur local, coupures à chaque demande, scénarios au hasard (`GRAINES=70 npx vitest run src/synchro -t hasard` pour en faire plus).
+
 Mise en ligne du serveur (`.github/workflows/serveur.yml`, `serveur/publier.mjs`) : à chaque changement de `serveur/` sur `main`, ou à la main. Sans les secrets, elle ne fait rien. Elle crée la base avec la juridiction « eu » (qui ne peut plus changer ensuite), applique les migrations, publie, puis vérifie que le serveur répond.
 1. Le propriétaire pose trois secrets dans GitHub : `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` (deux droits seulement : Workers Scripts et D1), `CODE_ADMIN` (16 signes au hasard).
 2. Une fois en ligne, l'adresse du Worker va dans `SERVEUR` (`src/compte/client.ts`).
@@ -46,8 +59,7 @@ Mise en ligne du serveur (`.github/workflows/serveur.yml`, `serveur/publier.mjs`
 
 À savoir pour la suite :
 - D : les avis arrivent déjà par WhatsApp. Demander si « Donner mon avis » dans l'app reste utile.
-- C : une suppression ne laisse aucune trace et une fiche n'a pas de date de modification. Une seule fiche illisible empêche l'app de s'ouvrir, et une ancienne version enlève les champs qu'elle ne connaît pas : à régler avant de synchroniser.
-- C : l'âge, la taille et le poids du corps sont personnels. Avant de les envoyer au serveur, compléter « Tes données », augmenter `ACCORD` et demander un accord à part ; pouvoir synchroniser ses séances sans eux.
+- D : avant d'inviter de vrais amis, prévoir une version d'essai pour le propriétaire avant chaque publication.
 - E : `Ligne.kg` est réservé à Hyrox, et `conseiller()` rend null quand il est rempli. Le poids choisi a son propre champ, `poids`, et l'ordre des valeurs proposées est noté dans « Valeurs préremplies ».
 - I : sur iPhone, chaque app installée a ses propres données. Le passage se fera par fichier ou par la synchronisation.
 
@@ -163,7 +175,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 
 - 27 décembre 2026 : étapes 1 à 12 en ligne.
 - 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0, puis étape 15, version 0.14.0, puis étape 16, version 0.15.0, puis étape 17, version 0.16.0, puis étape 18, version 0.17.0.
-- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0, puis Cloudflare branché, version 2.4.0 (à essayer).
+- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0, puis Cloudflare branché, version 2.4.0, puis étape C, version 2.5.0 (à essayer).
 
 ## Idées
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.
