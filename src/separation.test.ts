@@ -163,7 +163,8 @@ describe('importer une sauvegarde de fit-app', () => {
     if (n >= 9) expect(d.historique.filter((f) => f.course)).toHaveLength(1)
     expect(d.programme?.seances ?? null).toEqual(brut.programme?.seances ?? null)
     expect(d.autres).toEqual(brut.autres ?? [])
-    expect(d.boutique.achats).toEqual(brut.boutique?.achats ?? [])
+    // les achats de l'ancienne salle sont oubliés depuis la version 2.12 : leurs points reviennent
+    expect(d.boutique.achats).toEqual([])
     expect([d.profil!.age, d.profil!.taille]).toEqual([brut.profil.age, brut.profil.taille])
     if (n >= 10) expect(d.programme!.seances[0].exercices[1].poids).toEqual({ kg: 42.5, le: expect.any(Number) })
     expect([d.perso, d.buts, d.pesees]).toEqual([brut.perso ?? [], brut.buts ?? [], brut.pesees ?? []])

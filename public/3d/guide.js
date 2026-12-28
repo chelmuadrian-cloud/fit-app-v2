@@ -31,7 +31,8 @@ window.Scene3D={ouvrir:()=>pret??=(async()=>{
  S.s.fog=new T.Fog(new T.Color('#0b1f33').convertSRGBToLinear(),6,13);S.r.setClearColor('#0b1f33',1);S.fl.material.visible=false;S.s.children.forEach(l=>{if(l.isHemisphereLight)l.intensity=.06});
  S.k.intensity=2;S.k.shadow.mapSize.set(2048,2048);S.k.shadow.radius=3;Object.assign(S.k.shadow.camera,{left:-2.2,right:2.2,top:2.4,bottom:-1.6,near:.5,far:12});S.k.shadow.camera.updateProjectionMatrix();S.rim.intensity=1.5;S.fil.intensity=.25;
  const av0=S.s.children.length,ct=Salle.contacts(S),ombres=S.s.children.slice(av0);S.avant=()=>{ct();S.k.position.set(1.9,3.7,2.7);S.k.target.position.set(0,.7,0);S.rim.position.set(-2.3,2.6,-1.8);S.fil.position.set(-2.5,1.6,2.5)};
- /* tenue : couleurs du haut et du bas */const teinte=(u,c)=>u.value.set(c).convertSRGBToLinear(),habiller=e=>{const k=[e.haut,e.bas,...e.objets].join();if(k==mis)return;mis=k;room.mettre(e.objets);teinte(Fit3D.uni.cB,e.haut);teinte(Fit3D.uni.cH,e.bas)};let mis='';
+ /* la personne : teint, cheveux et couleurs ; pendant l'exercice, une tenue près du corps laisse voir les muscles */const VE=Fit3D.vestiaire,li2=Fit3D.tenue.lin,habiller=e=>{const l=e.look,k=JSON.stringify(l);if(k==mis||!l)return;mis=k;S.corps(l.perso);const B=S.B=S.corps(l.perso),u=Fit3D.uni;u.uNu.value=0;u.uT.value=1;u.cP.value.copy(li2(VE.PEAU[l.peau]??VE.PEAU[3]));u.cB.value.copy(li2(VE.TISSUS[l.chaut]||VE.TISSUS.noir)).multiplyScalar(.85);u.cH.value.copy(li2(VE.TISSUS[l.cbas]||VE.TISSUS.noir)).multiplyScalar(.85);
+  const te=li2(VE.CHEVEUX[l.teinte]||VE.CHEVEUX.chatain);B.px.sourcils.material.color.copy(te).multiplyScalar(.75);VE.coiffure(B,l.cheveux).then(c=>{if(mis!=k)return;if(B.chev&&B.chev!=c)B.g.remove(B.chev);B.chev=c;c.material.color.copy(te).multiplyScalar(2.4);B.g.add(c);B.px.cheveux.visible=false}).catch(()=>{/* sans réseau : la coiffure livrée */B.px.cheveux.material.color.copy(te).multiplyScalar(2)})};room.mettre(['lumieres','rack']);let mis='';
  let etat=null,id0=0,av=0,lent=0,nb=0,dpr=Math.min(2,devicePixelRatio||1),fond=1;
  /* que montrer maintenant ? { id, u: place au sol, ph, force: couleur des muscles } */
  const lib=(id,t)=>MOUV[id].libre?(Math.max(0,t)*1000/MOUV[id].dur)%1:null;
@@ -50,32 +51,7 @@ window.Scene3D={ouvrir:()=>pret??=(async()=>{
   Fit3D.uni.uZ.value=ea(c.force);S.draw(c.ph,w,h,0,dpr,true,1);
   const f=c.f??1;if(f!=fond){fond=f;cv.style.opacity=f}
   if(dt<.5&&++nb>20){lent=lent*.93+dt*.07;if(nb%45==0&&lent>.045&&dpr>1.05){dpr=Math.max(1,dpr*.82);lent=.03}}};
- /* Ma salle : le personnage debout au milieu de ses objets. L'enseigne y est deux fois plus grande, au-dessus de la tête. */
- const enseigne=(k,y)=>{const o=S.s.getObjectByName('enseigne');o.scale.set(k,k,1);o.position.y=y},AZ=9;
- const enSalle=(e,a)=>{S.corps(e.perso);habiller(e);S.load('sqc',e.perso);S.M={...MOUV.sqc,at:(ph,b)=>debout(b,.4),cam:[a,1.27,7.7,5,-.35,0,.17]};S.tm=0;Fit3D.uni.uZ.value=0;S.c.fov=36;enseigne(2,2.12);if(fond!=1){fond=1;cv.style.opacity=1}};
- const sortir=()=>{enseigne(1,1.77);S.c.fov=26;S.cadre=0;S.c.clearViewOffset();cv.style.background='#231c18'};
- const photo=async(e,w,h)=>{cancelAnimationFrame(id0);await S.pret();enSalle(e,e.az??AZ);Salle.photo=true;const seul=e.sans?S.s.children.filter(o=>o==S.B.g):[],voir=v=>{seul.forEach(o=>o.visible=v);if(e.sans)ombres.forEach(o=>o.visible=v)};voir(false);S.draw(0,w,h,0,1,true,1);S.draw(0,w,h,0,1,true,1);voir(true);const im=cv.toDataURL('image/jpeg',.88);sortir();Salle.photo=false;vue?.();return im};
- /* La salle se tourne au doigt, entre deux butées : au-delà on verrait derrière les murs. Rien n'est calculé tant qu'on ne bouge pas. */
- const MIN=-18,MAX=65,calme=matchMedia('(prefers-reduced-motion: reduce)');let vue=null;
- const tourner=(hote,lire,surTour)=>{let az=AZ,v=0,doigt=null,rq=0,avant=0,lente=0,qual=dpr,fini=false,perdu=false;cancelAnimationFrame(id0);etat=null;
-  /* passé la butée, ça résiste puis revient */
-  const vu=()=>az<MIN?MIN-6*(1-Math.exp((az-MIN)/12)):az>MAX?MAX+6*(1-Math.exp((MAX-az)/12)):az;
-  const peindre=net=>{const w=hote.clientWidth,h=hote.clientHeight;if(fini||perdu||w<40||h<40)return;const[px,py]=hote.cadrage?.()??[.45,.2],k=Math.max(w/1100,h/900),W=1100*k,H=900*k;
-   enSalle(lire(),vu());cv.style.background='none';S.cadre=11/9;S.c.setViewOffset(W,H,(W-w)*px,(H-h)*py,w,h);Salle.photo=net;S.draw(0,w,h,0,net?dpr:qual,true,1);Salle.photo=false};
-  const pas=t=>{rq=0;const dt=Math.min(.05,(t-avant)/1000);const reel=(t-avant)/1000;avant=t;if(reel<.3){lente=lente*.85+reel*.15;if(lente>.042&&qual>1){qual=Math.max(1,qual*.8);lente=.02}}
-   if(!doigt){const but=az<MIN?MIN:az>MAX?MAX:null;if(but!=null){az+=(but-az)*(1-Math.exp(-dt*11));v=0;if(Math.abs(but-az)<.05)az=but}else{az+=v*dt;v*=Math.exp(-dt*3.6);if(Math.abs(v)<1.5)v=0}}
-   const bouge=doigt||v||az<MIN||az>MAX;peindre(!bouge);if(bouge&&!doigt)lancer()};
-  const lancer=()=>{if(!rq&&!fini)rq=requestAnimationFrame(pas)};
-  const bas=e=>{if(doigt||e.button)return;doigt={id:e.pointerId,x:e.clientX,t:e.timeStamp,x0:e.clientX,pris:false};v=0},
-   va=e=>{if(!doigt||e.pointerId!=doigt.id)return;if(!doigt.pris){if(Math.abs(e.clientX-doigt.x0)<6)return;doigt.pris=true;doigt.x=e.clientX;doigt.t=e.timeStamp;try{hote.setPointerCapture(e.pointerId)}catch{}surTour?.();return}
-    const d=(doigt.x-e.clientX)*96/Math.max(300,hote.clientWidth),dt=Math.max(1,e.timeStamp-doigt.t)/1000;az=Math.max(MIN-60,Math.min(MAX+60,az+d));v=v*.6+Math.max(-220,Math.min(220,d/dt))*.4;doigt.x=e.clientX;doigt.t=e.timeStamp;lancer()},
-   haut=e=>{/* au doigt, prendre la main au canevas envoie déjà cet événement depuis lui : ce n'est pas la fin du geste */if(!doigt||e.pointerId!=doigt.id||(e.type=='lostpointercapture'&&e.target!=hote))return;const pris=doigt.pris;if(calme.matches||e.type!='pointerup'||e.timeStamp-doigt.t>90)v=0;doigt=null;if(pris)lancer()},
-   touche=e=>{const d={ArrowLeft:-10,ArrowRight:10}[e.key];if(!d)return;e.preventDefault();v=0;az=Math.max(MIN,Math.min(MAX,az+d));surTour?.();lancer()},
-   perte=e=>{e.preventDefault();perdu=true;cv.style.visibility='hidden'},retour=()=>{perdu=false;cv.style.visibility='';lancer()};
-  const ev=[[hote,'pointerdown',bas],[hote,'pointermove',va],[hote,'pointerup',haut],[hote,'pointercancel',haut],[hote,'lostpointercapture',haut],[hote,'keydown',touche],[cv,'webglcontextlost',perte],[cv,'webglcontextrestored',retour]];ev.forEach(([o,n,f])=>o.addEventListener(n,f));
-  const ro=new ResizeObserver(()=>peindre(true));vue=()=>peindre(true);hote.append(cv);cv.style.opacity=fond=1;peindre(true);ro.observe(hote);
-  return{rafraichir:()=>peindre(true),angle:()=>vu(),arreter(){if(fini)return;fini=true;vue=null;cancelAnimationFrame(rq);ro.disconnect();ev.forEach(([o,n,f])=>o.removeEventListener(n,f));cv.style.visibility='';sortir();cv.remove()}}};
- return{canvas:cv,photo,tourner,textures:()=>S.pret(),
+ return{canvas:cv,textures:()=>S.pret(),
   /** f rend l'état de la séance à chaque image */
   montrer(f){etat=f;S.corps(f().perso);cancelAnimationFrame(id0);id0=requestAnimationFrame(image)},
   arreter(){etat=null;cancelAnimationFrame(id0);cv.remove()},

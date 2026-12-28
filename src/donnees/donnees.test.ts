@@ -8,6 +8,7 @@ import { lireBut, lireProfil, texteBut, type Profil } from './profil'
 import { creerProgramme } from './programme'
 import { commencer, seriefinie, terminer } from './seance'
 import { creerSauvegarde, lireSauvegarde, nomFichier } from './sauvegarde'
+import { TENUE } from './boutique'
 import type { MonSport } from './sport'
 
 const profil: Profil = {
@@ -21,7 +22,7 @@ const ouverte = commencer(programme.seances[0], catalogue(perso), [], 'ouverte',
 const faite = (id: string, debut: number) => terminer(seriefinie(commencer(programme.seances[0], catalogue(perso), [], id, debut), [], debut + 1000), debut + 2000)!
 const sport: MonSport = { mode: 'sport', principal: 'basket', rythme: 2, plan: [{ id: 'c1', jour: 4, le: 6000, sport: { quoi: 'basket', genre: 'entrainement', minutes: 90 } }], passees: ['c1|5'] }
 const complet: Donnees = { sport, profil, programme, autres: [creerProgramme(profil, catalogue(perso))], pesees: [{ le: 3000, kg: 80 }], perso, encours: ouverte, historique: [faite('a', 1000)], preferences: { mode: 'guide', tempo: 2.5 }, bilan: 5000,
-  boutique: { achats: [{ id: 'gourde', prix: 20, le: 9000 }], haut: 'haut-noir', bas: 'bas-noir' }, buts: [{ quoi: 'tractions', valeur: 10, le: 7000 }], photo: { cle: 'x', image: 'data:image/jpeg;base64,AA' }, sauts: ['a|1'], genes: [{ zone: 'genou', cote: 'g', evite: true, le: 8000 }] }
+  boutique: { v: 2, achats: [{ id: 'gourde', prix: 40, le: 9000 }], tenue: { ...TENUE, peau: 5, haut: { id: 'logo', c: 'rouge' }, acc: [{ id: 'bonnet', c: 'jaune' }] } }, buts: [{ quoi: 'tractions', valeur: 10, le: 7000 }], photo: { cle: 'x', image: 'data:image/jpeg;base64,AA' }, sauts: ['a|1'], genes: [{ zone: 'genou', cote: 'g', evite: true, le: 8000 }] }
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory()
 })
@@ -74,7 +75,7 @@ describe('stockage', () => {
     expect(await charger()).toEqual({ ...VIDE, profil, programme, perso })
   })
   it('passe de la version 2.4 à la 2.5 : mêmes séances, séries et volume, avec chaque ancien format', async () => {
-    for (let n = 1; n <= 14; n++) {
+    for (let n = 1; n <= 15; n++) {
       globalThis.indexedDB = new IDBFactory()
       const s = lireSauvegarde(readFileSync(`src/donnees/anciennes/format-${n}.json`, 'utf8'))
       if ('erreur' in s) throw new Error(s.erreur)
@@ -149,7 +150,7 @@ describe('sauvegarde', () => {
   it('relit le format 3, sans achats ni séries prévues, et garde l’image hors du fichier', () => {
     const { boutique: _, buts: __, ...ancienne } = creerSauvegarde(complet)
     const r = lireSauvegarde(JSON.stringify({ ...ancienne, format: 3 }))
-    expect(r).toMatchObject({ sauvegarde: { historique: complet.historique, boutique: { achats: [], haut: 'haut-noir' }, buts: [] } })
+    expect(r).toMatchObject({ sauvegarde: { historique: complet.historique, boutique: { v: 2, achats: [] }, buts: [] } })
     expect(creerSauvegarde(complet)).not.toHaveProperty('photo')
     const f = { ...complet.historique[0], prevu: { series: 12, jours: 3 } }
     expect(lireSauvegarde(JSON.stringify(creerSauvegarde({ ...complet, historique: [f] })))).toMatchObject({ sauvegarde: { historique: [f] } })

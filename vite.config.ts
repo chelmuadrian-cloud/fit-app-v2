@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { cpSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
-import { ecrireServiceWorker } from './src/hors-ligne/modele.ts'
+import { A_LA_DEMANDE, ecrireServiceWorker } from './src/hors-ligne/modele.ts'
 import { identite } from './src/identite.ts'
 
 /** ESSAI=1 : la version d'essai du propriétaire, avec son adresse, son nom et son icône. */
@@ -27,8 +27,9 @@ function horsLigne(): Plugin {
       for (const e of readdirSync('public', { recursive: true, withFileTypes: true })) {
         if (!e.isFile()) continue
         const chemin = `${e.parentPath}/${e.name}`
-        const est3d = chemin.startsWith('public/3d/')
-        ;(est3d ? trois : fichiers).push(chemin.replace(/^public\//, ''))
+        const est3d = chemin.startsWith('public/3d/') || chemin.startsWith('public/carte/')
+        // les coiffures et la carte ne se chargent que quand on s'en sert, puis restent sur le téléphone
+        if (!A_LA_DEMANDE.test(chemin)) (est3d ? trois : fichiers).push(chemin.replace(/^public\//, ''))
         ;(est3d ? empreinte3d : empreinte).update(chemin).update(readFileSync(chemin))
       }
       // seuls les alphabets latins servent à l'app

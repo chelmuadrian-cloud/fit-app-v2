@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import type { Donnees } from '../donnees/base'
+import { decorDe, dessiner, lookDe, maTenue, ouEst } from '../atelier'
 import { totalGagne } from '../donnees/boutique'
 import { dateCourte } from '../donnees/progres'
 import { comptees, FAMILLES, trophees, type Famille, type Trophee } from '../donnees/trophees'
 import { NOM } from '../identite'
 import { donner } from '../partager'
-import { imageDepart } from './Boutique'
 import { CHIFFRE, dessinMedaille, metal } from './Medaille'
 import { Ecran, Rond } from './Cadre'
 
@@ -26,7 +26,7 @@ export function Trophees({ d }: { d: Donnees }) {
   const partager = async () => {
     setEtat('')
     try {
-      const image = await imageDuMur(gagnes, comptees(d.historique).length, totalGagne(d.historique), d.photo?.image ?? imageDepart(d))
+      const image = await imageDuMur(gagnes, comptees(d.historique).length, totalGagne(d.historique), await monImage(d))
       if ((await donner(new File([image], 'mur-des-champions.png', { type: 'image/png' }))) === 'telecharge') setEtat('Image créée : mur-des-champions.png')
     } catch (e) {
       console.warn('fit-app : image du mur impossible', e)
@@ -66,6 +66,18 @@ const charger = (src: string) =>
     i.onerror = () => non(new Error('image illisible'))
     i.src = src
   })
+
+/** Mon personnage dans son décor, au format de l'image à envoyer. */
+async function monImage(d: Donnees): Promise<string> {
+  const t = maTenue(d), ou = ouEst(d), rect: [number, number, number, number] = [0, 350, 1200, 889], c = document.createElement('canvas'), g = c.getContext('2d')!
+  c.width = 1080
+  c.height = 800
+  g.drawImage(await charger(decorDe(ou.lieu)), ...rect, 0, 0, 1080, 800)
+  // sans la 3D, le décor seul : l'image part quand même
+  const moi = d.profil && (await dessiner({ ...ou, ...(t.pose && { geste: t.pose }), look: lookDe(t, d.profil.personnage), materiel: t.materiel, rect, l: 1080, h: 800 }).catch(() => null))
+  if (moi) g.drawImage(await charger(moi), 0, 0, 1080, 800)
+  return c.toDataURL('image/jpeg', 0.92)
+}
 
 /** L'image à envoyer : la salle, les chiffres et les trophées gagnés. Aucun nom ni donnée personnelle. */
 async function imageDuMur(l: Trophee[], seances: number, points: number, photo: string): Promise<Blob> {

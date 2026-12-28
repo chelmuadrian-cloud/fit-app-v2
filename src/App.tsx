@@ -217,7 +217,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
             brouillon.current = b
             if (n < NOMBRE_QUESTIONS) return aller(`questions/${n + 1}`)
             const p = lireProfil({ cibles: [], ...b })
-            if (p) await enregistrer({ profil: p, ...(d.sport.mode === 'sport' && { sport: { ...d.sport, mode: 'salle' as const } }), ...(b.poids && { pesees: noterPesee(d.pesees, b.poids, Date.now()) }) }).then(() => aller('programme'), () => {})
+            if (p) await enregistrer({ profil: p, ...(d.sport.mode === 'sport' && { sport: { ...d.sport, mode: 'salle' as const } }), ...(b.poids && { pesees: noterPesee(d.pesees, b.poids, Date.now()) }) }).then(() => aller('moi/personnage/depart'), () => {})
           }}
         />
       </>
@@ -253,7 +253,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       )}
       {alerte}
       {ecran === 'salle' && (page[0] === 'trophees' ? <Trophees d={d} /> : page[0] === 'boutique' && profil ? <Boutique d={d} page={page[1]} ecrire={ecrire} /> : page[0] === 'sport' ? <ChoisirSport d={d} ecrire={ecrire} />
-        : <>{sportif ? <AccueilSport d={d} page={page} ecrire={ecrire} /> : <Salle d={d} ecrire={ecrire} />}{page[0] === 'mode' && <ChoisirMode d={d} ecrire={ecrire} />}</>)}
+        : <>{sportif ? <AccueilSport d={d} page={page} ecrire={ecrire} /> : <Salle d={d} />}{page[0] === 'mode' && <ChoisirMode d={d} ecrire={ecrire} />}</>)}
       {ecran === 'programme' && sportif && <SeancesSport d={d} page={page} ecrire={ecrire} />}
       {ecran === 'programme' && !sportif && (
         <Programme d={d} page={page} changer={changerProgramme} ajouter={ajouterProgramme} utiliser={utiliser}

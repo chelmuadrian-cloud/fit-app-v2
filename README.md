@@ -21,4 +21,4 @@ npm run build    # version à publier, dans dist/
 
 Le suivi du projet est dans [docs/SUIVI.md](docs/SUIVI.md).
 Police : Inter ; Instrument Sans pour l'enseigne de la salle (licences SIL OFL).
-La salle en 3D est dans `public/3d` : three.js r128 (licence MIT), corps, cheveux et accessoires MakeHuman (CC0), scène et mouvements faits pour fit-app.
+La salle en 3D est dans `public/3d` : three.js r128 (licence MIT), corps et coiffures MakeHuman (CC0), habits, accessoires, décors et mouvements faits pour fit-app.

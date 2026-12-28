@@ -83,8 +83,8 @@ export function Question({ n, depart, surSuite, surRetour }: { n: number; depart
 export function UneReponse({ n, profil, poids, genes, changer }: { n: number; profil: Profil; poids?: number; genes: number; changer: (p: Profil) => void }) {
   const choisir = (x: Brouillon) => changer({ ...profil, ...x })
   return (
-    <Feuille titre={TITRES[n - 1]} fermer="moi">
-      <Reponses n={n} b={profil} choisir={choisir} />
+    <Feuille titre={n === 6 ? 'Mon corps' : TITRES[n - 1]} fermer="moi/profil">
+      {n !== 6 && <Reponses n={n} b={profil} choisir={choisir} />}
       {n === 6 && <Mesures b={profil} choisir={choisir} poids={<a className="ligne" href="#/moi/poids"><span className="nom-ligne">Poids</span><em>{poids ? `${texteNombre(poids)}\u00a0kg` : 'À noter'}</em><Icone n="droite" /></a>}
         genes={<a className="ligne" href="#/moi/genes"><span className="nom-ligne">Gênes et douleurs</span><em>{genes ? `${genes} zone${genes > 1 ? 's' : ''}` : 'Aucune'}</em><Icone n="droite" /></a>} />}
     </Feuille>
