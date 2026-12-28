@@ -145,5 +145,7 @@ describe('alléger', () => {
 })
 
 it('la page dit que l’app ne remplace pas un avis médical, et quand consulter', () => {
-  expect(readFileSync('src/ecrans/Genes.tsx', 'utf8')).toMatch(/ne remplace pas un avis médical.*consulte/)
+  const page = readFileSync('src/ecrans/Genes.tsx', 'utf8')
+  expect(page).toMatch(/ne remplace pas un avis médical/)
+  expect(page).toMatch(/Douleur forte, après un choc.*consulte/)
 })

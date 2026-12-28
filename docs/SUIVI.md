@@ -1,7 +1,7 @@
 # Suivi de fit-app 2
 
 ## Où on en est
-Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B en ligne depuis la version 2.4.0 : le serveur est à https://fit-app-v2.fit-app-on.workers.dev, à essayer avec deux téléphones. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Étape C, la synchronisation, en ligne depuis la version 2.5.0 : à essayer avec deux téléphones. Version 2.5.1 : chacun change son surnom dans Compte. Version 2.5.2 : contrastes revus et écran de repos refait. Version 2.6.0 : la page « Gênes », à essayer. Ensuite : D.
+Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B en ligne depuis la version 2.4.0 : le serveur est à https://fit-app-v2.fit-app-on.workers.dev, à essayer avec deux téléphones. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Étape C, la synchronisation, en ligne depuis la version 2.5.0 : à essayer avec deux téléphones. Version 2.5.1 : chacun change son surnom dans Compte. Version 2.5.2 : contrastes revus et écran de repos refait. Version 2.6.0 : la page « Gênes », en ligne. Version 2.6.1 : chaque écran tient sur une page, le bandeau « Séance en cours » seulement dans Ma salle et Programme. Ensuite : D, règles à valider.
 
 ## Étapes de la version 2
 | Étape | Contenu | État |
@@ -163,6 +163,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Âge : facultatif, il avance tout seul sans date de naissance. Avant 18 ans et dès 65 ans : 10 à 15 répétitions dans un nouveau programme (repères de l'ACSM pour les jeunes, de la NSCA pour les plus de 65 ans) et un premier poids 30 % plus léger. Un programme déjà créé ne change pas.
 - Taille : facultative. Elle ne change pas les séances ; elle évite un objectif de poids trop bas (18,5 kg par mètre carré, repère de l'OMS pour l'adulte). Avant 18 ans, pas d'objectif de perte de poids. Ce chiffre n'est jamais montré comme une note.
 - Page « Poids » (`src/ecrans/Poids.tsx`) : une seule, ouverte depuis le personnage ou depuis l'objectif « Poids du corps ». Semaine, mois : un point par pesée ; année : la moyenne de chaque mois. L'échelle fait au moins 2 kg. Une pesée se corrige ou s'enlève.
+- Écrans sur une page (retour du 28 décembre 2026) : une séance faite montre une ligne par exercice, ses séries s'ouvrent dans un panneau ; de même pour les pesées et les séances d'un exercice. Les 8 étapes Hyrox sont sur deux colonnes, sans dessin. Au-delà de 5 exercices, les lignes sont plus basses et une gêne se montre par une pastille.
 - Un nombre impossible tapé à la main est ignoré, il ne devient plus le maximum. Un exercice mis à la place d'un atelier Hyrox ne garde plus sa charge officielle.
 - Boutons − et + du poids : 1 kg par toucher, pour tous les exercices (demande du 28 décembre 2026). La charge proposée par la progression garde ses propres sauts (+2,5 kg à la barre).
 - Valeurs préremplies : le poids de la série précédente du jour, sinon le poids choisi dans le programme s'il a été changé depuis la dernière fois, sinon la progression, sinon la dernière fois, sinon la charge officielle Hyrox, sinon un départ prudent ; les répétitions de la même série la dernière fois.
@@ -185,6 +186,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Bips : validés le 27 décembre 2026. Mode Libre par défaut, mode Guidé au choix, voix en option.
 - Le personnage est dans la salle dès le départ (28 décembre 2026), en tenue noire : `salle-homme.webp` et `salle-femme.webp`, à refaire si la 3D de la salle change. Les objets s'ajoutent avec les points.
 - Enseigne : deux fois plus grande sur la page Ma salle seulement (demande du 28 décembre 2026), au-dessus de la tête du personnage. Taille normale pendant les séances.
+- Style du personnage 3D : il reste réaliste. Un essai en dessin animé a été montré le 28 décembre 2026 (même corps, mêmes mouvements) ; le propriétaire a choisi de ne rien changer.
 - Personnage : il suit le déroulement de la séance. Peau mate, sans brillance.
 - Salle : vide au départ. Les points viennent des séries réellement faites. Une séance trop rapide est gardée, sans points. Pas de hasard, pas d'argent réel, rien ne se perd.
 - Pas de montre connectée.
@@ -194,7 +196,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 
 - 27 décembre 2026 : étapes 1 à 12 en ligne.
 - 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0, puis étape 15, version 0.14.0, puis étape 16, version 0.15.0, puis étape 17, version 0.16.0, puis étape 18, version 0.17.0.
-- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0, puis Cloudflare branché, version 2.4.0, puis étape C, version 2.5.0, puis changement de surnom, version 2.5.1, puis contrastes et écran de repos, version 2.5.2, puis page « Gênes », version 2.6.0.
+- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0, puis Cloudflare branché, version 2.4.0, puis étape C, version 2.5.0, puis changement de surnom, version 2.5.1, puis contrastes et écran de repos, version 2.5.2, puis page « Gênes », version 2.6.0, puis écrans sur une page, version 2.6.1.
 
 ## Idées
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.

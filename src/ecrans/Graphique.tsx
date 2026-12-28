@@ -1,7 +1,7 @@
 import { useState, type PointerEvent } from 'react'
 import { dateCourte, texteMesure, type Mesure, type Point, type Suivi } from '../donnees/progres'
 
-const L = 340, H = 190, G = 46, D = 14, HAUT = 14, BAS = 28
+const L = 340, H = 170, G = 46, D = 14, HAUT = 14, BAS = 28
 
 /** Échelle ronde : 3 à 5 lignes, sans partir forcément de zéro. */
 export function graduations(min: number, max: number): number[] {

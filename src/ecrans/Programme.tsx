@@ -173,7 +173,7 @@ function UnProgramme(c: Contexte) {
     <li key={cle}>
       <a className="ligne" href={`#/${racine}/${vers}`}>
         {badge ? <span className={`badge ${etatDe(cle)}`} aria-hidden="true">{etatDe(cle) === 'fini' ? <Icone n="fait" /> : badge}</span> : <Dessin id={cle} taille="petit" />}
-        <span className="deux-lignes"><b>{nom}</b><small>{[detail, jours.length ? texteJours(jours) : ''].filter(Boolean).join(' · ')}</small>{gene > 0 && <small className="marque"><Icone n="info" />{gene} à ménager</small>}</span>
+        <span className="deux-lignes"><b>{nom}</b><small>{[detail, jours.length ? texteJours(jours) : ''].filter(Boolean).join(' · ')}{gene > 0 && <span className="marque"> · <Icone n="info" />{gene} à ménager</span>}</small></span>
         <Icone n="droite" />
       </a>
     </li>
@@ -194,12 +194,12 @@ function UnProgramme(c: Contexte) {
         </div>
       )}
       {(prog.seances.length > 0 || cardios.length > 0) && (
-        <ul className="liste">
+        <ul className={`liste ${prog.seances.length + cardios.length > 3 ? 'serree' : ''}`}>
           {prog.seances.map((s) => rang(s.id, lettre(prog, s.id), s.nom, joursDe(prog, { seance: s.id }), s.exercices.length ? `${minutes(s, cat)}\u00a0min` : 'Vide', `seance/${s.id}`, s.exercices.filter((l) => geneDe(cat.get(l.exercice)!, d.genes)).length))}
           {cardios.map((x) => rang(x, null, nomCase(prog.plan.find((y) => 'cardio' in y && y.cardio === x)!, prog, cat), joursDe(prog, { cardio: x }), '', `cardio/${x}`))}
+          {prog.hyrox && <CourseComplete {...c} />}
         </ul>
       )}
-      {prog.hyrox && <CourseComplete {...c} />}
       <div className="deux">
         {prog.seances.length < LIMITES.seances && <a className="secondaire" href={`#/${racine}/creer`}><Icone n="plus" />Séance</a>}
         <a className="secondaire" href={`#/${racine}/ajout`}><Icone n="plus" />Cardio</a>
@@ -213,9 +213,7 @@ function CourseComplete({ prog, profil, cat, d, racine }: Contexte) {
   const h = prog.hyrox!
   const m = meilleure(comparables({ qui: h.qui, division: h.division, maison: versionMaison(profil, cat) }, d.historique))
   return (
-    <ul className="liste">
       <li><a className="ligne" href={`#/${racine}/complete`}><span className="badge" aria-hidden="true"><Icone n="chrono" /></span><span className="deux-lignes"><b>Course complète</b><small>{m ? `Meilleur temps ${texteTemps(totalDe(m))}` : '8 × 1\u00a0km et 8 ateliers'}</small></span><Icone n="droite" /></a></li>
-    </ul>
   )
 }
 
@@ -270,15 +268,15 @@ function UneSeance({ prog, cat, seance: s, changer, d, racine, ordre }: Contexte
   const jours = joursDe(prog, { seance: s.id }), t = Date.now()
   const bouger = (i: number, v: number) => changer(changerSeance(prog, s.id, (y) => ({ ...y, exercices: deplacer(y.exercices, i, v) })))
   return (
-    <Ecran titre={s.nom} retour={ordre ? base : racine}
+    <Ecran titre={s.nom} retour={ordre ? base : racine} classe="compact"
       action={ordre ? <button className="ok" onClick={() => retour(base)}>OK</button> : <Rond n="points" nom="Options de la séance" vers={`${base}/plus`} />}
       pied={n > 0 && !d.encours && !ordre && <a className="principal" href={`#/${base}/lancer`}><Icone n="jouer" />Commencer</a>}>
       {!ordre && <Jours nom="Jours de la séance" choisis={jours} basculer={(j) => changer(poserSeance(prog, s.id, j, !jours.includes(j), Date.now()))} />}
       {n === 0 && <Vide n="plus">Aucun exercice</Vide>}
-      <ul className={`liste ${ordre ? 'a-bouton' : ''}`}>
+      <ul className={`liste ${ordre ? 'a-bouton' : ''} ${n > 5 ? 'serree' : ''}`}>
         {s.exercices.map((l, i) => {
           const e = cat.get(l.exercice)!
-          const texte = <><Dessin id={e.id} /><span className="deux-lignes"><b>{e.nom}</b><small>{texteLigne(l, e, poidsPropose(l, e, d, t, cat))}</small><Marque t={geneDe(e, d.genes)} /></span></>
+          const texte = <><Dessin id={e.id} /><span className="deux-lignes"><b>{e.nom}{n > 5 && <Marque t={geneDe(e, d.genes)} court />}</b><small>{texteLigne(l, e, poidsPropose(l, e, d, t, cat))}</small>{n <= 5 && <Marque t={geneDe(e, d.genes)} />}</span></>
           return (
             <li key={l.id}>
               {ordre ? (

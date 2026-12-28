@@ -40,6 +40,8 @@ Lire `docs/SUIVI.md` au début de chaque séance, dire en 3 lignes où on en est
 - Le bouton jaune ne doit pas laisser croire qu'il valide autre chose que ce qu'il fait. Pas de bouton jaune pendant le repos.
 - Une fonction = un seul bouton. Un seul bouton jaune plein par écran. Tout ce qui se touche a un contour. Turquoise = choisi.
 - Peu de texte. On ne dit pas « enregistré » ; un message ne sert qu'à annuler (enlever, supprimer, remplacer, sauter).
+- Un écran de réglage ou de lecture tient sur une page en 385 × 752, sans défiler. Seules défilent les vraies listes (catalogue, historique, trophées, boutique) et le texte « Tes données ». Une longue liste secondaire s'ouvre dans un panneau.
+- Le bandeau « Séance en cours » : seulement dans Ma salle et Programme. Ailleurs, un point jaune sur l'onglet Programme.
 - Mise en page : bords à 16 px, 12 à 14 px entre les blocs, cartes arrondies à 16 px, zones à toucher de 44 px au moins. Vérifier en 385 × 752 et 320 × 568, avec de vrais touchers.
 - Enseigne de la salle : drapeau à damier, « Outils numériques » en grand, « www.chelmu.ch ». Aucun nom de personne, aucun logo de marque.
 - Un texte affiché pendant un mouvement reste fixe : pas de consigne qui change à chaque phase.
