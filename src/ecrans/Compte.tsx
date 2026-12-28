@@ -12,7 +12,7 @@ import { MARQUE } from '../identite'
 import { aller, remplacerPar, retour } from '../navigation'
 import { donner } from '../partager'
 import { canon, enFiches, genreDe, lireFiche } from '../synchro/fiches'
-import { activer, changerCorps, choisir, maintenant, remettre, supprimerCompte, toutLire, useSynchro, type Etat } from '../synchro/moteur'
+import { activer, changerCorps, changerSurnom, choisir, maintenant, remettre, supprimerCompte, toutLire, useSynchro, type Etat } from '../synchro/moteur'
 import { effacerTiroir, lireTiroir, lireTiroirs, type Range } from '../synchro/stock'
 import { Case, Ecran, Feuille, Icone, Ligne, Rond, Vide } from './Cadre'
 
@@ -55,6 +55,7 @@ export function Compte({ d, page, dire }: { d: Donnees; page: string[]; dire: (t
       {c && page[0] === 'supprimer' && <Supprimer c={c} />}
       {c && page[0] === 'activer' && <Activer c={c} />}
       {c && page[0] === 'corps' && <Corps c={c} />}
+      {c && page[0] === 'surnom' && <Surnom c={c} />}
       {c && etat.quoi === 'choix' && page[0] === 'choix' && <Choix c={c} ici={etat.ici} />}
     </>
   )
@@ -90,7 +91,7 @@ function Connecte({ c, etat, ranges }: { c: Connexion; etat: Etat; ranges: numbe
       {etat.quoi === 'accord' && <><p className="petit-texte">Tes séances sont encore seulement sur ce téléphone.</p><a className="principal" href={`#/${ICI}/activer`}>Synchroniser mes téléphones</a></>}
       {etat.quoi === 'choix' && <><p className="attention">Ce téléphone a déjà des données. Rien ne part avant ta réponse.</p><a className="principal" href={`#/${ICI}/choix`}>Choisir</a></>}
       <ul className="liste">
-        <li><span className="ligne"><span>Surnom</span><em>{c.compte.surnom}</em></span></li>
+        <Ligne nom="Surnom" valeur={c.compte.surnom} vers={`${ICI}/surnom`} />
         <Ligne nom="Code de secours" valeur={c.aNoter ? 'À noter' : c.aEnvoyer ? 'À confirmer' : undefined} vers={`${ICI}/code`} />
         {c.compte.admin && <Ligne nom="Amis" vers={`${ICI}/amis`} />}
       </ul>
@@ -125,6 +126,10 @@ async function toutExporter(id: string) {
   return { compte, ...reste, fiches: clair(fiches), anciennes: clair(anciennes) }
 }
 
+const ChampSurnom = ({ valeur, changer }: { valeur: string; changer: (x: string) => void }) => (
+  <input className="nom" placeholder="Surnom" aria-label="Surnom" value={valeur} maxLength={SURNOM_MAX} autoComplete="off" enterKeyHint="done" onChange={(e) => changer(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+)
+
 /* ---- La synchronisation ---- */
 /** Un compte d'avant la synchronisation : la personne relit et accepte. */
 function Activer({ c }: { c: Connexion }) {
@@ -133,6 +138,19 @@ function Activer({ c }: { c: Connexion }) {
     <Feuille titre="Synchroniser" bouton="Annuler" fermer={ICI} pied={<button className="principal" disabled={occupe} onClick={() => void faire(() => activer(c.compte.id), () => retour(ICI))}>{occupe ? 'Un instant…' : 'J’accepte, synchroniser'}</button>}>
       <p>Tes séances, programmes, achats et trophées arrivent sur tous tes téléphones.</p>
       <TesDonnees />
+      <Erreur>{erreur}</Erreur>
+    </Feuille>
+  )
+}
+
+function Surnom({ c }: { c: Connexion }) {
+  const [surnom, setSurnom] = useState(c.compte.surnom)
+  const { occupe, erreur, faire } = useDemande()
+  const x = surnom.trim()
+  return (
+    <Feuille titre="Surnom" bouton="Annuler" fermer={ICI} pied={<button className="principal" disabled={!x || x === c.compte.surnom || occupe} onClick={() => void faire(() => changerSurnom(c.compte.id, x), () => retour(ICI))}>{occupe ? 'Un instant…' : 'Changer'}</button>}>
+      <ChampSurnom valeur={surnom} changer={setSurnom} />
+      {!c.compte.admin && <p className="petit-texte">La personne qui t’a invité le voit aussi.</p>}
       <Erreur>{erreur}</Erreur>
     </Feuille>
   )
@@ -358,7 +376,7 @@ function TesDonnees() {
   const p = (titre: string, texte: ReactNode) => <div><h3>{titre}</h3><p>{texte}</p></div>
   return (
     <div className="tes-donnees">
-      {p('Ce qui est gardé', 'Tes séances, programmes, exercices créés, réponses du profil, achats et trophées. Ton surnom, choisi par la personne qui t’a invité, tes dates de création et d’accord, tes téléphones connectés. De tes codes, seulement une empreinte illisible. Ni e-mail, ni nom.')}
+      {p('Ce qui est gardé', 'Tes séances, programmes, exercices créés, réponses du profil, achats et trophées. Ton surnom, que tu peux changer, tes dates de création et d’accord, tes téléphones connectés. De tes codes, seulement une empreinte illisible. Ni e-mail, ni nom.')}
       {p('Âge, taille et poids', 'Ils restent sur ton téléphone, sauf si tu choisis de les envoyer.')}
       {p('Après un code faux', 'Une empreinte de ton adresse internet, effacée sous deux jours.')}
       {p('Où', 'Chez Cloudflare. La base est dans l’Union européenne ; les demandes passent par leur réseau, qui est mondial.')}
@@ -410,7 +428,7 @@ function Inviter({ fermer, fini }: { fermer: string; fini: () => void }) {
   }
   return (
     <Feuille titre="Inviter" bouton="Annuler" fermer={fermer} pied={<button className="principal" disabled={!surnom.trim() || occupe} onClick={() => void faire(() => inviter(surnom.trim(), code.current), () => { setFait(true); fini() })}>{occupe ? 'Un instant…' : 'Créer le code'}</button>}>
-      <input className="nom" placeholder="Surnom" aria-label="Surnom" value={surnom} maxLength={SURNOM_MAX} autoComplete="off" enterKeyHint="done" onChange={(e) => setSurnom(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+      <ChampSurnom valeur={surnom} changer={setSurnom} />
       <p className="petit-texte">Pour le reconnaître. Un prénom ou un surnom suffit.</p>
       <Erreur>{erreur}</Erreur>
     </Feuille>

@@ -242,6 +242,24 @@ describe('deux personnes sur le même téléphone', () => {
     expect((await par(lea.id)).filter((x) => x.includes('sam'))).toEqual([])
     expect((await par(sam.id)).sort()).toEqual(['seance/sam1', 'seance/sam2'])
   })
+  it('un nouveau surnom suit les données rangées, et ne touche pas celles d’une autre', async () => {
+    const lea = await personne('Léa'), sam = await personne('Sam'), t = lea.t
+    await remplir(t); await synchro(t)
+    await sur(t, () => M.changerSurnom(lea.id, 'Lélé'))
+    expect(await sur(t, C.lireConnexion)).toMatchObject({ compte: { id: lea.id, surnom: 'Lélé' } })
+    expect(await sur(t, () => lireCle('proprietaire'))).toEqual({ id: lea.id, surnom: 'Lélé' })
+    // Sam se connecte ici : les données restent au nom de Léa, même s'il change le sien
+    await entrer(t, sam.code)
+    await synchro(t)
+    await sur(t, () => M.changerSurnom(sam.id, 'Samy'))
+    expect(await sur(t, () => lireCle('proprietaire'))).toEqual({ id: lea.id, surnom: 'Lélé' })
+    await sur(t, () => M.choisir({ id: sam.id, surnom: 'Samy' }, false))
+    expect(await sur(t, S.lireTiroirs)).toMatchObject([{ nom: 'Lélé' }])
+    // sans réseau, rien ne change
+    panne = () => 'aller'
+    expect(await sur(t, () => M.changerSurnom(sam.id, 'Autre').then(() => 'ok', C.raison))).toBe('reseau')
+    expect((await sur(t, C.lireConnexion))!.compte.surnom).toBe('Samy')
+  })
   it('un compte refait : la personne réunit ses données, et tout repart vers le nouveau', async () => {
     const p = await personne('Léa')
     await remplir(p.t); await synchro(p.t)

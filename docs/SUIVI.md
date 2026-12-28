@@ -1,7 +1,7 @@
 # Suivi de fit-app 2
 
 ## Où on en est
-Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B en ligne depuis la version 2.4.0 : le serveur est à https://fit-app-v2.fit-app-on.workers.dev, à essayer avec deux téléphones. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Version 2.5.0 : étape C, la synchronisation, à essayer avec deux téléphones. Ensuite : D.
+Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B en ligne depuis la version 2.4.0 : le serveur est à https://fit-app-v2.fit-app-on.workers.dev, à essayer avec deux téléphones. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Étape C, la synchronisation, en ligne depuis la version 2.5.0 : à essayer avec deux téléphones. Version 2.5.1 : chacun change son surnom dans Compte. Ensuite : les gênes (règles validées, liste des exercices par zone à valider), puis D.
 
 ## Étapes de la version 2
 | Étape | Contenu | État |
@@ -9,6 +9,7 @@
 | A | Copie séparée : base, caches, chemin, nom, icône ; import d'une sauvegarde de fit-app | en ligne |
 | B | Comptes facultatifs, sans e-mail ni mot de passe : code d'invitation, code de secours ; exporter ou supprimer son compte | en ligne |
 | C | Synchronisation : le téléphone d'abord, puis le réseau ; ni perte, ni doublon, ni mélange entre deux personnes | à essayer |
+| C2 | Gênes : un corps vu de dos, « Gêne » ou « J'évite » par zone ; l'app propose un autre exercice sans rien bloquer | règles validées, liste à valider |
 | D | Inviter un ami, donner son avis, quoi de neuf ; essai avec 2 ou 3 amis avant de continuer | à faire |
 | E | Poids prévu par série (un seul poids par exercice est déjà en place) ; échauffements à part ; palier de charge ; par jambe ou par bras ; RIR | à faire |
 | F | Notes : réglages de machine, consigne du programme, note du jour, note de séance | à faire |
@@ -33,6 +34,7 @@ Comptes (étape B, règles validées le 28 décembre 2026) :
 - Accès d'une heure, renouvelé tout seul. Sans ouvrir l'app pendant 60 jours, il faut le code de secours. Un vieux jeton qui revient a été copié : l'appareil est déconnecté.
 - Dix codes faux en une heure bloquent les essais du même réseau. Un téléphone déjà connecté n'est pas gêné.
 - Un seul administrateur, créé une fois par le secret `CODE_ADMIN` posé dans Cloudflare. Il invite, refait un code de secours (ce qui coupe tous les téléphones de cet ami) et retire un compte. Il ne voit jamais un code.
+- Chacun change son surnom dans Compte ; l'administrateur voit le nouveau.
 - Chacun peut aussi refaire son propre code : ses autres téléphones sont coupés, pas celui qu'il tient.
 - « Tout effacer » vide le téléphone et le déconnecte ; supprimer son compte est à part. Se déconnecter est refusé tant que le code de secours n'est pas noté.
 - Façons d'entrer dans la table `acces`, à part des comptes : un e-mail pourra s'ajouter sans les changer.
@@ -50,6 +52,14 @@ Synchronisation (étape C, règles validées le 28 décembre 2026) :
 - « Annuler » n'annule que le geste : ce qui est arrivé d'un autre téléphone entre-temps reste.
 - « Tout effacer » vide le téléphone, rangements compris ; ce qui est déjà envoyé reste sur le compte. Supprimer son compte efface tout du serveur et laisse les téléphones comme ils sont.
 - Essais : plusieurs téléphones simulés avec le vrai serveur local, coupures à chaque demande, scénarios au hasard (`GRAINES=70 npx vitest run src/synchro -t hasard` pour en faire plus).
+
+Gênes (demande du 28 décembre 2026, règles validées le même jour, pas encore construit) :
+- Page ouverte depuis Personnage : un corps vu de dos, pour que la gauche de la personne soit à gauche de l'écran. 19 zones : nuque, haut du dos, bas du dos, puis épaule, coude, poignet et main, hanche, cuisse, genou, mollet, cheville et pied, à gauche et à droite.
+- Par zone : « Rien », « Gêne » (plus léger) ou « J'évite » (un autre exercice proposé).
+- L'app propose, la personne décide : exercices marqués dans le programme, avec « Remplacer ». Rien de bloqué, rien de changé tout seul. Un nouveau programme en tient compte.
+- Repères de douleur d'un hôpital du NHS (St George's) : 0 à 3 sur 10, continuer ; 4 à 6, adapter ; 7 et plus, arrêter et consulter. Une phrase dit que l'app ne connaît pas la cause, et quand consulter.
+- Données de santé : elles restent sur le téléphone, hors synchronisation, et ne font pas partie de « Âge, taille et poids ».
+- Après 4 semaines, une seule question : « Toujours gêné ? »
 
 Mise en ligne du serveur (`.github/workflows/serveur.yml`, `serveur/publier.mjs`) : à chaque changement de `serveur/` sur `main`, ou à la main. Sans les secrets, elle ne fait rien. Elle crée la base avec la juridiction « eu » (qui ne peut plus changer ensuite), applique les migrations, publie, puis vérifie que le serveur répond.
 1. Le propriétaire pose trois secrets dans GitHub : `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` (deux droits seulement : Workers Scripts et D1), `CODE_ADMIN` (16 signes au hasard).
@@ -175,7 +185,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 
 - 27 décembre 2026 : étapes 1 à 12 en ligne.
 - 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0, puis étape 15, version 0.14.0, puis étape 16, version 0.15.0, puis étape 17, version 0.16.0, puis étape 18, version 0.17.0.
-- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0, puis Cloudflare branché, version 2.4.0, puis étape C, version 2.5.0 (à essayer).
+- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0, puis Cloudflare branché, version 2.4.0, puis étape C, version 2.5.0, puis changement de surnom, version 2.5.1.
 
 ## Idées
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.
