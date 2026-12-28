@@ -1,14 +1,15 @@
 import { pasPoids, possible, VARIANTES, type Catalogue, type Exercice } from './exercices'
-import type { Profil } from './profil'
+import type { Donnees } from './base'
+import { enDouceur, type Profil } from './profil'
 import type { Ligne } from './programme'
 import { points, suivis, type Suivi } from './progres'
-import { estCardio, texteNombre, type Ressenti, type SeanceFaite, type Serie } from './seance'
+import { derniereFois, estCardio, texteNombre, type Ressenti, type SeanceFaite, type Serie } from './seance'
 
 const JOUR = 86_400_000
 export const PERIODE_BILAN = 56 * JOUR
 
-/** Une proposition, jamais une obligation : tout reste modifiable. nombres : une valeur par série. */
-export type Conseil = { texte: string; poids: number | null; nombres: number[]; variante?: string }
+/** Une proposition, jamais une obligation : tout reste modifiable. nombres : une valeur par série. depart : un premier poids estimé, à confirmer avant de commencer. */
+export type Conseil = { texte: string; poids: number | null; nombres: number[]; variante?: string; depart?: true }
 
 type Fois = { le: number; series: Serie[]; ressenti: Ressenti | null }
 function foisPrecedentes(id: string, h: SeanceFaite[]): Fois[] {
@@ -79,6 +80,49 @@ export function conseiller(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg'>, e: E
   const suite = nombres((n) => Math.max(l.min, Math.min(l.max, n + pas)))
   return { poids: null, nombres: suite, texte: `Vise ${suite[0]} ${mot}${e.unite === 's' ? '' : ' à la première série'}, ${suite[0] > serie(0) ? `${suite[0] - serie(0)} de plus que la dernière fois` : 'comme la dernière fois'}.` }
 }
+
+/* ---- Le poids proposé ---- */
+/**
+ * Le tout premier poids d'un exercice, en part du poids du corps. Des estimations prudentes, les mêmes pour tout le monde :
+ * trop léger se corrige en une série. Avec deux haltères, c'est le poids d'une seule.
+ */
+export const DEPART: Record<string, number> = {
+  squat: 0.35, presse: 0.7, goblet: 0.12, 'squat-halteres': 0.08, fentes: 0.06, souleve: 0.4, 'souleve-roumain': 0.3, 'hip-thrust': 0.4, swing: 0.12,
+  developpe: 0.3, 'developpe-halteres': 0.1, 'developpe-incline': 0.09, militaire: 0.2, 'rowing-barre': 0.25, 'tirage-horizontal': 0.3, 'rowing-halteres': 0.1,
+  'tirage-vertical': 0.35, elevations: 0.03, curl: 0.06, 'triceps-poulie': 0.12,
+}
+const PAR_HALTERE = new Set(['squat-halteres', 'fentes', 'developpe-halteres', 'developpe-incline', 'rowing-halteres', 'elevations', 'curl'])
+/** Au-delà, peser plus ne veut pas dire porter plus. */
+const CORPS_MAX = 80
+type Connu = Pick<Donnees, 'historique' | 'pesees' | 'profil'>
+
+export function poidsDepart(e: Exercice, d: Pick<Connu, 'pesees' | 'profil'>, t: number): { kg: number; formule: string } | null {
+  const corps = d.pesees.at(-1)?.kg, part = DEPART[e.id]
+  if (!corps || !part || !e.charge) return null
+  const compte = Math.min(CORPS_MAX, corps), p = part * (d.profil && enDouceur(d.profil, t) ? 0.7 : 1), pas = pasPoids(e)
+  // toujours arrondi vers le bas
+  return { kg: Math.max(pas, Math.floor(compte * p / pas + 1e-6) * pas), formule: `${texteNombre(Math.round(p * 100))}\u00a0% de ${texteNombre(compte)}\u00a0kg` }
+}
+
+/** Ce que la séance proposera : le poids choisi depuis la dernière fois, sinon la progression, sinon un départ prudent. */
+export function proposer(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'poids'>, e: Exercice, d: Connu, t: number, cat?: Catalogue): Conseil | null {
+  const c = conseiller(l, e, d.historique, t, cat, d.profil)
+  if (!e.charge) return c
+  const avant = derniereFois(e.id, d.historique)
+  const kg = (x: number) => `${texteNombre(x)}\u00a0kg`
+  const nombres = Array.from({ length: Math.max(l.series, 1) }, () => l.min)
+  if (l.poids && l.poids.le > (avant?.le ?? 0)) {
+    if (c?.poids === l.poids.kg) return c
+    const dernier = avant?.series.at(-1)?.poids
+    return { poids: l.poids.kg, nombres, texte: `Tu as choisi ${kg(l.poids.kg)}.${dernier ? ` Dernière fois\u00a0: ${kg(dernier)}.` : ''}` }
+  }
+  if (c || avant || l.kg || e.unite !== 'rep') return c
+  const p = poidsDepart(e, d, t)
+  return p && { poids: p.kg, nombres, depart: true, texte: `Départ prudent\u00a0: ${kg(p.kg)}${PAR_HALTERE.has(e.id) ? ' par haltère' : e.maison?.[0]?.[0] === 'barre' ? ' avec la barre' : ''} (${p.formule}). À ajuster.` }
+}
+/** Le poids affiché dans le programme : exactement celui de la première série de la prochaine séance. */
+export const poidsPropose = (l: Ligne, e: Exercice, d: Connu, t: number, cat?: Catalogue): number | null =>
+  !e.charge ? null : proposer(l, e, d, t, cat)?.poids ?? derniereFois(e.id, d.historique)?.series[0].poids ?? l.kg ?? l.poids?.kg ?? null
 
 /* ---- Bilan tous les deux mois ---- */
 export function bilanDu(h: SeanceFaite[], dernier: number | null, t: number): boolean {

@@ -27,7 +27,8 @@ export function MesObjectifs({ d }: { d: Donnees }) {
         const avis = s.atteint ? undefined : avisCible(c, s.actuel, d.programme)[0]
         return (
           <article className={`cible ${s.atteint ? 'atteinte' : ''}`} key={c.quoi}>
-            <a href={`#/progres/objectif/${i}`}>
+            {/* le poids du corps ouvre sa courbe ; son objectif se change de là */}
+            <a href={c.quoi === 'poids' ? '#/progres/poids' : `#/progres/objectif/${i}`}>
               <b>{exerciceDuBut(c.quoi) && <Dessin id={exerciceDuBut(c.quoi)!} taille="petit" />}{BUTS[c.quoi].nom}</b><Icone n="droite" />
               <span className="valeur">{texteNombre(s.actuel)}<small> / {avec(c.valeur, c.quoi)}</small></span>
               <span className="avance" role="progressbar" aria-label="Avancement" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(s.part * 100)}><i style={{ width: `${s.part * 100}%` }} /></span>
@@ -40,10 +41,10 @@ export function MesObjectifs({ d }: { d: Donnees }) {
   )
 }
 
-export function Peser({ d, ecrire }: { d: Donnees; ecrire: (x: Ecriture, a?: { texte: string; refaire?: Ecriture }) => void }) {
+export function Peser({ d, fermer = 'progres', ecrire }: { d: Donnees; fermer?: string; ecrire: (x: Ecriture, a?: { texte: string; refaire?: Ecriture }) => void }) {
   const [kg, setKg] = useState(d.pesees.at(-1)?.kg ?? 70)
   return (
-    <Feuille titre="Mon poids" bouton="Annuler" fermer="progres" pied={<button className="principal" onClick={() => { ecrire({ pesees: noterPesee(d.pesees, kg, Date.now()) }); retour('progres') }}>Noter</button>}>
+    <Feuille titre="Mon poids" bouton="Annuler" fermer={fermer} pied={<button className="principal" onClick={() => { ecrire({ pesees: noterPesee(d.pesees, kg, Date.now()) }); retour(fermer) }}>Noter</button>}>
       <Nombre nom="Mon poids" unite="kg" valeur={kg} pas={0.5} max={POIDS.max} changer={(n) => setKg(Math.max(POIDS.min, n ?? POIDS.min))} />
     </Feuille>
   )
@@ -74,7 +75,7 @@ export function UnObjectif({ d, n, enregistrer }: { d: Donnees; n?: number; enre
   const choisir = (q: But['quoi']) => { setQuoi(q); setErreur(''); setValeur(proposer(q, q === 'poids' ? poids : depart(q))) }
   const poser = (cibles: Cible[], x: Ecriture = {}) => { enregistrer({ profil: { ...profil, cibles }, ...x }).then(() => retour('progres'), () => {}) }
   const valider = () => {
-    const non = refusCible(quoi, valeur, a)
+    const non = refusCible(quoi, valeur, a, profil)
     if (non) return setErreur(non)
     // le départ ne bouge pas quand on change seulement la valeur visée
     const c: Cible = { quoi, valeur, depart: avant?.quoi === quoi && avant.depart > 0 ? avant.depart : a }

@@ -70,7 +70,7 @@ describe('les données de fit-app', () => {
   })
   it('aucune adresse, aucun nom de stockage de fit-app dans le code', () => {
     // la seule exception : reconnaître les sauvegardes de fit-app, pour les importer
-    const permis = ["const CONNUES: Record<string, number> = { [MARQUE]: FORMAT, 'fit-app': 9 }"]
+    const permis = ["const CONNUES: Record<string, number> = { [MARQUE]: FORMAT, 'fit-app': 10 }"]
     const fichiers = ['index.html', 'vite.config.ts', 'public/manifest.webmanifest',
       ...['src', 'public/3d'].flatMap((d) => readdirSync(d, { recursive: true, encoding: 'utf8' }).map((f) => `${d}/${f}`))]
       .filter((f) => /\.(tsx?|js|html|css|webmanifest)$/.test(f) && !/\.test\.ts$|three\.min\.js$/.test(f))
@@ -142,7 +142,7 @@ describe('les caches', () => {
 })
 
 describe('importer une sauvegarde de fit-app', () => {
-  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9])('format %i : mêmes séances, séries et volume, du fichier jusqu’au téléphone', async (n) => {
+  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])('format %i : mêmes séances, séries et volume, du fichier jusqu’au téléphone', async (n) => {
     const brut = JSON.parse(ancienne(n))
     expect([brut.app, brut.format]).toEqual(['fit-app', n])
     await importer(lue(ancienne(n)))
@@ -164,6 +164,8 @@ describe('importer une sauvegarde de fit-app', () => {
     expect(d.programme?.seances ?? null).toEqual(brut.programme?.seances ?? null)
     expect(d.autres).toEqual(brut.autres ?? [])
     expect(d.boutique.achats).toEqual(brut.boutique?.achats ?? [])
+    expect([d.profil!.age, d.profil!.taille]).toEqual([brut.profil.age, brut.profil.taille])
+    if (n >= 10) expect(d.programme!.seances[0].exercices[1].poids).toEqual({ kg: 42.5, le: expect.any(Number) })
     expect([d.perso, d.buts, d.pesees]).toEqual([brut.perso ?? [], brut.buts ?? [], brut.pesees ?? []])
     expect(d.profil!.cibles).toEqual(brut.profil.cibles ?? [{ ...brut.profil.but, depart: 0 }])
   })
@@ -178,6 +180,6 @@ describe('importer une sauvegarde de fit-app', () => {
     expect(lue(JSON.stringify(s)).historique).toHaveLength(7)
   })
   it('un format de fit-app encore inconnu est refusé, jamais lu à moitié', () => {
-    expect(lireSauvegarde(JSON.stringify({ ...JSON.parse(ancienne(9)), format: 10 }))).toMatchObject({ erreur: expect.stringMatching(/plus récente/) })
+    expect(lireSauvegarde(JSON.stringify({ ...JSON.parse(ancienne(10)), format: 11 }))).toMatchObject({ erreur: expect.stringMatching(/plus récente/) })
   })
 })

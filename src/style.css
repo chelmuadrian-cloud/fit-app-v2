@@ -114,6 +114,8 @@ nav [aria-current] { color: var(--jaune); }
 .compteur button { width: 46px; height: 46px; border: 1px solid var(--trait); border-radius: 50%; background: var(--touche); font-size: 24px; line-height: 1; }
 .compteur button:disabled { opacity: 0.35; }
 .compteur output { text-align: center; font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
+.compteur input { width: 100%; min-height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; text-align: center; font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
+.compteur input:focus { outline: 2px solid var(--turquoise); }
 .ligne-choix { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; min-height: 54px; padding: 0 14px; }
 .ligne-choix select { appearance: none; justify-self: end; max-width: 100%; border: 0; min-height: 48px; padding: 0 26px 0 8px; text-align: right; text-align-last: right; text-overflow: ellipsis; color: var(--turquoise); font-weight: 600; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233fd6cd' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5-5 5 5M7 14l5 5 5-5'/%3E%3C/svg%3E") no-repeat right center / 18px; }
 option { color: var(--encre); background: var(--carte); }
@@ -302,7 +304,7 @@ i.prevu { border-color: var(--jaune) !important; }
 .grille b { font-size: 28px; font-weight: 700; }
 .personnages { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .personnages .choix { padding: 6px 6px 12px; justify-items: center; gap: 8px; }
-.personnages img { width: 100%; height: auto; max-height: 48dvh; object-fit: cover; object-position: top; border-radius: 11px; display: block; }
+.personnages img { width: 100%; height: auto; max-height: 34dvh; object-fit: cover; object-position: top; border-radius: 11px; display: block; }
 .materiel { display: grid; gap: 9px; }
 .cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .cases .choix { min-height: 46px; padding: 4px 6px; border-radius: 13px; text-align: center; font-size: 14px; line-height: 1.2; font-weight: 600; }
@@ -366,6 +368,8 @@ section { display: grid; gap: 10px; }
 .grille-fine { stroke: #2f5875; stroke-width: 1; }
 .repere { stroke: var(--doux); stroke-width: 1; stroke-dasharray: 3 4; }
 .courbe { fill: none; stroke: var(--turquoise); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.ligne-but { stroke: var(--jaune); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.graphique .texte-but { fill: var(--encre); font-size: 12px; }
 .point { fill: var(--turquoise); stroke: var(--carte); stroke-width: 2; }
 
 /* ---- Séance ---- */
@@ -477,3 +481,8 @@ textarea.code { display: block; resize: none; padding: 11px 14px; line-height: 1
 .repli > div { padding: 12px 14px; }
 .tes-donnees { display: grid; gap: 12px; font-size: 15px; }
 .tes-donnees h3 { color: var(--turquoise); }
+/* petit écran : la phrase du poids laisse la place au bouton */
+@media (max-height: 620px) {
+  .guide .conseil { padding: 6px 14px; font-size: 14px; line-height: 1.3; }
+  .guide .tableau .geant { line-height: 1; }
+}

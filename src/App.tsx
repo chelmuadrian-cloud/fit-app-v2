@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { appliquer, charger, enregistrer as garder, toutEffacer, VIDE, type Donnees, type Ecriture } from './donnees/base'
-import { conseiller } from './donnees/coach'
+import { proposer } from './donnees/coach'
 import { commencerCourse } from './donnees/course'
 import { catalogue } from './donnees/exercices'
 import type { Hyrox } from './donnees/hyrox'
+import { noterPesee } from './donnees/objectifs'
 import { lireProfil, type Brouillon, type Profil } from './donnees/profil'
 import { butGagne, reunirButs } from './donnees/trophees'
 import { debuter, dupliquer, nouvelId, type Ligne, type Programme as Prog, type Seance } from './donnees/programme'
@@ -137,7 +138,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     void reveillerSon()
     if (!d.encours) {
       const cat = catalogue(d.perso), t = Date.now()
-      const conseil = (l: Ligne) => conseiller(l, cat.get(l.exercice)!, d.historique, t, cat, profil)
+      const conseil = (l: Ligne) => proposer(l, cat.get(l.exercice)!, d, t, cat)
       // un cardio se déroule toujours tout seul : la durée est connue
       const cardio = s.id === CARDIO
       enregistrer({ encours: commencer(s, cat, d.historique, nouvelId(), t, cardio ? { ...d.preferences, mode: 'guide' } : d.preferences, cardio ? undefined : conseil) }).catch(() => {})
@@ -175,7 +176,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
             brouillon.current = b
             if (n < NOMBRE_QUESTIONS) return aller(`questions/${n + 1}`)
             const p = lireProfil({ cibles: [], ...b })
-            if (p) await enregistrer({ profil: p }).then(() => aller('programme'), () => {})
+            if (p) await enregistrer({ profil: p, ...(b.poids && { pesees: noterPesee(d.pesees, b.poids, Date.now()) }) }).then(() => aller('programme'), () => {})
           }}
         />
       </>
@@ -213,7 +214,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
           changerPerso={(perso) => enregistrer({ perso })} changerPreferences={(preferences) => { enregistrer({ preferences }).catch(() => {}) }} demarrer={demarrer} lancerCourse={lancerCourse} />
       )}
       {ecran === 'progres' && <Progres d={d} page={page} ecrire={ecrire} enregistrer={enregistrer} />}
-      {ecran === 'moi' && <Moi d={d} page={page} pret={pret} dire={(texte) => setAnnulable({ texte })} enregistrer={(x) => { setAnnulable(null); return enregistrer(x) }} effacer={effacer} />}
+      {ecran === 'moi' && <Moi d={d} page={page} pret={pret} ecrire={ecrire} dire={(texte) => setAnnulable({ texte })} enregistrer={(x) => { setAnnulable(null); return enregistrer(x) }} effacer={effacer} />}
       {annulable && (
         <div className="message">
           <p role="status">

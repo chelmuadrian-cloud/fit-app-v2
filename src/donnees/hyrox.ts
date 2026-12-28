@@ -55,8 +55,10 @@ export const texteCharge = (a: Atelier, h: Pick<Hyrox, 'qui' | 'division'>): str
   const kg = chargeOfficielle(a, h)
   return kg === undefined ? '' : texteKg(a.id, kg)
 }
+/** Un atelier qui a une charge officielle. */
+export const aCharge = (exercice: string) => ATELIERS.some((a) => a.id === exercice && a.kg)
 /** 152 kg, ou 2 × 24 kg pour une charge dans chaque main. */
-export const texteKg = (exercice: string, kg: number) => `${ATELIERS.find((a) => a.id === exercice)?.deux ? '2\u00a0×\u00a0' : ''}${kg}\u00a0kg`
+export const texteKg = (exercice: string, kg: number) => `${ATELIERS.find((a) => a.id === exercice)?.deux ? '2\u00a0×\u00a0' : ''}${String(kg).replace('.', ',')}\u00a0kg`
 
 export const PALIERS = ['La moitié des distances', 'Les trois quarts', 'Le tout, en deux fois', 'Les distances officielles'] as const
 const REPOS = [90, 60, 60, 60]

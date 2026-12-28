@@ -14,6 +14,7 @@ import { Graphique } from './Graphique'
 import { TempsCourse } from './CourseHyrox'
 import { Dessin } from './Dessin'
 import { MesObjectifs, Peser, UnObjectif } from './Objectifs'
+import { MonPoids } from './Poids'
 import { MinutesEtKm, Nombre, pasNombre, Ressentis, UNITES } from './Seance'
 
 type Props = { d: Donnees; page: string[]; ecrire: (x: Ecriture, annulable?: { texte: string; refaire?: Ecriture }) => void; enregistrer: (x: Ecriture) => Promise<void> }
@@ -31,6 +32,7 @@ export function Progres(props: Props) {
   const s = nom === 'exercice' && liste.find((x) => x.id === a)
   if (s) return <UnExercice key={s.id} s={s} />
   if (nom === 'bilan' && d.historique.length) return <Bilan {...props} />
+  if (nom === 'poids' && d.profil) return <MonPoids d={d} page={page.slice(1)} racine="progres/poids" retour="progres" ecrire={ecrire} />
 
   const vue = nom === 'seances' || nom === 'exercices' ? nom : 'objectifs'
   const rien = <Vide n="calendrier">Rien pour l’instant. Ta première séance s’affichera ici.</Vide>

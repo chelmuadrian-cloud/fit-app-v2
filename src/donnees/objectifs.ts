@@ -1,4 +1,4 @@
-import { BUTS, lireBut, type But, type Cible } from './profil'
+import { ageActuel, BUTS, lireBut, type But, type Cible, type Profil } from './profil'
 import type { Programme } from './programme'
 import { avancement, exerciceDuBut } from './progres'
 import { texteNombre, type SeanceFaite } from './seance'
@@ -35,13 +35,20 @@ export function suiviCible(c: Cible, h: SeanceFaite[], pesees: Pesee[]): { actue
 const dit = (n: number, q: But['quoi']) => `${texteNombre(n)}\u00a0${BUTS[q].unite}`
 
 /** Ce qui empêche de garder un objectif. Rend le texte à montrer, ou null si tout va bien. */
-export function refusCible(quoi: But['quoi'], valeur: number, a: number): string | null {
+export function refusCible(quoi: But['quoi'], valeur: number, a: number, p: Pick<Profil, 'age' | 'taille'> = {}, t = Date.now()): string | null {
   if (!lireBut(quoi, valeur)) return `Écris un nombre entre 1 et ${BUTS[quoi].max}.`
   if (quoi === 'poids') {
     if (a < POIDS.min) return 'Écris d’abord ton poids d’aujourd’hui.'
     // une étape raisonnable à la fois, sans juger ni conseiller
     const bas = Math.ceil(a * 0.9), haut = Math.floor(a * 1.1)
     if (valeur === a) return 'C’est ton poids d’aujourd’hui. Choisis un autre nombre.'
+    if (valeur < a) {
+      const age = ageActuel(p, t)
+      if (age !== null && age < 18) return 'Avant 18 ans, parle d’abord d’une perte de poids à un médecin.'
+      // le seuil de l'OMS chez l'adulte : 18,5 kg par mètre carré
+      const seuil = p.taille ? Math.ceil(18.5 * (p.taille / 100) ** 2) : 0
+      if (valeur < seuil) return `Pour ${p.taille}\u00a0cm, ne vise pas moins de ${seuil}\u00a0kg (repère de l’OMS).`
+    }
     if (valeur < bas || valeur > haut) return `Choisis une étape entre ${bas} et ${haut}\u00a0kg. Tu en fixeras une autre ensuite.`
     return null
   }
