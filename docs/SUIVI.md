@@ -1,7 +1,7 @@
 # Suivi de fit-app 2
 
 ## Où on en est
-Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B en ligne depuis la version 2.4.0 : le serveur est à https://fit-app-v2.fit-app-on.workers.dev, à essayer avec deux téléphones. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Étape C, la synchronisation, en ligne depuis la version 2.5.0 : à essayer avec deux téléphones. Version 2.5.1 : chacun change son surnom dans Compte. Ensuite : les gênes (règles validées, liste des exercices par zone à valider), puis D.
+Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B en ligne depuis la version 2.4.0 : le serveur est à https://fit-app-v2.fit-app-on.workers.dev, à essayer avec deux téléphones. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Étape C, la synchronisation, en ligne depuis la version 2.5.0 : à essayer avec deux téléphones. Version 2.5.1 : chacun change son surnom dans Compte. Version 2.5.2 : contrastes revus et écran de repos refait. Ensuite : les gênes (règles validées, liste des exercices par zone à valider), puis D.
 
 ## Étapes de la version 2
 | Étape | Contenu | État |
@@ -160,6 +160,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Valeurs préremplies : le poids de la série précédente du jour, sinon le poids choisi dans le programme s'il a été changé depuis la dernière fois, sinon la progression, sinon la dernière fois, sinon la charge officielle Hyrox, sinon un départ prudent ; les répétitions de la même série la dernière fois.
 - Exercice en secondes : un toucher lance 5 s de mise en place, puis le chronomètre ; un autre l'arrête et note la durée.
 - Bips du repos : à 10 s de la fin, puis 3, 2, 1 et la fin. Ils laissent jouer la musique ; sur iPhone, le mode silencieux les coupe.
+- Écran de repos refait (retour du 28 décembre 2026) : « Continuer » passait pour un bouton d'enregistrement alors qu'il sautait la pause. Maintenant la carte dit « Série 1 notée » avec une coche, on corrige si besoin, et la suite part toute seule. En bas, trois gestes ensemble : −15 s, « Passer le repos », +15 s, pareils en Libre et en Guidé.
 - La séance ouverte est enregistrée à chaque geste, avec des dates : le repos continue même si l'app se ferme.
 - Remplacer pendant la séance ne vaut que pour ce jour-là. « Refaire la dernière série » corrige un toucher trop tôt.
 - Mode Guidé : 8 s de préparation, un bip par répétition (3 s, réglable de 2 à 5 s), jusqu'au maximum prévu, puis le repos et la suite. Toucher l'écran arrête la série et note les répétitions terminées. Une distance (course) se termine toujours en touchant l'écran.
@@ -185,7 +186,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 
 - 27 décembre 2026 : étapes 1 à 12 en ligne.
 - 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0, puis étape 15, version 0.14.0, puis étape 16, version 0.15.0, puis étape 17, version 0.16.0, puis étape 18, version 0.17.0.
-- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0, puis Cloudflare branché, version 2.4.0, puis étape C, version 2.5.0, puis changement de surnom, version 2.5.1.
+- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0, puis Cloudflare branché, version 2.4.0, puis étape C, version 2.5.0, puis changement de surnom, version 2.5.1, puis contrastes et écran de repos, version 2.5.2.
 
 ## Idées
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.

@@ -1,7 +1,7 @@
 @font-face { font-family: 'Inter'; font-style: normal; font-display: swap; font-weight: 100 900; src: url('@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2') format('woff2'); }
 :root {
   color-scheme: dark;
-  --fond: #11283e; --profond: #0b1f33; --carte: #183a56; --touche: #23506f; --trait: #3a6683; --encre: #f4fbfa; --doux: #adc3d2; --turquoise: #3fd6cd; --jaune: #ffd21f; --alerte: #ffb4a8;
+  --fond: #11283e; --profond: #0b1f33; --carte: #183a56; --touche: #23506f; --trait: #5786a6; --encre: #f4fbfa; --doux: #bfd1de; --turquoise: #3fd6cd; --jaune: #ffd21f; --alerte: #ffb4a8;
   --police: 'Inter', system-ui, sans-serif;
   --bas: env(safe-area-inset-bottom, 0px); --haut: env(safe-area-inset-top, 0px);
 }
@@ -275,7 +275,7 @@ i.prevu { border-color: var(--jaune) !important; }
 .nom-prog em { flex: none; padding: 1px 9px; border-radius: 10px; background: #3fd6cd2b; color: var(--turquoise); font-size: 13px; font-weight: 650; }
 .programmes a > .icone { grid-column: 2; grid-row: 1 / 3; }
 .mini { display: flex; gap: 5px; }
-.mini i { width: 25px; height: 25px; display: grid; place-items: center; border-radius: 50%; border: 1px solid #2f5875; font-style: normal; font-size: 12px; font-weight: 600; color: #86a3b6; }
+.mini i { width: 25px; height: 25px; display: grid; place-items: center; border-radius: 50%; border: 1px solid #2f5875; font-style: normal; font-size: 12px; font-weight: 600; color: var(--doux); }
 .mini .oui { background: var(--touche); border-color: #5f8ea9; color: var(--encre); }
 .milieu-page { align-self: center; }
 .pile { display: grid; gap: 12px; }
@@ -382,16 +382,17 @@ section { display: grid; gap: 10px; }
 .seance header > b { text-align: center; }
 .etapes { display: flex; gap: 5px; }
 .etapes i { flex: 1; height: 6px; border-radius: 3px; background: #7f9db033; box-shadow: inset 0 0 0 1px #7f9db088; }
-.effort .etapes i, .prepare .etapes i { background: #0b1f3322; box-shadow: none; }
+.effort .etapes i, .prepare .etapes i { background: #0b1f3344; box-shadow: none; }
 .etapes .fini { background: var(--turquoise); box-shadow: none; }
 .etapes .ici { background: var(--jaune); box-shadow: none; }
-.effort .etapes .fini, .prepare .etapes .fini { background: #0b1f3388; }
+.effort .etapes .fini, .prepare .etapes .fini { background: #0b1f33aa; }
 .effort .etapes .ici, .prepare .etapes .ici { background: var(--profond); }
 .compte { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
 .milieu { flex: 1; display: grid; align-content: center; justify-items: center; text-align: center; gap: 4px; }
 .milieu h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.025em; }
-.milieu .boutons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-top: 12px; }
-.milieu .boutons button, .outils button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; padding: 4px 6px; border: 1px solid var(--trait); border-radius: 14px; background: var(--touche); color: var(--encre); font-weight: 600; }
+.temps-repos { flex: none; display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 8px; }
+.temps-repos button, .outils button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; padding: 4px 6px; border: 1px solid var(--trait); border-radius: 14px; background: var(--touche); color: var(--encre); font-weight: 600; }
+.temps-repos button { min-height: 58px; padding: 4px 2px; white-space: nowrap; }
 .outils { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 .en-pause .outils button { display: grid; justify-items: center; gap: 5px; padding: 12px 6px; font-size: 15px; }
 .en-pause .principal { min-height: 64px; }
@@ -411,7 +412,11 @@ section { display: grid; gap: 10px; }
 .effort .principal, .invite { min-height: 68px; background: var(--profond); color: var(--encre); }
 .invite { border: 0; border-radius: 16px; font-size: 18px; font-weight: 700; }
 .correction { gap: 8px; padding: 10px 14px; }
-.correction small { text-align: center; }
+.notee { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 7px; line-height: 1.3; }
+.notee .icone { width: 20px; height: 20px; stroke-width: 3; color: var(--turquoise); }
+.notee small { grid-column: 1 / -1; text-align: center; }
+/* sur fond clair, jamais de jaune ni de gris */
+.effort .conseil, .depart .conseil { color: inherit; text-align: center; text-wrap: balance; }
 .correction .nombre { grid-template-columns: 50px 1fr 50px; }
 .correction .nombre button { height: 50px; }
 .correction .nombre input { font-size: 28px; min-height: 40px; }

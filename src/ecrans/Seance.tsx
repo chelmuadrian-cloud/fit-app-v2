@@ -286,12 +286,21 @@ export function SeanceEnCours({ e, d, remplacement: choix, enregistrer, probleme
     if (cardio) return <section className="carte correction"><MinutesEtKm secondes={note.serie.nombre} metres={note.serie.distance} changer={(x) => changer(corriger(actuel.current, x))} /></section>
     return (
       <section className="carte correction">
-        <small>{z.nom}, série {note.k + 1}</small>
+        <p className="notee"><Icone n="fait" /><b>Série {note.k + 1} notée</b><small>{z.nom}</small></p>
         {z.charge && <Nombre nom="Poids noté" unite="kg" valeur={note.serie.poids} pas={1} max={1000} vide changer={(poids) => changer(corriger(actuel.current, { poids }))} />}
         <Nombre nom="Nombre noté" unite={UNITES[z.unite]} valeur={note.serie.nombre} pas={pasNombre(z.unite, note.serie.nombre)} max={10_000} changer={(n) => n !== null && changer(corriger(actuel.current, { nombre: n }))} />
       </section>
     )
   })()
+
+  // les trois gestes du repos ensemble : rien d'autre n'est à valider, la série est déjà notée et la suite part toute seule
+  const temps = (
+    <div className="temps-repos" role="group" aria-label="Repos">
+      <button onClick={() => changer(changerRepos(e, -15, Date.now()))}>−15 s</button>
+      <button onClick={() => changer(passerRepos(e, Date.now()))}>Passer le repos</button>
+      <button onClick={() => changer(changerRepos(e, 15, Date.now()))}>+15 s</button>
+    </div>
+  )
 
   if (e.mode === 'guide' && e.phase !== 'bilan' && (e.phase === 'repos' || auto || l.unite === 'm')) {
     // une distance : pas de bips ni de décompte, la personne dit quand elle arrive
@@ -336,11 +345,7 @@ export function SeanceEnCours({ e, d, remplacement: choix, enregistrer, probleme
             <>
               {note && <Nombre nom="Nombre noté" unite={fait.unite === 'm' ? 'mètres faits' : `${UNITES[fait.unite]} faites`} valeur={note.serie.nombre} pas={pasNombre(fait.unite, note.serie.nombre)} max={10_000} changer={(n) => n !== null && changer(corriger(actuel.current, { nombre: n }))} />}
               {poids}
-              <div className="outils">
-                <button onClick={() => changer(changerRepos(e, -15, Date.now()))}>−15 s</button>
-                <button onClick={() => changer(passerRepos(e, Date.now()))}>Passer</button>
-                <button onClick={() => changer(changerRepos(e, 15, Date.now()))}>+15 s</button>
-              </div>
+              {temps}
             </>
           )}
         </div>
@@ -356,14 +361,10 @@ export function SeanceEnCours({ e, d, remplacement: choix, enregistrer, probleme
         <div className="milieu">
           <h1>Repos</h1>
           <p className="geant" role="timer">{horloge(reste)}</p>
-          <div className="boutons">
-            <button onClick={() => changer(changerRepos(e, -15, Date.now()))}>−15 s</button>
-            <button onClick={() => changer(changerRepos(e, 15, Date.now()))}>+15 s</button>
-          </div>
         </div>
         {correction}
-        <div className="apres"><Dessin id={l.exercice} /><p><small>Ensuite</small><b>{l.nom}</b><small>Série {l.faites.length + 1}/{l.series} · {texteQuantite(l.min, l.max, l.unite)}</small></p></div>
-        <button className="principal" onClick={() => changer(passerRepos(e, Date.now()))}>Continuer</button>
+        <div className="apres"><Dessin id={l.exercice} /><p><small>À la fin du repos</small><b>{l.nom}</b><small>Série {l.faites.length + 1}/{l.series} · {texteQuantite(l.min, l.max, l.unite)}</small></p></div>
+        {temps}
       </>
     ))
   }
