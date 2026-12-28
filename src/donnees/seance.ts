@@ -5,7 +5,7 @@ import type { Ligne, Seance } from './programme'
 /** Libre : on touche l'écran à la fin de la série. Guidé : tout s'enchaîne au rythme des bips. */
 export type Preferences = { mode: 'libre' | 'guide'; tempo: number }
 export const PREFERENCES: Preferences = { mode: 'libre', tempo: 3 }
-export const TEMPO = { min: 2, max: 5, pas: 0.5 }
+export const TEMPO = { min: 2, max: 7, pas: 0.5 }
 export function lirePreferences(x: unknown): Preferences {
   const p = x as Preferences | null | undefined
   const tempo = typeof p?.tempo === 'number' && p.tempo >= TEMPO.min && p.tempo <= TEMPO.max ? p.tempo : PREFERENCES.tempo

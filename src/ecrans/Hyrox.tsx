@@ -103,5 +103,5 @@ export function EtatCourse({ prog, cat, d, racine, changer }: Contexte) {
 export function CompteARebours({ programme, jours }: { programme: Programme; jours: number }) {
   const h = programme.hyrox!, total = Math.max(1, joursAvant(h.date!, h.depuis))
   const part = Math.max(0, Math.min(1, 1 - jours / total))
-  return <LigneCible vers={`programme/${programme.id}/course`} tete={<span className="badge"><Icone n="coupe" /></span>} nom={`Hyrox, ${texteDateCourse(h.date!)}`} fait={String(jours)} but={`jour${jours > 1 ? 's' : ''}`} part={part} />
+  return <LigneCible vers={`programme/${programme.id}/course`} tete={<span className="dessin"><Icone n="coupe" /></span>} nom={`Hyrox, ${texteDateCourse(h.date!)}`} fait={String(jours)} but={`jour${jours > 1 ? 's' : ''}`} part={part} />
 }

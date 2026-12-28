@@ -6,7 +6,7 @@ import { dateCourte } from '../donnees/progres'
 import { texteNombre } from '../donnees/seance'
 import { aller, retour as revenir } from '../navigation'
 import { Ecran, Feuille, Icone, Ligne, Segments, Vide } from './Cadre'
-import { graduations } from './Graphique'
+import { graduations, useHauteur } from './Graphique'
 import { Peser } from './Objectifs'
 import { Nombre } from './Seance'
 
@@ -24,11 +24,11 @@ export function MonPoids({ d, page, racine, retour, ecrire }: { d: Donnees; page
   const liste = l.filter((x) => x.le >= p.debut && x.le < p.fin).reverse()
   return (
     <>
-      <Ecran titre="Poids" retour={retour} classe="compact" pied={<button className="principal" onClick={() => aller(`${racine}/noter`)}><Icone n="plus" />Me peser</button>}
+      <Ecran titre="Poids" retour={retour} classe="compact" fixe pied={<button className="principal" onClick={() => aller(`${racine}/noter`)}><Icone n="plus" />Me peser</button>}
         entete={<Segments nom="Période" valeur={vue} choix={VUES} choisir={(x) => { setVue(x); setRecul(0) }} />}>
         {!l.length ? <Vide n="cible">Ta première pesée s’affichera ici.</Vide> : (
           <>
-            <section className="carte">
+            <section className={`carte ${points.length ? 'a-courbe' : ''}`}>
               <div className="mois-nav">
                 <button className="rond" aria-label="Période d’avant" disabled={l[0].le >= p.debut} onClick={() => setRecul(recul + 1)}><Icone n="retour" /></button>
                 <h2>{p.titre}</h2>
@@ -56,11 +56,12 @@ export function MonPoids({ d, page, racine, retour, ecrire }: { d: Donnees; page
   )
 }
 
-const L = 340, H = 180, G = 40, D = 12, HAUT = 14, BAS = 28
+const L = 340, G = 40, D = 12, HAUT = 14, BAS = 28
 
 /** La courbe d'une période. Toucher un point donne sa valeur ; sinon on lit la dernière, et le chemin fait. */
 function Courbe({ l, p, vue, change, but }: { l: PointPoids[]; p: Periode; vue: VuePoids; change: number | null; but: number | null }) {
   const [choisi, setChoisi] = useState<number | null>(null)
+  const [boite, H] = useHauteur(L)
   const i = choisi ?? l.length - 1
   const v = l.map((x) => x.kg), bas = Math.min(...v), haut = Math.max(...v)
   // un objectif trop loin écraserait la courbe : il ne s'affiche que s'il tient dans la même échelle
@@ -79,7 +80,7 @@ function Courbe({ l, p, vue, change, but }: { l: PointPoids[]; p: Periode; vue: 
   return (
     <figure className="graphique">
       <figcaption aria-live="polite"><b>{kilos(l[i].kg)}</b><span className="note">{choisi === null && change !== null ? texteEvolution(change) : quand(l[i])}</span></figcaption>
-      <svg viewBox={`0 0 ${L} ${H}`} role="img" tabIndex={0} aria-label={`${l.length} points, de ${kilos(l[0].kg)} à ${kilos(l[l.length - 1].kg)}`}
+      <div className="trace" ref={boite}><svg viewBox={`0 0 ${L} ${H}`} role="img" tabIndex={0} aria-label={`${l.length} points, de ${kilos(l[0].kg)} à ${kilos(l[l.length - 1].kg)}`}
         onPointerDown={viser} onPointerMove={(e) => (e.pointerType === 'mouse' || e.buttons) && viser(e)}
         onKeyDown={(e) => { if (e.key === 'ArrowLeft') setChoisi(Math.max(0, i - 1)); if (e.key === 'ArrowRight') setChoisi(Math.min(l.length - 1, i + 1)) }}>
         {g.map((n) => (
@@ -94,7 +95,7 @@ function Courbe({ l, p, vue, change, but }: { l: PointPoids[]; p: Periode; vue: 
         {l.length > 1 && <polyline points={l.map((q) => `${x(q.le)},${y(q.kg)}`).join(' ')} className="courbe" />}
         {l.map((q) => <circle key={q.le} cx={x(q.le)} cy={y(q.kg)} r="4" className="point" />)}
         <circle cx={x(l[i].le)} cy={y(l[i].kg)} r="7" className="point choisi" />
-      </svg>
+      </svg></div>
     </figure>
   )
 }

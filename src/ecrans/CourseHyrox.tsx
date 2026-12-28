@@ -152,7 +152,7 @@ export function TempsCourse({ f, historique }: { f: SeanceFaite; historique: Sea
         <span><b>{texteTemps(totalCourse(temps) / Math.ceil(temps.length / 2))}</b>par km</span>
       </div>
       <h2>{ref ? 'Par étape, et l’écart avec la fois d’avant' : 'Par étape'}</h2>
-      <ol className="liste">
+      <ol className="liste defile">
         {f.exercices.map((x, i) => (
           <li key={i}>
             <span className="ligne">
@@ -175,7 +175,7 @@ export function FinCourse({ f, historique, buts, enregistrer }: { f: SeanceFaite
   const ecart = m ? totalDe(f) - totalDe(m) : null
   const gagnes = nouveaux(f, historique, buts)
   return (
-    <Ecran titre={f.nom} classe="fin" pied={<button className="principal" onClick={() => remplacerPar('salle')}>Fermer</button>}>
+    <Ecran fixe titre={f.nom} classe="fin" pied={<button className="principal" onClick={() => remplacerPar('salle')}>Fermer</button>}>
       <div className="bravo">
         <span><Icone n={finie ? 'coupe' : 'fait'} /></span>
         <b className="temps-final">{texteTemps(totalDe(f))}</b>

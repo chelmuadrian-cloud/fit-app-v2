@@ -138,6 +138,7 @@ describe('mode Guidé', () => {
   it('garde des préférences valables', () => {
     expect(lirePreferences(undefined)).toEqual({ mode: 'libre', tempo: 3 })
     expect(lirePreferences({ mode: 'guide', tempo: 99 })).toEqual({ mode: 'guide', tempo: 3 })
+    expect([2, 7, 7.5].map((tempo) => lirePreferences({ mode: 'guide', tempo }).tempo)).toEqual([2, 7, 3])
   })
   it('place les bips au départ, à la poussée et à la fin', () => {
     expect(bipsRepetitions(0, 2, 3).map((b) => [Number(b.dans.toFixed(2)), b.note])).toEqual([[0, 1320], [1.65, 990], [3, 440], [4.65, 990], [6, 660]])

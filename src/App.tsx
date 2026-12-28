@@ -25,7 +25,7 @@ import { CourseEnCours, FinCourse } from './ecrans/CourseHyrox'
 import { FinSeance, SeanceEnCours } from './ecrans/Seance'
 import { Trophees } from './ecrans/Trophees'
 import { useHorsLigne } from './hors-ligne/enregistrer'
-import { entretenir, oublier } from './compte/client'
+import { entretenir, oublier, useConnexion } from './compte/client'
 import { LISTES } from './synchro/fiches'
 import { apresEcriture, demarrer as demarrerSynchro, maintenant } from './synchro/moteur'
 import { reveillerSon } from './sons'
@@ -59,6 +59,8 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
   const depuis = useRef(0)
   const setAnnulable = useCallback((m: Message | null) => { depuis.current = Date.now(); poserMessage(m) }, [])
   const [probleme, setProbleme] = useState('')
+  /** Le surnom du compte, à la place de « Moi » dans le menu. */
+  const surnom = useConnexion()?.compte.surnom
   /** « Quoi de neuf », une fois après une mise à jour. */
   const [neuf, setNeuf] = useState<Nouveaute | null>(null)
   const brouillon = useRef<Brouillon>({})
@@ -281,7 +283,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
             retour(e.id)
           }}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d={TRAITS[e.id]} /></svg>
-            {e.nom}
+            <span>{e.id === 'moi' ? surnom ?? e.nom : e.nom}</span>
             {e.id === 'programme' && d.encours && !bandeau && <i className="point-seance" role="img" aria-label="séance en cours" />}
           </a>
         ))}

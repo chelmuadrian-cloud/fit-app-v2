@@ -15,7 +15,7 @@ import { joursPrevus, nomCardio } from '../donnees/semaine'
 import { signaler } from '../coche'
 import { aller, enArriere, remplacerPar, retour } from '../navigation'
 import { BoutonNote, ChoixDifficulte, FeuilleNote } from './Avis'
-import { Ecran, Fait, Icone, Segments } from './Cadre'
+import { defile, Ecran, Fait, Icone, Segments } from './Cadre'
 import { Dessin } from './Dessin'
 import { Marque } from './Genes'
 import { texteKg } from '../donnees/hyrox'
@@ -240,9 +240,9 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
     const x = cat.get(l.exercice)
     const liste = x && d.profil ? menager(equivalents(x, cat, d.profil).filter((y) => !e.lignes.some((z) => z.exercice === y.id && !z.passe)), d.genes) : []
     return (
-      <Ecran titre="Remplacer" retour="seance">
+      <Ecran fixe titre="Remplacer" retour="seance">
         <p className="petit-texte">Pour aujourd’hui seulement.</p>
-        <ul className="liste">
+        <ul className={`liste ${defile(liste.length)}`}>
           {liste.map((y) => (
             <li key={y.id}>
               <button className="ligne" onClick={() => {
@@ -339,7 +339,8 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
       return dans > 0 ? { ...commun, phase: 'prep', t: 0, reste: dans } : { ...commun, phase: 'serie', t: -dans, reste: 0 }
     }
     const reste = Math.max(0, Math.ceil(((e.phase === 'repos' ? e.finRepos : e.chrono ?? t + PREPARATION) - t) / 1000))
-    const rep = Math.min(l.max, repetitions(e, t) + 1)
+    // on compte ce qui est fait : 0 pendant la première répétition
+    const rep = repetitions(e, t)
     const objectif = `${texteQuantite(l.min, l.max, l.unite)}${l.unite === 'rep' ? ' répétitions' : ''}`
     const chiffre = attend || distance ? (l.min === l.max ? String(l.min) : `${l.min} à ${l.max}`) : e.phase === 'repos' ? horloge(reste) : prep ? String(reste) : l.unite === 's' ? horloge(Math.floor((t - e.chrono!) / 1000)) : String(rep)
     const dessous = attend || distance ? UNITES[l.unite] : e.phase === 'repos' ? `${l.nom}, série ${l.faites.length + 1}/${l.series}` : prep ? `${objectif}${e.poids !== null ? ` à ${texteNombre(e.poids)} kg` : ''}` : l.unite === 's' ? `objectif ${objectif}` : `sur ${l.max}`

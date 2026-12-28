@@ -34,8 +34,9 @@ export function Trophees({ d }: { d: Donnees }) {
     }
   }
   return (
-    <Ecran titre={`Trophées ${gagnes.length}/${l.length}`} retour="salle" action={gagnes.length > 0 ? <Rond n="partager" nom="Partager" onClick={() => void partager()} /> : undefined}>
+    <Ecran fixe titre={`Trophées ${gagnes.length}/${l.length}`} retour="salle" action={gagnes.length > 0 ? <Rond n="partager" nom="Partager" onClick={() => void partager()} /> : undefined}>
       {etat && <p role="status" className="petit-texte">{etat}</p>}
+      <div className="cadre defile">
       {(Object.keys(FAMILLES) as Famille[]).map((f) => {
         const x = l.filter((t) => t.famille === f)
         return x.length > 0 && (
@@ -53,6 +54,7 @@ export function Trophees({ d }: { d: Donnees }) {
           </section>
         )
       })}
+      </div>
     </Ecran>
   )
 }

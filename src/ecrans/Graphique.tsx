@@ -1,7 +1,7 @@
-import { useState, type PointerEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { dateCourte, texteMesure, type Mesure, type Point, type Suivi } from '../donnees/progres'
 
-const L = 340, H = 170, G = 46, D = 14, HAUT = 14, BAS = 28
+const L = 340, G = 46, D = 14, HAUT = 14, BAS = 28
 
 /** Échelle ronde : 3 à 5 lignes, sans partir forcément de zéro. */
 export function graduations(min: number, max: number): number[] {
@@ -15,8 +15,24 @@ export function graduations(min: number, max: number): number[] {
   return r
 }
 
+/** La hauteur du dessin suit la place que l'écran lui laisse. l : sa largeur en unités du dessin. */
+export function useHauteur(l: number) {
+  const boite = useRef<HTMLDivElement>(null)
+  const [h, setH] = useState(170)
+  useLayoutEffect(() => {
+    const e = boite.current!
+    const mesurer = () => { if (e.clientWidth && e.clientHeight) setH(Math.round((e.clientHeight / e.clientWidth) * l)) }
+    const o = new ResizeObserver(mesurer)
+    o.observe(e)
+    mesurer()
+    return () => o.disconnect()
+  }, [l])
+  return [boite, h] as const
+}
+
 export function Graphique({ p, m, s }: { p: Point[]; m: Mesure; s: Suivi }) {
   const [choisi, setChoisi] = useState<number | null>(null)
+  const [boite, H] = useHauteur(L)
   const i = Math.min(choisi ?? p.length - 1, p.length - 1)
   const v = p.map((x) => x.valeur)
   // une longue durée se lit en minutes
@@ -33,7 +49,7 @@ export function Graphique({ p, m, s }: { p: Point[]; m: Mesure; s: Suivi }) {
   return (
     <figure className="graphique">
       <figcaption aria-live="polite"><b>{texteMesure(p[i].valeur, m, s)}</b><span className="note">{dateCourte(p[i].le)}</span></figcaption>
-      <svg viewBox={`0 0 ${L} ${H}`} role="img" tabIndex={0} aria-label={`${p.length} séances, de ${texteMesure(p[0].valeur, m, s)} à ${texteMesure(p[p.length - 1].valeur, m, s)}`}
+      <div className="trace" ref={boite}><svg viewBox={`0 0 ${L} ${H}`} role="img" tabIndex={0} aria-label={`${p.length} séances, de ${texteMesure(p[0].valeur, m, s)} à ${texteMesure(p[p.length - 1].valeur, m, s)}`}
         onPointerDown={viser} onPointerMove={(e) => (e.pointerType === 'mouse' || e.buttons) && viser(e)}
         onKeyDown={(e) => { if (e.key === 'ArrowLeft') setChoisi(Math.max(0, i - 1)); if (e.key === 'ArrowRight') setChoisi(Math.min(p.length - 1, i + 1)) }}>
         {g.map((n) => (
@@ -48,7 +64,7 @@ export function Graphique({ p, m, s }: { p: Point[]; m: Mesure; s: Suivi }) {
         {p.length > 1 && <polyline points={p.map((q) => `${x(q.le)},${y(q.valeur)}`).join(' ')} className="courbe" />}
         {p.length <= 24 && p.map((q) => <circle key={q.seance} cx={x(q.le)} cy={y(q.valeur)} r="4" className="point" />)}
         <circle cx={x(p[i].le)} cy={y(p[i].valeur)} r="7" className="point choisi" />
-      </svg>
+      </svg></div>
     </figure>
   )
 }
