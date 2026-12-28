@@ -86,7 +86,7 @@ describe('un nouveau téléphone', () => {
     expect(await lire(p.t)).toEqual(avant)
   })
   it('des données d’avant la synchronisation partent toutes, avec chacun des anciens formats', async () => {
-    for (let n = 1; n <= 14; n++) {
+    for (let n = 1; n <= 15; n++) {
       const p = await personne()
       await remplir(p.t, n)
       // comme si elles venaient d'une version sans marques
@@ -96,7 +96,7 @@ describe('un nouveau téléphone', () => {
       await synchro(t2)
       expect(vu(await lire(t2)), `format ${n}`).toBe(vu(await lire(p.t)))
     }
-  })
+  }, 30_000)
   it('les gênes ne partent jamais, même avec « Âge, taille et poids », et suivent la personne sur ce téléphone', async () => {
     const lea = await personne('Léa'), sam = await personne('Sam'), t = lea.t
     await remplir(t)

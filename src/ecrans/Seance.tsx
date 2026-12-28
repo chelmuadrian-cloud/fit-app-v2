@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import type { Donnees, Ecriture } from '../donnees/base'
 import { catalogue, MUSCLES, type Exercice } from '../donnees/exercices'
-import { decor, gains, REFUS } from '../donnees/boutique'
+import { lookDe, maTenue } from '../atelier'
+import { gains, REFUS } from '../donnees/boutique'
 import { nouveaux, type ButAtteint } from '../donnees/trophees'
 import { proposer } from '../donnees/coach'
 import { geneDe, menager } from '../donnees/genes'
@@ -341,11 +342,12 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
     const attend = !distance && e.phase === 'serie' && e.chrono === null && attente.current === e.i
     const fait = faite ? e.lignes[faite.i] : l
     // pendant le repos, il finit l'exercice fait puis montre le suivant
+    const look = lookDe(maTenue(d), d.profil?.personnage ?? 'homme')
     const montre = [e.phase === 'repos' ? mouvement(fait.exercice) : null, mouvement(l.exercice)]
     const lire = (): Etat3D => {
       const x = actuel.current, m = Date.now()
       const depuis = derniereFaite(x)?.serie.le ?? m
-      const commun = { id: montre[0] ?? montre[1]!, perso: d.profil?.personnage === 'femme' ? 'f' as const : 'h' as const, tempo, ...decor(d.boutique) }
+      const commun = { id: montre[0] ?? montre[1]!, perso: d.profil?.personnage === 'femme' ? 'f' as const : 'h' as const, tempo, look }
       if (x.phase === 'repos') return { ...commun, phase: 'repos', suivant: montre[1], t: montre[0] ? (m - depuis) / 1000 : 99, reste: (x.finRepos - m) / 1000 }
       if (distance) return { ...commun, phase: 'serie', t: (m - ouverture.current) / 1000, reste: 0 }
       const dans = x.chrono === null ? 99 : (x.chrono - m) / 1000

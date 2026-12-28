@@ -15,6 +15,8 @@ import { lireTiroirs } from '../synchro/stock'
 import { Ecran, Feuille, Ligne, Vide } from './Cadre'
 import { Compte } from './Compte'
 import { Genes } from './Genes'
+import { Personnage } from './Personnage'
+import { Moi as MoiEnImage } from './Salle'
 import { installee, Installer } from './Installer'
 import { MonPoids } from './Poids'
 import { UneReponse } from './Questions'
@@ -44,25 +46,40 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
   if (SERVEUR && page[0] === 'compte') return <Compte d={d} page={page.slice(1)} dire={dire} />
   if (p && page[0] === 'poids') return <MonPoids d={d} page={page.slice(1)} racine="moi/poids" retour="moi/question/6" ecrire={ecrire} />
   if (p && page[0] === 'genes') return <Genes d={d} page={page.slice(1)} ecrire={ecrire} />
-  const n = page[0] === 'question' ? Number(page[1]) : 0
-  return (
+  if (p && page[0] === 'personnage') return <Personnage d={d} ecrire={ecrire} depart={page[1] === 'depart'} />
+  const n = page[0] === 'question' ? Number(page[1]) : 0, sportif = !!p && (p.rapide || d.sport.mode === 'sport')
+  if (p && (page[0] === 'profil' || n)) return (
     <>
-      <Ecran titre="Moi" classe="compact">
-        {p && (p.rapide || d.sport.mode === 'sport') ? (
-          <ul className="liste">
-            <Ligne nom="Sport principal" valeur={SPORTS[d.sport.principal ?? 'basket'].nom} vers="salle/sport" />
-            <Ligne nom="Fois par semaine" valeur={String(d.sport.rythme)} vers="programme" />
-            <Ligne nom="Personnage" valeur={`${PERSONNAGES[p.personnage]}${age !== null ? `, ${age}\u00a0ans` : ''}`} vers="moi/question/6" />
-          </ul>
-        ) : p ? (
+      <Ecran titre="Mon profil" retour="moi" classe="compact">
+        <ul className="liste">
+          {sportif && <Ligne nom="Sport principal" valeur={SPORTS[d.sport.principal ?? 'basket'].nom} vers="salle/sport" />}
+          {sportif && <Ligne nom="Fois par semaine" valeur={String(d.sport.rythme)} vers="programme" />}
+          <Ligne nom="Mon corps" valeur={age !== null ? `${age}\u00a0ans` : ''} vers="moi/question/6" />
+        </ul>
+        {!p.rapide && (
           <ul className="liste">
             <Ligne nom="But" valeur={OBJECTIFS[p.objectif].nom} vers="moi/question/1" />
             <Ligne nom="Niveau" valeur={NIVEAUX[p.niveau].nom} vers="moi/question/2" />
             <Ligne nom="Lieu" valeur={p.lieu === 'maison' ? `${LIEUX[p.lieu].nom} (${p.materiel.length || 'sans matériel'})` : LIEUX[p.lieu].nom} vers="moi/question/3" />
             <Ligne nom="Jours par semaine" valeur={String(p.jours)} vers="moi/question/4" />
             <Ligne nom="Durée d’une séance" valeur={`${p.duree}\u00a0min`} vers="moi/question/5" />
-            <Ligne nom="Personnage" valeur={`${PERSONNAGES[p.personnage]}${age !== null ? `, ${age}\u00a0ans` : ''}`} vers="moi/question/6" />
           </ul>
+        )}
+      </Ecran>
+      {n >= 1 && n <= NOMBRE_QUESTIONS && <UneReponse key={n} n={n} profil={p} poids={d.pesees.at(-1)?.kg} genes={d.genes.length} changer={(profil) => { enregistrer({ profil }).catch(() => {}) }} />}
+    </>
+  )
+  return (
+    <>
+      <Ecran titre="Moi" classe="accueil">
+        {p ? (
+          <>
+            <MoiEnImage d={d} />
+            <ul className="liste">
+              <Ligne nom="Mon personnage" valeur={PERSONNAGES[p.personnage]} vers="moi/personnage" />
+              <Ligne nom="Mon profil" valeur={sportif ? SPORTS[d.sport.principal ?? 'basket'].nom : OBJECTIFS[p.objectif].nom} vers="moi/profil" />
+            </ul>
+          </>
         ) : <Vide n="cible" action={<a className="principal" href="#/salle/mode">Commencer</a>}>Quelques questions pour te connaître.</Vide>}
         <ul className="liste">
           {SERVEUR && <Ligne nom="Compte" valeur={connexion ? (quoi === 'accord' ? 'À activer' : quoi === 'choix' ? 'À choisir' : connexion.compte.surnom) : coupe ? 'Déconnecté' : 'Facultatif'} vers="moi/compte" />}
@@ -76,7 +93,6 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
         </ul>
         <input ref={fichier} type="file" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde" onChange={(e) => { void ouvrir(e.target.files?.[0]); e.target.value = '' }} />
       </Ecran>
-      {p && n >= 1 && n <= NOMBRE_QUESTIONS && <UneReponse key={n} n={n} profil={p} poids={d.pesees.at(-1)?.kg} genes={d.genes.length} changer={(profil) => { enregistrer({ profil }).catch(() => {}) }} />}
       {page[0] === 'installer' && <Feuille titre="Installer" fermer="moi"><Installer /></Feuille>}
       {page[0] === 'effacer' && <Effacer d={d} connexion={connexion} effacer={effacer} dire={dire} />}
       {lue && <Restaurer d={d} lue={lue} fermer={() => setLue(null)} restaurer={async () => {

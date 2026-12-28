@@ -1,3 +1,5 @@
+import type { Look } from './atelier'
+
 /** Relie l'app à la salle en 3D (public/3d). Tout se charge à la première séance guidée, puis reste sur le téléphone. */
 export type Etat3D = {
   id: string
@@ -8,13 +10,10 @@ export type Etat3D = {
   t: number
   reste: number
   tempo: number
-} & Decor
-/** Les objets achetés et la couleur des habits. */
-type Decor = { objets: string[]; haut: string; bas: string }
-/** La salle qu'on tourne au doigt, posée dans un élément. cadrage : la place de l'image dans le cadre, comme object-position. */
-type SalleTournante = { rafraichir: () => void; arreter: () => void }
-type Hote = HTMLElement & { cadrage?: () => [number, number] }
-type Scene = { tourner: (hote: Hote, lire: () => { perso: 'f' | 'h' } & Decor, surTour: () => void) => SalleTournante; canvas: HTMLCanvasElement; textures: () => Promise<unknown>; montrer: (f: () => Etat3D) => void; arreter: () => void; photo: (e: { perso: 'f' | 'h' } & Decor, largeur: number, hauteur: number) => Promise<string> }
+  /** Le teint, les cheveux et les couleurs de la personne. Pendant l'exercice, elle garde une tenue près du corps : on voit les muscles qui travaillent. */
+  look: Look
+}
+type Scene = { canvas: HTMLCanvasElement; textures: () => Promise<unknown>; montrer: (f: () => Etat3D) => void; arreter: () => void }
 type Fenetre = { Scene3D?: { ouvrir: () => Promise<Scene> }; FIT3D_BASE?: string }
 
 /** Chaque exercice du catalogue, et le nom de son mouvement dans public/3d. */
@@ -32,22 +31,32 @@ const TIRER = ['sdt', 'trac', 'rowh', 'step', 'hip', 'swing', 'pont', 'mollets',
 export const commenceParLEffort = (exercice: string) => TIRER.includes(MOUVEMENTS[exercice])
 export const mouvement = (exercice: string): string | null => MOUVEMENTS[exercice] ?? null
 
+/** Les morceaux de la 3D, dans l'ordre. Chacun ne se charge qu'une fois. */
+const charges = new Map<string, Promise<void>>()
+let suite: Promise<unknown> = Promise.resolve()
+const COMMUNS = ['three.min', 'corps', 'moteur', 'scene', 'exercices']
+export function chargerScripts(noms: string[]): Promise<void> {
+  const f = window as Fenetre
+  f.FIT3D_BASE = `${import.meta.env.BASE_URL}3d/`
+  const un = (nom: string) => new Promise<void>((ok, non) => {
+    const s = document.createElement('script')
+    s.src = `${f.FIT3D_BASE}${nom}.js`
+    s.onload = () => ok()
+    s.onerror = () => { s.remove(); charges.delete(nom); non(new Error(`3D : ${nom} manque`)) }
+    document.head.append(s)
+  })
+  const tout = suite.then(async () => {
+    for (const nom of [...COMMUNS, ...noms]) {
+      if (!charges.has(nom)) charges.set(nom, un(nom))
+      await charges.get(nom)
+    }
+  })
+  suite = tout.catch(() => {})
+  return tout
+}
 let chargement: Promise<Scene> | null = null
 export function ouvrirScene(): Promise<Scene> {
-  chargement ??= (async () => {
-    const f = window as Fenetre
-    f.FIT3D_BASE = `${import.meta.env.BASE_URL}3d/`
-    for (const nom of ['three.min', 'corps', 'moteur', 'scene', 'exercices', 'guide']) {
-      await new Promise<void>((ok, non) => {
-        const s = document.createElement('script')
-        s.src = `${f.FIT3D_BASE}${nom}.js`
-        s.onload = () => ok()
-        s.onerror = () => non(new Error(`3D : ${nom} manque`))
-        document.head.append(s)
-      })
-    }
-    return f.Scene3D!.ouvrir()
-  })()
+  chargement ??= chargerScripts(['tenue', 'vestiaire', 'guide']).then(() => (window as Fenetre).Scene3D!.ouvrir())
   chargement.catch(() => {
     chargement = null
   })

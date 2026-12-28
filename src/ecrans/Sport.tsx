@@ -16,6 +16,7 @@ import { Etoiles } from './Boutique'
 import { Case, Compteur, defile, Ecran, Feuille, Icone, Rond, Segments, Vide } from './Cadre'
 import { useHauteur } from './Graphique'
 import { majuscule } from './Semaine'
+import { Moi } from './Salle'
 import { Nombre, Ressentis } from './Seance'
 
 type Ecrire = (x: Ecriture, annulable?: { texte: string; refaire?: Ecriture }) => void
@@ -33,18 +34,15 @@ const LigneSport = ({ f, vers }: { f: SeanceFaite; vers: string }) => (
   <li><a className="ligne" href={`#/${vers}`}><span className="badge"><Icone n={f.sport!.quoi} /></span><span className="deux-lignes"><b>{nomComplet(f.sport!)}</b><small>{quand(f.debut)}{f.sport!.metres ? `, ${texteDistance(f.sport!.metres)}` : ''}</small></span><em>{texteMinutes(f.sport!.minutes)}</em></a></li>
 )
 
-/** Le sport montré par l'image : celui de la dernière séance, sinon le sport principal. */
-const dernierSport = (d: Donnees): QuelSport => parDate(d.historique).find((f) => f.sport)?.sport!.quoi ?? d.sport.principal ?? 'basket'
-
 /** L'accueil de « Mon sport » : l'image, la semaine, les dernières séances, et un seul bouton. */
 export function AccueilSport({ d, page, ecrire }: Props) {
-  const t = Date.now(), m = d.sport, quoi = dernierSport(d)
+  const t = Date.now(), m = d.sport
   const gagnes = trophees(d.historique, d.buts)
   const a = aConfirmer(m, d.historique, t), suivant = prochainSport(m, t)
   return (
     <>
       <Ecran titre="Mon sport" choix="salle/mode" classe="accueil" action={<Etoiles historique={d.historique} />} pied={<a className="principal" href="#/salle/noter">Ajouter une séance</a>}>
-        <div className="salle"><img src={`${BASE}3d/sports/${quoi}-${d.profil!.personnage}.webp`} alt={`Ton personnage : ${SPORTS[quoi].nom.toLowerCase()}`} /></div>
+        <Moi d={d} />
         <section className="plan">
           <BandeSport d={d} t={t} />
           {a ? (
@@ -124,7 +122,9 @@ export function ChoisirSport({ d, ecrire }: { d: Donnees; ecrire: Ecrire }) {
   const [perso, setPerso] = useState<Profil['personnage'] | null>(d.profil?.personnage ?? null)
   const commencer = () => {
     ecrire({ sport: { ...d.sport, mode: 'sport', principal: quoi, rythme }, ...(!d.profil && { profil: profilRapide(perso!) }) })
-    retour('salle')
+    // la première fois, le personnage est proposé, avec un choix déjà fait
+    if (d.profil) retour('salle')
+    else remplacerPar('moi/personnage/depart')
   }
   return (
     <Ecran titre="Mon sport" retour="salle" classe="compact" pied={<button type="button" className="principal" disabled={!quoi || !perso} onClick={commencer}>Commencer</button>}>

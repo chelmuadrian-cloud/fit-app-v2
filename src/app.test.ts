@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { DESSINS, placeDessin } from './dessins'
 import { EXERCICES } from './donnees/exercices'
 import { PERSONNAGES } from './donnees/profil'
-import { ecrireServiceWorker } from './hors-ligne/modele'
+import { A_LA_DEMANDE, ecrireServiceWorker } from './hors-ligne/modele'
 import { CHEMIN, NOM } from './identite'
 import { comparer, lireAdresse } from './navigation'
 import { ETAPES_INSTALLATION, quelTelephone } from './telephone'
@@ -74,10 +74,14 @@ describe('hors ligne', () => {
     }
     expect(repond(`https://x.io${CHEMIN}a.js`)).toBe(true)
     expect(repond('https://x.io/autre-app/a.js')).toBe(false)
+    expect(repond('https://x.io/autre-app/carte/a.webp')).toBe(false)
     expect(repond('https://x.io/fit-app/a.js')).toBe(false)
     expect(repond(`https://ailleurs.io${CHEMIN}a.js`)).toBe(false)
     expect(repond(`https://x.io${CHEMIN}a.js`, 'POST')).toBe(false)
     expect(code).toContain(`["${CHEMIN}","${CHEMIN}a.js"]`)
     expect(code).toContain(`["${CHEMIN}3d/m.js"]`)
+    // les portraits dessinés sur le téléphone ne s'effacent pas à chaque mise à jour
+    expect(code).toContain("k!==PREFIXE+'portraits'")
+    expect(A_LA_DEMANDE.test(`${CHEMIN}3d/cheveux/f-long.json`) && !A_LA_DEMANDE.test(`${CHEMIN}3d/corps.js`)).toBe(true)
   })
 })

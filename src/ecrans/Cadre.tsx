@@ -3,7 +3,8 @@ import { abonner, combien, DUREE_COCHE, ESTOMPE } from '../coche'
 import { retour as revenir, sensActuel } from '../navigation'
 
 /** Les dessins des boutons, tous au même trait. */
-export const TRACES = {
+export const TRACES = { crayon: 'M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8.500 18.500zM14.500 6l3.500 3.500',
+ 
   retour: 'M15 5l-7 7 7 7', droite: 'M9 5l7 7-7 7', haut: 'M5 15l7-7 7 7', bas: 'M5 9l7 7 7-7',
   plus: 'M12 5v14M5 12h14', fait: 'M5 13l4.5 4.5L19 7', croix: 'M6 6l12 12M18 6L6 18',
   points: 'M5 12h.01M12 12h.01M19 12h.01', pause: 'M9 6v12M15 6v12', jouer: 'M8 5.5v13l11-6.5z',

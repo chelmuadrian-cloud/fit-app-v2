@@ -1,7 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { acheter, BOUTIQUE_VIDE, decor, etoiles, gains, HABITS, lireBoutique, OBJETS, porter, possede, reunir, solde, totalGagne } from './boutique'
+import { EN_3D } from '../atelier'
+import { acheter, article, ARTICLES, BOUTIQUE_VIDE, couleurDe, etoiles, gains, lireBoutique, permise, porte, porter, possede, reunir, solde, TENUE, totalGagne, TROPHEE_OR } from './boutique'
 import type { SeanceFaite } from './seance'
+import { trophees } from './trophees'
 
 const MIN = 60_000
 /** Lundi 5 janvier 2026 = jour 0. */
@@ -44,39 +46,67 @@ describe('points', () => {
 })
 
 describe('boutique', () => {
-  const h = Array.from({ length: 6 }, (_, i) => f(i * 2, 60))
-  const [gourde] = OBJETS
-  const rouge = HABITS.find((x) => x.id === 'haut-rouge')!
-  it('achète une seule fois, seulement avec assez de points', () => {
-    expect(acheter(BOUTIQUE_VIDE, gourde, [], 1)).toBe(BOUTIQUE_VIDE)
-    const b = acheter(BOUTIQUE_VIDE, gourde, h, 1)
-    expect(solde(h, b)).toBe(totalGagne(h) - 20)
-    expect(acheter(b, gourde, h, 2)).toBe(b)
-    expect(decor(b)).toMatchObject({ objets: ['gourde'], haut: '#1e2126' })
+  const h = Array.from({ length: 6 }, (_, i) => f(i * 2, 60)), rien = new Set<string>()
+  const un = (id: string) => article(id)!
+  it('achète une seule fois, seulement avec assez de points, et porte tout de suite', () => {
+    expect(acheter(BOUTIQUE_VIDE, un('tshirt'), [], 1)).toBe(BOUTIQUE_VIDE)
+    const b = acheter(BOUTIQUE_VIDE, un('tshirt'), h, 1, porter(TENUE, un('tshirt'), 'rouge'))
+    expect(solde(h, b)).toBe(totalGagne(h) - 40)
+    expect(b.tenue.haut).toEqual({ id: 'tshirt', c: 'rouge' })
+    expect(acheter(b, un('tshirt'), h, 2)).toBe(b)
+    // ce qui se gagne ne s'achète pas
+    expect(acheter(BOUTIQUE_VIDE, un('laurier'), h, 1)).toBe(BOUTIQUE_VIDE)
   })
   it('garde un achat même si les séances sont effacées', () => {
-    const b = acheter(BOUTIQUE_VIDE, gourde, h, 1)
+    const b = acheter(BOUTIQUE_VIDE, un('gourde'), h, 1)
     expect(solde([], b)).toBe(0)
-    expect(possede(b, 'gourde')).toBe(true)
+    expect(possede(b, un('gourde'), rien)).toBe(true)
   })
-  it('porte un habit acheté, pas un autre', () => {
-    expect(porter(BOUTIQUE_VIDE, rouge)).toBe(BOUTIQUE_VIDE)
-    const b = acheter(BOUTIQUE_VIDE, rouge, h, 1)
-    expect(decor(b).haut).toBe(rouge.couleur)
-    expect(porter(b, HABITS[0]).haut).toBe('haut-noir')
+  it('un essai non acheté ne reste pas', () => {
+    let t = TENUE
+    for (const [id, c] of [['sweat', 'jaune'], ['jogging', 'rouge'], ['montantes', 'vert'], ['casquette', 'blanc'], ['gourde'], ['selfie'], ['bullecouleur', 'rouge'], ['bulleor'], ['bulleflamme']] as [string, 'jaune'?][]) t = porter(t, un(id), c)
+    expect(permise(BOUTIQUE_VIDE, rien, t)).toEqual({ ...TENUE, bulle: { c: null, contour: '', symbole: '' } })
+    const b = { ...BOUTIQUE_VIDE, achats: [{ id: 'casquette', prix: 80, le: 1 }] }
+    expect(permise(b, rien, t).acc).toEqual([{ id: 'casquette', c: 'blanc' }])
   })
-  it('réunit les achats à la restauration et refuse les données abîmées', () => {
-    const a = acheter(BOUTIQUE_VIDE, gourde, h, 1), b = acheter(BOUTIQUE_VIDE, rouge, h, 2)
-    expect(reunir(a, b)).toMatchObject({ haut: 'haut-rouge', achats: [{ id: 'haut-rouge' }, { id: 'gourde' }] })
+  it('une seule chose sur la tête, et on peut enlever', () => {
+    const t = porter(porter(porter(TENUE, un('casquette')), un('montre')), un('bonnet'), 'rouge')
+    expect(t.acc.map((a) => a.id)).toEqual(['montre', 'bonnet'])
+    expect(porter(t, un('bonnet'), undefined, true).acc.map((a) => a.id)).toEqual(['montre'])
+    expect([porte(t, un('bonnet')), porte(t, un('casquette')), couleurDe(t, un('bonnet'))]).toEqual([true, false, 'rouge'])
+  })
+  it('les récompenses viennent des trophées : chacune désigne un trophée qui existe', () => {
+    const ids = new Set(trophees([], []).map((t) => t.id))
+    const cadeaux = ARTICLES.filter((x) => x.trophee)
+    expect(cadeaux.map((x) => x.id)).toEqual(['argentees', 'laurier', 'ballonor', 'veloor', 'bulleflamme'])
+    for (const x of cadeaux) expect(ids.has(x.trophee!), x.id).toBe(true)
+    expect(ids.has(TROPHEE_OR)).toBe(true)
+    const or = porter(TENUE, un('debardeur'), 'or')
+    expect(permise(BOUTIQUE_VIDE, rien, or).haut.c).toBe('turquoise')
+    expect(permise(BOUTIQUE_VIDE, new Set([TROPHEE_OR]), or).haut.c).toBe('or')
+  })
+  it('quarante articles à acheter ou à gagner, sans double', () => {
+    expect(new Set(ARTICLES.map((x) => x.id)).size).toBe(ARTICLES.length)
+    expect(ARTICLES.filter((x) => x.prix > 0)).toHaveLength(40)
+    expect(ARTICLES.filter((x) => !x.prix && !x.trophee).map((x) => x.id)).toEqual(['debardeur', 'logo', 'short', 'noires'])
+  })
+  it('l’ancienne boutique est oubliée, une tenue abîmée se complète, un achat abîmé est refusé', () => {
     expect(lireBoutique(undefined)).toEqual(BOUTIQUE_VIDE)
-    expect(lireBoutique(JSON.parse(JSON.stringify(a)))).toEqual(a)
-    expect(lireBoutique({ achats: [{ id: 'gourde', prix: -5, le: 1 }], haut: 'haut-noir', bas: 'bas-noir' })).toBeNull()
+    expect(lireBoutique({ achats: [{ id: 'cage', prix: 500, le: 1 }], haut: 'haut-rouge', bas: 'bas-noir' })).toEqual(BOUTIQUE_VIDE)
+    const b = acheter(BOUTIQUE_VIDE, un('tshirt'), h, 1)
+    expect(lireBoutique(JSON.parse(JSON.stringify(b)))).toEqual(b)
+    expect(lireBoutique({ ...b, tenue: { peau: 99, haut: { id: 'cape' }, acc: 'x' } })).toEqual({ ...b, tenue: TENUE })
+    expect(lireBoutique({ v: 2, achats: [{ id: 'gourde', prix: -5, le: 1 }] })).toBeNull()
   })
-  it('chaque objet a son image et sa forme en 3D', () => {
-    const scene = readFileSync('public/3d/scene.js', 'utf8')
-    for (const o of OBJETS) {
-      expect(existsSync(`public/boutique/${o.id}.webp`), o.id).toBe(true)
-      expect(scene).toContain(`\n ${o.id}:()=>`)
+  it('réunit les achats à la restauration', () => {
+    const a = acheter(BOUTIQUE_VIDE, un('gourde'), h, 1), b = acheter(BOUTIQUE_VIDE, un('tshirt'), h, 2)
+    expect(reunir(a, b)).toMatchObject({ tenue: { haut: { id: 'tshirt' } }, achats: [{ id: 'tshirt' }, { id: 'gourde' }] })
+  })
+  it('chaque article a son image et sa forme en 3D', () => {
+    const trois = ['tenue', 'vestiaire', 'exercices'].map((n) => readFileSync(`public/3d/${n}.js`, 'utf8')).join('\n')
+    for (const x of ARTICLES.filter((y) => y.rayon !== 'bulle')) {
+      expect(existsSync(`public/boutique/${x.id}.webp`), x.id).toBe(true)
+      if (x.rayon === 'acc' || x.rayon === 'materiel') expect(trois, x.id).toMatch(new RegExp(`\\b${EN_3D[x.id] ?? x.id}[:=]`))
     }
   })
 })

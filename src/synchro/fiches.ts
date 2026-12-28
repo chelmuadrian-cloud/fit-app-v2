@@ -3,7 +3,7 @@
  * C'est l'unité de la synchronisation. Rien ici ne touche au stockage ni au réseau : tout se teste avec de simples valeurs.
  */
 import type { Donnees } from '../donnees/base'
-import { lireBoutique, reunir, type Boutique } from '../donnees/boutique'
+import { BOUTIQUE_VIDE, lireBoutique, reunir, type Boutique } from '../donnees/boutique'
 import { catalogue, lirePerso, type Perso } from '../donnees/exercices'
 import { lirePesees, type Pesee } from '../donnees/objectifs'
 import { lireProfil, type Cible, type Profil } from '../donnees/profil'
@@ -43,13 +43,12 @@ export function enFiches(d: Listes): Fiches {
   if (programmes.length) r.set('reglage/suivi', { id: d.programme?.id ?? null })
   for (const e of d.perso) r.set(`exercice/${e.id}`, e)
   for (const p of d.pesees) r.set(`pesee/${p.le}`, p)
-  if (d.boutique.achats.length || d.boutique.haut !== 'haut-noir' || d.boutique.bas !== 'bas-noir') r.set('reglage/boutique', d.boutique)
+  if (canon(d.boutique) !== canon(BOUTIQUE_VIDE)) r.set('reglage/boutique', d.boutique)
   if (d.buts.length) r.set('reglage/buts', d.buts)
   if (canon(d.sport) !== canon(SPORT_VIDE)) r.set('reglage/sport', d.sport)
   return r
 }
 
-const VIDE_BOUTIQUE: Boutique = { achats: [], haut: 'haut-noir', bas: 'bas-noir' }
 /** L'inverse. avant : pour garder l'ordre des programmes déjà là. */
 export function assembler(f: Fiches, avant: Listes): Listes {
   const de = <T,>(g: Genre) => [...f].filter(([cle]) => genreDe(cle) === g).map(([, x]) => x as T)
@@ -63,7 +62,7 @@ export function assembler(f: Fiches, avant: Listes): Listes {
     programme, autres: programmes.filter((x) => x !== programme),
     perso: de<Perso>('exercice'),
     pesees: de<Pesee>('pesee').sort((a, b) => a.le - b.le),
-    boutique: (f.get('reglage/boutique') as Boutique | undefined) ?? VIDE_BOUTIQUE,
+    boutique: (f.get('reglage/boutique') as Boutique | undefined) ?? BOUTIQUE_VIDE,
     buts: (f.get('reglage/buts') as ButAtteint[] | undefined) ?? [],
     sport: (f.get('reglage/sport') as MonSport | undefined) ?? SPORT_VIDE,
   }
@@ -115,8 +114,8 @@ export function resoudre(cle: string, ici: Cote, laBas: Cote, t: number): Issue 
   const recent = ici.le > laBas.le ? a : b
   const g = genreDe(cle)
   if (cle === 'reglage/boutique') {
-    const r = reunir(a as Boutique, b as Boutique), { haut, bas } = recent as Boutique
-    return { garder: { achats: [...r.achats].sort((x, y) => x.le - y.le || (x.id < y.id ? -1 : 1)), haut, bas }, perdu: null }
+    const r = reunir(a as Boutique, b as Boutique)
+    return { garder: { v: 2, achats: [...r.achats].sort((x, y) => x.le - y.le || (x.id < y.id ? -1 : 1)), tenue: (recent as Boutique).tenue }, perdu: null }
   }
   if (cle === 'reglage/buts') return { garder: reunirButs(b as ButAtteint[], a as ButAtteint[]), perdu: null }
   // deux programmes différents : les deux restent, celui d'ici devient une copie

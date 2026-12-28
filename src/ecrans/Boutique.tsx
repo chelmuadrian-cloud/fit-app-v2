@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useState } from 'react'
+import { gagnesDe, lookDe, maTenue, ouEst } from '../atelier'
 import type { Donnees, Ecriture } from '../donnees/base'
-import { acheter, decor, ETOILES, etoiles, HABITS, OBJETS, POINTS, porter, possede, solde, totalGagne, type Article, type Boutique as Achats, type Habit } from '../donnees/boutique'
-import { PREFIXE } from '../identite'
-import { ouvrirScene } from '../scene3d'
+import { acheter, article, ARTICLES, COULEURS, couleurDe, ETOILES, etoiles, POINTS, porte, porter, possede, solde, SYMBOLES, totalGagne, TROPHEE_OR, type Article, type Couleur, type Rayon, type Tenue } from '../donnees/boutique'
+import { trophees } from '../donnees/trophees'
+import { useConnexion } from '../compte/client'
+import { Bulle, Symbole, TISSUS } from './Bulle'
 import { Ecran, Feuille, Icone, Segments } from './Cadre'
+import { CADRAGES, Portrait, type Cadrage } from './Portrait'
 
 const BASE = import.meta.env.BASE_URL
-/** À changer quand la 3D de la salle change : les images gardées sont alors refaites. */
-const VERSION_IMAGE = 3
 const n = (x: number) => x.toLocaleString('fr-CH')
 export const texteEtoiles = (k: number) => `${k} étoile${k > 1 ? 's' : ''} sur 5`
 
@@ -21,111 +22,71 @@ export function Etoiles({ historique }: { historique: Donnees['historique'] }) {
   )
 }
 
-/** L'image livrée avec l'app : sans profil la salle seule, sinon le personnage choisi, en tenue noire. */
-export const imageDepart = (d: Donnees) => `${BASE}salle-${d.profil ? d.profil.personnage : 'vide'}.webp`
-
-const TOURNE = `${PREFIXE}tourne`
-const dejaTourne = () => { try { return localStorage.getItem(TOURNE) === '1' } catch { return false } }
-const noterTourne = () => { try { localStorage.setItem(TOURNE, '1') } catch { /* sans importance */ } }
-const cadrage = (i: HTMLImageElement | null): [number, number] => {
-  const [x, y] = (i ? getComputedStyle(i).objectPosition : '45% 20%').split(' ').map((v) => parseFloat(v) / 100)
-  return [x || 0, y || 0]
+const RAYONS = [['habits', 'Habits'], ['acc', 'Accessoires'], ['materiel', 'Matériel'], ['style', 'Style']] as const
+type Onglet = (typeof RAYONS)[number][0]
+const CONTENU: Record<Onglet, [Rayon, string][]> = { habits: [['haut', 'Haut'], ['bas', 'Bas'], ['pieds', 'Chaussures']], acc: [['acc', '']], materiel: [['materiel', '']], style: [['pose', 'Ma pose'], ['bulle', 'Ma bulle, sur la carte']] }
+/** On regarde de près ce qu'on essaie. */
+const vueDe = (x: Article | undefined): { cadrage: Cadrage; dos?: boolean } => {
+  if (!x || x.rayon === 'materiel') return { cadrage: CADRAGES.plein }
+  if (x.rayon === 'pose' || x.rayon === 'bulle') return { cadrage: CADRAGES.corps }
+  if (x.id === 'sac') return { cadrage: CADRAGES.haut, dos: true }
+  if (x.rayon === 'acc') return { cadrage: x.place === 'tete' || x.id === 'lunettes' ? CADRAGES.tete : CADRAGES.haut }
+  return { cadrage: x.rayon === 'haut' ? CADRAGES.haut : x.rayon === 'pieds' ? { x: 600, y: 1010, l: 520 } : CADRAGES.bas }
 }
 
-/** La salle en image. La 3D ne travaille qu'après un achat ; l'image est ensuite gardée sur le téléphone. */
-export function VueSalle({ d, ecrire }: { d: Donnees; ecrire: (x: Ecriture) => void }) {
-  const x = decor(d.boutique)
-  const perso = d.profil?.personnage === 'femme' ? 'f' : 'h'
-  const vide = d.boutique.achats.length === 0
-  const cle = JSON.stringify([VERSION_IMAGE, perso, x])
-  const [echec, setEchec] = useState('')
-  const aJour = vide || d.photo?.cle === cle
-  useEffect(() => {
-    if (aJour || echec === cle) return
-    let parti = false
-    // plusieurs achats à la suite ne donnent qu'une image
-    new Promise((ok) => setTimeout(ok, 700))
-      .then(() => (parti ? null : ouvrirScene()))
-      .then((s) => (parti || !s ? '' : s.photo({ perso, ...x }, 1100, 900)))
-      .then((image) => { if (!parti && image) ecrire({ photo: { cle, image } }) })
-      .catch((e) => {
-        console.warn('fit-app : image de la salle impossible', e)
-        if (!parti) setEchec(cle)
-      })
-    return () => { parti = true }
-  }, [cle, aJour, echec])
-  const image = vide || !d.photo ? imageDepart(d) : d.photo.image
-
-  // l'image s'affiche tout de suite ; la 3D la remplace dès qu'elle est prête, au même cadrage
-  const hote = useRef<HTMLDivElement>(null), img = useRef<HTMLImageElement>(null)
-  const tenue = useRef({ perso, ...x } as const)
-  tenue.current = { perso, ...x }
-  const salle = useRef<{ rafraichir: () => void } | null>(null)
-  const [vivante, setVivante] = useState(false)
-  const [aide, setAide] = useState(() => !dejaTourne())
-  const profil = !!d.profil
-  useEffect(() => {
-    if (!profil) return
-    let parti = false, fermer = () => {}
-    const t = setTimeout(() => {
-      ouvrirScene().then(async (s) => {
-        await s.textures()
-        if (parti || !hote.current) return
-        const cadre = Object.assign(hote.current, { cadrage: () => cadrage(img.current) })
-        const v = s.tourner(cadre, () => tenue.current, () => { setAide(false); noterTourne() })
-        fermer = v.arreter
-        salle.current = v
-        setVivante(true)
-        // l'autre personnage charge ses propres images de peau et de cheveux
-        await s.textures()
-        if (!parti) v.rafraichir()
-      }).catch((e) => console.warn('fit-app : la salle reste en image', e))
-    }, 400)
-    return () => {
-      parti = true
-      clearTimeout(t)
-      fermer()
-      salle.current = null
-    }
-  }, [profil])
-  useEffect(() => { salle.current?.rafraichir() }, [cle])
-  return (
-    <div className="salle">
-      <div ref={hote} className={`tourne ${vivante ? 'vivante' : ''}`} {...(vivante && { role: 'group', tabIndex: 0, 'aria-label': 'Ta salle en 3D. Flèches gauche et droite pour tourner.' })}>
-      <img ref={img} draggable={false} src={image} alt={vide ? d.profil ? 'Ta salle, encore vide, avec ton personnage' : 'Une salle vide' : `Ta salle avec : ${[...OBJETS.filter((o) => possede(d.boutique, o.id)).map((o) => o.nom.toLowerCase()), 'ton personnage'].join(', ')}`} />
-      </div>
-      {vivante && aide && <p className="glisse" aria-hidden="true">Glisse pour tourner</p>}
-      {!aJour && <p role="status">{echec === cle ? 'Image non refaite. Tes achats sont gardés.' : 'Installation…'}</p>}
-    </div>
-  )
-}
-
-const RAYONS = [['salle', 'Salle'], ['haut', 'Haut'], ['bas', 'Bas']] as const
-
-/** La salle reste visible en haut : on voit tout de suite ce qu'on achète. */
+/** On touche un article : il s'essaie tout de suite, puis on l'achète ou non. Un essai ne coûte rien et ne reste pas. */
 export function Boutique({ d, page, ecrire }: { d: Donnees; page?: string; ecrire: (x: Ecriture, annulable?: { texte: string; refaire?: Ecriture }) => void }) {
-  const [rayon, setRayon] = useState<(typeof RAYONS)[number][0]>('salle')
-  const b = d.boutique, points = solde(d.historique, b)
-  const changer = (suite: Achats, texte?: string) => suite !== b && ecrire({ boutique: suite }, texte ? { texte, refaire: { boutique: b } } : undefined)
-  const article = (x: Article, nom: string, image: ReactNode, fini: ReactNode) => {
-    const a = possede(b, x.id), manque = x.prix - points
-    return (
-      <li key={x.id}>
-        {image}
-        <b>{nom}</b>
-        {a ? fini : <button className="prix" disabled={manque > 0} aria-label={`Acheter ${nom} pour ${x.prix} points`} onClick={() => changer(acheter(b, x, d.historique, Date.now()), `${nom}\u00a0: acheté.`)}>{n(x.prix)}</button>}
-      </li>
-    )
+  const [onglet, setOnglet] = useState<Onglet>('habits')
+  const [choisi, setChoisi] = useState<string | null>(null)
+  const [essai, setEssai] = useState<Tenue | null>(null)
+  const b = d.boutique, points = solde(d.historique, b), gagnes = gagnesDe(d), mienne = maTenue(d)
+  const x = choisi ? article(choisi) : undefined, a = !!x && possede(b, x, gagnes), t = essai ?? mienne
+  const garder = (tenue: Tenue) => ecrire({ boutique: { ...b, tenue } })
+  const toucher = (y: Article) => {
+    setChoisi(y.id)
+    if (possede(b, y, gagnes)) { setEssai(null); if (!porte(mienne, y)) garder(porter(mienne, y)) } else setEssai(porter(mienne, y))
   }
+  const teindre = (c: Couleur) => (a ? garder(porter(mienne, x!, c)) : setEssai(porter(mienne, x!, c)))
+  const marquer = (symbole: string) => { const s = { ...t, bulle: { ...t.bulle, symbole } }; if (a) garder(s); else setEssai(s) }
+  const couleurs: Couleur[] = [...(Object.keys(COULEURS) as Couleur[]), ...(gagnes.has(TROPHEE_OR) ? ['or' as const] : [])]
+  const pied = !x ? <p className="petit-texte centre">Touche un article pour l’essayer.</p>
+    : a ? <div className="a-moi"><b>{x.nom}</b>{['haut', 'bas', 'pieds'].includes(x.rayon) ? <span className="acquis"><Icone n="fait" />Porté</span> : <button type="button" className="secondaire" onClick={() => garder(porter(mienne, x, undefined, porte(mienne, x)))}>{porte(mienne, x) ? 'Enlever' : 'Mettre'}</button>}</div>
+    : x.trophee ? <p className="petit-texte centre">{x.nom} : ça se gagne, avec le trophée « {trophees([], []).find((y) => y.id === x.trophee)!.nom} ».</p>
+    : <button type="button" className="principal" disabled={points < x.prix} onClick={() => { ecrire({ boutique: acheter(b, x, d.historique, Date.now(), t) }, { texte: `${x.nom}\u00a0: à toi.`, refaire: { boutique: b } }); setEssai(null) }}>{points < x.prix ? `Encore ${n(x.prix - points)} points` : `Acheter pour ${n(x.prix)} points`}</button>
+  const surnom = useConnexion()?.compte.surnom
+  const vue = vueDe(x), lieu = ouEst(d).lieu
   return (
     <>
-      <Ecran fixe titre="Boutique" retour="salle" classe="magasin" action={<a className="points" href="#/salle/boutique/points" aria-label={`${points} points. Comment en gagner`}>{n(points)}<Icone n="info" /></a>}
-        entete={<><VueSalle d={d} ecrire={ecrire} /><Segments nom="Rayon" valeur={rayon} choix={RAYONS} choisir={setRayon} /></>}>
-        <div className="cadre defile" key={rayon}><ul className="articles">
-          {rayon === 'salle'
-            ? OBJETS.map((x) => article(x, x.nom, <img src={`${BASE}boutique/${x.id}.webp`} alt="" width="56" height="56" />, <span className="acquis"><Icone n="fait" />Installé</span>))
-            : HABITS.filter((x) => x.ou === rayon).map((x) => article(x, x.nom, <Vetement x={x} />, b[rayon] === x.id ? <span className="acquis"><Icone n="fait" />Porté</span> : <button className="porter" onClick={() => changer(porter(b, x))}>Porter</button>))}
-        </ul></div>
+      <Ecran fixe titre="Boutique" retour="salle" classe="magasin" pied={pied} action={<a className="points" href="#/salle/boutique/points" aria-label={`${points} points. Comment en gagner`}>{n(points)}<Icone n="info" /></a>}
+        entete={
+          <>
+            <Portrait ou={{ lieu, geste: t.pose || 'droit' }} look={lookDe(t, d.profil!.personnage)} materiel={t.materiel} {...vue} nom={x ? `Ton personnage avec : ${x.nom}` : 'Ton personnage'}>
+              {x?.rayon === 'bulle' && <span className="sa-bulle"><Bulle nom={surnom ?? 'Toi'} b={t.bulle} moi /></span>}
+              {x?.id === 'bullesymbole' ? <div className="couleurs" role="group" aria-label="Symbole">{SYMBOLES.map((s) => <button type="button" key={s} aria-label={s} aria-pressed={t.bulle.symbole === s} onClick={() => marquer(s)}><i className="fond"><Symbole n={s} /></i></button>)}</div>
+                : x && !x.fixe && <div className="couleurs" role="group" aria-label="Couleur">{couleurs.map((c) => <button type="button" key={c} aria-label={c === 'or' ? 'Or' : COULEURS[c]} aria-pressed={couleurDe(t, x) === c} onClick={() => teindre(c)}><i style={{ background: TISSUS[c] }} /></button>)}</div>}
+            </Portrait>
+            <Segments nom="Rayon" valeur={onglet} choix={RAYONS} choisir={(o) => { setOnglet(o); setChoisi(null); setEssai(null) }} />
+          </>
+        }>
+        <div className="cadre defile" key={onglet}>
+          {CONTENU[onglet].map(([rayon, nom]) => (
+            <section key={rayon}>
+              {nom && <h2>{nom}</h2>}
+              <ul className="articles">
+                {ARTICLES.filter((y) => y.rayon === rayon).map((y) => {
+                  const mien = possede(b, y, gagnes)
+                  return (
+                    <li key={y.id}><button type="button" aria-pressed={y.id === choisi} onClick={() => toucher(y)}>
+                      {rayon === 'bulle' ? <i className="vignette"><Bulle nom="Toi" b={porter({ ...mienne, bulle: { c: null, contour: '', symbole: '' } }, y).bulle} moi /></i> : <img className="vignette" src={`${BASE}boutique/${y.id}.webp`} alt="" width="160" height="160" loading="lazy" />}
+                      <b>{y.nom}</b>
+                      {mien ? <small className="acquis">{porte(mienne, y) ? <><Icone n="fait" />Porté</> : 'À toi'}</small> : y.trophee ? <small className="gagne"><Icone n="coupe" />À gagner</small> : <small className="prix">{n(y.prix)}</small>}
+                    </button></li>
+                  )
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
       </Ecran>
       {page === 'points' && <Points d={d} />}
     </>
@@ -142,14 +103,5 @@ function Points({ d }: { d: Donnees }) {
       </ul>
       <p className="petit-texte">Une séance et un cardio comptent par jour.{suivante ? ` Prochaine étoile dans ${n(suivante - total)} points.` : ''}</p>
     </Feuille>
-  )
-}
-
-function Vetement({ x }: { x: Habit }) {
-  return (
-    <svg className="vetement" viewBox="0 0 48 48" aria-hidden="true">
-      <path fill={x.couleur} d={x.ou === 'haut' ? 'M15 7c0 8 5 11 9 11s9-3 9-11l5 2c-1 7 0 11 2 14l-2 1v17H10V24l-2-1c2-3 3-7 2-14z' : 'M12 8h24l3 31-12 1-3-17-3 17-12-1z'} />
-      <path className="bord" d={x.ou === 'haut' ? 'M10 41h28' : 'M12 10h24'} />
-    </svg>
   )
 }
