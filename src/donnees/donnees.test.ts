@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
+import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { appliquer, charger, enregistrer, MIGRATIONS, ouvrir, VIDE, type Donnees, toutEffacer } from './base'
+import { appliquer, charger, enregistrer, lireCle, MIGRATIONS, ouvrir, VIDE, type Donnees, toutEffacer } from './base'
 import { catalogue, type Perso } from './exercices'
 import { lireBut, lireProfil, texteBut, type Profil } from './profil'
 import { creerProgramme } from './programme'
@@ -70,6 +71,27 @@ describe('stockage', () => {
     base.close()
     expect(await charger()).toEqual({ ...VIDE, profil, programme, perso })
   })
+  it('passe de la version 2.4 à la 2.5 : mêmes séances, séries et volume, avec chaque ancien format', async () => {
+    for (let n = 1; n <= 10; n++) {
+      globalThis.indexedDB = new IDBFactory()
+      const s = lireSauvegarde(readFileSync(`src/donnees/anciennes/format-${n}.json`, 'utf8'))
+      if ('erreur' in s) throw new Error(s.erreur)
+      const { historique, profil, programme, autres, perso, pesees, boutique, buts } = s.sauvegarde
+      const base = await ouvrir(MIGRATIONS.slice(0, 2))
+      await new Promise<void>((ok) => {
+        const t = base.transaction(['reglages', 'seances'], 'readwrite')
+        for (const [k, v] of Object.entries({ profil, programme, autres, perso, pesees, boutique, buts, compte: { jeton: 'x' } })) t.objectStore('reglages').put(v, k)
+        for (const f of historique) t.objectStore('seances').put(f)
+        t.oncomplete = () => ok()
+      })
+      base.close()
+      const d = await charger(), total = (l: typeof historique) => l.flatMap((f) => f.exercices.flatMap((e) => e.series)).reduce(([a, b], x) => [a + 1, b + (x.poids ?? 0) * x.nombre], [0, 0])
+      const tri = (l: typeof historique) => [...l].sort((a, b) => (a.id < b.id ? -1 : 1))
+      expect(d, `format ${n}`).toEqual({ ...VIDE, profil, programme, autres, perso, pesees, boutique, buts, historique: tri(historique) })
+      expect(total(d.historique)).toEqual(total(historique))
+      expect(await lireCle('compte')).toEqual({ jeton: 'x' })
+    }
+  })
   it('ajoute et corrige les séances sans effacer les autres', async () => {
     await enregistrer({ seances: [faite('a', 1000)] })
     await enregistrer({ seances: [faite('b', 5000)], encours: null })
@@ -96,7 +118,7 @@ describe('stockage', () => {
   it('conserve les données quand une version suivante fait évoluer la base', async () => {
     await enregistrer({ programme, seances: complet.historique })
     const base = await ouvrir([...MIGRATIONS, (b) => void b.createObjectStore('essai')])
-    expect([...base.objectStoreNames].sort()).toEqual(['essai', 'reglages', 'seances'])
+    expect([...base.objectStoreNames].sort()).toEqual(['essai', 'reglages', 'seances', 'synchro', 'tiroirs'])
     const lu = await new Promise((ok) => {
       const r = base.transaction('reglages').objectStore('reglages').get('programme')
       r.onsuccess = () => ok(r.result)

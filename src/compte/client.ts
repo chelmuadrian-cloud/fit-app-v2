@@ -5,12 +5,14 @@
 import { useSyncExternalStore } from 'react'
 import { ecrireCle, lireCle } from '../donnees/base'
 import { PREFIXE } from '../identite'
+import type { Envoi, Recue, Reponse, VersionPerdue } from '../synchro/stock'
 import { ACCORD, nouveauCode } from './codes'
 
 /** L'adresse du serveur. Vide, l'app ne montre aucun compte. VITE_SERVEUR sert aux essais. */
 export const SERVEUR: string = import.meta.env.VITE_SERVEUR ?? 'https://fit-app-v2.fit-app-on.workers.dev'
 
-export type Compte = { id: string; surnom: string; admin: boolean }
+/** accord : la version de « Tes données » acceptée. corps : l'âge, la taille et le poids partent aussi. */
+export type Compte = { id: string; surnom: string; admin: boolean; accord?: number; corps?: boolean }
 /**
  * Ce que ce téléphone garde du compte.
  * aNoter : le code de secours, jusqu'à ce que la personne dise l'avoir noté. aEnvoyer : un nouveau code dont le serveur n'a pas confirmé la réception.
@@ -18,7 +20,7 @@ export type Compte = { id: string; surnom: string; admin: boolean }
 export type Connexion = { compte: Compte; jeton: string; renouvellement: string; fin: number; vuLe: number; aNoter?: string; aEnvoyer?: string }
 type Recu = { compte: Compte; jeton: string; renouvellement: string; fin: number }
 
-export type Raison = 'reseau' | 'code-inconnu' | 'trop-d-essais' | 'deconnecte' | 'acces-expire' | 'panne'
+export type Raison = 'reseau' | 'code-inconnu' | 'trop-d-essais' | 'deconnecte' | 'acces-expire' | 'autre-compte' | 'accord' | 'panne'
 export class Echec extends Error {
   constructor(readonly raison: Raison) { super(raison) }
 }
@@ -28,6 +30,8 @@ export const MESSAGES: Record<Raison, string> = {
   'trop-d-essais': 'Trop d’essais. Réessaie dans une heure.',
   deconnecte: 'Ce téléphone est déconnecté. Entre ton code de secours.',
   'acces-expire': 'Le serveur a un problème. Réessaie plus tard.',
+  'autre-compte': 'Ce téléphone a changé de compte. Réessaie.',
+  accord: 'Active d’abord la synchronisation.',
   panne: 'Le serveur a un problème. Réessaie plus tard.',
 }
 export const raison = (e: unknown): Raison => (e instanceof Echec ? e.raison : 'panne')
@@ -101,15 +105,18 @@ const renouveler = (vu: string): Promise<Connexion> => seul(async () => {
     throw e
   }
 })
-async function avecCompte<T = object>(methode: string, chemin: string, corps?: object): Promise<T> {
+/** pour : le compte attendu. Si quelqu'un d'autre s'est connecté entre-temps, rien ne part. */
+async function avecCompte<T = object>(methode: string, chemin: string, corps?: object, pour?: string): Promise<T> {
   let c = await lire()
   if (!c) throw new Echec('deconnecte')
+  if (pour && c.compte.id !== pour) throw new Echec('autre-compte')
   if (c.fin - 60_000 < Date.now()) c = await renouveler(c.renouvellement)
   try {
     return await appeler<T>(methode, chemin, corps, c.jeton)
   } catch (e) {
     if (raison(e) !== 'acces-expire') throw e
     c = await renouveler(c.renouvellement)
+    if (pour && c.compte.id !== pour) throw new Echec('autre-compte')
     return appeler<T>(methode, chemin, corps, c.jeton)
   }
 }
@@ -171,6 +178,27 @@ export async function entretenir(): Promise<void> {
     else if (Date.now() - c.vuLe > 86_400_000) await renouveler(c.renouvellement)
   } catch { /* on réessaiera à la prochaine ouverture */ }
 }
+
+/* ---- La synchronisation : seulement le transport, les décisions sont dans synchro/ ---- */
+export type Page = { fiches: Recue[]; suite: boolean; jusqua: number; corps: boolean }
+export type Ancienne = { id: string; cle: string; le: number; format: number; contenu: string; raison: 'supprimee' | 'remplacee'; gardeLe: number }
+export const lirePage = (id: string, depuis: number) => avecCompte<Page>('GET', `/v1/fiches?compte=${encodeURIComponent(id)}&depuis=${depuis}`, undefined, id)
+export const envoyerLot = (id: string, fiches: Envoi[], versions: VersionPerdue[]) => avecCompte<Reponse & { corps: boolean }>('POST', '/v1/fiches', { compte: id, fiches: fiches.map(({ n: _, ...f }) => f), versions }, id)
+export const lireAnciennes = async (id: string) => (await avecCompte<{ versions: Ancienne[] }>('GET', `/v1/versions?compte=${encodeURIComponent(id)}`, undefined, id)).versions
+const noterCompte = (id: string, x: Partial<Compte>) => seul(async () => {
+  const c = await lire()
+  if (c?.compte.id === id) await garder({ ...c, compte: { ...c.compte, ...x } })
+})
+/** La personne a relu « Tes données » et veut synchroniser. */
+export async function accepter(id: string): Promise<void> {
+  await noterCompte(id, await avecCompte<{ accord: number }>('POST', '/v1/compte/accord', { accord: ACCORD }, id))
+}
+export async function changerCorps(id: string, oui: boolean): Promise<void> {
+  await noterCompte(id, await avecCompte<{ corps: boolean }>('POST', '/v1/compte/corps', { oui }, id))
+}
+/** Un autre téléphone du même compte a changé ce choix. */
+export const noterCorps = (id: string, corps: boolean) => noterCompte(id, { corps })
+export const lireConnexion = lire
 
 /* ---- Les amis, pour l'administrateur ---- */
 export type Amis = { comptes: { id: string; surnom: string; creeLe: number; appareils: number }[]; invitations: { id: string; surnom: string; expireLe: number }[] }

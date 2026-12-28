@@ -1,0 +1,529 @@
+/** Plusieurs téléphones et le vrai serveur : tout arrive partout, rien ne se perd, personne ne voit les données d'un autre. */
+import 'fake-indexeddb/auto'
+import { IDBFactory } from 'fake-indexeddb'
+import { readFileSync } from 'node:fs'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { demarrer, ORIGINE, vider } from '../../serveur/local'
+import serveur, { empreinte, type Env } from '../../serveur/src/comptes'
+import { nouveauCode } from '../compte/codes'
+import { appliquer, charger, enregistrer, lireCle, VIDE, type Donnees, type Ecriture } from '../donnees/base'
+import { dupliquer } from '../donnees/programme'
+import { FORMAT, lireSauvegarde } from '../donnees/sauvegarde'
+import { canon } from './fiches'
+import * as S from './stock'
+
+vi.stubEnv('VITE_SERVEUR', 'https://serveur.example')
+const C = await import('../compte/client'), M = await import('./moteur')
+const J = 86_400_000
+let env: Env, fermer: () => Promise<void>
+type Tel = IDBFactory
+/** null, tout passe. aller : rien n'arrive. retour : le serveur a fait, la réponse se perd. */
+let panne: (n: number) => null | 'aller' | 'retour' = () => null
+let demandes = 0, temps = Date.parse('2027-02-01T08:00:00Z')
+
+beforeAll(async () => { ({ env, fermer } = await demarrer(nouveauCode('invitation'))) }, 60_000)
+afterAll(() => fermer())
+beforeEach(async () => {
+  await vider(env)
+  vi.spyOn(Date, 'now').mockImplementation(() => temps++)
+  panne = () => null
+  demandes = 0
+  vi.stubGlobal('fetch', async (url: string, x: RequestInit) => {
+    const p = panne(demandes++)
+    if (p === 'aller') throw new TypeError('coupé')
+    const { signal: _, cache: __, credentials: ___, referrerPolicy: ____, ...reste } = x
+    const r = await serveur.fetch(new Request(url, { ...reste, headers: { ...(x.headers as object), Origin: ORIGINE, 'CF-Connecting-IP': '192.0.2.1' } }), env)
+    if (p === 'retour') throw new TypeError('coupé')
+    return r
+  })
+})
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
+
+const sauvegarde = (n = 10) => {
+  const s = lireSauvegarde(readFileSync(`src/donnees/anciennes/format-${n}.json`, 'utf8'))
+  if ('erreur' in s) throw new Error(s.erreur)
+  return s.sauvegarde
+}
+const sur = async <T>(t: Tel, f: () => Promise<T>): Promise<T> => { globalThis.indexedDB = t; return f() }
+const ecrire = (t: Tel, x: Ecriture | ((d: Donnees) => Ecriture)) => sur(t, async () => { const d = await charger(); await enregistrer(typeof x === 'function' ? x(d) : x, d) })
+const remplir = (t: Tel, n = 10) => { const { profil, programme, autres, perso, pesees, historique, boutique, buts } = sauvegarde(n); return ecrire(t, { profil, programme, autres, perso, pesees, boutique, buts, seances: historique }) }
+const synchro = (t: Tel) => sur(t, M.synchroniser)
+const lire = (t: Tel) => sur(t, charger)
+/** Tout ce qui se synchronise, sans ordre. */
+const vu = (d: Donnees, corps = false) => {
+  const { age: _, taille: __, ...p } = d.profil ?? {} as never
+  return canon({
+    profil: d.profil && { ...(corps ? d.profil : p), cibles: d.profil.cibles.filter((c) => corps || c.quoi !== 'poids') }, suivi: d.programme?.id ?? null, boutique: d.boutique, buts: d.buts, pesees: corps ? d.pesees : null,
+    programmes: [...(d.programme ? [d.programme] : []), ...d.autres].sort((a, b) => (a.id < b.id ? -1 : 1)), perso: [...d.perso].sort((a, b) => (a.id < b.id ? -1 : 1)), seances: [...d.historique].sort((a, b) => (a.id < b.id ? -1 : 1)),
+  })
+}
+const volume = (d: Donnees) => [d.historique.length, d.historique.flatMap((f) => f.exercices.flatMap((e) => e.series)).length, d.historique.flatMap((f) => f.exercices.flatMap((e) => e.series)).reduce((n, s) => n + (s.poids ?? 0) * s.nombre, 0)]
+/** Une personne : son code sert à tous ses téléphones. */
+async function personne(surnom = 'Léa', accord = 2) {
+  const invitation = nouveauCode('invitation'), t = new IDBFactory()
+  await env.BASE.prepare('INSERT INTO invitations (id, empreinte, surnom, cree_le, expire_le) VALUES (?, ?, ?, ?, ?)').bind(crypto.randomUUID(), await empreinte('invitation', invitation), surnom, temps, temps + J).run()
+  const c = await sur(t, async () => { await C.inscrire(invitation); return (await C.lireConnexion())! })
+  if (accord < 2) await env.BASE.prepare('UPDATE comptes SET accord = ? WHERE id = ?').bind(accord, c.compte.id).run()
+  return { t, code: c.aNoter!, id: c.compte.id, surnom }
+}
+const entrer = (t: Tel, code: string) => sur(t, () => C.connecter(code))
+const neuf = async (code: string) => { const t = new IDBFactory(); await entrer(t, code); return t }
+const surServeur = async (table = 'fiches') => (await env.BASE.prepare(`SELECT * FROM ${table}`).all<Record<string, string>>()).results
+
+describe('un nouveau téléphone', () => {
+  it('retrouve tout, à l’identique : mêmes séances, séries et volume', async () => {
+    const p = await personne()
+    await remplir(p.t)
+    const avant = await lire(p.t)
+    expect((await synchro(p.t)).quoi).toBe('ajour')
+    const t2 = await neuf(p.code)
+    expect((await synchro(t2)).quoi).toBe('ajour')
+    const apres = await lire(t2)
+    expect(vu(apres)).toBe(vu(avant))
+    expect(volume(apres)).toEqual(volume(avant))
+    expect(volume(avant)[0]).toBeGreaterThan(5)
+    // et le premier n'a pas bougé
+    expect(await lire(p.t)).toEqual(avant)
+  })
+  it('des données d’avant la synchronisation partent toutes, avec chacun des anciens formats', async () => {
+    for (let n = 1; n <= 10; n++) {
+      const p = await personne()
+      await remplir(p.t, n)
+      // comme si elles venaient d'une version sans marques
+      await sur(p.t, async () => { const b = await new Promise<IDBDatabase>((ok) => { const r = indexedDB.open('fit-app-v2'); r.onsuccess = () => ok(r.result) }); await new Promise((ok) => { const t = b.transaction('synchro', 'readwrite'); t.objectStore('synchro').clear(); t.oncomplete = ok }); b.close() })
+      await synchro(p.t)
+      const t2 = await neuf(p.code)
+      await synchro(t2)
+      expect(vu(await lire(t2)), `format ${n}`).toBe(vu(await lire(p.t)))
+    }
+  })
+  it('la séance en cours, les préférences et la connexion restent sur leur téléphone', async () => {
+    const p = await personne()
+    await remplir(p.t)
+    await ecrire(p.t, { encours: { secret: 'en cours' } as never, sauts: ['secret-saut'] })
+    await synchro(p.t)
+    expect(JSON.stringify([await surServeur(), await surServeur('versions')])).not.toMatch(/secret|renouvellement/)
+  })
+  it('une fois à jour, un passage ne coûte qu’une demande', async () => {
+    const p = await personne()
+    await remplir(p.t)
+    await synchro(p.t)
+    demandes = 0
+    await synchro(p.t)
+    expect(demandes).toBe(1)
+    await ecrire(p.t, (d) => ({ profil: { ...d.profil!, jours: 2 } }))
+    demandes = 0
+    await synchro(p.t)
+    expect(demandes).toBe(2)
+  })
+})
+
+describe('l’âge, la taille et le poids', () => {
+  const corps = (d: Donnees): Ecriture => ({ profil: { ...d.profil!, taille: 178, cibles: [{ quoi: 'poids', valeur: 75, depart: 78.25 }] }, pesees: [{ le: temps - 9 * J, kg: 78.25 }, { le: temps - J, kg: 77.25 }] })
+  it('ne partent qu’après un oui, et un non les enlève du serveur sans rien enlever des téléphones', async () => {
+    const p = await personne()
+    await remplir(p.t)
+    await ecrire(p.t, corps)
+    const t2 = await neuf(p.code)
+    await synchro(p.t); await synchro(t2)
+    expect((await surServeur()).filter((x) => /corps|pesee/.test(x.cle))).toEqual([])
+    expect(JSON.stringify(await surServeur())).not.toMatch(/taille|7[78]\.25/)
+    expect((await lire(t2)).pesees).toEqual([])
+    await sur(p.t, () => M.changerCorps(p.id, true))
+    await synchro(t2)
+    expect(vu(await lire(t2), true)).toBe(vu(await lire(p.t), true))
+    // l'autre téléphone a appris le oui, et envoie aussi
+    await ecrire(t2, (d) => ({ pesees: [...d.pesees, { le: temps, kg: 76 }] }))
+    await synchro(t2); await synchro(p.t)
+    expect((await lire(p.t)).pesees).toHaveLength(3)
+    await sur(t2, () => M.changerCorps(p.id, false))
+    await synchro(p.t)
+    expect((await surServeur()).filter((x) => /corps|pesee/.test(x.cle))).toEqual([])
+    for (const t of [p.t, t2]) expect([(await lire(t)).pesees.length, (await lire(t)).profil!.taille]).toEqual([3, 178])
+    // de nouveau oui : tout repart
+    await sur(p.t, () => M.changerCorps(p.id, true))
+    const t3 = await neuf(p.code)
+    await synchro(t3)
+    expect(vu(await lire(t3), true)).toBe(vu(await lire(p.t), true))
+  })
+})
+
+describe('la première connexion', () => {
+  it('compte vide : les données du téléphone deviennent les siennes, sans question', async () => {
+    const p = await personne(), t = new IDBFactory()
+    await remplir(t)
+    const avant = await lire(t)
+    await entrer(t, p.code)
+    expect((await synchro(t)).quoi).toBe('ajour')
+    expect(await lire(t)).toEqual(avant)
+    expect((await surServeur()).filter((x) => x.cle.startsWith('seance/'))).toHaveLength(avant.historique.length)
+  })
+  it('compte déjà rempli : rien ne bouge avant la réponse', async () => {
+    const p = await personne()
+    await remplir(p.t); await synchro(p.t)
+    const t = new IDBFactory(), f = { ...sauvegarde().historique[0], id: 'autre1' }
+    await ecrire(t, { profil: sauvegarde().profil, seances: [f] })
+    await entrer(t, p.code)
+    const avant = [await lire(t), await surServeur()]
+    const e = await synchro(t)
+    expect(e).toMatchObject({ quoi: 'choix', ici: { qui: null, seances: 1 } })
+    // continuer à s'entraîner ne change rien
+    await ecrire(t, { seances: [{ ...f, id: 'autre2' }] })
+    expect((await synchro(t)).quoi).toBe('choix')
+    expect(await surServeur()).toEqual(avant[1])
+    expect((await lire(t)).historique).toHaveLength(2)
+  })
+  it('réunir : tout est là, sans doublon, et l’état d’avant reste 30 jours', async () => {
+    const p = await personne()
+    await remplir(p.t); await synchro(p.t)
+    // le même fichier restauré sur l'autre téléphone, plus une séance et un programme à lui
+    const t = new IDBFactory(), s = sauvegarde(), q = dupliquer(s.programme!, 'À lui', temps)
+    await remplir(t)
+    await ecrire(t, (d) => ({ seances: [{ ...s.historique[0], id: 'autre1' }], autres: [...d.autres, q] }))
+    await entrer(t, p.code)
+    await synchro(t)
+    await sur(t, () => M.choisir(p, true))
+    await synchro(p.t)
+    const a = await lire(p.t)
+    expect(vu(await lire(t))).toBe(vu(a))
+    expect(a.historique).toHaveLength(s.historique.length + 1)
+    expect(a.autres.map((x) => x.nom)).toContain('À lui')
+    expect(a.autres).toHaveLength(s.autres.length + 1)
+    expect(await sur(t, S.lireTiroirs)).toMatchObject([{ copie: true, seances: s.historique.length + 1 }])
+    temps += 31 * J
+    await sur(t, () => S.nettoyerTiroirs())
+    expect(await sur(t, S.lireTiroirs)).toEqual([])
+  })
+  it('ranger à part : le compte arrive seul, et ce qui était là reste récupérable, sans date limite', async () => {
+    const p = await personne()
+    await remplir(p.t); await synchro(p.t)
+    const t = new IDBFactory()
+    await ecrire(t, { profil: sauvegarde().profil, seances: [{ ...sauvegarde().historique[0], id: 'autre1' }] })
+    await entrer(t, p.code)
+    await synchro(t)
+    await sur(t, () => M.choisir(p, false))
+    expect(vu(await lire(t))).toBe(vu(await lire(p.t)))
+    expect(JSON.stringify(await surServeur())).not.toContain('autre1')
+    temps += 400 * J
+    await sur(t, () => S.nettoyerTiroirs())
+    const [x] = await sur(t, S.lireTiroirs)
+    expect(x).toMatchObject({ copie: false, nom: null, seances: 1 })
+    expect((await sur(t, () => S.lireTiroir(x.cle)))!.historique[0].id).toBe('autre1')
+  })
+})
+
+describe('deux personnes sur le même téléphone', () => {
+  it('chacune retrouve ses données, même ce qui n’était pas encore envoyé, et rien ne se mélange', async () => {
+    const lea = await personne('Léa'), sam = await personne('Sam'), t = lea.t
+    await remplir(t); await synchro(t)
+    await ecrire(sam.t, { profil: sauvegarde().profil, seances: [{ ...sauvegarde().historique[0], id: 'sam1' }] }); await synchro(sam.t)
+    // Léa note une séance sans réseau, puis Sam prend le téléphone
+    panne = () => 'aller'
+    await ecrire(t, { seances: [{ ...sauvegarde().historique[0], id: 'lea9' }] })
+    await synchro(t)
+    await sur(t, () => C.oublier())
+    panne = () => null
+    const deLea = vu(await lire(t))
+    await entrer(t, sam.code)
+    expect(await synchro(t)).toMatchObject({ quoi: 'choix', ici: { qui: { surnom: 'Léa' } } })
+    await sur(t, () => M.choisir(sam, false))
+    expect((await lire(t)).historique.map((x) => x.id)).toEqual(['sam1'])
+    expect(await sur(t, S.lireTiroirs)).toMatchObject([{ nom: 'Léa', copie: false }])
+    await ecrire(t, { seances: [{ ...sauvegarde().historique[0], id: 'sam2' }] })
+    await synchro(t)
+    // Léa revient
+    await sur(t, () => C.oublier())
+    await entrer(t, lea.code)
+    await synchro(t)
+    await sur(t, () => M.choisir(lea, false))
+    expect(vu(await lire(t))).toBe(deLea)
+    const par = async (id: string) => (await surServeur()).filter((x) => x.compte === id && x.cle.startsWith('seance/')).map((x) => x.cle)
+    expect(await par(lea.id)).toContain('seance/lea9')
+    expect((await par(lea.id)).filter((x) => x.includes('sam'))).toEqual([])
+    expect((await par(sam.id)).sort()).toEqual(['seance/sam1', 'seance/sam2'])
+  })
+  it('un compte refait : la personne réunit ses données, et tout repart vers le nouveau', async () => {
+    const p = await personne('Léa')
+    await remplir(p.t); await synchro(p.t)
+    const avant = vu(await lire(p.t))
+    await env.BASE.prepare('DELETE FROM appareils').run()
+    await env.BASE.prepare('DELETE FROM comptes').run()
+    expect((await synchro(p.t)).quoi).toBe('eteint')
+    const q = await personne('Léa')
+    await entrer(p.t, q.code)
+    expect((await synchro(p.t)).quoi).toBe('choix')
+    await sur(p.t, () => M.choisir(q, true))
+    const t2 = await neuf(q.code)
+    await synchro(t2)
+    expect(vu(await lire(t2))).toBe(avant)
+  })
+  it('supprimer son compte garde tout ici, et un nouveau compte repart de zéro', async () => {
+    const p = await personne()
+    await remplir(p.t); await synchro(p.t)
+    const avant = await lire(p.t)
+    await sur(p.t, () => M.supprimerCompte(p.id))
+    expect([await lire(p.t), await surServeur()]).toEqual([avant, []])
+    const q = await personne()
+    await entrer(p.t, q.code)
+    expect((await synchro(p.t)).quoi).toBe('ajour')
+    expect((await surServeur()).filter((x) => x.cle.startsWith('seance/'))).toHaveLength(avant.historique.length)
+  })
+  it('chaque lecture et chaque écriture vérifie à qui sont les données', async () => {
+    const lea = await personne('Léa'), sam = await personne('Sam'), t = lea.t
+    await remplir(t); await synchro(t)
+    const avant = await lire(t), f = { ...avant.historique[0], id: 'intrus' }
+    const recue = { cle: 'seance/intrus', rev: 9, le: 1, format: FORMAT, contenu: JSON.stringify(f) }
+    for (const faire of [() => S.aEnvoyer(sam.id, true, FORMAT), () => S.recevoir(sam.id, [recue], 9, FORMAT), () => S.accuser(sam.id, { fiches: [] }, { de: 0, a: 1, acceptees: [], conflits: [recue], versions: [] }, FORMAT), () => S.remettre(sam.id, recue, FORMAT), () => S.oublierCorps(sam.id), () => S.debloquer(sam.id, 1), () => S.depuis(sam.id)] as (() => Promise<unknown>)[]) {
+      await expect(sur(t, faire)).rejects.toThrow(S.AutrePersonne)
+    }
+    expect(await lire(t)).toEqual(avant)
+    demandes = 0
+    for (const faire of [() => C.lirePage(sam.id, 0), () => C.envoyerLot(sam.id, [], []), () => C.lireAnciennes(sam.id), () => C.changerCorps(sam.id, true), () => C.accepter(sam.id)] as (() => Promise<unknown>)[]) expect(await sur(t, () => faire().then(() => 'ok', C.raison))).toBe('autre-compte')
+    expect(demandes).toBe(0)
+  })
+  it('quelqu’un d’autre se connecte pendant un envoi : rien ne part sous son nom', async () => {
+    const lea = await personne('Léa'), sam = await personne('Sam')
+    await remplir(lea.t)
+    await synchro(lea.t)
+    await ecrire(lea.t, { seances: [{ ...sauvegarde().historique[0], id: 'lea9' }] })
+    // le changement de compte arrive juste après la première demande
+    let fait = false
+    const vrai = globalThis.fetch
+    vi.stubGlobal('fetch', async (u: string, x: RequestInit) => {
+      const r = await vrai(u, x)
+      if (!fait) { fait = true; await C.connecter(sam.code) }
+      return r
+    })
+    expect((await synchro(lea.t)).quoi).not.toBe('ajour')
+    vi.stubGlobal('fetch', vrai)
+    expect((await surServeur()).filter((x) => x.compte === sam.id)).toEqual([])
+  })
+})
+
+describe('la même chose changée sur deux téléphones', () => {
+  const deux = async () => { const p = await personne(); await remplir(p.t); await synchro(p.t); const b = await neuf(p.code); await synchro(b); return { p, a: p.t, b } }
+  const partout = async (...l: Tel[]) => { for (let i = 0; i < 2; i++) for (const t of l) await synchro(t); const v = await Promise.all([lire(l[0])]); for (const t of l.slice(1)) expect(vu(await lire(t))).toBe(vu(v[0])); return v[0] }
+  it('séance : la plus récente reste partout, l’autre se remet', async () => {
+    const { p, a, b } = await deux(), f = (await lire(a)).historique[0]
+    await ecrire(a, { seances: [{ ...f, nom: 'De A' }] })
+    await ecrire(b, { seances: [{ ...f, nom: 'De B' }] })
+    // A arrive en premier au serveur, puis B gagne ; ensuite l'inverse
+    const nom = (d: Donnees) => d.historique.find((x) => x.id === f.id)!.nom
+    expect(nom(await partout(a, b))).toBe('De B')
+    const v = await sur(a, () => C.lireAnciennes(p.id))
+    expect(v.map((x) => [x.cle, JSON.parse(x.contenu).nom])).toEqual([[`seance/${f.id}`, 'De A']])
+    expect(await sur(a, () => S.remettre(p.id, v[0], FORMAT))).toBe(true)
+    expect(nom(await partout(a, b))).toBe('De A')
+    expect((await sur(a, () => C.lireAnciennes(p.id))).map((x) => JSON.parse(x.contenu).nom).sort()).toEqual(['De A', 'De B'])
+  })
+  it('séance : celui qui envoie en second mais a changé plus tôt perd, et sa version est gardée', async () => {
+    const { p, a, b } = await deux(), f = (await lire(a)).historique[0]
+    await ecrire(b, { seances: [{ ...f, nom: 'De B' }] })
+    await ecrire(a, { seances: [{ ...f, nom: 'De A' }] })
+    const d = await partout(a, b)
+    expect(d.historique.find((x) => x.id === f.id)!.nom).toBe('De A')
+    expect((await sur(b, () => C.lireAnciennes(p.id))).map((x) => JSON.parse(x.contenu).nom)).toEqual(['De B'])
+  })
+  it('programme : les deux restent', async () => {
+    const { a, b } = await deux(), n = (await lire(a)).autres.length
+    await ecrire(a, (d) => ({ programme: { ...d.programme!, nom: 'De A' } }))
+    await ecrire(b, (d) => ({ programme: { ...d.programme!, nom: 'De B' } }))
+    const d = await partout(a, b)
+    expect(d.programme!.nom).toBe('De A')
+    expect(d.autres).toHaveLength(n + 1)
+    expect(d.autres.map((x) => x.nom)).toContain('De B (autre version)')
+  })
+  it('supprimée d’un côté : partie partout, récupérable ; mais changée ailleurs entre-temps, elle reste', async () => {
+    const { p, a, b } = await deux(), [f, g] = (await lire(a)).historique
+    await ecrire(a, { supprimer: [f.id] })
+    let d = await partout(a, b)
+    expect(d.historique.map((x) => x.id)).not.toContain(f.id)
+    expect((await sur(b, () => C.lireAnciennes(p.id)))).toMatchObject([{ cle: `seance/${f.id}`, raison: 'supprimee' }])
+    await ecrire(b, { seances: [{ ...g, nom: 'Corrigée' }] })
+    await ecrire(a, { supprimer: [g.id] })
+    d = await partout(b, a)
+    expect(d.historique.find((x) => x.id === g.id)!.nom).toBe('Corrigée')
+  })
+  it('achats et trophées se réunissent', async () => {
+    const { a, b } = await deux()
+    await ecrire(a, (d) => ({ boutique: { ...d.boutique, achats: [...d.boutique.achats, { id: 'plante', prix: 1, le: temps }] } }))
+    await ecrire(b, (d) => ({ boutique: { ...d.boutique, achats: [...d.boutique.achats, { id: 'enceinte', prix: 1, le: temps }] } }))
+    expect((await partout(a, b)).boutique.achats.map((x) => x.id)).toEqual(expect.arrayContaining(['plante', 'enceinte']))
+  })
+  it('un écran pas encore à jour n’efface pas ce qui vient d’arriver', async () => {
+    const { a, b } = await deux(), ecran = await lire(a), q = dupliquer(ecran.programme!, 'Arrivé', temps)
+    await ecrire(b, (d) => ({ autres: [...d.autres, q] }))
+    await synchro(b); await synchro(a)
+    // l'écran de A montre encore l'état d'avant
+    const x: Ecriture = { autres: ecran.autres.slice(1), programme: { ...ecran.programme!, nom: 'Renommé' } }
+    await sur(a, () => enregistrer(x, ecran))
+    expect(appliquer(ecran, x).autres.map((y) => y.id)).not.toContain(q.id)
+    const d = await partout(a, b)
+    expect(d.autres.map((y) => y.nom)).toContain('Arrivé')
+    expect(d.programme!.nom).toBe('Renommé')
+    expect(d.autres).toHaveLength(ecran.autres.length)
+  })
+})
+
+describe('le réseau coupe', () => {
+  it('à n’importe quelle demande, à l’aller ou au retour : rien ne se perd ni ne se double', async () => {
+    for (const sens of ['aller', 'retour'] as const) {
+      for (let k = 0; k < 7; k++) {
+        const p = await personne(), b = await neuf(p.code)
+        await remplir(p.t); await synchro(p.t); await synchro(b)
+        const [f, g] = (await lire(b)).historique
+        await ecrire(p.t, (d) => ({ seances: [{ ...f, nom: 'De A' }, { ...f, id: 'neuve' }], programme: { ...d.programme!, nom: 'De A' } }))
+        await ecrire(b, (d) => ({ seances: [{ ...f, nom: 'De B' }], supprimer: [g.id], programme: { ...d.programme!, nom: 'De B' } }))
+        await synchro(p.t)
+        demandes = 0
+        panne = (n) => (n === k ? sens : null)
+        await synchro(b)
+        panne = () => null
+        for (let i = 0; i < 3; i++) { expect((await synchro(b)).quoi).toBe('ajour'); expect((await synchro(p.t)).quoi).toBe('ajour') }
+        const [x, y] = [await lire(p.t), await lire(b)], ou = `${sens} ${k}`
+        expect(vu(x), ou).toBe(vu(y))
+        expect(x.historique.find((z) => z.id === f.id)!.nom, ou).toBe('De B')
+        expect(x.historique.filter((z) => z.id === 'neuve' || z.id === g.id).map((z) => z.id), ou).toEqual(['neuve'])
+        expect(x.autres.filter((z) => z.nom.endsWith('(autre version)')), ou).toHaveLength(1)
+        const v = (await surServeur('versions')).filter((z) => z.compte === p.id).map((z) => JSON.parse(z.contenu).nom).sort()
+        expect(v, ou).toEqual(['De A', g.nom].sort())
+        await vider(env)
+      }
+    }
+  }, 60_000)
+  it('une séance changée pendant son propre envoi repart', async () => {
+    const p = await personne()
+    await remplir(p.t); await synchro(p.t)
+    const f = (await lire(p.t)).historique[0]
+    await ecrire(p.t, { seances: [{ ...f, nom: 'Un' }] })
+    const vrai = globalThis.fetch
+    let fait = false
+    vi.stubGlobal('fetch', async (u: string, x: RequestInit) => {
+      const r = await vrai(u, x)
+      if (x.method === 'POST' && !fait) { fait = true; await enregistrer({ seances: [{ ...f, nom: 'Deux' }] }) }
+      return r
+    })
+    await synchro(p.t)
+    expect((await surServeur()).find((x) => x.cle === `seance/${f.id}`)!.contenu).toContain('"Deux"')
+    expect((await lire(p.t)).historique.find((x) => x.id === f.id)!.nom).toBe('Deux')
+  })
+  it('une séance arrivée d’ailleurs entre la lecture et l’envoi n’est pas sautée', async () => {
+    const p = await personne()
+    await remplir(p.t); await synchro(p.t)
+    const f = (await lire(p.t)).historique[0]
+    await ecrire(p.t, { seances: [{ ...f, id: 'dici' }] })
+    const vrai = globalThis.fetch
+    let fait = false
+    vi.stubGlobal('fetch', async (u: string, x: RequestInit) => {
+      const r = await vrai(u, x)
+      if (x.method === 'GET' && !fait) {
+        fait = true
+        await env.BASE.prepare('UPDATE comptes SET rev = rev + 1').run()
+        await env.BASE.prepare('INSERT INTO fiches (compte, cle, rev, le, format, contenu) VALUES (?1, ?2, (SELECT rev FROM comptes), ?3, ?4, ?5)').bind(p.id, 'seance/dailleurs', temps, FORMAT, JSON.stringify({ ...f, id: 'dailleurs' })).run()
+      }
+      return r
+    })
+    await synchro(p.t)
+    vi.stubGlobal('fetch', vrai)
+    await synchro(p.t)
+    expect((await lire(p.t)).historique.map((x) => x.id)).toEqual(expect.arrayContaining(['dici', 'dailleurs']))
+  })
+  it('sans réseau, l’app garde tout et dit que ça attend', async () => {
+    const p = await personne()
+    panne = () => 'aller'
+    await remplir(p.t)
+    expect(await synchro(p.t)).toEqual({ quoi: 'attente', raison: 'reseau' })
+    expect((await lire(p.t)).historique).toHaveLength(sauvegarde().historique.length)
+  })
+})
+
+describe('des versions différentes de l’app', () => {
+  it('ce qu’une app plus récente a écrit n’est ni lu de travers ni écrasé, et arrive après la mise à jour', async () => {
+    const p = await personne()
+    await remplir(p.t); await synchro(p.t)
+    const b = await neuf(p.code); await synchro(b)
+    const f = (await lire(b)).historique[0], cle = `seance/${f.id}`
+    await env.BASE.prepare('UPDATE comptes SET rev = rev + 1').run()
+    await env.BASE.prepare('UPDATE fiches SET format = ?, contenu = ?, rev = (SELECT rev FROM comptes) WHERE cle = ?').bind(FORMAT + 1, JSON.stringify({ ...f, nom: 'Du futur', champ: 1 }), cle).run()
+    expect((await synchro(b)).quoi).toBe('maj')
+    expect((await lire(b)).historique.find((x) => x.id === f.id)!.nom).toBe(f.nom)
+    // changée ici aussi : elle attend, sans rien écraser
+    await ecrire(b, { seances: [{ ...f, nom: 'D’ici' }, { ...f, id: 'neuve' }] })
+    expect((await synchro(b)).quoi).toBe('maj')
+    expect((await surServeur()).find((x) => x.cle === cle)!.contenu).toContain('Du futur')
+    expect((await surServeur()).map((x) => x.cle)).toContain('seance/neuve')
+    // l'app est à jour : le format est connu
+    await env.BASE.prepare('UPDATE fiches SET format = ?').bind(FORMAT).run()
+    await sur(b, async () => { await S.debloquer(p.id, FORMAT + 1) })
+    expect((await synchro(b)).quoi).toBe('ajour')
+    expect((await lire(b)).historique.find((x) => x.id === f.id)!.nom).toBe('D’ici')
+    expect((await surServeur('versions')).map((x) => x.contenu).join()).toContain('Du futur')
+  })
+  it('un compte d’avant attend que la personne active la synchronisation', async () => {
+    const p = await personne('Léa', 1), t = await neuf(p.code)
+    await remplir(t)
+    demandes = 0
+    expect((await synchro(t)).quoi).toBe('accord')
+    expect([demandes, await surServeur()]).toEqual([0, []])
+    await sur(t, () => M.activer(p.id))
+    expect(M.etatActuel().quoi).toBe('ajour')
+    expect((await surServeur()).length).toBeGreaterThan(5)
+  })
+})
+
+describe('au hasard', () => {
+  /** Un hasard qui se rejoue. */
+  const hasard = (g: number) => () => { g = (g * 1103515245 + 12345) % 2147483648; return g / 2147483648 }
+  it('trois téléphones, des coupures, des changements partout : tout finit pareil et aucune séance ne disparaît', async () => {
+    for (let graine = 1; graine <= Number(process.env.GRAINES ?? 4); graine++) {
+      const h = hasard(graine), de = <T,>(l: T[]) => l[Math.floor(h() * l.length)]
+      const p = await personne()
+      await remplir(p.t); await synchro(p.t)
+      const tels = [p.t, await neuf(p.code), await neuf(p.code)]
+      for (const t of tels) await synchro(t)
+      const creees = new Set((await lire(p.t)).historique.map((x) => x.id)), supprimees = new Set<string>()
+      // chaque nom écrit doit se retrouver, sauf si quelqu'un l'a remplacé ou supprimé en le voyant
+      const ecrits = new Set<string>(), vus = new Set<string>(), base = (x: string) => x.replace(/ \(autre version\)$/, '')
+      let n = 0
+      for (let pas = 0; pas < 40; pas++) {
+        const t = de(tels), d = await lire(t), quoi = h()
+        if (quoi < 0.2) { const id = `n${graine}x${n++}`; creees.add(id); ecrits.add(`c${n}`); await ecrire(t, { seances: [{ ...sauvegarde().historique[0], id, nom: `c${n}` }] }) }
+        else if (quoi < 0.35 && d.historique.length) { const f = de(d.historique); ecrits.add(`m${++n}`); vus.add(f.nom); await ecrire(t, { seances: [{ ...f, nom: `m${n}` }] }) }
+        else if (quoi < 0.42 && d.historique.length) { const f = de(d.historique); supprimees.add(f.id); vus.add(f.nom); await ecrire(t, { supprimer: [f.id] }) }
+        else if (quoi < 0.5 && d.programme) { vus.add(base(d.programme.nom)); ecrits.add(`p${++n}`); await ecrire(t, { programme: { ...d.programme, nom: `p${n}` } }) }
+        else if (quoi < 0.55 && d.autres.length) { vus.add(base(d.autres[0].nom)); await ecrire(t, { autres: d.autres.slice(1) }) }
+        else if (quoi < 0.6) { ecrits.add(`q${++n}`); await ecrire(t, { autres: [...d.autres, dupliquer(sauvegarde().programme!, `q${n}`, temps)] }) }
+        else {
+          demandes = 0
+          const k = Math.floor(h() * 5), sens = h() < 0.5 ? 'aller' : 'retour'
+          if (h() < 0.5) panne = (i) => (i === k ? sens : null)
+          await synchro(t)
+          panne = () => null
+        }
+      }
+      for (let i = 0; i < 4; i++) for (const t of tels) await synchro(t)
+      const l = await Promise.all([lire(tels[0])]).then(async ([a]) => [a, await lire(tels[1]), await lire(tels[2])])
+      expect(new Set(l.map((d) => vu(d))).size, `graine ${graine}`).toBe(1)
+      const ids = l[0].historique.map((x) => x.id)
+      expect(new Set(ids).size).toBe(ids.length)
+      for (const id of creees) if (!supprimees.has(id)) expect(ids, `graine ${graine}`).toContain(id)
+      const restent = new Set([...l[0].historique, ...l[0].autres, ...(l[0].programme ? [l[0].programme] : []), ...(await surServeur('versions')).map((x) => JSON.parse(x.contenu) as { nom: string })].map((x) => base(x.nom)))
+      expect([...ecrits].filter((x) => !vus.has(x) && !restent.has(x)), `graine ${graine}`).toEqual([])
+      // ce que voit un téléphone neuf est pareil
+      const t = await neuf(p.code)
+      await synchro(t)
+      expect(vu(await lire(t))).toBe(vu(l[0]))
+      expect(await sur(t, () => lireCle('proprietaire'))).toEqual({ id: p.id, surnom: p.surnom })
+      await vider(env)
+    }
+  }, 120_000)
+  it('un téléphone vide n’efface jamais le compte', async () => {
+    const p = await personne()
+    await remplir(p.t); await synchro(p.t)
+    const n = (await surServeur()).length, t = await neuf(p.code)
+    expect(await lire(t)).toEqual(VIDE)
+    await synchro(t); await synchro(t)
+    expect(await surServeur()).toHaveLength(n)
+    expect((await surServeur()).every((x) => x.contenu !== null)).toBe(true)
+  })
+})

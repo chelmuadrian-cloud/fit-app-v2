@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Donnees, Ecriture } from '../donnees/base'
+import { SERVEUR } from '../compte/client'
 import { solde } from '../donnees/boutique'
 import { catalogue } from '../donnees/exercices'
 import { minutes } from '../donnees/programme'
@@ -18,6 +19,7 @@ export function Salle({ d, ecrire }: { d: Donnees; ecrire: (x: Ecriture) => void
     return (
       <Ecran titre={NOM} classe="accueil" pied={<a className="principal" href="#/questions/1">Commencer</a>}>
         <VueSalle d={d} ecrire={ecrire} />
+        {SERVEUR && <a className="secondaire" href="#/moi/compte/secours">J’ai déjà un compte</a>}
         {!installee() && <Installer />}
       </Ecran>
     )

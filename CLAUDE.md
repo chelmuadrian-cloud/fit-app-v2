@@ -25,6 +25,9 @@ Lire `docs/SUIVI.md` au début de chaque séance, dire en 3 lignes où on en est
 - Icônes : `python3 outils/icones/icones.py`.
 - Serveur des comptes dans `serveur/` : un Worker Cloudflare et une base D1. `src/index.ts` n'exporte que le Worker, tout est dans `src/comptes.ts`. Une nouvelle route se déclare dans `ROUTES` avec qui y a droit (`tous`, `compte`, `admin`) ; elle agit sur le compte du jeton, jamais sur un identifiant reçu. Aucun code ni jeton en clair dans la base, les journaux ou les réponses d'erreur.
 - Côté app, `src/compte/client.ts` garde la connexion à part des données d'entraînement : jamais dans une sauvegarde. Le compte n'apparaît que si `SERVEUR` est rempli.
+- Synchronisation dans `src/synchro/` : `fiches.ts` découpe les données (une fiche par séance, programme, exercice, pesée, réglage) et règle les conflits, sans rien toucher ; `stock.ts` lit et écrit la base, une transaction par fonction, en vérifiant à qui sont les données ; `moteur.ts` décide quand et dans quel ordre. Le serveur (`serveur/src/fiches.ts`) refuse une fiche si l'app n'a pas vu sa dernière version ; c'est l'app qui tranche.
+- Écrire des données : toujours par `enregistrer` de `base.ts`, qui marque ce qui a changé. Une nouvelle liste à synchroniser s'ajoute dans `LISTES`, `enFiches`, `assembler` et `lireFiche`, avec sa clé dans `CLE` du serveur. Ne jamais changer une clé existante.
+- Un nouveau format : une app plus ancienne laisse de côté ce qu'elle ne sait pas lire, sans l'écraser. Il faut donc bien augmenter `FORMAT`.
 - Essai local : dans `serveur/`, `npx wrangler d1 migrations apply fit-app-v2 --local`, puis `npx wrangler dev --var ORIGINES:http://localhost:5173 --var CODE_ADMIN:` suivi de 16 signes ; et `VITE_SERVEUR=http://localhost:8787 npm run dev`.
 
 ## Interface

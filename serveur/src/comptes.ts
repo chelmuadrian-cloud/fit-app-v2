@@ -2,11 +2,12 @@
  * Le serveur des comptes : un Worker Cloudflare et une base D1.
  * Il ne crée, ne renvoie et ne garde aucun code en clair : l'app les fabrique, il n'en garde que l'empreinte.
  */
-import { lireCode, SURNOM_MAX, type Genre } from '../../src/compte/codes.ts'
+import { ACCORD_SYNCHRO, lireCode, SURNOM_MAX, type Genre } from '../../src/compte/codes.ts'
+import { envoyer, lireFiches, lireVersions, changerCorps, FICHES_CORPS_MAX, VERSIONS_JOURS } from './fiches.ts'
 
 /* ---- La base : le strict nécessaire de D1 ---- */
-type Resultat<T> = { results: T[]; meta: { changes: number } }
-type Demande = { bind: (...x: unknown[]) => Demande; first: <T>() => Promise<T | null>; all: <T>() => Promise<Resultat<T>>; run: () => Promise<Resultat<unknown>> }
+export type Resultat<T> = { results: T[]; meta: { changes: number } }
+export type Demande = { bind: (...x: unknown[]) => Demande; first: <T>() => Promise<T | null>; all: <T>() => Promise<Resultat<T>>; run: () => Promise<Resultat<unknown>> }
 export type Base = { prepare: (sql: string) => Demande; batch: <T>(l: Demande[]) => Promise<Resultat<T>[]> }
 /** CODE_ADMIN : un secret posé dans Cloudflare. Il crée le compte administrateur, une seule fois. */
 export type Env = { BASE: Base; ORIGINES: string; CODE_ADMIN?: string }
@@ -17,7 +18,7 @@ export const ESSAIS_MAX = 10
 const CORPS_MAX = 4096
 const UUID = '([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})'
 
-class Refus extends Error {
+export class Refus extends Error {
   constructor(readonly statut: number, readonly code: string) { super(code) }
 }
 
@@ -44,18 +45,18 @@ export function reseau(ip: string): string {
 }
 
 /* ---- Qui demande ---- */
-type Appareil = { id: string; compte: string; surnom: string; admin: number }
-type Contexte = { env: Env; base: Base; t: number; ip: string; corps: Record<string, unknown>; qui: Appareil; cible: string }
+type Appareil = { id: string; compte: string; surnom: string; admin: number; accord: number; corps: number }
+export type Contexte = { env: Env; base: Base; t: number; ip: string; corps: Record<string, unknown>; qui: Appareil; cible: string; question: URLSearchParams }
 
 async function reconnaitre(base: Base, entete: string | null, t: number): Promise<Appareil> {
   const jeton = /^Bearer ([\w-]{43})$/.exec(entete ?? '')?.[1]
   if (!jeton) throw new Refus(401, 'acces-expire')
-  const a = await base.prepare('SELECT a.id, a.compte, a.confirme, c.surnom, c.admin FROM appareils a JOIN comptes c ON c.id = a.compte WHERE a.jeton = ? AND a.jeton_fin > ? AND a.expire_le > ?')
+  const a = await base.prepare('SELECT a.id, a.compte, a.confirme, c.surnom, c.admin, c.accord, c.corps FROM appareils a JOIN comptes c ON c.id = a.compte WHERE a.jeton = ? AND a.jeton_fin > ? AND a.expire_le > ?')
     .bind(await empreinte('jeton', jeton), t, t).first<Appareil & { confirme: number }>()
   if (!a) throw new Refus(401, 'acces-expire')
   // le nouveau jeton est bien arrivé : celui d'avant ne vaut plus rien
   if (!a.confirme) await base.prepare('UPDATE appareils SET confirme = 1 WHERE id = ?').bind(a.id).run()
-  return { id: a.id, compte: a.compte, surnom: a.surnom, admin: a.admin }
+  return { id: a.id, compte: a.compte, surnom: a.surnom, admin: a.admin, accord: a.accord, corps: a.corps }
 }
 
 /** Compte l'essai avant de vérifier le code, pour que mille demandes en même temps ne passent pas. Un code juste ne compte pas. */
@@ -81,8 +82,8 @@ const code = (x: unknown, genre: Genre): string => {
   if (!c) throw new Refus(400, 'invalide')
   return c
 }
-type Compte = { id: string; surnom: string; admin: number }
-const montrer = (c: Compte) => ({ id: c.id, surnom: c.surnom, admin: !!c.admin })
+type Compte = { id: string; surnom: string; admin: number; accord: number; corps: number }
+const montrer = (c: Compte) => ({ id: c.id, surnom: c.surnom, admin: !!c.admin, accord: c.accord, corps: !!c.corps })
 
 /* ---- Entrer ---- */
 async function inscription(c: Contexte) {
@@ -103,7 +104,7 @@ async function inscription(c: Contexte) {
       base.prepare("INSERT INTO acces (id, compte, genre, empreinte, cree_le) SELECT ?, id, 'secours', ?, ? FROM comptes WHERE id = ?").bind(crypto.randomUUID(), secours, t, id),
       base.prepare('INSERT INTO appareils (id, compte, jeton, jeton_fin, renouvellement, cree_le, renouvele_le, expire_le) SELECT ?, id, ?, ?, ?, ?, ?, ? FROM comptes WHERE id = ?')
         .bind(appareil, j.e.jeton, t + DUREES.jeton, j.e.renouvellement, t, t, t + DUREES.appareil, id),
-      base.prepare('SELECT id, surnom, admin FROM comptes WHERE id = ?').bind(id),
+      base.prepare('SELECT id, surnom, admin, accord, corps FROM comptes WHERE id = ?').bind(id),
     ])
     const cree = r.at(-1)!.results[0]
     return cree ? { compte: montrer(cree), ...j.rendre } : null
@@ -118,7 +119,7 @@ async function connexion(c: Contexte) {
     const r = await base.batch<Compte>([
       base.prepare("INSERT INTO appareils (id, compte, jeton, jeton_fin, renouvellement, cree_le, renouvele_le, expire_le) SELECT ?, compte, ?, ?, ?, ?, ?, ? FROM acces WHERE genre = 'secours' AND empreinte = ?")
         .bind(id, j.e.jeton, t + DUREES.jeton, j.e.renouvellement, t, t, t + DUREES.appareil, secours),
-      base.prepare('SELECT c.id, c.surnom, c.admin FROM appareils a JOIN comptes c ON c.id = a.compte WHERE a.id = ?').bind(id),
+      base.prepare('SELECT c.id, c.surnom, c.admin, c.accord, c.corps FROM appareils a JOIN comptes c ON c.id = a.compte WHERE a.id = ?').bind(id),
     ])
     const compte = r[1].results[0]
     return compte ? { compte: montrer(compte), ...j.rendre } : null
@@ -141,7 +142,7 @@ async function renouveler({ base, t, corps }: Contexte) {
     await base.prepare('DELETE FROM appareils WHERE id = ?').bind(appareil).run()
     throw new Refus(401, 'deconnecte')
   }
-  const compte = await base.prepare('SELECT id, surnom, admin FROM comptes WHERE id = ?').bind(a.compte).first<Compte>()
+  const compte = await base.prepare('SELECT id, surnom, admin, accord, corps FROM comptes WHERE id = ?').bind(a.compte).first<Compte>()
   if (!compte) throw new Refus(401, 'deconnecte')
   return { compte: montrer(compte), ...j.rendre }
 }
@@ -154,10 +155,10 @@ async function deconnexion({ base, corps }: Contexte) {
 }
 
 /* ---- Son propre compte : toujours celui du jeton, jamais un identifiant reçu ---- */
-type Fiche = Compte & { cree_le: number; accord: number; accord_le: number }
+type Fiche = Compte & { cree_le: number; accord_le: number }
 async function exporter({ base, qui }: Contexte) {
   const [c, a] = await base.batch<unknown>([
-    base.prepare('SELECT id, surnom, admin, cree_le, accord, accord_le FROM comptes WHERE id = ?').bind(qui.compte),
+    base.prepare('SELECT id, surnom, admin, corps, cree_le, accord, accord_le FROM comptes WHERE id = ?').bind(qui.compte),
     base.prepare('SELECT id, cree_le, renouvele_le, expire_le FROM appareils WHERE compte = ? ORDER BY cree_le').bind(qui.compte),
   ])
   const f = c.results[0] as Fiche
@@ -168,6 +169,8 @@ async function exporter({ base, qui }: Contexte) {
   }
 }
 const effacerCompte = (base: Base, id: string) => [
+  base.prepare('DELETE FROM versions WHERE compte = ?').bind(id),
+  base.prepare('DELETE FROM fiches WHERE compte = ?').bind(id),
   base.prepare('DELETE FROM appareils WHERE compte = ?').bind(id),
   base.prepare('DELETE FROM acces WHERE compte = ?').bind(id),
   base.prepare('DELETE FROM comptes WHERE id = ?').bind(id),
@@ -184,6 +187,14 @@ async function supprimer({ base, qui }: Contexte) {
 async function secours({ base, qui, t, corps }: Contexte) {
   await base.batch(changerSecours(base, qui.compte, await empreinte('secours', code(corps.secours, 'secours')), t, qui.id))
   return {}
+}
+
+/** La personne a lu une nouvelle version de « Tes données ». Un accord ne redescend jamais. */
+async function accorder({ base, qui, t, corps }: Contexte) {
+  const a = corps.accord
+  if (!Number.isInteger(a) || (a as number) < 1 || (a as number) > 1000) throw new Refus(400, 'invalide')
+  await base.prepare('UPDATE comptes SET accord = ?1, accord_le = ?2 WHERE id = ?3 AND accord < ?1').bind(a, t, qui.compte).run()
+  return { accord: Math.max(a as number, qui.accord) }
 }
 
 /* ---- Les amis : l'administrateur seulement ---- */
@@ -226,8 +237,8 @@ async function retirerAmi(c: Contexte) {
 }
 
 /* ---- Les routes ---- */
-/** qui : « tous » sans compte, « compte » avec un jeton, « admin » pour l'administrateur. */
-export type Route = { methode: 'GET' | 'POST' | 'DELETE'; chemin: string; qui: 'tous' | 'compte' | 'admin'; faire: (c: Contexte) => Promise<object> }
+/** qui : « tous » sans compte, « compte » avec un jeton, « admin » pour l'administrateur. synchro : seulement après l'accord. max : taille de la demande. */
+export type Route = { methode: 'GET' | 'POST' | 'DELETE'; chemin: string; qui: 'tous' | 'compte' | 'admin'; faire: (c: Contexte) => Promise<object>; synchro?: true; max?: number }
 export const ROUTES: Route[] = [
   { methode: 'GET', chemin: '/v1/etat', qui: 'tous', faire: async () => ({ ok: true }) },
   { methode: 'POST', chemin: '/v1/inscription', qui: 'tous', faire: inscription },
@@ -237,6 +248,11 @@ export const ROUTES: Route[] = [
   { methode: 'GET', chemin: '/v1/compte', qui: 'compte', faire: exporter },
   { methode: 'DELETE', chemin: '/v1/compte', qui: 'compte', faire: supprimer },
   { methode: 'POST', chemin: '/v1/compte/secours', qui: 'compte', faire: secours },
+  { methode: 'POST', chemin: '/v1/compte/accord', qui: 'compte', faire: accorder },
+  { methode: 'POST', chemin: '/v1/compte/corps', qui: 'compte', faire: changerCorps, synchro: true },
+  { methode: 'GET', chemin: '/v1/fiches', qui: 'compte', faire: lireFiches, synchro: true },
+  { methode: 'POST', chemin: '/v1/fiches', qui: 'compte', faire: envoyer, synchro: true, max: FICHES_CORPS_MAX },
+  { methode: 'GET', chemin: '/v1/versions', qui: 'compte', faire: lireVersions, synchro: true },
   { methode: 'GET', chemin: '/v1/amis', qui: 'admin', faire: amis },
   { methode: 'POST', chemin: '/v1/amis/invitations', qui: 'admin', faire: inviter },
   { methode: 'DELETE', chemin: '/v1/amis/invitations/:id', qui: 'admin', faire: annulerInvitation },
@@ -245,11 +261,11 @@ export const ROUTES: Route[] = [
 ]
 const MOTIFS = ROUTES.map((r) => ({ r, motif: new RegExp(`^${r.chemin.replace(':id', UUID)}$`) }))
 
-async function lireCorps(d: Request): Promise<Record<string, unknown>> {
+async function lireCorps(d: Request, max: number): Promise<Record<string, unknown>> {
   if (d.method !== 'POST') return {}
-  if (!/^application\/json\b/.test(d.headers.get('Content-Type') ?? '') || Number(d.headers.get('Content-Length') ?? 0) > CORPS_MAX) throw new Refus(400, 'invalide')
+  if (!/^application\/json\b/.test(d.headers.get('Content-Type') ?? '') || Number(d.headers.get('Content-Length') ?? 0) > max * 4) throw new Refus(400, 'invalide')
   const texte = await d.text()
-  if (texte.length > CORPS_MAX) throw new Refus(400, 'invalide')
+  if (texte.length > max) throw new Refus(400, 'invalide')
   try {
     const x = JSON.parse(texte)
     if (x && typeof x === 'object' && !Array.isArray(x)) return x
@@ -258,14 +274,15 @@ async function lireCorps(d: Request): Promise<Record<string, unknown>> {
 }
 
 async function repondre(d: Request, env: Env): Promise<object> {
-  const { pathname } = new URL(d.url)
+  const { pathname, searchParams } = new URL(d.url)
   const memes = MOTIFS.filter((x) => x.motif.test(pathname))
   const m = memes.find((x) => x.r.methode === d.method)
   if (!m) throw new Refus(memes.length ? 405 : 404, 'introuvable')
   const t = Date.now()
   const qui = m.r.qui === 'tous' ? null : await reconnaitre(env.BASE, d.headers.get('Authorization'), t)
   if (m.r.qui === 'admin' && !qui!.admin) throw new Refus(403, 'interdit')
-  return m.r.faire({ env, base: env.BASE, t, ip: d.headers.get('CF-Connecting-IP') ?? '', corps: await lireCorps(d), qui: qui!, cible: m.motif.exec(pathname)![1] ?? '' })
+  if (m.r.synchro && qui!.accord < ACCORD_SYNCHRO) throw new Refus(403, 'accord')
+  return m.r.faire({ env, base: env.BASE, t, ip: d.headers.get('CF-Connecting-IP') ?? '', corps: await lireCorps(d, m.r.max ?? CORPS_MAX), qui: qui!, cible: m.motif.exec(pathname)![1] ?? '', question: searchParams })
 }
 
 export default {
@@ -287,13 +304,14 @@ export default {
       return rendre(500, { erreur: 'panne' })
     }
   },
-  /** Chaque nuit : essais, invitations et appareils expirés. */
+  /** Chaque nuit : essais, invitations et appareils expirés, et ce qui a été supprimé il y a plus de 30 jours. */
   async scheduled(_: unknown, env: Env): Promise<void> {
     const t = Date.now()
     await env.BASE.batch([
       env.BASE.prepare('DELETE FROM essais WHERE fin <= ?').bind(t),
       env.BASE.prepare('DELETE FROM invitations WHERE expire_le <= ?').bind(t),
       env.BASE.prepare('DELETE FROM appareils WHERE expire_le <= ?').bind(t),
+      env.BASE.prepare('DELETE FROM versions WHERE garde_le <= ?').bind(t - VERSIONS_JOURS * JOUR),
     ])
   },
 }

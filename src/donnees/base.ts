@@ -5,6 +5,7 @@ import { lirePesees, type Pesee } from './objectifs'
 import { lireProgramme, type Programme } from './programme'
 import { lireButs, type ButAtteint } from './trophees'
 import { NOM_BASE } from '../identite'
+import { assembler, canon, cleSeance, differences, enFiches, LISTES, type Listes } from '../synchro/fiches'
 import { lirePreferences, lireSeanceFaite, PREFERENCES, type EnCours, type Preferences, type SeanceFaite } from './seance'
 
 /** programme : celui qu'on suit. autres : ceux qui sont de côté. */
@@ -26,9 +27,14 @@ export const MIGRATIONS: ((base: IDBDatabase, t: IDBTransaction) => void)[] = [
   (base) => {
     base.createObjectStore('seances', { keyPath: 'id' })
   },
+  // étape C : ce qui reste à envoyer, et les données d'une autre personne rangées à part
+  (base) => {
+    base.createObjectStore('synchro', { keyPath: 'cle' })
+    base.createObjectStore('tiroirs', { keyPath: 'cle' })
+  },
 ]
 
-const attendre = <T>(r: IDBRequest<T>) =>
+export const attendre = <T>(r: IDBRequest<T>) =>
   new Promise<T>((ok, non) => {
     r.onsuccess = () => ok(r.result)
     r.onerror = () => non(r.error)
@@ -46,15 +52,23 @@ export function ouvrir(migrations = MIGRATIONS): Promise<IDBDatabase> {
   })
 }
 
-async function avec<T>(mode: IDBTransactionMode, faire: (reglages: IDBObjectStore, seances: IDBObjectStore) => Promise<T>): Promise<T> {
+/** Tout se passe dans une seule transaction : tout, ou rien. Une erreur annule ce qui était déjà écrit. */
+export async function avec<T>(mode: IDBTransactionMode, faire: (reglages: IDBObjectStore, seances: IDBObjectStore, synchro: IDBObjectStore, tiroirs: IDBObjectStore) => Promise<T>): Promise<T> {
   const base = await ouvrir()
   try {
-    const t = base.transaction(['reglages', 'seances'], mode)
+    const t = base.transaction(['reglages', 'seances', 'synchro', 'tiroirs'], mode)
     const fini = new Promise<void>((ok, non) => {
       t.oncomplete = () => ok()
       t.onabort = t.onerror = () => non(t.error)
     })
-    const [valeur] = await Promise.all([faire(t.objectStore('reglages'), t.objectStore('seances')), fini])
+    const fait = faire(t.objectStore('reglages'), t.objectStore('seances'), t.objectStore('synchro'), t.objectStore('tiroirs')).catch((e) => {
+      try { t.abort() } catch { /* déjà finie */ }
+      throw e
+    })
+    // l'annulation fait aussi échouer « fini » : c'est la vraie raison qu'on rend
+    fini.catch(() => {})
+    const valeur = await fait
+    await fini
     return valeur
   } finally {
     base.close()
@@ -103,35 +117,82 @@ export async function charger(): Promise<Donnees> {
 // les enregistrements se suivent dans l'ordre des gestes, même très rapides
 let file: Promise<unknown> = Promise.resolve()
 
-/** Enregistre tout ou rien : si une partie échoue, le téléphone garde l'état précédent. */
-export function enregistrer({ seances, supprimer, ...x }: Ecriture): Promise<void> {
-  const suite = file.then(() =>
-    avec('readwrite', async (r, s) => {
-      await Promise.all([
-        ...Object.entries(x).map(([cle, valeur]) => attendre(r.put(valeur, cle))),
-        ...(seances ?? []).map((f) => attendre(s.put(f))),
-        ...(supprimer ?? []).map((id) => attendre(s.delete(id))),
-      ])
-    }))
+/** Écrit après tout ce qui attend déjà. */
+export function enFile<T>(faire: () => Promise<T>): Promise<T> {
+  const suite = file.then(faire)
   file = suite.catch(() => {})
   return suite
+}
+
+/**
+ * L'état d'une fiche. le : quand elle a changé ici. n : augmente à chaque changement, pour savoir si elle a bougé pendant un envoi.
+ * rev : la dernière version vue du serveur, 0 si aucune. sale : à envoyer. archiver : la version du serveur a perdu, il doit la garder.
+ * bloquee : écrite par une app plus récente, on n'y touche pas avant la mise à jour.
+ */
+export type Marque = { cle: string; le: number; n: number; rev: number; sale: boolean; supprime?: true; archiver?: true; bloquee?: true }
+export async function marquer(m: IDBObjectStore, cle: string, t: number, supprime: boolean): Promise<void> {
+  const a = (await attendre(m.get(cle))) as Marque | undefined
+  await attendre(m.put({ cle, le: t, n: (a?.n ?? 0) + 1, rev: a?.rev ?? 0, sale: true, ...(supprime && { supprime: true as const }), ...(a?.archiver && { archiver: true as const }), ...(a?.bloquee && { bloquee: true as const }) } satisfies Marque))
+}
+
+export async function lireListes(r: IDBObjectStore): Promise<Listes | null> {
+  const x = Object.fromEntries(await Promise.all(LISTES.map(async (k) => [k, await attendre(r.get(k))])))
+  return lireDonnees(x)
+}
+export const ecrireListes = (r: IDBObjectStore, l: Partial<Listes>) => Promise.all(Object.entries(l).map(([cle, valeur]) => attendre(r.put(valeur, cle))))
+
+/**
+ * Enregistre tout ou rien : si une partie échoue, le téléphone garde l'état précédent.
+ * avant : ce que l'écran montrait. Seul ce qui a changé à l'écran s'écrit : un programme arrivé d'un autre téléphone pendant ce temps n'est ni effacé ni remplacé.
+ */
+export function enregistrer({ seances, supprimer, ...x }: Ecriture, avant?: Listes, t = Date.now()): Promise<void> {
+  return enFile(() => avec('readwrite', async (r, s, m) => {
+    const listes = Object.fromEntries(Object.entries(x).filter(([k]) => (LISTES as readonly string[]).includes(k))) as Partial<Listes>
+    if (Object.keys(listes).length) {
+      const ici = await lireListes(r)
+      if (!ici) await ecrireListes(r, listes)
+      else {
+        // un exercice créé ne s'enlève pas : un programme venu d'un autre téléphone peut s'en servir
+        if (listes.perso) listes.perso = [...listes.perso, ...ici.perso.filter((e) => !listes.perso!.some((y) => y.id === e.id))]
+        const vu: Listes = avant ?? ici
+        const { mises, enlevees } = differences(enFiches(vu), enFiches({ ...vu, ...listes }))
+        const memes = LISTES.every((k) => canon(vu[k]) === canon(ici[k]))
+        if (memes) await ecrireListes(r, listes)
+        else {
+          const f = enFiches(ici)
+          for (const [cle, y] of mises) f.set(cle, y)
+          for (const cle of enlevees) f.delete(cle)
+          await ecrireListes(r, assembler(f, ici))
+        }
+        for (const cle of mises.keys()) await marquer(m, cle, t, false)
+        for (const cle of enlevees) await marquer(m, cle, t, true)
+      }
+    }
+    for (const [cle, valeur] of Object.entries(x)) if (!(cle in listes)) await attendre(r.put(valeur, cle))
+    for (const f of seances ?? []) {
+      const deja = await attendre(s.get(f.id))
+      await attendre(s.put(f))
+      if (canon(deja) !== canon(f)) await marquer(m, cleSeance(f.id), t, false)
+    }
+    for (const id of supprimer ?? []) {
+      const deja = await attendre(s.get(id))
+      await attendre(s.delete(id))
+      if (deja) await marquer(m, cleSeance(id), t, true)
+    }
+  }))
 }
 
 /** Une clé à part des données d'entraînement (la connexion au compte) : jamais dans une sauvegarde, mais effacée par « Tout effacer ». */
 export const lireCle = (cle: string): Promise<unknown> => avec('readonly', (r) => attendre(r.get(cle)))
 export function ecrireCle(cle: string, valeur: unknown): Promise<void> {
-  const suite = file.then(() => avec('readwrite', async (r) => { await (valeur === null ? attendre(r.delete(cle)) : attendre(r.put(valeur, cle))) }))
-  file = suite.catch(() => {})
-  return suite
+  return enFile(() => avec('readwrite', async (r) => { await (valeur === null ? attendre(r.delete(cle)) : attendre(r.put(valeur, cle))) }))
 }
 
-/** Remet l'app à zéro : profil, programme, séances, achats, trophées. Rien ne reste sur le téléphone. */
+/** Remet l'app à zéro : profil, programme, séances, achats, trophées, et ce qui était rangé à part. Rien ne reste sur le téléphone. */
 export function toutEffacer(): Promise<void> {
-  const suite = file.then(() => avec('readwrite', async (r, s) => {
-    await Promise.all([attendre(r.clear()), attendre(s.clear())])
+  return enFile(() => avec('readwrite', async (r, s, m, tiroirs) => {
+    await Promise.all([r, s, m, tiroirs].map((x) => attendre(x.clear())))
   }))
-  file = suite.catch(() => {})
-  return suite
 }
 
 /** L'état de l'app après une écriture. */

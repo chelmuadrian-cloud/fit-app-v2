@@ -24,5 +24,7 @@ export function lireCode(texte: unknown, genre: Genre): string | null {
 }
 
 /** Le texte « Tes données » que la personne a accepté. À augmenter si ce texte change vraiment. */
-export const ACCORD = 1
+export const ACCORD = 2
+/** À partir de ce texte, la personne accepte que ses séances aillent sur le serveur. */
+export const ACCORD_SYNCHRO = 2
 export const SURNOM_MAX = 30

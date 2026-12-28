@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Donnees, Ecriture } from '../donnees/base'
 import { reunir } from '../donnees/boutique'
 import { reunirPesees } from '../donnees/objectifs'
@@ -8,6 +8,8 @@ import { reunirButs } from '../donnees/trophees'
 import { SERVEUR, useConnexion, useCoupe, type Connexion } from '../compte/client'
 import { NOMBRE_QUESTIONS } from '../navigation'
 import { donner } from '../partager'
+import { useSynchro } from '../synchro/moteur'
+import { lireTiroirs } from '../synchro/stock'
 import { Ecran, Feuille, Ligne, Vide } from './Cadre'
 import { Compte } from './Compte'
 import { installee, Installer } from './Installer'
@@ -35,8 +37,8 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
     if ('erreur' in r) dire(r.erreur)
     else setLue(r.sauvegarde)
   }
-  const connexion = useConnexion(), coupe = useCoupe()
-  if (SERVEUR && page[0] === 'compte') return <Compte page={page.slice(1)} />
+  const connexion = useConnexion(), coupe = useCoupe(), { quoi } = useSynchro()
+  if (SERVEUR && page[0] === 'compte') return <Compte d={d} page={page.slice(1)} dire={dire} />
   if (p && page[0] === 'poids') return <MonPoids d={d} page={page.slice(1)} racine="moi/poids" retour="moi/question/6" ecrire={ecrire} />
   const n = page[0] === 'question' ? Number(page[1]) : 0
   return (
@@ -53,7 +55,7 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
           </ul>
         ) : <Vide n="cible" action={<a className="principal" href="#/questions/1">Commencer</a>}>Quelques questions pour te connaître.</Vide>}
         <ul className="liste">
-          {SERVEUR && <Ligne nom="Compte" valeur={connexion ? connexion.compte.surnom : coupe ? 'Déconnecté' : 'Facultatif'} vers="moi/compte" />}
+          {SERVEUR && <Ligne nom="Compte" valeur={connexion ? (quoi === 'accord' ? 'À activer' : quoi === 'choix' ? 'À choisir' : connexion.compte.surnom) : coupe ? 'Déconnecté' : 'Facultatif'} vers="moi/compte" />}
           {p && <Ligne nom="Sauvegarder" onClick={() => void donnerFichier(d).then((x) => x && dire(x))} />}
           <Ligne nom="Restaurer" onClick={() => fichier.current?.click()} />
           {!installee() && <Ligne nom="Installer l’app" vers="moi/installer" />}
@@ -68,7 +70,7 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
       {page[0] === 'installer' && <Feuille titre="Installer" fermer="moi"><Installer /></Feuille>}
       {page[0] === 'effacer' && <Effacer d={d} connexion={connexion} effacer={effacer} dire={dire} />}
       {lue && <Restaurer d={d} lue={lue} fermer={() => setLue(null)} restaurer={async () => {
-        await enregistrer({ profil: lue.profil, programme: lue.programme, autres: lue.autres, pesees: reunirPesees(d.pesees, lue.pesees), perso: lue.perso, seances: lue.historique, boutique: reunir(d.boutique, lue.boutique), buts: reunirButs(d.buts, lue.buts) }).then(() => dire('Sauvegarde restaurée.'), () => {})
+        await enregistrer({ profil: lue.profil, programme: lue.programme, autres: lue.autres, pesees: reunirPesees(d.pesees, lue.pesees), perso: [...lue.perso, ...d.perso.filter((x) => !lue.perso.some((y) => y.id === x.id))], seances: lue.historique, boutique: reunir(d.boutique, lue.boutique), buts: reunirButs(d.buts, lue.buts) }).then(() => dire('Sauvegarde restaurée.'), () => {})
         setLue(null)
       }} />}
     </>
@@ -101,11 +103,14 @@ function Restaurer({ d, lue, fermer, restaurer }: { d: Donnees; lue: Sauvegarde;
 /** Ce qui part, une sauvegarde proposée, et un seul bouton rouge. */
 function Effacer({ d, connexion, effacer, dire }: { d: Donnees; connexion: Connexion | null; effacer: () => Promise<void>; dire: (x: string) => void }) {
   const [erreur, setErreur] = useState('')
+  const [ranges, setRanges] = useState<string[]>([])
+  useEffect(() => { lireTiroirs().then((l) => setRanges(l.flatMap((x) => (x.copie ? [] : [x.nom ? `les données de ${x.nom}` : 'des données d’avant ton compte']))), () => {}) }, [])
   const n = d.historique.length
   return (
     <Feuille titre="Tout effacer ?" bouton="Annuler" fermer="moi" pied={<button className="principal rouge" onClick={() => effacer().catch(() => setErreur('Rien n’a été effacé. Réessaie.'))}>Tout effacer</button>}>
       <p className="attention">Profil, programmes, {n ? `${n} séance${n > 1 ? 's' : ''}` : 'séances'}, points et trophées. Impossible de revenir en arrière.</p>
-      {connexion && <p className="petit-texte">Ce téléphone sera déconnecté. Ton compte reste : pour le supprimer, va dans Compte.</p>}
+      {ranges.length > 0 && <p className="attention">Aussi ce qui est rangé ici : {ranges.join(', ')}.</p>}
+      {connexion && <p className="petit-texte">Ce téléphone sera déconnecté. Ton compte et ce qui est déjà envoyé restent : pour les supprimer, va dans Compte.</p>}
       {connexion?.aNoter && <a className="secondaire" href="#/moi/compte/code">Noter d’abord mon code de secours</a>}
       <p role="alert" className="erreur">{erreur}</p>
       {d.profil && <button className="secondaire" onClick={() => void donnerFichier(d).then((x) => x && dire(x))}>Sauvegarder d’abord</button>}
