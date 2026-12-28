@@ -28,6 +28,7 @@ Lire `docs/SUIVI.md` au début de chaque séance, dire en 3 lignes où on en est
 - Synchronisation dans `src/synchro/` : `fiches.ts` découpe les données (une fiche par séance, programme, exercice, pesée, réglage) et règle les conflits, sans rien toucher ; `stock.ts` lit et écrit la base, une transaction par fonction, en vérifiant à qui sont les données ; `moteur.ts` décide quand et dans quel ordre. Le serveur (`serveur/src/fiches.ts`) refuse une fiche si l'app n'a pas vu sa dernière version ; c'est l'app qui tranche.
 - Écrire des données : toujours par `enregistrer` de `base.ts`, qui marque ce qui a changé. Une nouvelle liste à synchroniser s'ajoute dans `LISTES`, `enFiches`, `assembler` et `lireFiche`, avec sa clé dans `CLE` du serveur. Ne jamais changer une clé existante.
 - Un nouveau format : une app plus ancienne laisse de côté ce qu'elle ne sait pas lire, sans l'écraser. Il faut donc bien augmenter `FORMAT`.
+- Gênes et douleurs (`src/donnees/genes.ts`) : données de santé, jamais dans `LISTES` ni sur le serveur. Un nouvel exercice du catalogue s'ajoute aussi aux zones qu'il sollicite. L'image du corps et la place des zones (`src/corps.ts`) se refont avec `python3 outils/dessins/corps.py`.
 - Essai local : dans `serveur/`, `npx wrangler d1 migrations apply fit-app-v2 --local`, puis `npx wrangler dev --var ORIGINES:http://localhost:5173 --var CODE_ADMIN:` suivi de 16 signes ; et `VITE_SERVEUR=http://localhost:8787 npm run dev`.
 
 ## Interface

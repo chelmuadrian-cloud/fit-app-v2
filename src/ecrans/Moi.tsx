@@ -12,6 +12,7 @@ import { useSynchro } from '../synchro/moteur'
 import { lireTiroirs } from '../synchro/stock'
 import { Ecran, Feuille, Ligne, Vide } from './Cadre'
 import { Compte } from './Compte'
+import { Genes } from './Genes'
 import { installee, Installer } from './Installer'
 import { MonPoids } from './Poids'
 import { UneReponse } from './Questions'
@@ -40,6 +41,7 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
   const connexion = useConnexion(), coupe = useCoupe(), { quoi } = useSynchro()
   if (SERVEUR && page[0] === 'compte') return <Compte d={d} page={page.slice(1)} dire={dire} />
   if (p && page[0] === 'poids') return <MonPoids d={d} page={page.slice(1)} racine="moi/poids" retour="moi/question/6" ecrire={ecrire} />
+  if (p && page[0] === 'genes') return <Genes d={d} page={page.slice(1)} ecrire={ecrire} />
   const n = page[0] === 'question' ? Number(page[1]) : 0
   return (
     <>
@@ -66,11 +68,11 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
         </ul>
         <input ref={fichier} type="file" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde" onChange={(e) => { void ouvrir(e.target.files?.[0]); e.target.value = '' }} />
       </Ecran>
-      {p && n >= 1 && n <= NOMBRE_QUESTIONS && <UneReponse key={n} n={n} profil={p} poids={d.pesees.at(-1)?.kg} changer={(profil) => { enregistrer({ profil }).catch(() => {}) }} />}
+      {p && n >= 1 && n <= NOMBRE_QUESTIONS && <UneReponse key={n} n={n} profil={p} poids={d.pesees.at(-1)?.kg} genes={d.genes.length} changer={(profil) => { enregistrer({ profil }).catch(() => {}) }} />}
       {page[0] === 'installer' && <Feuille titre="Installer" fermer="moi"><Installer /></Feuille>}
       {page[0] === 'effacer' && <Effacer d={d} connexion={connexion} effacer={effacer} dire={dire} />}
       {lue && <Restaurer d={d} lue={lue} fermer={() => setLue(null)} restaurer={async () => {
-        await enregistrer({ profil: lue.profil, programme: lue.programme, autres: lue.autres, pesees: reunirPesees(d.pesees, lue.pesees), perso: [...lue.perso, ...d.perso.filter((x) => !lue.perso.some((y) => y.id === x.id))], seances: lue.historique, boutique: reunir(d.boutique, lue.boutique), buts: reunirButs(d.buts, lue.buts) }).then(() => dire('Sauvegarde restaurée.'), () => {})
+        await enregistrer({ profil: lue.profil, programme: lue.programme, autres: lue.autres, pesees: reunirPesees(d.pesees, lue.pesees), perso: [...lue.perso, ...d.perso.filter((x) => !lue.perso.some((y) => y.id === x.id))], seances: lue.historique, boutique: reunir(d.boutique, lue.boutique), buts: reunirButs(d.buts, lue.buts), ...(lue.genes.length > 0 && { genes: lue.genes }) }).then(() => dire('Sauvegarde restaurée.'), () => {})
         setLue(null)
       }} />}
     </>

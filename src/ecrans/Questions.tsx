@@ -3,7 +3,7 @@ import { AGE, ageActuel, DUREES, JOURS, LIEUX, MACHINES, MATERIEL, NIVEAUX, OBJE
 import { POIDS } from '../donnees/objectifs'
 import { texteNombre } from '../donnees/seance'
 import { NOMBRE_QUESTIONS } from '../navigation'
-import { Ecran, Feuille, Icone } from './Cadre'
+import { Ecran, Feuille, Icone, Ligne } from './Cadre'
 import { Nombre } from './Seance'
 
 const cles = <T extends object>(o: T) => Object.keys(o) as (keyof T)[]
@@ -79,12 +79,13 @@ export function Question({ n, depart, surSuite, surRetour }: { n: number; depart
 }
 
 /** Une seule réponse à changer, depuis Moi. Chaque toucher est gardé. */
-export function UneReponse({ n, profil, poids, changer }: { n: number; profil: Profil; poids?: number; changer: (p: Profil) => void }) {
+export function UneReponse({ n, profil, poids, genes, changer }: { n: number; profil: Profil; poids?: number; genes: number; changer: (p: Profil) => void }) {
   const choisir = (x: Brouillon) => changer({ ...profil, ...x })
   return (
     <Feuille titre={TITRES[n - 1]} fermer="moi">
       <Reponses n={n} b={profil} choisir={choisir} />
       {n === 6 && <Mesures b={profil} choisir={choisir} poids={<a className="ligne" href="#/moi/poids"><span className="nom-ligne">Poids</span><em>{poids ? `${texteNombre(poids)}\u00a0kg` : 'À noter'}</em><Icone n="droite" /></a>} />}
+      {n === 6 && <ul className="liste"><Ligne nom="Gênes et douleurs" valeur={genes ? `${genes} zone${genes > 1 ? 's' : ''}` : 'Aucune'} vers="moi/genes" /></ul>}
     </Feuille>
   )
 }

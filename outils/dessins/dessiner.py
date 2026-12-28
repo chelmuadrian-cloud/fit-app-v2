@@ -154,4 +154,4 @@ async def main():
             cv2.imwrite(str(RACINE / f'public/dessins-{nom}.webp'), planche, [cv2.IMWRITE_WEBP_QUALITY, 86])
         await b.close()
 
-asyncio.run(main())
+if __name__ == '__main__': asyncio.run(main())

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Catalogue } from '../donnees/exercices'
+import type { Gene } from '../donnees/genes'
 import { ATELIERS, changerCourse, creerHyrox, dateProposee, DIVISIONS, enDate, exerciceAtelier, joursAvant, lireDate, PALIERS, palierPropose, passerPalier, QUI, texteAvant, texteCharge, texteDateCourse, type Reponses } from '../donnees/hyrox'
 import { JOURS, type Profil } from '../donnees/profil'
 import type { Programme } from '../donnees/programme'
@@ -55,13 +56,13 @@ function Etapes({ r, profil, cat }: { r: Reponses; profil: Profil; cat: Catalogu
 }
 
 /** Un nouveau programme Hyrox : quelques choix, et la semaine est prête. */
-export function NouvelHyrox({ profil, cat, nomVoulu, noms, ajouter }: { profil: Profil; cat: Catalogue; nomVoulu: string; noms: string[]; ajouter: (p: Programme) => void }) {
+export function NouvelHyrox({ profil, cat, genes, nomVoulu, noms, ajouter }: { genes: Gene[]; profil: Profil; cat: Catalogue; nomVoulu: string; noms: string[]; ajouter: (p: Programme) => void }) {
   const [r, setR] = useState<Reponses>({ qui: profil.personnage === 'femme' ? 'femmes' : 'hommes', division: 'open', date: null })
   const [jours, setJours] = useState(profil.jours)
   const creer = () => {
     let nom = nomVoulu || 'Hyrox'
     for (let n = 2; !nomVoulu && noms.includes(nom); n++) nom = `Hyrox ${n}`
-    ajouter(creerHyrox({ ...r, nom, jours }, profil, cat, Date.now()))
+    ajouter(creerHyrox({ ...r, nom, jours }, profil, cat, Date.now(), genes))
   }
   return (
     <Ecran titre="Hyrox" retour="programme" pied={<button className="principal" onClick={creer}>Créer</button>}>

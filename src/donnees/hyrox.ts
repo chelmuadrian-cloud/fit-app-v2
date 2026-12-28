@@ -1,4 +1,5 @@
 import { possible, type Catalogue, type Exercice } from './exercices'
+import type { Gene } from './genes'
 import type { Profil } from './profil'
 import { composer, nouvelId, signature, type Ligne, type Programme, type Seance } from './programme'
 import { debutJour, plusJours, type Case } from './semaine'
@@ -110,7 +111,7 @@ const SEMAINES: Record<Profil['jours'], { ateliers: number; enchaine: number; fo
 }
 const MINUTES_COURSE: Record<Profil['niveau'], number> = { debutant: 25, moyen: 35, avance: 45 }
 
-export function creerHyrox(r: Reponses & { nom: string; jours: Profil['jours'] }, p: Profil, cat: Catalogue, t: number): Programme {
+export function creerHyrox(r: Reponses & { nom: string; jours: Profil['jours'] }, p: Profil, cat: Catalogue, t: number, genes: Gene[] = []): Programme {
   const sem = SEMAINES[r.jours]
   const pris = new Set<string>()
   const ateliers: Seance = { id: nouvelId(), nom: 'Ateliers', exercices: [] }
@@ -128,7 +129,7 @@ export function creerHyrox(r: Reponses & { nom: string; jours: Profil['jours'] }
     pris.add(e.id)
     enchaine.exercices.push(ligneAtelier(cat.get('course')!, 0, true, r), ligneAtelier(e, 0, true, r))
   }
-  const force = sem.force === undefined ? null : { ...composer('corpsA', { ...p, objectif: 'hyrox' }, cat), nom: 'Force' }
+  const force = sem.force === undefined ? null : { ...composer('corpsA', { ...p, objectif: 'hyrox' }, cat, undefined, genes), nom: 'Force' }
   const seances = [...(force ? [force] : []), ateliers, enchaine]
   const cardio = p.lieu === 'maison' && p.materiel.includes('tapis') ? 'tapis-course' : 'course-duree'
   const case_ = (jour: number, quoi: { seance: string } | { cardio: string; minutes: number }): Case => ({ id: nouvelId(), jour, le: t, ...quoi })
