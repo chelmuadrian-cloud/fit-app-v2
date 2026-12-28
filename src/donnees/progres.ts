@@ -1,6 +1,6 @@
 import { BUTS, type But } from './profil'
 import { complete, texteTemps, totalDe } from './course'
-import { dureeSeance, estCardio, texteSeries, nombreSeries, texteDuree, texteNombre, texteSecondes, volume, type ExerciceFait, type SeanceFaite, type Serie } from './seance'
+import { dureeSeance, estCardio, texteSeries, nombreSeries, texteDuree, texteNombre, texteSecondes, volume, avecNote, type Correction, type ExerciceFait, type SeanceFaite, type Serie } from './seance'
 
 /** Force estimée sur une répétition (formule d'Epley) : poids × (1 + répétitions ÷ 30). Pour une répétition, c'est le poids lui-même. */
 export const forceEstimee = (poids: number, repetitions: number) => (repetitions <= 1 ? poids : poids * (1 + repetitions / 30))
@@ -94,9 +94,10 @@ export function avancement(b: But, h: SeanceFaite[]): { atteint: number; part: n
 }
 
 /* ---- Corrections : chaque fonction rend une nouvelle séance ---- */
-export const corrigerSerie = (f: SeanceFaite, i: number, k: number, x: Partial<Pick<Serie, 'poids' | 'nombre' | 'distance'>>): SeanceFaite => ({
+export const corrigerSerie = (f: SeanceFaite, i: number, k: number, x: Correction): SeanceFaite => ({
   ...f, exercices: f.exercices.map((e, a) => (a === i ? { ...e, series: e.series.map((s, b) => (b === k ? { ...s, ...x } : s)) } : e)),
 })
+export const annoterSeance = (f: SeanceFaite, i: number, texte: string): SeanceFaite => ({ ...f, exercices: f.exercices.map((e, a) => (a === i ? avecNote(e, texte) : e)) })
 /** null si c'était la dernière série de la séance : il faut alors supprimer la séance. */
 export function enleverSerie(f: SeanceFaite, i: number, k: number): SeanceFaite | null {
   const exercices = f.exercices.map((e, a) => (a === i ? { ...e, series: e.series.filter((_, b) => b !== k) } : e)).filter((e) => e.series.length)

@@ -376,7 +376,7 @@ function TesDonnees() {
   const p = (titre: string, texte: ReactNode) => <div><h3>{titre}</h3><p>{texte}</p></div>
   return (
     <div className="tes-donnees">
-      {p('Ce qui est gardé', 'Tes séances, programmes, exercices créés, réponses du profil, achats et trophées. Ton surnom, que tu peux changer, tes dates de création et d’accord, tes téléphones connectés. De tes codes, seulement une empreinte illisible. Ni e-mail, ni nom.')}
+      {p('Ce qui est gardé', 'Tes séances avec tes notes, programmes, exercices créés, réponses du profil, achats et trophées. Ton surnom, que tu peux changer, tes dates de création et d’accord, tes téléphones connectés. De tes codes, seulement une empreinte illisible. Ni e-mail, ni nom.')}
       {p('Âge, taille et poids', 'Ils restent sur ton téléphone, sauf si tu choisis de les envoyer. Tes gênes et douleurs, elles, ne partent jamais.')}
       {p('Après un code faux', 'Une empreinte de ton adresse internet, effacée sous deux jours.')}
       {p('Où', 'Chez Cloudflare. La base est dans l’Union européenne ; les demandes passent par leur réseau, qui est mondial.')}

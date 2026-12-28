@@ -72,7 +72,7 @@ describe('stockage', () => {
     expect(await charger()).toEqual({ ...VIDE, profil, programme, perso })
   })
   it('passe de la version 2.4 à la 2.5 : mêmes séances, séries et volume, avec chaque ancien format', async () => {
-    for (let n = 1; n <= 11; n++) {
+    for (let n = 1; n <= 12; n++) {
       globalThis.indexedDB = new IDBFactory()
       const s = lireSauvegarde(readFileSync(`src/donnees/anciennes/format-${n}.json`, 'utf8'))
       if ('erreur' in s) throw new Error(s.erreur)

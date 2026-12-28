@@ -32,6 +32,9 @@ export function suiviCible(c: Cible, h: SeanceFaite[], pesees: Pesee[]): { actue
   return { actuel: a, atteint, part: atteint ? 1 : ecart === 0 || a === 0 ? 0 : Math.max(0, Math.min(1, (a - c.depart) / ecart)) }
 }
 
+/** Un objectif par exercice : quand tout est pris, il n'y a plus rien à ajouter. */
+export const resteAViser = (l: Cible[]) => l.length < Object.keys(BUTS).length
+
 const dit = (n: number, q: But['quoi']) => `${texteNombre(n)}\u00a0${BUTS[q].unite}`
 
 /** Ce qui empêche de garder un objectif. Rend le texte à montrer, ou null si tout va bien. */

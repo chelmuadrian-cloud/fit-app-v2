@@ -5,8 +5,7 @@ import { ATELIERS, changerCourse, creerHyrox, dateProposee, DIVISIONS, enDate, e
 import { JOURS, type Profil } from '../donnees/profil'
 import type { Programme } from '../donnees/programme'
 import { plusJours } from '../donnees/semaine'
-import type { Donnees } from '../donnees/base'
-import { Compteur, Ecran, Feuille, Icone, Segments } from './Cadre'
+import { Compteur, Ecran, Feuille, Icone, LigneCible, Segments } from './Cadre'
 import type { Contexte } from './Programme'
 
 const choix = <T extends string>(x: Record<T, string>) => Object.entries(x) as [T, string][]
@@ -101,17 +100,8 @@ export function EtatCourse({ prog, cat, d, racine, changer }: Contexte) {
 }
 
 /** Dans Progrès : le compte à rebours, comme un objectif. */
-export function CompteARebours({ d, programme, jours }: { d: Donnees; programme: Programme; jours: number }) {
+export function CompteARebours({ programme, jours }: { programme: Programme; jours: number }) {
   const h = programme.hyrox!, total = Math.max(1, joursAvant(h.date!, h.depuis))
   const part = Math.max(0, Math.min(1, 1 - jours / total))
-  const retour = d.programme?.id === programme.id ? '' : `${programme.nom} · `
-  return (
-    <article className="cible">
-      <a href={`#/programme/${programme.id}/course`}>
-        <b>Hyrox</b><Icone n="droite" />
-        <span className="valeur">{jours}<small> jour{jours > 1 ? 's' : ''} · {retour}{texteDateCourse(h.date!)}</small></span>
-        <span className="avance" role="progressbar" aria-label="Préparation" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(part * 100)}><i style={{ width: `${part * 100}%` }} /></span>
-      </a>
-    </article>
-  )
+  return <LigneCible vers={`programme/${programme.id}/course`} tete={<span className="badge"><Icone n="coupe" /></span>} nom={`Hyrox, ${texteDateCourse(h.date!)}`} fait={String(jours)} but={`jour${jours > 1 ? 's' : ''}`} part={part} />
 }

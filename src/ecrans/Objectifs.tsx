@@ -6,7 +6,7 @@ import { BUTS, type But, type Cible } from '../donnees/profil'
 import { exerciceDuBut } from '../donnees/progres'
 import { texteNombre } from '../donnees/seance'
 import { retour } from '../navigation'
-import { Feuille, Icone, Segments, Vide } from './Cadre'
+import { Feuille, Icone, LigneCible, Segments, Vide } from './Cadre'
 import { CompteARebours } from './Hyrox'
 import { Dessin } from './Dessin'
 import { Nombre } from './Seance'
@@ -14,34 +14,24 @@ import { Nombre } from './Seance'
 const unite = (q: But['quoi']) => BUTS[q].unite.replace('répétitions', 'rép.').replace('secondes', 's').replace('minutes', 'min')
 const avec = (n: number, q: But['quoi']) => `${texteNombre(n)}\u00a0${unite(q)}`
 
-/** Une carte par objectif : d'où on part, où on en est, où on va. */
+/** Une ligne par objectif : tout se voit d'un coup, même avec huit objectifs. Le reste est dans le panneau. */
 export function MesObjectifs({ d }: { d: Donnees }) {
   const l = d.profil!.cibles
   const course = prochaineCourse([...(d.programme ? [d.programme] : []), ...d.autres], Date.now())
   if (!l.length && !course) return <Vide n="cible" action={<a className="principal" href="#/progres/objectif">Choisir un objectif</a>}>Vise un poids, une durée ou un nombre.</Vide>
   return (
-    <>
-      {course && <CompteARebours d={d} {...course} />}
+    <ul className="liste">
+      {course && <CompteARebours {...course} />}
       {l.map((c, i) => {
-        const s = suiviCible(c, d.historique, d.pesees)
-        const avis = s.atteint ? undefined : avisCible(c, s.actuel, d.programme)[0]
-        return (
-          <article className={`cible ${s.atteint ? 'atteinte' : ''}`} key={c.quoi}>
-            {/* le poids du corps ouvre sa courbe ; son objectif se change de là */}
-            <a href={c.quoi === 'poids' ? '#/progres/poids' : `#/progres/objectif/${i}`}>
-              <b>{exerciceDuBut(c.quoi) && <Dessin id={exerciceDuBut(c.quoi)!} taille="petit" />}{BUTS[c.quoi].nom}</b><Icone n="droite" />
-              <span className="valeur">{texteNombre(s.actuel)}<small> / {avec(c.valeur, c.quoi)}</small></span>
-              <span className="avance" role="progressbar" aria-label="Avancement" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(s.part * 100)}><i style={{ width: `${s.part * 100}%` }} /></span>
-            </a>
-            {c.quoi === 'poids' ? <a className="peser" href="#/progres/pesee"><Icone n="plus" />Me peser</a> : avis && <p className="petit-texte">{avis}</p>}
-          </article>
-        )
+        const s = suiviCible(c, d.historique, d.pesees), id = exerciceDuBut(c.quoi)
+        // le poids du corps ouvre sa courbe : on s'y pèse, et son objectif se change de là
+        return <LigneCible key={c.quoi} vers={c.quoi === 'poids' ? 'progres/poids' : `progres/objectif/${i}`} tete={id ? <Dessin id={id} /> : <span className="badge"><Icone n="cible" /></span>} nom={BUTS[c.quoi].nom} fait={texteNombre(s.actuel)} but={`/ ${avec(c.valeur, c.quoi)}`} part={s.part} atteint={s.atteint} />
       })}
-    </>
+    </ul>
   )
 }
 
-export function Peser({ d, fermer = 'progres', ecrire }: { d: Donnees; fermer?: string; ecrire: (x: Ecriture, a?: { texte: string; refaire?: Ecriture }) => void }) {
+export function Peser({ d, fermer, ecrire }: { d: Donnees; fermer: string; ecrire: (x: Ecriture, a?: { texte: string; refaire?: Ecriture }) => void }) {
   const [kg, setKg] = useState(d.pesees.at(-1)?.kg ?? 70)
   return (
     <Feuille titre="Mon poids" bouton="Annuler" fermer={fermer} pied={<button className="principal" onClick={() => { ecrire({ pesees: noterPesee(d.pesees, kg, Date.now()) }); retour(fermer) }}>Noter</button>}>
@@ -65,7 +55,7 @@ export function UnObjectif({ d, n, enregistrer }: { d: Donnees; n?: number; enre
   const pris = new Set(profil.cibles.filter((c) => c !== avant).map((c) => c.quoi))
   const libres = (g: Genre) => (g === 'force' ? ORDRE : CLES.filter((q) => genre(q) === g)).filter((q) => !pris.has(q))
   const depart = (q: But['quoi']) => actuel(q, d.historique, d.pesees)
-  const premier = avant?.quoi ?? (['force', 'corps', 'cardio'] as const).flatMap(libres)[0]
+  const premier = avant?.quoi ?? (['force', 'corps', 'cardio', 'poids'] as const).flatMap(libres)[0]
   const [quoi, setQuoi] = useState<But['quoi']>(premier)
   const [poids, setPoids] = useState<number>(d.pesees.at(-1)?.kg ?? 70)
   const [valeur, setValeur] = useState(avant?.valeur ?? proposer(premier, depart(premier)))
@@ -82,6 +72,7 @@ export function UnObjectif({ d, n, enregistrer }: { d: Donnees; n?: number; enre
     const pesees = quoi === 'poids' && poids !== d.pesees.at(-1)?.kg ? { pesees: noterPesee(d.pesees, poids, Date.now()) } : {}
     poser(avant ? profil.cibles.map((x) => (x === avant ? c : x)) : [...profil.cibles, c], pesees)
   }
+  const avis = quoi === 'poids' ? undefined : avisCible({ quoi, valeur }, a, d.programme)[0]
   const genres = (Object.keys(GENRES) as Genre[]).filter((x) => libres(x).length)
   return (
     <Feuille titre="Objectif" bouton="Annuler" fermer="progres" pied={<button className="principal" onClick={valider}>Valider</button>}>
@@ -98,6 +89,7 @@ export function UnObjectif({ d, n, enregistrer }: { d: Donnees; n?: number; enre
       {quoi === 'poids' && <><h3>Aujourd’hui</h3><Nombre nom="Mon poids aujourd’hui" unite="kg" valeur={poids} pas={0.5} max={POIDS.max} changer={(x) => { setPoids(Math.max(POIDS.min, x ?? POIDS.min)); setErreur('') }} /><h3>Objectif</h3></>}
       <Nombre key={quoi} nom="Objectif" unite={BUTS[quoi].unite + (quoi === 'halteres' ? ' par haltère' : '')} valeur={valeur} pas={quoi === 'poids' ? 0.5 : BUTS[quoi].unite === 'secondes' ? 5 : 1} max={BUTS[quoi].max} changer={(x) => { setValeur(x ?? 1); setErreur('') }} />
       {quoi !== 'poids' && a > 0 && <p className="petit-texte">Ton meilleur : {avec(a, quoi)}</p>}
+      {avis && !erreur && <p className="petit-texte">{avis}</p>}
       <p role="alert" className="erreur">{erreur}</p>
       {avant && <button className="secondaire danger" onClick={() => poser(profil.cibles.filter((x) => x !== avant))}><Icone n="poubelle" />Enlever</button>}
     </Feuille>

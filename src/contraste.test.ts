@@ -21,6 +21,10 @@ it('sur un fond clair, le texte est sombre', () => {
   // le conseil jaune sur turquoise était illisible (1,24)
   expect(css).toMatch(/\.effort \.conseil, \.depart \.conseil \{ color: inherit;/)
 })
+it('la coche verte se voit partout, et son trait aussi', () => {
+  for (const fond of ['fond', 'profond', 'carte']) expect(rapport('vert', fond), fond).toBeGreaterThan(4.5)
+  expect(rapport('profond', 'vert')).toBeGreaterThan(7)
+})
 it('le contour d’un bouton se voit', () => {
   for (const fond of ['fond', 'profond', 'carte']) expect(rapport('trait', fond), fond).toBeGreaterThan(3)
 })

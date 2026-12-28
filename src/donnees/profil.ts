@@ -56,8 +56,6 @@ export const BUTS = {
 export type But = { quoi: keyof typeof BUTS; valeur: number }
 /** depart : où en était la personne en le choisissant, 0 si on ne sait pas. */
 export type Cible = But & { depart: number }
-/** Au-delà de trois objectifs à la fois, on n'en suit aucun. */
-export const CIBLES_MAX = 3
 export type Profil = {
   objectif: keyof typeof OBJECTIFS
   niveau: keyof typeof NIVEAUX
@@ -67,6 +65,7 @@ export type Profil = {
   jours: (typeof JOURS)[number]
   duree: (typeof DUREES)[number]
   personnage: keyof typeof PERSONNAGES
+  /** Autant qu'on veut, un par exercice. */
   cibles: Cible[]
   /** Facultatif. L'âge donné, et quand : il avance tout seul, sans demander la date de naissance. */
   age?: { ans: number; le: number }
@@ -109,7 +108,7 @@ export function lireProfil(x: unknown): Profil | null {
   if (!materiel.every((m) => cle(MATERIEL, m))) return null
   // avant la version 0.13 : un seul but, sans point de départ
   const l = p.cibles ?? (p.but == null ? [] : [{ ...(p.but as object), depart: 0 }])
-  if (!Array.isArray(l) || l.length > CIBLES_MAX) return null
+  if (!Array.isArray(l)) return null
   const cibles: Cible[] = []
   for (const c of l) {
     const b = c && lireBut(c.quoi, c.valeur)
