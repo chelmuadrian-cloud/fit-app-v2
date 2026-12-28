@@ -8,6 +8,7 @@ import { lireBut, lireProfil, texteBut, type Profil } from './profil'
 import { creerProgramme } from './programme'
 import { commencer, seriefinie, terminer } from './seance'
 import { creerSauvegarde, lireSauvegarde, nomFichier } from './sauvegarde'
+import type { MonSport } from './sport'
 
 const profil: Profil = {
   objectif: 'muscle', niveau: 'debutant', lieu: 'maison', materiel: ['halteres', 'banc'], jours: 3, duree: 45,
@@ -18,7 +19,8 @@ const programme = creerProgramme(profil, catalogue(perso))
 programme.seances[0].exercices[0].exercice = 'perso-a1'
 const ouverte = commencer(programme.seances[0], catalogue(perso), [], 'ouverte', 1000)
 const faite = (id: string, debut: number) => terminer(seriefinie(commencer(programme.seances[0], catalogue(perso), [], id, debut), [], debut + 1000), debut + 2000)!
-const complet: Donnees = { profil, programme, autres: [creerProgramme(profil, catalogue(perso))], pesees: [{ le: 3000, kg: 80 }], perso, encours: ouverte, historique: [faite('a', 1000)], preferences: { mode: 'guide', tempo: 2.5 }, bilan: 5000,
+const sport: MonSport = { mode: 'sport', principal: 'basket', rythme: 2, plan: [{ id: 'c1', jour: 4, le: 6000, sport: { quoi: 'basket', genre: 'entrainement', minutes: 90 } }], passees: ['c1|5'] }
+const complet: Donnees = { sport, profil, programme, autres: [creerProgramme(profil, catalogue(perso))], pesees: [{ le: 3000, kg: 80 }], perso, encours: ouverte, historique: [faite('a', 1000)], preferences: { mode: 'guide', tempo: 2.5 }, bilan: 5000,
   boutique: { achats: [{ id: 'gourde', prix: 20, le: 9000 }], haut: 'haut-noir', bas: 'bas-noir' }, buts: [{ quoi: 'tractions', valeur: 10, le: 7000 }], photo: { cle: 'x', image: 'data:image/jpeg;base64,AA' }, sauts: ['a|1'], genes: [{ zone: 'genou', cote: 'g', evite: true, le: 8000 }] }
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory()
@@ -72,22 +74,22 @@ describe('stockage', () => {
     expect(await charger()).toEqual({ ...VIDE, profil, programme, perso })
   })
   it('passe de la version 2.4 à la 2.5 : mêmes séances, séries et volume, avec chaque ancien format', async () => {
-    for (let n = 1; n <= 13; n++) {
+    for (let n = 1; n <= 14; n++) {
       globalThis.indexedDB = new IDBFactory()
       const s = lireSauvegarde(readFileSync(`src/donnees/anciennes/format-${n}.json`, 'utf8'))
       if ('erreur' in s) throw new Error(s.erreur)
-      const { historique, profil, programme, autres, perso, pesees, boutique, buts, genes } = s.sauvegarde
+      const { historique, profil, programme, autres, perso, pesees, boutique, buts, genes, sport } = s.sauvegarde
       const base = await ouvrir(MIGRATIONS.slice(0, 2))
       await new Promise<void>((ok) => {
         const t = base.transaction(['reglages', 'seances'], 'readwrite')
-        for (const [k, v] of Object.entries({ profil, programme, autres, perso, pesees, boutique, buts, genes, compte: { jeton: 'x' } })) t.objectStore('reglages').put(v, k)
+        for (const [k, v] of Object.entries({ profil, programme, autres, perso, pesees, boutique, buts, genes, sport, compte: { jeton: 'x' } })) t.objectStore('reglages').put(v, k)
         for (const f of historique) t.objectStore('seances').put(f)
         t.oncomplete = () => ok()
       })
       base.close()
       const d = await charger(), total = (l: typeof historique) => l.flatMap((f) => f.exercices.flatMap((e) => e.series)).reduce(([a, b], x) => [a + 1, b + (x.poids ?? 0) * x.nombre], [0, 0])
       const tri = (l: typeof historique) => [...l].sort((a, b) => (a.id < b.id ? -1 : 1))
-      expect(d, `format ${n}`).toEqual({ ...VIDE, profil, programme, autres, perso, pesees, boutique, buts, genes, historique: tri(historique) })
+      expect(d, `format ${n}`).toEqual({ ...VIDE, profil, programme, autres, perso, pesees, boutique, buts, genes, sport, historique: tri(historique) })
       expect(total(d.historique)).toEqual(total(historique))
       expect(await lireCle('compte')).toEqual({ jeton: 'x' })
     }

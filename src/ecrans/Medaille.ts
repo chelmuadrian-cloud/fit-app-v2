@@ -11,15 +11,17 @@ const FORMES: Record<Trophee['famille'], string> = {
   semaines: 'M50 7l35 11v27c0 23-14 38-35 48C29 83 15 68 15 45V18z',
   fidelite: 'M50 6l12.500 26 28.500 3.800-20.800 19.900 5 28.300L50 70.400 24.800 84l5-28.300L9 35.800 37.500 32z',
   force: 'M50 7l37.200 21.500v43L50 93 12.800 71.500v-43z',
+  sport: 'M40 3h20v9h-3.500v5.600A38 38 0 0 1 72.600 24l5.400-5.400 7.400 7.400-5.300 5.300A38 38 0 1 1 43.500 17.600V12H40z',
   but: 'M50 7a43 43 0 1 0 0 86 43 43 0 0 0 0-86z',
 }
 const DEDANS: Partial<Record<Trophee['famille'], string>> = {
   semaines: 'M50 15l27.500 8.600V45c0 18.500-10.500 30.500-27.500 39.300C33 75.500 22.500 63.500 22.500 45V23.600z',
   force: 'M50 16.500l29 16.800v33.400L50 83.500 21 66.700V33.300z',
+  sport: 'M50 25a30 30 0 1 0 0 60 30 30 0 0 0 0-60z',
   but: 'M50 16a34 34 0 1 0 0 68 34 34 0 0 0 0-68z',
 }
 /** Où écrire le chiffre, en hauteur, et sa taille. */
-export const CHIFFRE: Record<Trophee['famille'], [number, number]> = { seances: [34, 23], semaines: [47, 28], fidelite: [51, 25], force: [50, 27], but: [50, 27] }
+export const CHIFFRE: Record<Trophee['famille'], [number, number]> = { seances: [34, 23], semaines: [47, 28], fidelite: [51, 25], sport: [55, 25], force: [50, 27], but: [50, 27] }
 export const metal = (t: Trophee) => METAUX[t.le ? t.niveau : 'gris']
 
 /** Le dessin sans le chiffre : le même sert à l'écran et dans l'image à partager. */

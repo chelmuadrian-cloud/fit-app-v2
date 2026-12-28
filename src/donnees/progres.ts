@@ -1,6 +1,7 @@
 import { BUTS, type But } from './profil'
 import { complete, texteTemps, totalDe } from './course'
-import { dureeSeance, estCardio, texteSeries, nombreSeries, texteDuree, texteNombre, texteSecondes, volume, volumeDe, avecNote, type Correction, type ExerciceFait, type SeanceFaite, type Serie } from './seance'
+import { nomGenre, texteMinutes } from './sport'
+import { dureeSeance, estCardio, texteSeries, nombreSeries, texteDuree, texteDistance, texteNombre, texteSecondes, volume, volumeDe, avecNote, type Correction, type ExerciceFait, type SeanceFaite, type Serie } from './seance'
 
 /** Force estimée sur une répétition (formule d'Epley) : poids × (1 + répétitions ÷ 30). Pour une répétition, c'est le poids lui-même. */
 export const forceEstimee = (poids: number, repetitions: number) => (repetitions <= 1 ? poids : poids * (1 + repetitions / 30))
@@ -113,6 +114,7 @@ export const texteDate = (t: number) => new Date(t).toLocaleDateString('fr-CH', 
 export const dateCourte = (t: number) => new Date(t).toLocaleDateString('fr-CH', { day: 'numeric', month: 'short', year: '2-digit' })
 export function resumeSeance(f: SeanceFaite): string {
   const n = nombreSeries(f), v = volume(f)
+  if (f.sport) return [nomGenre(f.sport), texteMinutes(f.sport.minutes), f.sport.metres ? texteDistance(f.sport.metres) : ''].filter(Boolean).join(', ')
   if (f.course) return complete(f) ? texteTemps(totalDe(f)) : `arrêtée après ${n} étape${n > 1 ? 's' : ''}, ${texteTemps(totalDe(f))}`
   if (estCardio(f)) return f.exercices.map((e) => texteSeries(e.series, e.unite)).join(', ')
   return [texteDuree(dureeSeance(f)), `${n}\u00a0série${n > 1 ? 's' : ''}`, v > 0 ? `${Math.round(v).toLocaleString('fr-CH')}\u00a0kg` : ''].filter(Boolean).join(', ')

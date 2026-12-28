@@ -4,6 +4,7 @@ import { reunir } from '../donnees/boutique'
 import { reunirPesees } from '../donnees/objectifs'
 import { ageActuel, LIEUX, NIVEAUX, OBJECTIFS, PERSONNAGES } from '../donnees/profil'
 import { creerSauvegarde, lireSauvegarde, nomFichier, type Sauvegarde } from '../donnees/sauvegarde'
+import { SPORTS } from '../donnees/sport'
 import { reunirButs } from '../donnees/trophees'
 import { SERVEUR, useConnexion, useCoupe, type Connexion } from '../compte/client'
 import { ESSAI } from '../identite'
@@ -47,7 +48,13 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
   return (
     <>
       <Ecran titre="Moi" classe="compact">
-        {p ? (
+        {p && (p.rapide || d.sport.mode === 'sport') ? (
+          <ul className="liste">
+            <Ligne nom="Sport principal" valeur={SPORTS[d.sport.principal ?? 'basket'].nom} vers="salle/sport" />
+            <Ligne nom="Fois par semaine" valeur={String(d.sport.rythme)} vers="programme" />
+            <Ligne nom="Personnage" valeur={`${PERSONNAGES[p.personnage]}${age !== null ? `, ${age}\u00a0ans` : ''}`} vers="moi/question/6" />
+          </ul>
+        ) : p ? (
           <ul className="liste">
             <Ligne nom="But" valeur={OBJECTIFS[p.objectif].nom} vers="moi/question/1" />
             <Ligne nom="Niveau" valeur={NIVEAUX[p.niveau].nom} vers="moi/question/2" />
@@ -56,7 +63,7 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
             <Ligne nom="Durée d’une séance" valeur={`${p.duree}\u00a0min`} vers="moi/question/5" />
             <Ligne nom="Personnage" valeur={`${PERSONNAGES[p.personnage]}${age !== null ? `, ${age}\u00a0ans` : ''}`} vers="moi/question/6" />
           </ul>
-        ) : <Vide n="cible" action={<a className="principal" href="#/questions/1">Commencer</a>}>Quelques questions pour te connaître.</Vide>}
+        ) : <Vide n="cible" action={<a className="principal" href="#/salle/mode">Commencer</a>}>Quelques questions pour te connaître.</Vide>}
         <ul className="liste">
           {SERVEUR && <Ligne nom="Compte" valeur={connexion ? (quoi === 'accord' ? 'À activer' : quoi === 'choix' ? 'À choisir' : connexion.compte.surnom) : coupe ? 'Déconnecté' : 'Facultatif'} vers="moi/compte" />}
           {p && <Ligne nom="Sauvegarder" onClick={() => void donnerFichier(d).then((x) => x && dire(x))} />}
@@ -73,7 +80,7 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
       {page[0] === 'installer' && <Feuille titre="Installer" fermer="moi"><Installer /></Feuille>}
       {page[0] === 'effacer' && <Effacer d={d} connexion={connexion} effacer={effacer} dire={dire} />}
       {lue && <Restaurer d={d} lue={lue} fermer={() => setLue(null)} restaurer={async () => {
-        await enregistrer({ profil: lue.profil, programme: lue.programme, autres: lue.autres, pesees: reunirPesees(d.pesees, lue.pesees), perso: [...lue.perso, ...d.perso.filter((x) => !lue.perso.some((y) => y.id === x.id))], seances: lue.historique, boutique: reunir(d.boutique, lue.boutique), buts: reunirButs(d.buts, lue.buts), ...(lue.genes.length > 0 && { genes: lue.genes }) }).then(() => dire('Sauvegarde restaurée.'), () => {})
+        await enregistrer({ profil: lue.profil, programme: lue.programme, autres: lue.autres, pesees: reunirPesees(d.pesees, lue.pesees), perso: [...lue.perso, ...d.perso.filter((x) => !lue.perso.some((y) => y.id === x.id))], seances: lue.historique, boutique: reunir(d.boutique, lue.boutique), buts: reunirButs(d.buts, lue.buts), ...(lue.genes.length > 0 && { genes: lue.genes }), ...(lue.sport.principal && { sport: lue.sport }) }).then(() => dire('Sauvegarde restaurée.'), () => {})
         setLue(null)
       }} />}
     </>

@@ -1,9 +1,12 @@
 import { comparables, complete, meilleure, totalDe } from './course'
 import type { SeanceFaite } from './seance'
 import { dureeSeance, estCardio, nombreSeries } from './seance'
+import { estSport } from './sport'
 
 /* ---- Les points : toujours recalculés depuis les séances, jamais enregistrés ---- */
-export const POINTS = { seance: 10, serie: 1, record: 10, semaine: 20, cardio: 5 }
+export const POINTS = { seance: 10, serie: 1, record: 10, semaine: 20, cardio: 5, sport: 10 }
+/** Une séance de sport : 10 points, plus 1 par 5 minutes, 30 au plus. À peu près autant qu'une séance de musculation. */
+export const pointsSport = (minutes: number) => Math.min(30, POINTS.sport + Math.floor(minutes / 5))
 export const DUREE_MIN = 15 * 60_000
 export const DUREE_CARDIO = 10 * 60_000
 /** Séances faites avant la version 0.8 : le nombre de jours prévus n'était pas noté. */
@@ -28,11 +31,25 @@ export function gains(h: SeanceFaite[]): Map<string, Gain> {
   const ordre = [...h].sort((a, b) => a.debut - b.debut)
   const cardios = new Map<number, SeanceFaite>()
   const rien = { seance: 0, series: 0, records: 0, semaine: 0, total: 0 }
+  const concourir = (f: SeanceFaite, g: Gain) => {
+    r.set(f.id, g)
+    if (g.refus) return
+    const autre = parJour.get(cleJour(f.debut))
+    const perdante = !autre ? null : r.get(autre.id)!.total >= g.total ? f : autre
+    if (perdante) r.set(perdante.id, { ...rien, refus: 'jour' })
+    if (perdante !== f) parJour.set(cleJour(f.debut), f)
+  }
   for (const f of ordre) {
     if (estCardio(f)) {
       const refus = dureeSeance(f) < DUREE_CARDIO ? 'cardio' : cardios.has(cleJour(f.debut)) ? 'cardios' : ''
       r.set(f.id, refus ? { ...rien, refus } : { ...rien, seance: POINTS.cardio, total: POINTS.cardio, refus })
       if (!refus) cardios.set(cleJour(f.debut), f)
+      continue
+    }
+    if (estSport(f)) {
+      // une séance par jour, salle ou sport : celle qui rapporte le plus
+      const n = dureeSeance(f) < DUREE_MIN ? 0 : pointsSport(f.sport!.minutes)
+      concourir(f, n ? { ...rien, seance: POINTS.sport, series: n - POINTS.sport, total: n, refus: '' } : { ...rien, refus: 'courte' })
       continue
     }
     let records = 0
@@ -60,12 +77,7 @@ export function gains(h: SeanceFaite[]): Map<string, Gain> {
       ? { seance: 0, series: 0, records: 0, semaine: 0, total: 0, refus }
       : { seance: POINTS.seance, series: n * POINTS.serie, records: records * POINTS.record, semaine: 0, total: 0, refus }
     g.total = g.seance + g.series + g.records
-    r.set(f.id, g)
-    if (refus) continue
-    const autre = parJour.get(cleJour(f.debut))
-    const perdante = !autre ? null : r.get(autre.id)!.total >= g.total ? f : autre
-    if (perdante) r.set(perdante.id, { seance: 0, series: 0, records: 0, semaine: 0, total: 0, refus: 'jour' })
-    if (perdante !== f) parJour.set(cleJour(f.debut), f)
+    concourir(f, g)
   }
   const semaines = new Map<number, { n: number; donne: boolean }>()
   // du cardio ne remplace pas une séance, sauf si la semaine n'est faite que de cardio

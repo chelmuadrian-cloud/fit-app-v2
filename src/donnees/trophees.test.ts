@@ -11,9 +11,9 @@ const gagnes = (h: SeanceFaite[]) => trophees(h, []).filter((t) => t.le).map((t)
 const un = (h: SeanceFaite[], id: string) => trophees(h, []).find((t) => t.id === id)!
 
 describe('trophées', () => {
-  it('28 trophées, tous à gagner au départ, identifiants uniques', () => {
+  it('32 trophées, tous à gagner au départ, identifiants uniques', () => {
     const t = trophees([], [])
-    expect([t.length, new Set(t.map((x) => x.id)).size, t.filter((x) => x.le).length]).toEqual([28, 28, 0])
+    expect([t.length, new Set(t.map((x) => x.id)).size, t.filter((x) => x.le).length]).toEqual([32, 32, 0])
     expect(un([], 'ans-1').manque).toBe('Dès ta 1re séance')
   })
   it('séances : la date est celle de la séance qui complète le compte', () => {

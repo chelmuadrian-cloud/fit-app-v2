@@ -3,7 +3,7 @@ import { abonner, combien, DUREE_COCHE, ESTOMPE } from '../coche'
 import { retour as revenir, sensActuel } from '../navigation'
 
 /** Les dessins des boutons, tous au même trait. */
-const TRACES = {
+export const TRACES = {
   retour: 'M15 5l-7 7 7 7', droite: 'M9 5l7 7-7 7', haut: 'M5 15l7-7 7 7', bas: 'M5 9l7 7 7-7',
   plus: 'M12 5v14M5 12h14', fait: 'M5 13l4.5 4.5L19 7', croix: 'M6 6l12 12M18 6L6 18',
   points: 'M5 12h.01M12 12h.01M19 12h.01', pause: 'M9 6v12M15 6v12', jouer: 'M8 5.5v13l11-6.5z',
@@ -15,7 +15,14 @@ const TRACES = {
   chrono: 'M12 21a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM12 10v4l2.5 1.5M9.5 3h5M12 3v3',
   balance: 'M6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11A2.5 2.5 0 0 1 6.5 4zM7.8 12.2a4.2 4.2 0 0 1 8.4 0zM12 12l1.6-2.2',
   note: 'M5 19h14M7 15.5l.7-3.2L16 4l2.8 2.8-8.4 8.1z',
-  calendrier: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  calendrier: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', haltere: 'M2 12h2M20 12h2M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10',
+  basket: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3v18M5.7 5.7c3.4 3.4 3.4 9.2 0 12.6M18.3 5.7c-3.4 3.4-3.4 9.2 0 12.6',
+  foot: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8.2l3.6 2.6-1.4 4.2H9.8l-1.4-4.2zM12 3v5.2M20.6 9.6l-5 1.2M17.4 19.1L14.2 15M6.6 19.1L9.8 15M3.4 9.6l5 1.2',
+  unihockey: 'M18.5 3L10 17c-1.200 2-2.600 3-4.800 3H3.500M18.500 20.500a1.700 1.700 0 1 0 0-3.400 1.700 1.700 0 0 0 0 3.400z',
+  course: 'M15 5.6a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM7.500 9.500l4-2.200 3 1.200 1.600 2.400 3 .8M12.200 8l-2 5.200 3.600 2.800-1 5.500M9.600 14.600L8.400 18H4.600',
+  velo: 'M5.8 18.500a3.600 3.600 0 1 0 0-7.200 3.600 3.600 0 0 0 0 7.200zM18.200 18.500a3.600 3.600 0 1 0 0-7.200 3.600 3.600 0 0 0 0 7.200zM5.800 14.900l3.600-6.400h6l2.800 6.400M9.400 8.500l3 6.400H5.800M12.400 14.900l3-6.400L14.600 6h2.600M8 8.500h2.600',
+  raquettes: 'M2.500 19.500L9 7l4.400 7.200 2.100-3 6 8.300zM7 11l2 1.700 2.200-1.900',
+  autre: 'M12 3l2.600 5.600 6 .7-4.500 4.100 1.300 6L12 16.400l-5.400 3 1.300-6-4.500-4.100 6-.7z',
 } as const
 export type Trace = keyof typeof TRACES
 export const Icone = ({ n }: { n: Trace }) => <svg className={`icone i-${n}`} viewBox="0 0 24 24" aria-hidden="true"><path d={TRACES[n]} /></svg>
@@ -53,8 +60,9 @@ const defilement = new Map<string, number>()
  * retour : l'écran du dessus. entete : ce qui reste fixe sous la barre.
  * fixe : la page ne défile pas, c'est le cadre marqué « defile » qui défile à l'intérieur.
  */
-export function Ecran({ titre, retour, action, entete, pied, classe = '', fixe = false, children }: {
-  titre: string; retour?: string | (() => void); action?: ReactNode; entete?: ReactNode; pied?: ReactNode; classe?: string; fixe?: boolean; children: ReactNode
+/** choix : le titre s'ouvre, pour passer de « Ma salle » à « Mon sport ». */
+export function Ecran({ titre, choix, retour, action, entete, pied, classe = '', fixe = false, children }: {
+  titre: string; choix?: string; retour?: string | (() => void); action?: ReactNode; entete?: ReactNode; pied?: ReactNode; classe?: string; fixe?: boolean; children: ReactNode
 }) {
   const corps = useRef<HTMLDivElement>(null)
   const [sens] = useState(sensActuel)
@@ -68,7 +76,7 @@ export function Ecran({ titre, retour, action, entete, pied, classe = '', fixe =
     <main className={`ecran va-${sens} ${classe} ${fixe ? 'fixe' : ''}`}>
       <header className={retour ? 'barre' : 'barre racine'}>
         {retour && <Rond n="retour" nom="Retour" onClick={() => (typeof retour === 'string' ? revenir(retour) : retour())} />}
-        <h1><span>{titre}</span><Fait /></h1>
+        <h1>{choix ? <a className="titre" href={`#/${choix}`} aria-label={`${titre}, changer`}><span>{titre}</span><Icone n="bas" /></a> : <span>{titre}</span>}<Fait /></h1>
         {action ?? (retour ? <span /> : null)}
       </header>
       {entete && <div className="entete">{entete}</div>}

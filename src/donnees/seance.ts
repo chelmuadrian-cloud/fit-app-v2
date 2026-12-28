@@ -1,6 +1,7 @@
 import type { Conseil } from './coach'
 import { pasPoids, type Catalogue, type Exercice } from './exercices'
 import type { Ligne, Seance } from './programme'
+import { lireSport, SPORT, type UnSport } from './sport'
 
 /** Libre : on touche l'écran à la fin de la série. Guidé : tout s'enchaîne au rythme des bips. */
 export type Preferences = { mode: 'libre' | 'guide'; tempo: number }
@@ -30,7 +31,7 @@ export const lireNote = (x: unknown): { note?: string } => (typeof x === 'string
 /** Remplace la note d'un exercice, ou l'enlève si le texte est vide. */
 export const avecNote = <T extends { note?: string }>({ note: _, ...x }: T, texte: string): T => ({ ...x, ...lireNote(texte) }) as T
 export type Ressenti = 'facile' | 'juste' | 'dur'
-export type SeanceFaite = { id: string; seance: string; nom: string; debut: number; fin: number; ressenti: Ressenti | null; exercices: ExerciceFait[]; prevu?: { series: number; jours: number }; course?: Course }
+export type SeanceFaite = { id: string; seance: string; nom: string; debut: number; fin: number; ressenti: Ressenti | null; exercices: ExerciceFait[]; prevu?: { series: number; jours: number }; course?: Course; sport?: UnSport }
 /** Une course Hyrox complète (voir course.ts). On ne compare que des courses pareilles. maison : avec des remplaçants. */
 export type Course = { qui: 'femmes' | 'hommes'; division: 'open' | 'pro'; maison: boolean }
 export const HYROX = 'hyrox'
@@ -311,6 +312,8 @@ export function terminer(e: EnCours, t: number, jours?: number): SeanceFaite | n
 export function dureeSeance(f: SeanceFaite): number {
   // une course : le chrono, exactement
   if (f.course) return f.fin - f.debut
+  // un sport : la durée donnée par la personne
+  if (f.sport) return f.sport.minutes * 60_000
   // une seule longue série : sa durée est déjà connue
   if (estCardio(f)) return f.exercices.reduce((n, e) => n + e.series.reduce((x, s) => x + s.nombre * 1000, 0), 0)
   const t = [f.debut, ...f.exercices.flatMap((e) => [...(e.echauffement ?? []), ...e.series].map((s) => s.le)).sort((a, b) => a - b), f.fin]
@@ -352,8 +355,11 @@ export function lireSeanceFaite(x: unknown): SeanceFaite | null {
   }
   const c = f.course
   if (c !== undefined && !(c && (c.qui === 'femmes' || c.qui === 'hommes') && (c.division === 'open' || c.division === 'pro') && typeof c.maison === 'boolean')) return null
+  // une séance de sport n'a que ça : illisible, on ne fait pas semblant
+  const sport = f.sport === undefined ? null : lireSport(f.sport)
+  if ((f.seance === SPORT) !== !!sport) return null
   const prevu = f.prevu && nombre(f.prevu.series, 1, 1000) && nombre(f.prevu.jours, 1, 7) ? f.prevu : null
-  return { id: f.id, seance: f.seance, nom: f.nom, debut: f.debut, fin: f.fin, ressenti: f.ressenti, exercices, ...(prevu && { prevu: { series: prevu.series, jours: prevu.jours } }), ...(c && { course: { qui: c.qui, division: c.division, maison: c.maison } }) }
+  return { id: f.id, seance: f.seance, nom: f.nom, debut: f.debut, fin: f.fin, ressenti: f.ressenti, exercices, ...(prevu && { prevu: { series: prevu.series, jours: prevu.jours } }), ...(c && { course: { qui: c.qui, division: c.division, maison: c.maison } }), ...(sport && { sport }) }
 }
 
 /* ---- Textes ---- */

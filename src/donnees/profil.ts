@@ -71,7 +71,11 @@ export type Profil = {
   age?: { ans: number; le: number }
   /** Facultatif, en cm. Le poids, lui, est dans les pesées. */
   taille?: number
+  /** Créé par « Mon sport », sans les questions de musculation : elles viendront si la personne ouvre « Ma salle ». */
+  rapide?: true
 }
+/** Pour quelqu'un qui ne fait que du sport : des réponses neutres, jamais montrées comme les siennes. */
+export const profilRapide = (personnage: Profil['personnage']): Profil => ({ objectif: 'forme', niveau: 'moyen', lieu: 'salle', materiel: [], jours: 3, duree: 45, personnage, cibles: [], rapide: true })
 /** poids : la première pesée, donnée pendant les questions. */
 export type Brouillon = Partial<Profil> & { poids?: number }
 export const AGE = { min: 12, max: 100 }
@@ -119,7 +123,7 @@ export function lireProfil(x: unknown): Profil | null {
   if (age !== undefined && !(age && entre(age.ans, AGE) && Number.isFinite(age.le))) return null
   if (p.taille !== undefined && !entre(p.taille, TAILLE)) return null
   return {
-    ...(age && { age: { ans: age.ans, le: age.le } }), ...(p.taille !== undefined && { taille: p.taille }),
+    ...(age && { age: { ans: age.ans, le: age.le } }), ...(p.taille !== undefined && { taille: p.taille }), ...(p.rapide === true && { rapide: true as const }),
     objectif: p.objectif, niveau: p.niveau, lieu: p.lieu, jours: p.jours, duree: p.duree, personnage: p.personnage, cibles,
     materiel: (Object.keys(MATERIEL) as Profil['materiel']).filter((m) => materiel.includes(m)),
   }

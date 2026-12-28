@@ -1,7 +1,7 @@
 # Suivi de fit-app 2
 
 ## Où on en est
-Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B en ligne depuis la version 2.4.0 : le serveur est à https://fit-app-v2.fit-app-on.workers.dev, à essayer avec deux téléphones. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Étape C, la synchronisation, en ligne depuis la version 2.5.0 : à essayer avec deux téléphones. Version 2.5.1 : chacun change son surnom dans Compte. Version 2.5.2 : contrastes revus et écran de repos refait. Version 2.6.0 : la page « Gênes », en ligne. Version 2.6.1 : chaque écran tient sur une page, le bandeau « Séance en cours » seulement dans Ma salle et Programme. Version 2.7.0 : coche verte, difficulté et note après une série, bouton Pause écrit, objectifs sans limite, en ligne. Version 2.8.0 : étape D, invitation à partager et « Quoi de neuf », en ligne ; version d'essai du propriétaire à https://fit-app-essai.fit-app-on.workers.dev. Version 2.9.0 : la page ne défile plus, seulement les cadres ; coche plus discrète, vitesse de répétition jusqu'à 7 s, comptage depuis zéro, surnom dans le menu, en ligne. Le propriétaire est encore seul sur fit-app 2 : il dira quand il la partage. Version 2.10.0 : étape E, à essayer. Ensuite : F, règles à valider.
+Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B en ligne depuis la version 2.4.0 : le serveur est à https://fit-app-v2.fit-app-on.workers.dev, à essayer avec deux téléphones. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Étape C, la synchronisation, en ligne depuis la version 2.5.0 : à essayer avec deux téléphones. Version 2.5.1 : chacun change son surnom dans Compte. Version 2.5.2 : contrastes revus et écran de repos refait. Version 2.6.0 : la page « Gênes », en ligne. Version 2.6.1 : chaque écran tient sur une page, le bandeau « Séance en cours » seulement dans Ma salle et Programme. Version 2.7.0 : coche verte, difficulté et note après une série, bouton Pause écrit, objectifs sans limite, en ligne. Version 2.8.0 : étape D, invitation à partager et « Quoi de neuf », en ligne ; version d'essai du propriétaire à https://fit-app-essai.fit-app-on.workers.dev. Version 2.9.0 : la page ne défile plus, seulement les cadres ; coche plus discrète, vitesse de répétition jusqu'à 7 s, comptage depuis zéro, surnom dans le menu, en ligne. Le propriétaire est encore seul sur fit-app 2 : il dira quand il la partage. Version 2.10.0 : étape E, en ligne. Le 28 décembre 2026 à 21 h 26, le propriétaire a validé en une fois les versions 2.11 à 2.15 (étapes S1 à S5 ci-dessous), mise en ligne comprise. Version 2.11.0 : « Mon sport ». La pull request n° 16 (personnage en double) est fermée sans fusion : la version 2.12 remplace cet écran. Après la 2.15 : F, règles proposées, à valider.
 
 ## Étapes de la version 2
 | Étape | Contenu | État |
@@ -11,7 +11,12 @@
 | C | Synchronisation : le téléphone d'abord, puis le réseau ; ni perte, ni doublon, ni mélange entre deux personnes | à essayer |
 | C2 | Gênes : un corps vu de dos, « Gêne » ou « J'évite » par zone ; l'app propose un autre exercice sans rien bloquer | à essayer |
 | D | Inviter un ami par WhatsApp, quoi de neuf, version d'essai ; essai avec 2 ou 3 amis avant de continuer | en ligne, amis plus tard |
-| E | Poids par série ; échauffement à part ; saut de poids ; par jambe ou par bras ; les étoiles à la place du RIR | à essayer |
+| E | Poids par série ; échauffement à part ; saut de poids ; par jambe ou par bras ; les étoiles à la place du RIR | en ligne |
+| S1 | « Mon sport » : basket, foot, unihockey, course, vélo, raquettes, autre ; à côté de « Ma salle » (2.11) | en ligne |
+| S2 | Mon personnage (peau, cheveux) et la nouvelle boutique de 40 articles (2.12) | à faire |
+| S3 | Les amis : invitation par chacun, accord des deux côtés, profil, « Bravo » (2.13) | à faire |
+| S4 | La carte commune à Fribourg (2.14) | à faire |
+| S5 | « Soutenir l'app » par TWINT, et le contrôle final (2.15) | à faire |
 | F | Notes : réglages de machine, consigne du programme, note de séance (la note d'exercice du jour est faite, version 2.7.0) | à faire |
 | G | Essai du coach par fichier : profil du coach, export, proposition, puis Accepter, Modifier ou Refuser | à faire |
 | H | Coach connecté : lecture seule, puis propositions à valider dans l'app | à faire |
@@ -104,6 +109,21 @@ Retours du 28 décembre 2026, 18 h 12 (version 2.9.0) :
 - L'écran de repos dit le poids de la série qui vient.
 - La coche verte réapparaît depuis le début à chaque geste, même rapproché.
 
+« Mon sport » (règles validées le 28 décembre 2026, version 2.11.0, format 14) :
+- Le titre de l'accueil ouvre le choix « Ma salle » ou « Mon sport ». Un seul compte : on change quand on veut, rien ne se perd. Un nouveau choisit au départ ; « Mon sport » ne pose aucune question de musculation (`profil.rapide`), et « Ma salle » les pose le jour où on l'ouvre.
+- Une séance de sport : le sport, la durée, le jour, la distance si on veut. Elle est gardée comme une séance (`seance: 'sport'`, champ `sport`), sans exercice. Pour un autre jour qu'aujourd'hui, aucune heure n'est inventée : midi. Tout se corrige et se supprime.
+- « Revient chaque semaine » : l'app demande « Fait » ou « Pas fait », seulement pour les sept derniers jours et jamais d'avant le jour où c'est noté.
+- Points : 10, plus 1 par 5 minutes, 30 au plus, dès 15 minutes. Une seule séance payée par jour, salle ou sport, la mieux payée. Pas de preuve ni de GPS : on se fait confiance.
+- Semaine tenue : chacun choisit son nombre de fois par semaine (1 à 7) ; il est écrit dans chaque séance (`prevu.jours`), comme pour la salle. Salle et sport s'additionnent.
+- Trophées : les séances de sport comptent dans les séances et les semaines ; quatre trophées d'heures de sport (10, 50, 100, 250 h).
+- Le sport n'entre ni dans les exercices, ni dans le bilan des 8 semaines, ni dans la proposition du jour.
+
+Plan validé pour la suite (28 décembre 2026) :
+- S2, personnage : peau (une dizaine de teintes), cheveux (8 couleurs, quelques coiffures), gratuits et modifiables. Boutique : 40 articles, essai avant achat, un vêtement acheté se porte en 8 couleurs. Ni marque connue, ni argent réel, ni hasard, ni durée limitée. Les anciens achats sont oubliés, donc les points reviennent. Cinq récompenses ne s'achètent pas : 12 semaines tenues, 50 séances, 100 séances, 100 heures de sport, 1 an.
+- S3, amis : chacun invite par WhatsApp ; l'amitié s'accepte des deux côtés et se retire. On choisit ce qu'on montre. Jamais montrés : le lieu, les poids d'une séance, les notes, les gênes, l'âge, le poids. Tous les trophées sont visibles. Sans accepter le nouveau texte, on reste invisible. « Bravo » : une fois par séance, sans message ni points. Aucun classement.
+- S4, carte : image fixe de Fribourg ; chacun est là où il a fait sa dernière séance, une place libre si elle est prise, le canapé après 7 jours. Le profil s'ouvre au toucher.
+- S5, soutien : le numéro TWINT est saisi par le propriétaire dans l'app et gardé sur le serveur, jamais dans le dépôt. Un don ne donne rien dans la boutique. À revoir si l'app sort du cercle d'amis : TWINT privé interdit l'usage commercial.
+
 À savoir pour la suite :
 - E : `Ligne.kg` est réservé à Hyrox, et `conseiller()` rend null quand il est rempli. Le poids choisi a son propre champ, `poids`, et l'ordre des valeurs proposées est noté dans « Valeurs préremplies ».
 - G et H : ne jamais donner les gênes au coach sans un accord à part.
@@ -176,7 +196,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Retours du 27 décembre 2026 (téléphone Android, 385 px de large) : Ma salle tient sur un écran (l'image prend la place qui reste) ; en Guidé, rien ne part avant « C'est parti » quand on choisit le premier poids ; bandeau de mise à jour plus petit ; « Tout effacer » dans Moi, avec écran de confirmation et sauvegarde proposée.
 - Boutique : prix fixes, prix payé gardé avec l'achat. Un achat n'est jamais retiré, même à la restauration ; « Annuler » reste possible 15 secondes. Identifiants des articles : ne jamais les changer.
 - Ma salle est une image refaite par la 3D après un achat, puis gardée sur le téléphone, hors sauvegarde (changer `VERSION_IMAGE` si la 3D de la salle change). Nouvel objet : une entrée dans `OBJETS` de `scene.js`, une dans `boutique.ts`, une image dans `public/boutique`.
-- Sauvegarde : un fichier JSON (format 13 depuis l'étape E, 12 depuis les avis sur les séries, 11 depuis les gênes, 10 depuis l'étape 18, les anciens se relisent). À la restauration, l'app montre le contenu et demande confirmation avant de remplacer.
+- Sauvegarde : un fichier JSON (format 14 depuis « Mon sport », 13 depuis l'étape E, 12 depuis les avis sur les séries, 11 depuis les gênes, 10 depuis l'étape 18, les anciens se relisent). À la restauration, l'app montre le contenu et demande confirmation avant de remplacer.
 - iPhone : l'app installée n'a pas les mêmes données que Safari. L'app conseille donc de l'installer avant de répondre.
 - Repos par défaut, gros / petits exercices : force 3 min / 2 min, muscle 2 min / 1 min 15, forme 1 min 15 / 45 s, Hyrox selon l'épreuve / 45 s. Réglable pour le programme, pour un exercice, et pendant la séance (−15 s / +15 s).
 - Séances proposées : 2 jours, corps entier A et B ; 3 jours, corps entier A, B, C pour un débutant, sinon Pousser, Tirer, Jambes ; 4 jours, Haut et Bas deux fois ; 5 jours, Pousser, Tirer, Jambes, Haut, Bas ; 6 jours, Pousser, Tirer, Jambes deux fois. Hyrox : une partie des séances devient « Course et ateliers ».
@@ -225,7 +245,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 
 - 27 décembre 2026 : étapes 1 à 12 en ligne.
 - 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0, puis étape 15, version 0.14.0, puis étape 16, version 0.15.0, puis étape 17, version 0.16.0, puis étape 18, version 0.17.0.
-- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0, puis Cloudflare branché, version 2.4.0, puis étape C, version 2.5.0, puis changement de surnom, version 2.5.1, puis contrastes et écran de repos, version 2.5.2, puis page « Gênes », version 2.6.0, puis écrans sur une page, version 2.6.1, puis coche verte, avis sur les séries et objectifs sans limite, version 2.7.0, puis étape D, version 2.8.0, puis pages fixes et retours, version 2.9.0, puis étape E, version 2.10.0.
+- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0, puis Cloudflare branché, version 2.4.0, puis étape C, version 2.5.0, puis changement de surnom, version 2.5.1, puis contrastes et écran de repos, version 2.5.2, puis page « Gênes », version 2.6.0, puis écrans sur une page, version 2.6.1, puis coche verte, avis sur les séries et objectifs sans limite, version 2.7.0, puis étape D, version 2.8.0, puis pages fixes et retours, version 2.9.0, puis étape E, version 2.10.0, puis « Mon sport », version 2.11.0.
 
 ## Idées
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.

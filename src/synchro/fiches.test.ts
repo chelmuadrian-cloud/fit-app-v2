@@ -10,7 +10,7 @@ const sauvegarde = (n: number) => {
   if ('erreur' in s) throw new Error(s.erreur)
   return s.sauvegarde
 }
-const listes = ({ profil, programme, autres, pesees, perso, boutique, buts }: Listes): Listes => ({ profil, programme, autres, pesees, perso, boutique, buts })
+const listes = ({ profil, programme, autres, pesees, perso, boutique, buts, sport }: Listes): Listes => ({ profil, programme, autres, pesees, perso, boutique, buts, sport })
 const complet = (): Listes => {
   const s = sauvegarde(10), p = s.programme!
   return listes({ ...s, autres: [...s.autres, dupliquer(p, 'De côté', 5)], profil: { ...s.profil!, taille: 178, age: { ans: 34, le: 1_700_000_000_000 }, cibles: [{ quoi: 'poids', valeur: 75, depart: 78.25 }] }, pesees: [{ le: 1_700_000_000_000, kg: 78.25 }, { le: 1_700_600_000_000, kg: 77.25 }] })
@@ -18,7 +18,7 @@ const complet = (): Listes => {
 
 describe('découper et rassembler', () => {
   it('toutes les anciennes sauvegardes reviennent à l’identique', () => {
-    for (let n = 1; n <= 13; n++) {
+    for (let n = 1; n <= 14; n++) {
       const d = listes(sauvegarde(n))
       expect(canon(assembler(enFiches(d), d)), `format ${n}`).toBe(canon(d))
     }
@@ -27,7 +27,7 @@ describe('découper et rassembler', () => {
     expect(canon(assembler(enFiches(VIDE), VIDE))).toBe(canon(listes(VIDE)))
   })
   it('chaque fiche passe par du texte et se relit telle quelle', () => {
-    for (let n = 1; n <= 13; n++) {
+    for (let n = 1; n <= 14; n++) {
       const s = sauvegarde(n)
       for (const [cle, x] of [...enFiches(s), ...s.historique.map((f): [string, unknown] => [cleSeance(f.id), f])]) expect(canon(lireFiche(cle, JSON.parse(JSON.stringify(x)), s.perso)), cle).toBe(canon(x))
     }
