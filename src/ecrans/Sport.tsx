@@ -12,7 +12,7 @@ import {
 import { trophees } from '../donnees/trophees'
 import { signaler } from '../coche'
 import { remplacerPar, retour } from '../navigation'
-import { Etoiles } from './Boutique'
+import { Vue } from './Amis'
 import { Case, Compteur, defile, Ecran, Feuille, Icone, Rond, Segments, Vide } from './Cadre'
 import { useHauteur } from './Graphique'
 import { majuscule } from './Semaine'
@@ -41,8 +41,8 @@ export function AccueilSport({ d, page, ecrire }: Props) {
   const a = aConfirmer(m, d.historique, t), suivant = prochainSport(m, t)
   return (
     <>
-      <Ecran titre="Mon sport" choix="salle/mode" classe="accueil" action={<Etoiles historique={d.historique} />} pied={<a className="principal" href="#/salle/noter">Ajouter une séance</a>}>
-        <Moi d={d} />
+      <Ecran titre="Mon sport" choix="salle/mode" classe="accueil" action={<Vue ici="moi" d={d} />} pied={<a className="principal" href="#/salle/noter">Ajouter une séance</a>}>
+        <Moi d={d} accueil />
         <section className="plan">
           <BandeSport d={d} t={t} />
           {a ? (

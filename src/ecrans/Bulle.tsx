@@ -16,11 +16,12 @@ const TRACES: Record<string, string> = {
 export const Symbole = ({ n }: { n: string }) => <svg className="symbole" viewBox="0 0 24 24" aria-hidden="true"><path fillRule="evenodd" d={TRACES[n]} /></svg>
 
 /** Le nom au-dessus d'une personne, avec sa couleur, son contour et son symbole. */
-export function Bulle({ nom, b, moi }: { nom: string; b: Tenue['bulle']; moi?: boolean }) {
-  const c = b.c ?? (moi ? 'turquoise' : 'blanc')
+export function Bulle({ nom, b, moi }: { nom: string; b: Pick<Tenue['bulle'], 'contour'> & { c: string | null; symbole: string }; moi?: boolean }) {
+  // une couleur d'une version plus récente : celle de base
+  const c: Couleur = b.c && Object.hasOwn(TISSUS, b.c) ? (b.c as Couleur) : moi ? 'turquoise' : 'blanc'
   return (
     <span className={`bulle ${b.contour ? `contour-${b.contour}` : ''}`} style={{ background: TISSUS[c], color: ENCRE[c], ['--fond-bulle' as string]: TISSUS[c] }}>
-      {b.symbole && <Symbole n={b.symbole} />}{nom}
+      {TRACES[b.symbole] && <Symbole n={b.symbole} />}{nom}
     </span>
   )
 }

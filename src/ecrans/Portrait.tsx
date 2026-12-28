@@ -9,6 +9,7 @@ export const CADRAGES = {
   haut: { x: 600, y: 590, l: 720 },
   tete: { x: 600, y: 420, l: 420 },
   bas: { x: 600, y: 900, l: 640 },
+  visage: { x: 600, y: 432, l: 260 },
 } satisfies Record<string, Cadrage>
 
 /** Le morceau de décor qui remplit une boîte, sans jamais sortir de l'image. */
