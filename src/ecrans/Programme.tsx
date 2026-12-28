@@ -1,22 +1,22 @@
 import { useState, type ReactNode } from 'react'
 import type { Donnees } from '../donnees/base'
 import { poidsPropose, proposer } from '../donnees/coach'
-import { catalogue, MUSCLES, type Catalogue, type Muscle, type Perso } from '../donnees/exercices'
+import { catalogue, MUSCLES, pasPoids, type Catalogue, type Muscle, type Perso } from '../donnees/exercices'
 import type { Profil } from '../donnees/profil'
 import {
-  changerLigne, changerSeance, creerProgramme, deplacer, enleverLigne, enleverSeance, LIMITES, minutes, musclesOublies, NOM_PROGRAMME, programmeVide,
-  REGLAGES, texteLigne, texteQuantite, texteRepos, toutRegler, type Ligne as LigneProg, type Programme as Prog, type Seance,
+  changerLigne, changerSeance, coteDe, creerProgramme, deplacer, ECHAUFFEMENTS, enleverLigne, enleverSeance, LIMITES, minutes, musclesOublies, NOM_PROGRAMME, programmeVide,
+  reglable, REGLAGES, SAUTS, texteLigne, texteQuantite, texteRepos, toutRegler, type Ligne as LigneProg, type Programme as Prog, type Seance,
 } from '../donnees/programme'
 import type { Exercice } from '../donnees/exercices'
 import { comparables, meilleure, texteTemps, totalDe } from '../donnees/course'
 import { aRedemander, cleGene, geneDe, nomGene } from '../donnees/genes'
 import { texteKg, versionMaison, type Hyrox } from '../donnees/hyrox'
-import { TEMPO, texteNombre, type Preferences } from '../donnees/seance'
+import { chauffes, ecart, PARTS_CHAUFFE, TEMPO, texteCote, texteNombre, type Preferences } from '../donnees/seance'
 import {
   CARDIO_MINUTES, contenu, etatSemaine, joursDe, JOURS_SEMAINE, journee, nomCardio, nomCase, poserSeance, proposerJours, recuperation, seanceCardio, texteJours, type Case as CaseSemaine,
 } from '../donnees/semaine'
 import { aller, remplacerPar, retour } from '../navigation'
-import { defile, Compteur, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
+import { Case, defile, Compteur, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
 import { LancerCourse } from './CourseHyrox'
 import { Dessin } from './Dessin'
 import { Nombre } from './Seance'
@@ -67,12 +67,14 @@ export function Programme(props: Props) {
   if (nom === 'mois') return <LeMois {...c} />
   if (nom === 'reglages') return <ToutRegler {...c} />
   // une séance, et ses panneaux par-dessus
-  if ((nom === 'seance' || nom === 'ligne') && seance) {
+  if ((nom === 'seance' || nom === 'ligne' || nom === 'options' || nom === 'charges') && seance) {
     const base = `${c.racine}/seance/${seance.id}`
     return (
       <>
         <UneSeance key={seance.id} {...c} seance={seance} ordre={nom === 'seance' && b === 'ordre'} />
         {nom === 'ligne' && ligne && <UneLigne key={ligne.id} {...c} seance={seance} ligne={ligne} />}
+        {nom === 'options' && ligne && <PlusLigne key={`o${ligne.id}`} {...c} seance={seance} ligne={ligne} />}
+        {nom === 'charges' && ligne && <PoidsParSerie key={`c${ligne.id}`} {...c} seance={seance} ligne={ligne} />}
         {nom === 'seance' && b === 'plus' && <PlusSeance {...c} seance={seance} />}
         {nom === 'seance' && b === 'lancer' && <Lancer {...c} seance={seance} fermer={base} />}
       </>
@@ -333,8 +335,11 @@ function UneLigne({ prog, cat, seance: s, ligne: l, changer, d, racine }: Contex
     <Feuille titre={e.nom} fermer={base}>
       <div className="presente"><Dessin id={e.id} taille="grand" />{(conseil || e.consigne) && <p className={conseil ? 'conseil' : 'consigne'}>{!conseil && gene ? `${gene.zones}\u00a0: ${gene.evite ? 'à éviter' : 'vas-y doucement'}. ` : ''}{conseil ? conseil.texte : e.consigne}{l.kg ? ` Charge officielle\u00a0: ${texteKg(e.id, l.kg)}.` : ''}</p>}</div>
       <Reglages v={l} e={e} changer={(x) => changer(changerLigne(prog, s.id, l.id, x))}>
-        {e.charge && <PoidsPrevu e={e} valeur={poidsPropose(l, e, d, t, cat)} changer={(poids) => changer(changerLigne(prog, s.id, l.id, { poids }))} />}
+        {e.charge && (l.ecarts
+          ? <a className="ligne" href={`#/${racine}/charges/${s.id}/${l.id}`}><span>Poids</span><em>{texteCharge(l, poidsPropose(l, e, d, t, cat))}</em><Icone n="droite" /></a>
+          : <PoidsPrevu e={e} valeur={poidsPropose(l, e, d, t, cat)} changer={(poids) => changer(changerLigne(prog, s.id, l.id, { poids }))} />)}
       </Reglages>
+      {reglable(l, e) && <ul className="liste"><Ligne nom="Options" valeur={texteOptions(l)} vers={`${racine}/options/${s.id}/${l.id}`} /></ul>}
       <div className="deux">
         <a className="secondaire" href={`#/${racine}/remplacer/${s.id}/${l.id}`}><Icone n="echange" />Remplacer</a>
         <button className="secondaire danger" onClick={() => { changer(enleverLigne(prog, s.id, l.id), `${e.nom} enlevé.`); retour(base) }}><Icone n="poubelle" />Enlever</button>
@@ -342,6 +347,64 @@ function UneLigne({ prog, cat, seance: s, ligne: l, changer, d, racine }: Contex
     </Feuille>
   )
 }
+
+/** Ce qui est réglé, en deux mots, pour ne pas devoir ouvrir. */
+const texteOptions = (l: LigneProg) => [l.echauffement && 'échauffement', l.cote && texteCote(l.cote)].filter(Boolean).join(', ')
+
+/** Un choix à cocher, sur une ligne. */
+const Cocher = ({ nom, oui, basculer }: { nom: string; oui: boolean; basculer: () => void }) => <button type="button" className="ligne" role="switch" aria-checked={oui} onClick={basculer}><span className="nom-ligne">{nom}</span><Case oui={oui} /></button>
+
+/** Les réglages facultatifs d'un exercice : tant qu'on n'y touche pas, rien ne change. */
+function PlusLigne({ prog, cat, seance: s, ligne: l, changer, d, racine }: Contexte & { seance: Seance; ligne: LigneProg }) {
+  const e = cat.get(l.exercice)!, r = reglable(l, e), poser = (x: Partial<LigneProg>) => changer(changerLigne(prog, s.id, l.id, x))
+  const kg = poidsPropose(l, e, d, Date.now(), cat), n = l.echauffement ?? 0, pas = l.saut ?? pasPoids(e), cote = coteDe(e)
+  if (!r) return null
+  const chauffe = chauffes(n, kg, e)
+  return (
+    <Feuille titre={e.nom} fermer={`${racine}/ligne/${s.id}/${l.id}`}>
+      {r.charge && (
+        <>
+          <div className="groupe"><Compteur nom="Échauffement" texte={n ? String(n) : 'Aucun'} valeur={n} min={0} max={ECHAUFFEMENTS} pas={1} changer={(x) => poser({ echauffement: x || undefined })} /></div>
+          {n > 0 && <p className="petit-texte">{kg === null ? 'La moitié du poids du jour, puis plus lourd.' : `${chauffe.map((c) => `${texteNombre(c.poids!)}\u00a0kg\u00a0×\u00a0${c.nombre}`).join(', puis ')} (${PARTS_CHAUFFE.slice(0, n).map((x) => `${x.part * 100}\u00a0%`).join(', ')} du poids).`} Repos d’une minute au plus. Ne compte pas dans tes résultats.</p>}
+          <h3>Quand tu progresses</h3>
+          <Segments nom="Saut de poids" valeur={String(pas)} choix={SAUTS.map((x) => [String(x), `+${texteNombre(x)}\u00a0kg`] as const)} choisir={(x) => poser({ saut: Number(x) === pasPoids(e) ? undefined : Number(x) })} />
+        </>
+      )}
+      <div className="groupe">
+        <Cocher nom={`Compter ${texteCote(cote)}`} oui={!!l.cote} basculer={() => poser({ cote: l.cote ? undefined : cote })} />
+        {r.charge && <a className="ligne" href={`#/${racine}/charges/${s.id}/${l.id}`}><span>Un poids par série</span><em>{l.ecarts ? texteCharge(l, kg) : 'Non'}</em><Icone n="droite" /></a>}
+      </div>
+    </Feuille>
+  )
+}
+
+/** 20, 22, 24 kg */
+const texteCharge = (l: LigneProg, kg: number | null) => (kg === null ? 'À choisir' : `${Array.from({ length: l.series }, (_, k) => texteNombre(Math.max(0, kg + ecart(l, k)))).join(', ')}\u00a0kg`)
+
+/** Une série après l'autre. La première suit la progression, les autres gardent leur écart avec elle. */
+function PoidsParSerie({ prog, cat, seance: s, ligne: l, changer, d, racine }: Contexte & { seance: Seance; ligne: LigneProg }) {
+  const e = cat.get(l.exercice)!, r = reglable(l, e), poser = (x: Partial<LigneProg>) => changer(changerLigne(prog, s.id, l.id, x))
+  const kg = poidsPropose(l, e, d, Date.now(), cat), n = Array.from({ length: l.series }, (_, k) => k)
+  if (!r?.charge) return null
+  const regler = (k: number, v: number | null) => {
+    if (v === null) return
+    // la première change : les autres gardent leur poids, donc leur écart change
+    if (k === 0 || kg === null) return poser({ poids: { kg: v, le: Date.now() }, ecarts: n.map((i) => (kg === null || i === 0 ? 0 : arrondi(kg + ecart(l, i) - v))) })
+    poser({ ecarts: n.map((i) => (i === k ? arrondi(v - kg) : ecart(l, i))) })
+  }
+  return (
+    <Feuille titre="Poids par série" fermer={`${racine}/options/${s.id}/${l.id}`}>
+      <div className="groupe"><Cocher nom="Un poids par série" oui={!!l.ecarts} basculer={() => poser({ ecarts: l.ecarts ? undefined : n.map(() => 0) })} /></div>
+      {l.ecarts && (
+        <>
+          <div className="groupe">{n.map((k) => <Nombre key={k} rang nom={`Série ${k + 1}`} unite="kg" valeur={kg === null ? null : Math.max(0, arrondi(kg + ecart(l, k)))} pas={1} max={1000} depart={5} changer={(v) => regler(k, v)} />)}</div>
+          <p className="petit-texte">Quand tu progresses, toutes les séries montent ensemble.</p>
+        </>
+      )}
+    </Feuille>
+  )
+}
+const arrondi = (x: number) => Math.round(x * 100) / 100
 
 /** Le poids de la prochaine séance. Vidé, l'app propose à nouveau le sien. */
 export function PoidsPrevu({ e, valeur, changer }: { e: Pick<Exercice, 'maison'>; valeur: number | null; changer: (x: LigneProg['poids']) => void }) {

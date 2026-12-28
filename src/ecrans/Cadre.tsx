@@ -29,7 +29,7 @@ export function Rond({ n, nom, vers, onClick, ton = '' }: { n: Trace; nom: strin
 
 /**
  * La coche verte : un petit rond qui apparaît doucement à droite du titre, reste 4 secondes, puis s'estompe.
- * Un nouveau geste pendant ce temps la garde simplement plus longtemps.
+ * Chaque nouveau geste la fait réapparaître depuis le début.
  * Elle dit « c'est gardé » là où il n'y a pas de bouton pour valider.
  */
 export function Fait() {
@@ -43,7 +43,7 @@ export function Fait() {
     const part = setTimeout(() => setEtat('part'), DUREE_COCHE), fin = setTimeout(() => setEtat(''), DUREE_COCHE + ESTOMPE)
     return () => { clearTimeout(part); clearTimeout(fin) }
   }, [n, arrivee])
-  return <span className="fait" role="status">{etat && <i className={etat} role="img" aria-label="Enregistré"><Icone n="fait" /></i>}</span>
+  return <span className="fait" role="status">{etat && <i key={n} className={etat} role="img" aria-label="Enregistré"><Icone n="fait" /></i>}</span>
 }
 
 const defilement = new Map<string, number>()

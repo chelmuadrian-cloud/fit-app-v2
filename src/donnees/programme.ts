@@ -2,13 +2,28 @@ import { possible, VARIANTES, type Catalogue, type Exercice, type Muscle, MUSCLE
 import { geneDe, type Gene } from './genes'
 import { enDouceur, type Profil } from './profil'
 import { aCharge, lireHyrox, texteKg, type Hyrox } from './hyrox'
+import { ecart, texteCote, type Cote } from './seance'
 import { lirePlan, proposerJours, type Case } from './semaine'
 
 /**
  * kg : la charge officielle d'un atelier Hyrox. Proposée la première fois, puis c'est le dernier poids noté qui compte.
  * poids : celui que la personne a choisi, et quand. Il l'emporte tant que l'exercice n'a pas été refait depuis.
+ * Tout ce qui suit est facultatif, et absent tant que la personne n'y touche pas :
+ * ecarts : « un poids par série », en kg par rapport à la première. Ainsi la progression, une gêne ou une reprise déplacent toutes les séries ensemble.
+ * echauffement : nombre de séries légères avant, de 1 à 3. saut : de combien le poids augmente quand on progresse.
+ * cote : les répétitions se comptent par jambe, par bras ou par côté.
  */
-export type Ligne = { id: string; exercice: string; series: number; min: number; max: number; repos: number; kg?: number; poids?: { kg: number; le: number } }
+export type Ligne = {
+  id: string; exercice: string; series: number; min: number; max: number; repos: number; kg?: number; poids?: { kg: number; le: number }
+  ecarts?: number[]; echauffement?: number; saut?: number; cote?: Cote
+}
+export const SAUTS = [1, 2, 2.5, 5] as const
+export const ECHAUFFEMENTS = 3
+/** Le mot juste selon le muscle : on ne le demande pas. */
+export const coteDe = (e: Pick<Exercice, 'muscles'>): Cote =>
+  (e.muscles[0] === 'abdos' || !e.muscles.length ? 'cote' : ['fessiers', 'cuisses', 'ischios', 'mollets'].includes(e.muscles[0]) ? 'jambe' : 'bras')
+/** Ces réglages ont un sens pour un exercice qu'on compte en répétitions, hors atelier Hyrox. charge : ceux qui touchent au poids. */
+export const reglable = (l: Pick<Ligne, 'kg'>, e: Pick<Exercice, 'unite' | 'charge'>): { charge: boolean } | null => (e.unite === 'rep' && !l.kg ? { charge: e.charge } : null)
 export type Seance = { id: string; nom: string; exercices: Ligne[] }
 /** base : les réponses qui ont servi à le créer, pour signaler un profil modifié depuis. plan : la semaine type, vide si rien n'est encore posé. hyrox : pour un programme qui prépare une course. */
 export type Programme = { id: string; nom: string; base: string; seances: Seance[]; plan: Case[]; hyrox?: Hyrox }
@@ -53,7 +68,7 @@ export function duree(s: Seance, cat: Catalogue): number {
     const e = cat.get(l.exercice)
     const q = (l.min + l.max) / 2
     const effort = e?.unite === 's' ? q : e?.unite === 'm' ? q * (e.id === 'course' ? 0.33 : e.fixe && e.fixe[0] >= 100 ? 0.27 : 1.2) : q * 3.5
-    return t + l.series * effort + (l.series - 1) * l.repos + INSTALLATION
+    return t + l.series * effort * (l.cote ? 2 : 1) + (l.series - 1) * l.repos + (l.echauffement ?? 0) * 80 + INSTALLATION
   }, s.exercices.length ? ECHAUFFEMENT : 0)
 }
 export const minutes = (s: Seance, cat: Catalogue) => Math.max(5, Math.round(duree(s, cat) / 60 / 5) * 5)
@@ -145,9 +160,13 @@ export const deplacer = <T,>(l: T[], de: number, vers: number): T[] => {
   return r
 }
 export const changerSeance = (p: Programme, id: string, f: (s: Seance) => Seance): Programme => ({ ...p, seances: p.seances.map((s) => (s.id === id ? f(s) : s)) })
-/** Un autre exercice à la même place : ni la charge officielle ni le poids choisi de l'ancien ne restent. */
+/** Un autre exercice à la même place : la charge officielle, le poids choisi et les réglages propres à l'ancien ne restent pas. */
 export const remplacerLigne = (p: Programme, seance: string, ligne: string, x: Partial<Ligne>): Programme =>
-  changerSeance(p, seance, (s) => ({ ...s, exercices: s.exercices.map(({ kg, poids, ...l }) => (l.id === ligne ? { ...l, ...x } : { ...l, ...(kg !== undefined && { kg }), ...(poids && { poids }) })) }))
+  changerSeance(p, seance, (s) => ({ ...s, exercices: s.exercices.map((l) => {
+    if (l.id !== ligne) return l
+    const { kg: _k, poids: _p, ecarts: _e, echauffement: _c, saut: _s, cote: _t, ...reste } = l
+    return { ...reste, ...x }
+  }) }))
 export const changerLigne = (p: Programme, seance: string, ligne: string, x: Partial<Ligne>): Programme =>
   changerSeance(p, seance, (s) => ({ ...s, exercices: s.exercices.map((l) => (l.id === ligne ? { ...l, ...x } : l)) }))
 export const programmeVide = (nom: string, p: Profil): Programme => ({ id: nouvelId(), nom, base: signature(p), seances: [], plan: [] })
@@ -187,6 +206,14 @@ export function toutRegler(p: Programme, cat: Catalogue, r: { gros: Reglage; pet
 const entier = (x: unknown, min: number, max: number): x is number => Number.isInteger(x) && (x as number) >= min && (x as number) <= max
 const id = (x: unknown): x is string => typeof x === 'string' && /^[a-z0-9]+$/.test(x)
 
+/** Une option illisible est laissée de côté : elle ne doit pas faire perdre le programme. */
+const lireOptions = (l: Ligne): Pick<Ligne, 'ecarts' | 'echauffement' | 'saut' | 'cote'> => ({
+  ...(Array.isArray(l.ecarts) && l.ecarts.length > 0 && l.ecarts.length <= LIMITES.series && l.ecarts.every((x) => Number.isFinite(x) && Math.abs(x) <= 1000) && { ecarts: [...l.ecarts] }),
+  ...(entier(l.echauffement, 1, ECHAUFFEMENTS) && { echauffement: l.echauffement }),
+  ...(SAUTS.includes(l.saut as 1) && { saut: l.saut }),
+  ...((l.cote === 'jambe' || l.cote === 'bras' || l.cote === 'cote') && { cote: l.cote }),
+})
+
 export function lireProgramme(x: unknown, cat: Catalogue): Programme | null {
   const p = x as Programme | null
   if (!p || typeof p !== 'object' || typeof p.base !== 'string' || !Array.isArray(p.seances)) return null
@@ -201,7 +228,7 @@ export function lireProgramme(x: unknown, cat: Catalogue): Programme | null {
       if (l.kg !== undefined && !(typeof l.kg === 'number' && l.kg > 0 && l.kg <= 1000)) return null
       if (l.poids !== undefined && !(l.poids && typeof l.poids.kg === 'number' && l.poids.kg > 0 && l.poids.kg <= 1000 && Number.isFinite(l.poids.le))) return null
       // avant la version 0.17, un exercice mis à la place d'un atelier Hyrox gardait sa charge officielle
-      exercices.push({ id: l.id, exercice: l.exercice, series: l.series, min: l.min, max: l.max, repos: l.repos, ...(l.kg !== undefined && aCharge(l.exercice) && { kg: l.kg }), ...(l.poids && { poids: { kg: l.poids.kg, le: l.poids.le } }) })
+      exercices.push({ id: l.id, exercice: l.exercice, series: l.series, min: l.min, max: l.max, repos: l.repos, ...(l.kg !== undefined && aCharge(l.exercice) && { kg: l.kg }), ...(l.poids && { poids: { kg: l.poids.kg, le: l.poids.le } }), ...lireOptions(l) })
     }
     seances.push({ id: s.id, nom: s.nom.slice(0, 40), exercices })
   }
@@ -222,5 +249,10 @@ export const texteQuantite = (min: number, max: number, u: Exercice['unite']): s
   const [a, b] = enMin ? [min / 60, max / 60] : [min, max]
   return (a === b ? `${a}` : `${a} à ${b}`) + (enMin ? '\u00a0min' : u === 'rep' ? '' : `\u00a0${u}`)
 }
+/** 20 kg, ou 20 à 24 kg quand chaque série a son poids. kg : celui de la première. */
+const texteCharge = (l: Ligne, kg: number) => {
+  const tous = Array.from({ length: l.series }, (_, k) => Math.max(0, kg + ecart(l, k))), [a, b] = [Math.min(...tous), Math.max(...tous)]
+  return a === b ? texteKg(l.exercice, a) : `${String(a).replace('.', ',')} à ${texteKg(l.exercice, b)}`
+}
 /** kg : le poids que la séance proposera. */
-export const texteLigne = (l: Ligne, e: Exercice, kg: number | null = null) => `${l.series > 1 ? `${l.series}\u00a0×\u00a0` : ''}${texteQuantite(l.min, l.max, e.unite)}${l.series === 1 && e.unite === 'rep' ? '\u00a0répétitions' : ''}${l.kg && (kg === null || kg === l.kg) ? ` à ${texteKg(l.exercice, l.kg)}` : kg ? `, ${texteKg(l.exercice, kg)}` : ''}${l.repos ? `, repos\u00a0${texteRepos(l.repos)}` : ''}`
+export const texteLigne = (l: Ligne, e: Exercice, kg: number | null = null) => `${l.series > 1 ? `${l.series}\u00a0×\u00a0` : ''}${texteQuantite(l.min, l.max, e.unite)}${l.series === 1 && e.unite === 'rep' ? '\u00a0répétitions' : ''}${l.cote ? ` ${texteCote(l.cote)}` : ''}${l.kg && (kg === null || kg === l.kg) ? ` à ${texteKg(l.exercice, l.kg)}` : kg ? `, ${texteCharge(l, kg)}` : ''}${l.repos ? `, repos\u00a0${texteRepos(l.repos)}` : ''}`

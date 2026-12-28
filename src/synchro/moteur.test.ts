@@ -86,7 +86,7 @@ describe('un nouveau téléphone', () => {
     expect(await lire(p.t)).toEqual(avant)
   })
   it('des données d’avant la synchronisation partent toutes, avec chacun des anciens formats', async () => {
-    for (let n = 1; n <= 12; n++) {
+    for (let n = 1; n <= 13; n++) {
       const p = await personne()
       await remplir(p.t, n)
       // comme si elles venaient d'une version sans marques

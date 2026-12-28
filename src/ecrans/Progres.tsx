@@ -6,7 +6,7 @@ import {
   annoterSeance, corrigerSerie, dateCourte, enleverSerie, FORMULES, mesures, nomMesure, parDate, points, records, resumeSeance, suivis, texteDate, texteMesure, type Mesure, type Suivi,
 } from '../donnees/progres'
 import { resteAViser } from '../donnees/objectifs'
-import { estCardio, texteNombre, texteSeries, type SeanceFaite } from '../donnees/seance'
+import { estCardio, texteCote, texteNombre, texteSeries, type ExerciceFait, type SeanceFaite } from '../donnees/seance'
 import { joursPrevus } from '../donnees/semaine'
 import { remplacerPar, retour } from '../navigation'
 import { ChoixDifficulte, Etoiles, FeuilleNote } from './Avis'
@@ -95,12 +95,14 @@ function UneSeanceFaite({ d, f, ecrire }: Props & { f: SeanceFaite }) {
       {f.course ? <TempsCourse f={f} historique={d.historique} /> : (
         <ul className={`liste ${defile(f.exercices.length)} ${f.exercices.length > 6 ? 'serree' : ''}`}>
           {/* un cardio n'a qu'une série : on la corrige tout de suite */}
-          {f.exercices.map((e, i) => <li key={i}><a className="ligne" href={`#/progres/seance/${f.id}/${estCardio(f) ? `serie/${i}-0` : `exo/${i}`}`}><Dessin id={e.exercice} /><span className="deux-lignes"><b>{e.nom}{e.note && <i className="a-note" role="img" aria-label="avec une note"><Icone n="note" /></i>}</b><small>{texteSeries(e.series, e.unite)}</small></span><Icone n="droite" /></a></li>)}
+          {f.exercices.map((e, i) => <li key={i}><a className="ligne" href={`#/progres/seance/${f.id}/${estCardio(f) ? `serie/${i}-0` : `exo/${i}`}`}><Dessin id={e.exercice} /><span className="deux-lignes"><b>{e.nom}{e.note && <i className="a-note" role="img" aria-label="avec une note"><Icone n="note" /></i>}</b><small>{texteSeries(e.series, e.unite)}{parCote(e)}</small></span><Icone n="droite" /></a></li>)}
         </ul>
       )}
     </Ecran>
   )
 }
+
+const parCote = (e: ExerciceFait) => (e.cote ? ` ${texteCote(e.cote)}` : '')
 
 /** La note se lit ici, en entier. La toucher la change. */
 const SaNote = ({ f, i }: { f: SeanceFaite; i: number }) => <ul className="liste"><Ligne tete={<Icone n="note" />} nom={f.exercices[i].note ?? 'Ajouter une note'} vers={`progres/seance/${f.id}/note/${i}`} ton="sa-note" /></ul>
@@ -109,7 +111,8 @@ function SesSeries({ f, i }: { f: SeanceFaite; i: number }) {
   const e = f.exercices[i]
   return (
     <Feuille titre={e.nom} fermer={`progres/seance/${f.id}`}>
-      <ul className="liste">{e.series.map((s, k) => <Ligne key={k} nom={`Série ${k + 1}`} valeur={<><Etoiles n={s.difficulte} />{texteSeries([s], e.unite)}</>} vers={`progres/seance/${f.id}/serie/${i}-${k}`} />)}</ul>
+      <ul className="liste">{e.series.map((s, k) => <Ligne key={k} nom={`Série ${k + 1}`} valeur={<><Etoiles n={s.difficulte} />{texteSeries([s], e.unite)}{parCote(e)}</>} vers={`progres/seance/${f.id}/serie/${i}-${k}`} />)}</ul>
+      {e.echauffement && <p className="petit-texte">Échauffement, à part{'\u00a0'}: {texteSeries(e.echauffement, e.unite)}</p>}
       <SaNote f={f} i={i} />
     </Feuille>
   )
@@ -123,7 +126,7 @@ function UneSerie({ d, f, i, k, ecrire }: Props & { f: SeanceFaite; i: number; k
       {estCardio(f) ? <MinutesEtKm secondes={s.nombre} metres={s.distance} changer={(x) => ecrire({ seances: [corrigerSerie(f, i, k, x)] })} /> : (
         <>
           {charge && <Nombre nom="Poids" unite="kg" valeur={s.poids} pas={1} max={1000} vide changer={(poids) => ecrire({ seances: [corrigerSerie(f, i, k, { poids })] })} />}
-          <Nombre nom="Nombre" unite={UNITES[e.unite]} valeur={s.nombre} pas={pasNombre(e.unite, s.nombre)} max={10_000} changer={(nombre) => nombre !== null && ecrire({ seances: [corrigerSerie(f, i, k, { nombre })] })} />
+          <Nombre nom="Nombre" unite={UNITES[e.unite] + parCote(e)} valeur={s.nombre} pas={pasNombre(e.unite, s.nombre)} max={10_000} changer={(nombre) => nombre !== null && ecrire({ seances: [corrigerSerie(f, i, k, { nombre })] })} />
         </>
       )}
       <ChoixDifficulte n={s.difficulte} changer={(difficulte) => ecrire({ seances: [corrigerSerie(f, i, k, { difficulte })] })} />

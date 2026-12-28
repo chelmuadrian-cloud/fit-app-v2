@@ -1,5 +1,5 @@
 import type { Conseil } from './coach'
-import type { Catalogue, Exercice } from './exercices'
+import { pasPoids, type Catalogue, type Exercice } from './exercices'
 import type { Ligne, Seance } from './programme'
 
 /** Libre : on touche l'écran à la fin de la série. Guidé : tout s'enchaîne au rythme des bips. */
@@ -16,8 +16,14 @@ export function lirePreferences(x: unknown): Preferences {
 export type Serie = { poids: number | null; nombre: number; le: number; distance?: number; difficulte?: Difficulte }
 export type Difficulte = 1 | 2 | 3 | 4 | 5
 export const DIFFICULTES: Record<Difficulte, string> = { 1: 'Très facile', 2: 'Facile', 3: 'Juste', 4: 'Dur', 5: 'Très dur' }
-/** note : une remarque de la personne sur cet exercice, ce jour-là. */
-export type ExerciceFait = { exercice: string; nom: string; unite: Exercice['unite']; series: Serie[]; note?: string }
+/** Compté par jambe, par bras ou par côté : le volume prend les deux. */
+export type Cote = 'jambe' | 'bras' | 'cote'
+export const texteCote = (c: Cote) => ({ jambe: 'par jambe', bras: 'par bras', cote: 'par côté' })[c]
+/**
+ * note : une remarque de la personne sur cet exercice, ce jour-là.
+ * echauffement : à part des séries, pour qu'aucun calcul (records, volume, points, progression) ne puisse le compter.
+ */
+export type ExerciceFait = { exercice: string; nom: string; unite: Exercice['unite']; series: Serie[]; note?: string; echauffement?: Serie[]; cote?: Cote }
 export const NOTE_MAX = 500
 /** Une note vide n'est pas gardée. */
 export const lireNote = (x: unknown): { note?: string } => (typeof x === 'string' && x.trim() ? { note: x.slice(0, NOTE_MAX) } : {})
@@ -33,7 +39,9 @@ export const HYROX = 'hyrox'
 export const CARDIO = 'cardio'
 export const estCardio = (f: { seance: string }) => f.seance === CARDIO
 
-type LigneEnCours = Ligne & { nom: string; unite: Exercice['unite']; charge: boolean; faites: Serie[]; passe: boolean; conseil?: Conseil | null; note?: string }
+/** L'échauffement d'un exercice : ce qui est prévu, ce qui est fait. */
+export type Chauffe = { prevues: { poids: number | null; nombre: number }[]; faites: Serie[] }
+type LigneEnCours = Ligne & { nom: string; unite: Exercice['unite']; charge: boolean; faites: Serie[]; passe: boolean; conseil?: Conseil | null; note?: string; chauffe?: Chauffe }
 /**
  * La séance ouverte. Elle est enregistrée à chaque geste. Tous les temps sont des dates, pas des compteurs :
  * si l'app se ferme, on retrouve le bon repos en la rouvrant.
@@ -78,8 +86,31 @@ export function derniereFois(exercice: string, faites: SeanceFaite[]): { le: num
   return r
 }
 
+/** Le poids de cette série par rapport à la première. Au-delà de ce qui est réglé, comme la dernière. */
+export const ecart = (l: Pick<Ligne, 'ecarts'>, k: number): number => l.ecarts?.[Math.min(k, l.ecarts.length - 1)] ?? 0
+const rond = (x: number) => Math.round(x * 100) / 100
+/** Après une série à ce poids, celui de la suivante : si on a changé le poids, tout se décale d'autant. */
+const decale = (l: Pick<Ligne, 'ecarts'>, k: number, poids: number | null) => (poids === null ? null : Math.max(0, rond(poids + ecart(l, k + 1) - ecart(l, k))))
+
+/** La moitié du poids, les trois quarts, puis presque tout, avec de moins en moins de répétitions. */
+export const PARTS_CHAUFFE = [{ part: 0.5, nombre: 8 }, { part: 0.75, nombre: 4 }, { part: 0.9, nombre: 2 }] as const
+export const REPOS_CHAUFFE = 60
+/** kg : le poids de la première vraie série. Arrondi vers le bas, sans passer sous la barre vide. */
+export function chauffes(n: number, kg: number | null, e: Exercice): Chauffe['prevues'] {
+  const pas = pasPoids(e), bas = e.maison?.[0]?.[0] === 'barre' ? 20 : pas
+  return PARTS_CHAUFFE.slice(0, n).map(({ part, nombre }) => ({ nombre, poids: kg === null ? null : Math.min(kg, Math.max(bas, rond(Math.floor((kg * part) / pas + 1e-6) * pas))) }))
+}
+const enChauffe = (l: LigneEnCours) => !!l.chauffe && l.faites.length === 0 && l.chauffe.faites.length < l.chauffe.prevues.length
+/** Ce qu'il y a à faire maintenant : une série d'échauffement ou une vraie. k part de 0. */
+export function aFaire(l: LigneEnCours): { chauffe: boolean; k: number; n: number; min: number; max: number } {
+  if (!enChauffe(l)) return { chauffe: false, k: l.faites.length, n: l.series, min: l.min, max: l.max }
+  const k = l.chauffe!.faites.length, c = l.chauffe!.prevues[k]
+  return { chauffe: true, k, n: l.chauffe!.prevues.length, min: c.nombre, max: c.nombre }
+}
+
 function preremplir(e: EnCours, faites: SeanceFaite[]): EnCours {
   const l = e.lignes[e.i]
+  if (enChauffe(l)) return { ...e, ...l.chauffe!.prevues[l.chauffe!.faites.length] }
   const avant = derniereFois(l.exercice, faites)?.series
   const k = l.faites.length
   const memeSerie = avant?.[Math.min(k, avant.length - 1)]
@@ -87,16 +118,23 @@ function preremplir(e: EnCours, faites: SeanceFaite[]): EnCours {
   return {
     ...e,
     // le poids de la série d'avant l'emporte : c'est celui qui est sur la barre
-    poids: l.charge ? (juste ? juste.poids : l.conseil?.poids ?? memeSerie?.poids ?? l.kg ?? l.poids?.kg ?? null) : null,
+    poids: l.charge ? (juste ? decale(l, k - 1, juste.poids) : l.conseil?.poids ?? memeSerie?.poids ?? l.kg ?? l.poids?.kg ?? null) : null,
     // une distance fixe et un atelier Hyrox sont des consignes : on ne reprend pas ceux d'une ancienne séance
     nombre: l.min === l.max && (l.unite === 'm' || l.kg) ? l.min : l.conseil?.nombres[k] ?? memeSerie?.nombre ?? juste?.nombre ?? l.min,
   }
 }
 
+/** Prépare l'échauffement d'un exercice, d'après le poids que sa première série proposera. */
+function echauffer(l: LigneEnCours, x: Exercice, faites: SeanceFaite[]): LigneEnCours {
+  if (!l.echauffement || !x.charge || x.unite !== 'rep' || l.kg) return l
+  const kg = l.conseil?.poids ?? derniereFois(l.exercice, faites)?.series[0].poids ?? l.poids?.kg ?? null
+  return { ...l, chauffe: { prevues: chauffes(l.echauffement, kg, x), faites: [] } }
+}
+
 export function commencer(s: Seance, cat: Catalogue, faites: SeanceFaite[], id: string, t: number, p: Preferences = PREFERENCES, conseil: (l: Ligne) => Conseil | null = () => null): EnCours {
   const lignes = s.exercices.map((l): LigneEnCours => {
     const e = cat.get(l.exercice)!
-    return { ...l, nom: e.nom, unite: e.unite, charge: e.charge, faites: [], passe: false, conseil: conseil(l) }
+    return echauffer({ ...l, nom: e.nom, unite: e.unite, charge: e.charge, faites: [], passe: false, conseil: conseil(l) }, e, faites)
   })
   return preremplir({ id, seance: s.id, nom: s.nom, debut: t, lignes, i: 0, phase: 'serie', finRepos: 0, chrono: null, pause: null, poids: null, nombre: 1, mode: p.mode, tempo: p.tempo }, faites)
 }
@@ -120,6 +158,16 @@ export function derniereNotee(e: EnCours): { i: number; k: number; serie: Serie 
   return r
 }
 
+/** La toute dernière série faite, échauffement compris : c'est elle qu'on vient de finir. */
+export function derniereFaite(e: EnCours): { i: number; k: number; n: number; serie: Serie; chauffe: boolean } | null {
+  const d = derniereNotee(e)
+  let r: ReturnType<typeof derniereFaite> = d && { ...d, n: e.lignes[d.i].series, chauffe: false }
+  e.lignes.forEach((l, i) => l.chauffe?.faites.forEach((serie, k) => {
+    if (!r || serie.le > r.serie.le) r = { i, k, n: l.chauffe!.prevues.length, serie, chauffe: true }
+  }))
+  return r
+}
+
 function versSuivant(e: EnCours, faites: SeanceFaite[], phase: 'serie' | 'repos', t: number, repos = 0): EnCours {
   const i = suivant(e)
   if (i < 0) return { ...e, phase: 'bilan', chrono: null }
@@ -134,19 +182,32 @@ const tempoMs = (e: EnCours) => (e.tempo ?? PREFERENCES.tempo) * 1000
 export function finPrevue(e: EnCours): number | null {
   if (e.phase !== 'serie' || e.chrono === null || !automatique(e)) return null
   const l = e.lignes[e.i]
-  return e.chrono + (l.unite === 's' ? l.max * 1000 : l.max * tempoMs(e))
+  return e.chrono + (l.unite === 's' ? l.max * 1000 : totalRepetitions(e) * tempoMs(e))
 }
-/** Répétitions terminées à cet instant. */
-export const repetitions = (e: EnCours, t: number) => (e.chrono === null ? 0 : Math.max(0, Math.min(e.lignes[e.i].max, Math.floor((t - e.chrono) / tempoMs(e) + 0.001))))
+/** Une série guidée fait les deux côtés, l'un après l'autre ou en alternant. */
+export const totalRepetitions = (e: EnCours) => aFaire(e.lignes[e.i]).max * (e.lignes[e.i].cote ? 2 : 1)
+/** Répétitions terminées à cet instant, les deux côtés ensemble. */
+export const repetitions = (e: EnCours, t: number) => (e.chrono === null ? 0 : Math.max(0, Math.min(totalRepetitions(e), Math.floor((t - e.chrono) / tempoMs(e) + 0.001))))
 export const lancerGuide = (e: EnCours, t: number): EnCours => ({ ...e, chrono: t + PREPARATION })
 
 export function seriefinie(e: EnCours, faites: SeanceFaite[], t: number): EnCours {
   const l = e.lignes[e.i]
   const nombre = e.chrono === null || l.unite === 'm' ? e.nombre
     : l.unite === 's' ? Math.max(1, Math.round((t - e.chrono) / 1000))
-    : automatique(e) ? Math.max(1, repetitions(e, t)) : e.nombre
+    : automatique(e) ? Math.max(1, Math.floor(repetitions(e, t) / (l.cote ? 2 : 1))) : e.nombre
+  // l'échauffement a sa propre liste et un repos court
+  if (enChauffe(l)) {
+    const repos = Math.min(l.repos, REPOS_CHAUFFE)
+    return versSuivant(maj(e, e.i, { chauffe: { ...l.chauffe!, faites: [...l.chauffe!.faites, { poids: e.poids, nombre, le: t }] } }), faites, repos > 0 ? 'repos' : 'serie', t, repos)
+  }
   const x = maj(e, e.i, { faites: [...l.faites, { poids: e.poids, nombre, le: t }] })
   return versSuivant(x, faites, l.repos > 0 ? 'repos' : 'serie', t, l.repos)
+}
+
+/** On passe directement aux vraies séries. */
+export const sauterEchauffement = (e: EnCours, faites: SeanceFaite[]): EnCours => {
+  const c = e.lignes[e.i].chauffe
+  return c ? preremplir({ ...maj(e, e.i, { chauffe: { ...c, prevues: c.prevues.slice(0, c.faites.length) } }), chrono: null }, faites) : e
 }
 
 export function reposFini(e: EnCours, t: number): EnCours {
@@ -155,6 +216,9 @@ export function reposFini(e: EnCours, t: number): EnCours {
   let chrono = e.lignes[e.i].unite === 's' ? Math.max(e.finRepos, t - 1000) : null
   // guidé : la série part avec le dernier bip ; si l'app dormait à ce moment, on laisse le temps de se placer
   if (automatique(e)) chrono = t - e.finRepos < 1500 ? e.finRepos : t + PREPARATION
+  // guidé, premier poids encore inconnu après l'échauffement : on attend que la personne le choisisse
+  const l = e.lignes[e.i]
+  if (automatique(e) && l.charge && e.poids === null && !l.faites.length) chrono = null
   return { ...e, phase: 'serie', chrono, finRepos: 0 }
 }
 /** En mode Guidé, on garde de quoi se mettre en place. */
@@ -170,7 +234,7 @@ export const corriger = (e: EnCours, x: Correction): EnCours => {
   if (!d) return e
   const r = maj(e, d.i, { faites: e.lignes[d.i].faites.map((s, k) => (k === d.k ? { ...s, ...x } : s)) })
   // la série suivante du même exercice reprend le poids corrigé
-  return x.poids !== undefined && r.phase !== 'bilan' && r.i === d.i ? { ...r, poids: x.poids } : r
+  return x.poids !== undefined && r.phase !== 'bilan' && r.i === d.i ? { ...r, poids: decale(r.lignes[d.i], d.k, x.poids) } : r
 }
 
 /** La remarque sur l'exercice qu'on vient de faire. */
@@ -181,8 +245,10 @@ export const annoter = (e: EnCours, texte: string): EnCours => {
 
 /** Écran touché trop tôt : la dernière série redevient à faire. */
 export function pasFinie(e: EnCours): EnCours {
-  const d = derniereNotee(e)
+  const d = derniereFaite(e)
   if (!d) return e
+  const c = e.lignes[d.i].chauffe
+  if (d.chauffe) return { ...maj(e, d.i, { chauffe: { ...c!, faites: c!.faites.slice(0, d.k) } }), i: d.i, phase: 'serie', finRepos: 0, chrono: null, poids: d.serie.poids, nombre: d.serie.nombre }
   return {
     ...maj(e, d.i, { faites: e.lignes[d.i].faites.filter((_, k) => k !== d.k) }),
     i: d.i, phase: 'serie', finRepos: 0, chrono: null, poids: d.serie.poids, nombre: d.serie.nombre,
@@ -203,7 +269,8 @@ export function ajouterSerie(e: EnCours, faites: SeanceFaite[]): EnCours {
 /** Remplace l'exercice pour aujourd'hui. Les séries déjà faites restent notées sous l'ancien. */
 export function remplacer(e: EnCours, l: Ligne, x: Exercice, faites: SeanceFaite[], conseil: Conseil | null = null): EnCours {
   const a = e.lignes[e.i]
-  const nouvelle: LigneEnCours = { ...l, series: Math.max(1, a.series - a.faites.length), nom: x.nom, unite: x.unite, charge: x.charge, faites: [], passe: false, conseil }
+  // pas encore échauffé : le nouvel exercice s'échauffe aussi
+  const nouvelle = echauffer({ ...l, ...(a.echauffement && enChauffe(a) && { echauffement: a.echauffement }), series: Math.max(1, a.series - a.faites.length), nom: x.nom, unite: x.unite, charge: x.charge, faites: [], passe: false, conseil }, x, faites)
   const garde = a.faites.length ? [{ ...a, series: a.faites.length }] : []
   return preremplir({ ...e, lignes: [...e.lignes.slice(0, e.i), ...garde, nouvelle, ...e.lignes.slice(e.i + 1)], i: e.i + garde.length, chrono: null }, faites)
 }
@@ -234,7 +301,7 @@ export const faitesEnCours = (e: EnCours) => e.lignes.reduce((n, l) => n + l.fai
 
 /** null si aucune série n'est notée : il n'y a rien à garder. */
 export function terminer(e: EnCours, t: number, jours?: number): SeanceFaite | null {
-  const exercices = e.lignes.filter((l) => l.faites.length).map((l) => ({ exercice: l.exercice, nom: l.nom, unite: l.unite, series: l.faites, ...lireNote(l.note) }))
+  const exercices = e.lignes.filter((l) => l.faites.length).map((l) => ({ exercice: l.exercice, nom: l.nom, unite: l.unite, series: l.faites, ...lireNote(l.note), ...(l.chauffe?.faites.length && { echauffement: l.chauffe.faites }), ...(l.cote && { cote: l.cote }) }))
   if (!exercices.length) return null
   const derniere = derniereNotee(e)!.serie.le
   // séance laissée ouverte : la fin est celle de la dernière série
@@ -246,13 +313,13 @@ export function dureeSeance(f: SeanceFaite): number {
   if (f.course) return f.fin - f.debut
   // une seule longue série : sa durée est déjà connue
   if (estCardio(f)) return f.exercices.reduce((n, e) => n + e.series.reduce((x, s) => x + s.nombre * 1000, 0), 0)
-  const t = [f.debut, ...f.exercices.flatMap((e) => e.series.map((s) => s.le)).sort((a, b) => a - b), f.fin]
+  const t = [f.debut, ...f.exercices.flatMap((e) => [...(e.echauffement ?? []), ...e.series].map((s) => s.le)).sort((a, b) => a - b), f.fin]
   return t.slice(1).reduce((d, x, i) => d + Math.min(TROU_MAX, Math.max(0, x - t[i])), 0)
 }
 
-/** Volume = somme de (poids noté × répétitions). */
-export const volume = (f: { exercices: ExerciceFait[] }): number =>
-  f.exercices.reduce((v, e) => v + (e.unite === 'rep' ? e.series.reduce((x, s) => x + (s.poids ?? 0) * s.nombre, 0) : 0), 0)
+/** Volume = somme de (poids noté × répétitions), les deux côtés compris. */
+export const volumeDe = (e: Pick<ExerciceFait, 'unite' | 'series' | 'cote'>): number => (e.unite === 'rep' ? e.series.reduce((x, s) => x + (s.poids ?? 0) * s.nombre, 0) * (e.cote ? 2 : 1) : 0)
+export const volume = (f: { exercices: ExerciceFait[] }): number => f.exercices.reduce((v, e) => v + volumeDe(e), 0)
 
 /* ---- Relecture ---- */
 const nombre = (x: unknown, min: number, max: number): x is number => typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max
@@ -278,8 +345,10 @@ export function lireSeanceFaite(x: unknown): SeanceFaite | null {
   const exercices: ExerciceFait[] = []
   for (const e of f.exercices) {
     const series = e && lireSeries(e.series)
+    // un échauffement illisible est laissé de côté, jamais la séance
+    const chauffe = e?.echauffement === undefined ? null : lireSeries(e.echauffement)
     if (!series || !texte(e.exercice) || !texte(e.nom) || !unite(e.unite)) return null
-    exercices.push({ exercice: e.exercice, nom: e.nom, unite: e.unite, series, ...lireNote(e.note) })
+    exercices.push({ exercice: e.exercice, nom: e.nom, unite: e.unite, series, ...lireNote(e.note), ...((e.cote === 'jambe' || e.cote === 'bras' || e.cote === 'cote') && { cote: e.cote }), ...(chauffe?.length && { echauffement: chauffe }) })
   }
   const c = f.course
   if (c !== undefined && !(c && (c.qui === 'femmes' || c.qui === 'hommes') && (c.division === 'open' || c.division === 'pro') && typeof c.maison === 'boolean')) return null

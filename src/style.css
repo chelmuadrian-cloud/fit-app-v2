@@ -107,6 +107,7 @@ nav a > span { max-width: 100%; padding: 0 3px; overflow: hidden; text-overflow:
 .secondaire:disabled { opacity: 0.4; }
 .secondaire[aria-pressed='true'] { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); }
 .danger { color: var(--alerte); }
+.texte-lien { flex: none; min-height: 44px; border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .texte-danger { min-height: 44px; border: 0; background: none; color: var(--alerte); font-weight: 550; }
 .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .deux > :only-child { grid-column: 1 / -1; }
@@ -517,6 +518,9 @@ section { display: grid; gap: 10px; }
 .guide .commandes .principal { min-height: 58px; background: var(--jaune); color: var(--profond); }
 
 /* ---- Petits écrans et mouvement réduit ---- */
+@media (max-height: 700px) {
+  .effort .milieu .dessin { width: 104px; height: 104px; }
+}
 @media (max-height: 640px) {
   .geant, .repos .geant { font-size: 70px; }
   .milieu h1 { font-size: 24px; }
@@ -525,6 +529,7 @@ section { display: grid; gap: 10px; }
   .en-pause .principal { min-height: 54px; }
   .apres small:first-child { display: none; }
   .correction { gap: 5px; }
+  .texte-lien { min-height: 36px; }
   .temps-repos button { min-height: 50px; }
   .guide.calme .salle3d { min-height: 56px; }
   .guide.calme .commandes { gap: 6px; padding-block: 8px; }

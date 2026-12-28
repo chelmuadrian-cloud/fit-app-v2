@@ -29,12 +29,14 @@ export function absence(depuis: number, h: SeanceFaite[], t: number): number {
 }
 const semaines = (ms: number) => Math.floor(ms / (7 * JOUR))
 
+/** Le poids de référence : le plus lourd, ou celui de la première série quand chacune a le sien (voir ecarts). */
+const reference = (f: Fois, l: Pick<Ligne, 'ecarts'>) => (l.ecarts ? f.series[0].poids : poidsMax(f))
 const poidsMax = (f: Fois) => f.series.reduce<number | null>((m, s) => (s.poids !== null && (m === null || s.poids > m) ? s.poids : m), null)
 /** Au moins la moitié des séries sous le minimum. */
 const sousLeBas = (f: Fois, min: number) => f.series.filter((s) => s.nombre < min).length * 2 >= f.series.length
 const alleger = (poids: number, part: number, pas: number) => Math.max(pas, Math.min(poids - pas, Math.round((poids * (1 - part)) / pas) * pas))
 
-export function conseiller(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg'>, e: Exercice, h: SeanceFaite[], t: number, cat?: Catalogue, profil?: Profil | null): Conseil | null {
+export function conseiller(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'ecarts' | 'saut'>, e: Exercice, h: SeanceFaite[], t: number, cat?: Catalogue, profil?: Profil | null): Conseil | null {
   // un atelier Hyrox garde sa charge officielle : c'est la distance qui progresse (voir hyrox.ts)
   if (l.kg) return null
   const [d, avant] = foisPrecedentes(e.id, h)
@@ -45,20 +47,22 @@ export function conseiller(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg'>, e: E
   const baisse = trou >= 28 * JOUR ? 0.2 : trou >= 14 * JOUR ? 0.1 : 0
   const complet = d.series.length >= l.series
   const haut = complet && d.series.every((s) => s.nombre >= l.max)
-  const poids = e.charge ? poidsMax(d) : null
+  const poids = e.charge ? reference(d, l) : null
+  // cinq étoiles à chaque série : c'était déjà très dur, on n'en rajoute pas
+  const limite = d.series.every((s) => s.difficulte === 5)
   const kg = (x: number) => `${texteNombre(x)}\u00a0kg`
 
   if (poids !== null && poids > 0 && e.unite === 'rep') {
-    const pas = pasPoids(e)
+    const pas = l.saut ?? pasPoids(e)
     if (baisse) {
       const p = alleger(poids, baisse, pas)
       return { poids: p, nombres: nombres(() => l.min), texte: `Reprise après ${semaines(trou)} semaines sans séance\u00a0: ${kg(p)} au lieu de ${kg(poids)}.` }
     }
     if (haut) {
-      if (d.ressenti === 'dur') return { poids, nombres: nombres((n) => n), texte: `Tout est réussi, mais c’était dur\u00a0: garde ${kg(poids)} cette fois.` }
+      if (d.ressenti === 'dur' || limite) return { poids, nombres: nombres((n) => n), texte: `Tout est réussi, mais c’était ${limite ? 'très ' : ''}dur\u00a0: garde ${kg(poids)} cette fois.` }
       return { poids: poids + pas, nombres: nombres(() => l.min), texte: `${l.max} répétitions réussies partout\u00a0: passe de ${kg(poids)} à ${kg(poids + pas)}.` }
     }
-    const pAvant = avant ? poidsMax(avant) : null
+    const pAvant = avant ? reference(avant, l) : null
     if (avant && pAvant !== null && pAvant <= poids && sousLeBas(d, l.min) && sousLeBas(avant, l.min)) {
       const p = alleger(poids, 0.1, pas)
       return { poids: p, nombres: nombres(() => l.min), texte: `Deux séances sous ${l.min} répétitions\u00a0: allège à ${kg(p)} pour mieux repartir.` }
@@ -77,7 +81,7 @@ export function conseiller(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg'>, e: E
       ? { poids: null, nombres: nombres(() => l.max), variante: v.id, texte: `Tu es au maximum\u00a0: remplace par ${v.nom}, plus dur.` }
       : { poids: null, nombres: nombres(() => l.max), texte: `Tu es au maximum. Ralentis la descente, ou monte le maximum dans Programme.` }
   }
-  if (d.ressenti === 'dur') return { poids: null, nombres: nombres((n) => n), texte: 'C’était dur\u00a0: refais la même chose.' }
+  if (d.ressenti === 'dur' || limite) return { poids: null, nombres: nombres((n) => n), texte: `C’était ${limite ? 'très ' : ''}dur\u00a0: refais la même chose.` }
   const suite = nombres((n) => Math.max(l.min, Math.min(l.max, n + pas)))
   return { poids: null, nombres: suite, texte: `Vise ${suite[0]} ${mot}${e.unite === 's' ? '' : ' à la première série'}, ${suite[0] > serie(0) ? `${suite[0] - serie(0)} de plus que la dernière fois` : 'comme la dernière fois'}.` }
 }
@@ -108,10 +112,10 @@ export function poidsDepart(e: Exercice, d: Pick<Connu, 'pesees' | 'profil'>, t:
 /** Une gêne allège une fois de 20 %, comme après quatre semaines d'arrêt. Ensuite le poids ne monte plus tant qu'elle dure. */
 export const ALLEGER_GENE = 0.2
 /** Ce que la séance proposera, en ménageant les gênes. Le poids que la personne choisit elle-même n'est jamais changé. */
-export function proposer(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'poids'>, e: Exercice, d: Connu, t: number, cat?: Catalogue): Conseil | null {
+export function proposer(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'poids' | 'ecarts' | 'saut'>, e: Exercice, d: Connu, t: number, cat?: Catalogue): Conseil | null {
   const c = proposerSansGene(l, e, d, t, cat), g = geneDe(e, d.genes)
   if (!g) return c
-  const avant = derniereFois(e.id, d.historique), dernier = avant?.series.at(-1)?.poids ?? null
+  const avant = derniereFois(e.id, d.historique), dernier = (l.ecarts ? avant?.series[0] : avant?.series.at(-1))?.poids ?? null
   if (l.poids && l.poids.le > Math.max(g.le, avant?.le ?? 0)) return c
   const kg = (x: number) => `${texteNombre(x)}\u00a0kg`, debut = `${g.zones}\u00a0: ${g.evite ? 'à éviter. Sinon, ' : ''}`
   const nombres = Array.from({ length: Math.max(l.series, 1) }, () => l.min)
@@ -127,7 +131,7 @@ export function proposer(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'poids
 }
 
 /** Le poids choisi depuis la dernière fois, sinon la progression, sinon un départ prudent. */
-function proposerSansGene(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'poids'>, e: Exercice, d: Connu, t: number, cat?: Catalogue): Conseil | null {
+function proposerSansGene(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'poids' | 'ecarts' | 'saut'>, e: Exercice, d: Connu, t: number, cat?: Catalogue): Conseil | null {
   const c = conseiller(l, e, d.historique, t, cat, d.profil)
   if (!e.charge) return c
   const avant = derniereFois(e.id, d.historique)
@@ -135,7 +139,7 @@ function proposerSansGene(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'poid
   const nombres = Array.from({ length: Math.max(l.series, 1) }, () => l.min)
   if (l.poids && l.poids.le > (avant?.le ?? 0)) {
     if (c?.poids === l.poids.kg) return c
-    const dernier = avant?.series.at(-1)?.poids
+    const dernier = (l.ecarts ? avant?.series[0] : avant?.series.at(-1))?.poids
     return { poids: l.poids.kg, nombres, texte: `Tu as choisi ${kg(l.poids.kg)}.${dernier ? ` Dernière fois\u00a0: ${kg(dernier)}.` : ''}` }
   }
   if (c || avant || l.kg || e.unite !== 'rep') return c
