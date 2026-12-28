@@ -1,7 +1,7 @@
 # Suivi de fit-app 2
 
 ## Où on en est
-Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B en ligne depuis la version 2.4.0 : le serveur est à https://fit-app-v2.fit-app-on.workers.dev, à essayer avec deux téléphones. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Étape C, la synchronisation, en ligne depuis la version 2.5.0 : à essayer avec deux téléphones. Version 2.5.1 : chacun change son surnom dans Compte. Version 2.5.2 : contrastes revus et écran de repos refait. Version 2.6.0 : la page « Gênes », en ligne. Version 2.6.1 : chaque écran tient sur une page, le bandeau « Séance en cours » seulement dans Ma salle et Programme. Version 2.7.0 : coche verte, difficulté et note après une série, bouton Pause écrit, objectifs sans limite, en ligne. Version 2.8.0 : étape D, invitation à partager, « Quoi de neuf » et version d'essai. Ensuite : inviter deux ou trois amis, attendre leurs retours, puis E.
+Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B en ligne depuis la version 2.4.0 : le serveur est à https://fit-app-v2.fit-app-on.workers.dev, à essayer avec deux téléphones. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Étape C, la synchronisation, en ligne depuis la version 2.5.0 : à essayer avec deux téléphones. Version 2.5.1 : chacun change son surnom dans Compte. Version 2.5.2 : contrastes revus et écran de repos refait. Version 2.6.0 : la page « Gênes », en ligne. Version 2.6.1 : chaque écran tient sur une page, le bandeau « Séance en cours » seulement dans Ma salle et Programme. Version 2.7.0 : coche verte, difficulté et note après une série, bouton Pause écrit, objectifs sans limite, en ligne. Version 2.8.0 : étape D, invitation à partager et « Quoi de neuf », en ligne ; version d'essai du propriétaire à https://fit-app-essai.fit-app-on.workers.dev. Ensuite : inviter deux ou trois amis, attendre leurs retours, puis E.
 
 ## Étapes de la version 2
 | Étape | Contenu | État |
@@ -10,7 +10,7 @@
 | B | Comptes facultatifs, sans e-mail ni mot de passe : code d'invitation, code de secours ; exporter ou supprimer son compte | en ligne |
 | C | Synchronisation : le téléphone d'abord, puis le réseau ; ni perte, ni doublon, ni mélange entre deux personnes | à essayer |
 | C2 | Gênes : un corps vu de dos, « Gêne » ou « J'évite » par zone ; l'app propose un autre exercice sans rien bloquer | à essayer |
-| D | Inviter un ami par WhatsApp, quoi de neuf, version d'essai ; essai avec 2 ou 3 amis avant de continuer | à essayer |
+| D | Inviter un ami par WhatsApp, quoi de neuf, version d'essai ; essai avec 2 ou 3 amis avant de continuer | en ligne, amis à inviter |
 | E | Poids prévu par série (un seul poids par exercice est déjà en place) ; échauffements à part ; palier de charge ; par jambe ou par bras ; RIR | à faire |
 | F | Notes : réglages de machine, consigne du programme, note de séance (la note d'exercice du jour est faite, version 2.7.0) | à faire |
 | G | Essai du coach par fichier : profil du coach, export, proposition, puis Accepter, Modifier ou Refuser | à faire |
