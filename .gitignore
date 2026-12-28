@@ -4,4 +4,4 @@ dist
 *.local
 .env*
 # jamais de sauvegarde de séances dans ce dépôt public
-fit-app-sauvegarde*.json
+fit-app*sauvegarde*.json

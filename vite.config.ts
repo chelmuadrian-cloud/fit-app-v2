@@ -3,14 +3,14 @@ import { readdirSync, readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 import { ecrireServiceWorker } from './src/hors-ligne/modele.ts'
+import { CHEMIN } from './src/identite.ts'
 
-export const BASE = '/fit-app/'
 const version = JSON.parse(readFileSync('package.json', 'utf8')).version as string
 
 /** Écrit sw.js à la fin de la construction, avec la liste exacte des fichiers à garder hors ligne. */
 function horsLigne(): Plugin {
   return {
-    name: 'fit-app-hors-ligne',
+    name: 'hors-ligne',
     apply: 'build',
     generateBundle(_options, bundle) {
       const empreinte = createHash('sha256')
@@ -32,13 +32,13 @@ function horsLigne(): Plugin {
       const utiles = fichiers.filter((n) => !/-(cyrillic|greek|vietnamese)/.test(n)).sort()
       const v3d = empreinte3d.digest('hex').slice(0, 10)
       const v = empreinte.update(v3d).digest('hex').slice(0, 10)
-      this.emitFile({ type: 'asset', fileName: 'sw.js', source: ecrireServiceWorker(BASE, v, utiles, { version: v3d, fichiers: trois.sort() }) })
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: ecrireServiceWorker(CHEMIN, v, utiles, { version: v3d, fichiers: trois.sort() }) })
     },
   }
 }
 
 export default defineConfig({
-  base: BASE,
+  base: CHEMIN,
   plugins: [react(), horsLigne()],
   define: { __VERSION__: JSON.stringify(version) },
 })

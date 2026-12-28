@@ -114,7 +114,7 @@ describe('sauvegarde', () => {
   it('se relit à l’identique', () => {
     const s = creerSauvegarde(complet, new Date('2026-12-27T18:00:00Z'))
     expect(lireSauvegarde(JSON.stringify(s))).toEqual({ sauvegarde: s })
-    expect(nomFichier(new Date(2026, 0, 5))).toBe('fit-app-sauvegarde-2026-01-05.json')
+    expect(nomFichier(new Date(2026, 0, 5))).toBe('fit-app-v2-sauvegarde-2026-01-05.json')
   })
   it('relit les sauvegardes des versions 0.2 et 0.3 (formats 1 et 2)', () => {
     const r = lireSauvegarde(JSON.stringify({ app: 'fit-app', format: 1, creeLe: '2026-12-27T18:00:00.000Z', profil }))

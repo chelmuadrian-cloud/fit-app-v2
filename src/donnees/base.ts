@@ -4,10 +4,8 @@ import { lireProfil, type Profil } from './profil'
 import { lirePesees, type Pesee } from './objectifs'
 import { lireProgramme, type Programme } from './programme'
 import { lireButs, type ButAtteint } from './trophees'
+import { NOM_BASE } from '../identite'
 import { lirePreferences, lireSeanceFaite, PREFERENCES, type EnCours, type Preferences, type SeanceFaite } from './seance'
-
-export const NOM_BASE = 'fit-app'
-
 
 /** programme : celui qu'on suit. autres : ceux qui sont de côté. */
 /** Tout ce que l'app garde. Une valeur absente du téléphone vaut null ou une liste vide. */

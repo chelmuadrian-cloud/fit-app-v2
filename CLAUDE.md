@@ -1,4 +1,6 @@
-# fit-app : consignes de travail
+# fit-app 2 : consignes de travail
+
+Version 2 de fit-app, développée à côté de l'actuelle (dépôt `fit-app`, en ligne sous `/fit-app/`). À la fin, elle sera ramenée dans `fit-app`, à la même adresse et avec sa base d'origine.
 
 Lire `docs/SUIVI.md` au début de chaque séance, dire en 3 lignes où on en est et proposer la suite.
 
@@ -7,17 +9,20 @@ Lire `docs/SUIVI.md` au début de chaque séance, dire en 3 lignes où on en est
 - Petites étapes : une branche et une pull request par étape. Ne fusionner qu'avec l'accord du propriétaire.
 - Tests et build verts avant de demander un essai.
 - Dépôt public : aucune donnée personnelle, aucun mot de passe ni clé, exemples fictifs seulement.
-- Ne jamais perdre une séance : tout changement du format des données a une migration testée.
+- Ne jamais perdre une séance : tout changement du format des données a une migration testée. Ne jamais modifier une migration publiée ni un identifiant d'exercice.
+- Ne jamais lire, changer ni effacer les données de `fit-app` ou d'une autre app du domaine. Ne pas modifier le dépôt `fit-app` sans demande du propriétaire.
 - Ne pas ajouter de fonction non demandée : la noter dans « Idées » du suivi.
 - Demander avant d'ajouter une dépendance importante ou un service payant.
 
 ## Technique
 - React, TypeScript, Vite, Vitest. PWA pensée pour le téléphone, utilisable hors ligne.
-- Données dans IndexedDB, base « fit-app », sans compte ni serveur. Export et import en JSON.
-- Publication par GitHub Actions sous `/fit-app/` quand `main` change.
+- Données d'abord sur le téléphone, dans IndexedDB, base « fit-app-v2 ». L'app marche toujours hors ligne et sans compte ; compte, synchronisation et coach sont facultatifs. Export et import en JSON.
+- Un nouveau champ : l'ajouter aussi dans `lirePerso`, `lireProgramme` ou `lireSeanceFaite` (sinon il disparaît à la relecture), augmenter `FORMAT` et ajouter une sauvegarde fictive dans `src/donnees/anciennes`, sans toucher aux précédentes.
+- Publication par GitHub Actions sous `/fit-app-v2/` quand `main` change.
 - 3D dans `public/3d`, écrite à la main et chargée à la première séance guidée : `moteur.js` (corps, peau, vêtements), `scene.js` (salle, grands mouvements), `exercices.js` (les autres mouvements), `guide.js` (le personnage suit la séance), `corps.js` (fabriqué par `outils/3d/corps.py`). Un nouvel exercice animé : un `mv('x', …)` dans `exercices.js`, puis une ligne dans `src/scene3d.ts`, son nom à la fin de `DESSINS` dans `src/dessins.ts`, et `python3 outils/dessins/dessiner.py` pour refaire les dessins.
 - La 3D a son propre cache : une mise à jour ne la retélécharge que si elle change.
-- Le domaine est partagé : caches préfixés `fit-app-`, service worker limité à `/fit-app/`, ne jamais toucher aux données d'une autre app.
+- Le domaine est partagé : tout ce qui distingue l'app est dans `src/identite.ts` (nom, chemin, base, préfixe des caches et des réglages, marque des sauvegardes), à répéter dans `index.html` et `public/manifest.webmanifest`. Les caches commencent par `fitv2-`, jamais par `fit-app-`, que fit-app efface. `src/separation.test.ts` le vérifie.
+- Icônes : `python3 outils/icones/icones.py`.
 
 ## Interface
 - Français, kg, une main, gros boutons, peu de saisie, dernières valeurs préremplies, mode sombre.

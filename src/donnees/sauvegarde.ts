@@ -1,16 +1,19 @@
+import { MARQUE } from '../identite'
 import { lireDonnees, type Donnees } from './base'
 
 /** 1 : profil. 2 : programme et exercices ajoutés. 3 : séances faites. 4 : achats et habits. 5 : buts atteints. 6 : semaine type et cardio. 7 : plusieurs programmes, objectifs et pesées. 8 : programme Hyrox. */
 export const FORMAT = 8
-export type Sauvegarde = { app: 'fit-app'; format: number; creeLe: string } & Omit<Donnees, 'encours' | 'preferences' | 'bilan' | 'photo' | 'sauts'>
+/** Les sauvegardes qu'on sait lire, et jusqu'à quel format : celles d'ici, et celles de fit-app (version 1), qui a sa propre suite de numéros. */
+const CONNUES: Record<string, number> = { [MARQUE]: FORMAT, 'fit-app': 8 }
+export type Sauvegarde = { app: typeof MARQUE; format: number; creeLe: string } & Omit<Donnees, 'encours' | 'preferences' | 'bilan' | 'photo' | 'sauts'>
 
 export const creerSauvegarde = (d: Omit<Donnees, 'encours' | 'preferences' | 'bilan' | 'photo' | 'sauts'>, maintenant = new Date()): Sauvegarde => ({
-  app: 'fit-app', format: FORMAT, creeLe: maintenant.toISOString(), profil: d.profil, programme: d.programme, autres: d.autres, pesees: d.pesees, perso: d.perso, historique: d.historique, boutique: d.boutique, buts: d.buts,
+  app: MARQUE, format: FORMAT, creeLe: maintenant.toISOString(), profil: d.profil, programme: d.programme, autres: d.autres, pesees: d.pesees, perso: d.perso, historique: d.historique, boutique: d.boutique, buts: d.buts,
 })
 
 export function nomFichier(d: Date): string {
   const n = (x: number) => String(x).padStart(2, '0')
-  return `fit-app-sauvegarde-${d.getFullYear()}-${n(d.getMonth() + 1)}-${n(d.getDate())}.json`
+  return `${MARQUE}-sauvegarde-${d.getFullYear()}-${n(d.getMonth() + 1)}-${n(d.getDate())}.json`
 }
 
 /** Relit un fichier de sauvegarde, même ancien. Rien n'est modifié ici : l'app montre d'abord le contenu. */
@@ -21,13 +24,13 @@ export function lireSauvegarde(texte: string): { sauvegarde: Sauvegarde } | { er
   } catch {
     return { erreur: 'Ce fichier n’est pas une sauvegarde de fit-app.' }
   }
-  if (!x || typeof x !== 'object' || x.app !== 'fit-app' || typeof x.format !== 'number') {
+  if (!x || typeof x !== 'object' || typeof x.app !== 'string' || !Object.hasOwn(CONNUES, x.app) || typeof x.format !== 'number') {
     return { erreur: 'Ce fichier n’est pas une sauvegarde de fit-app.' }
   }
-  if (x.format > FORMAT) return { erreur: 'Cette sauvegarde vient d’une version plus récente. Mets d’abord l’app à jour.' }
+  if (x.format > CONNUES[x.app]) return { erreur: 'Cette sauvegarde vient d’une version plus récente. Mets d’abord l’app à jour.' }
   const d = lireDonnees(x)
   if (!d?.profil || typeof x.creeLe !== 'string' || Number.isNaN(Date.parse(x.creeLe))) {
     return { erreur: 'Cette sauvegarde est abîmée. Tes données actuelles n’ont pas changé.' }
   }
-  return { sauvegarde: { app: 'fit-app', format: FORMAT, creeLe: x.creeLe, ...d } }
+  return { sauvegarde: { app: MARQUE, format: FORMAT, creeLe: x.creeLe, ...d } }
 }

@@ -1,9 +1,38 @@
-# Suivi de fit-app
+# Suivi de fit-app 2
 
 ## Où on en est
-Étapes 1 à 16 (28 décembre 2026) : programme Hyrox, et un dessin pour chaque exercice. Prochaine étape : les retours du propriétaire après de vraies séances (son, fluidité de la 3D, écran qui reste allumé, partage).
+Étape A (28 décembre 2026) : copie séparée de fit-app 0.15.0, version 2.0.0, à essayer. Prochaine étape : B, les comptes, à valider avant de construire.
 
-## Étapes
+## Étapes de la version 2
+| Étape | Contenu | État |
+| --- | --- | --- |
+| A | Copie séparée : base, caches, chemin, nom, icône ; import d'une sauvegarde de fit-app | à essayer |
+| B | Comptes facultatifs, sans e-mail ni mot de passe : code d'invitation, code de secours ; exporter ou supprimer son compte | à faire |
+| C | Synchronisation : le téléphone d'abord, puis le réseau ; ni perte, ni doublon, ni mélange entre deux personnes | à faire |
+| D | Inviter un ami, donner son avis, quoi de neuf ; essai avec 2 ou 3 amis avant de continuer | à faire |
+| E | Poids prévu, réglable par série ; échauffements à part ; palier de charge ; par jambe ou par bras ; RIR | à faire |
+| F | Notes : réglages de machine, consigne du programme, note du jour, note de séance | à faire |
+| G | Essai du coach par fichier : profil du coach, export, proposition, puis Accepter, Modifier ou Refuser | à faire |
+| H | Coach connecté : lecture seule, puis propositions à valider dans l'app | à faire |
+| I | Retour dans fit-app, à la même adresse et avec la base d'origine | à faire |
+
+La course Hyrox complète (étape 17 de fit-app) est prête dans une pull request de fit-app, pas encore fusionnée. Elle passe ses sauvegardes au format 9 : en l'apportant ici, monter à 9 le format accepté pour « fit-app » dans `sauvegarde.ts`. Demander au propriétaire quand le faire.
+
+## Décisions de la version 2
+- L'app marche toujours hors ligne et sans compte ; compte, synchronisation et coach sont facultatifs. Cela remplace « Ni IA, ni compte, ni serveur » (28 décembre 2026).
+- Séparation (`src/identite.ts`) : base `fit-app-v2`, caches et réglages `fitv2-`, chemin `/fit-app-v2/`, nom « fit-app 2 », drapeau sur fond turquoise. Le préfixe des caches ne commence pas par `fit-app-`, car fit-app efface à chaque mise à jour les caches qui commencent ainsi.
+- Les caches se refont à l'ouverture s'il en manque : une autre app du domaine peut les avoir vidés. Les données, elles, n'y sont pas.
+- Sauvegardes : la v2 écrit la marque `fit-app-v2` et lit les deux, chacune avec sa suite de formats. fit-app refuse les fichiers de la v2 avec un message ; le retour se fait à l'étape I.
+- La sauvegarde ne contient pas la séance en cours, les réglages du mode Guidé, la date du bilan ni les jours sautés.
+- `src/donnees/anciennes` : une sauvegarde fictive par format, faite avec le code de l'époque. On en ajoute, on ne les modifie jamais.
+- GitHub Pages ne s'active qu'après la fusion de l'étape A : la copie d'avant porte encore les noms de fit-app.
+
+À savoir pour la suite :
+- C : une suppression ne laisse aucune trace et une fiche n'a pas de date de modification. Une seule fiche illisible empêche l'app de s'ouvrir, et une ancienne version enlève les champs qu'elle ne connaît pas : à régler avant de synchroniser.
+- E : `Ligne.kg` est réservé à Hyrox, et `conseiller()` rend null quand il est rempli. Le poids prévu aura son propre champ.
+- I : sur iPhone, chaque app installée a ses propres données. Le passage se fera par fichier ou par la synchronisation.
+
+## Étapes de fit-app (version 1)
 | N° | Contenu | État |
 | --- | --- | --- |
 | 1 | Socle : 4 écrans, installation, hors ligne, publication | en ligne |
@@ -22,11 +51,11 @@
 | 14 | Plusieurs programmes, semaine dans Ma salle, salle tournante, trois objectifs | en ligne |
 | 15 | Interface refaite : barre fixe, retour partout, panneaux, contours, moins de texte, police Inter | en ligne |
 | 16 | Programme Hyrox (libre ou avec une date, paliers) et dessins des 53 exercices | à essayer |
-| 17 | Course Hyrox complète, chronométrée étape par étape | à faire |
+| 17 | Course Hyrox complète, chronométrée étape par étape | dans fit-app, à fusionner |
 
 Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. Les autres s'ajoutent par petits groupes.
 
-## Décisions
+## Décisions reprises de fit-app
 - 4 écrans : Ma salle, Programme, Progrès, Moi.
 - Interface refaite (demande du 28 décembre 2026, étape 15) : règles dans CLAUDE.md, « Interface ». Le chemin : la liste des programmes, puis un programme, puis une séance. Le bouton jaune du programme lance la séance du jour ; une autre séance se lance en l'ouvrant.
 - Hyrox (`src/donnees/hyrox.ts`, validé le 28 décembre 2026) : dans le +, une troisième entrée. Libre ou avec une date, Femmes ou Hommes, Open ou Pro, 2 à 6 jours. Ordre, distances et charges viennent de hyrox.com (« The Fitness Race », relu le 28 décembre 2026) : à revérifier à chaque saison. Le nom seulement, aucun logo.
@@ -98,13 +127,14 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Enseigne : deux fois plus grande sur la page Ma salle seulement (demande du 28 décembre 2026), au-dessus de la tête du personnage. Taille normale pendant les séances.
 - Personnage : il suit le déroulement de la séance. Peau mate, sans brillance.
 - Salle : vide au départ. Les points viennent des séries réellement faites. Une séance trop rapide est gardée, sans points. Pas de hasard, pas d'argent réel, rien ne se perd.
-- Ni montre connectée, ni IA, ni compte, ni serveur.
+- Pas de montre connectée.
 
 ## Journal
 - 27 décembre 2026 : parcours utilisateur et rendu 3D validés, lancement du développement, étape 1.
 
 - 27 décembre 2026 : étapes 1 à 12 en ligne.
 - 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0, puis étape 15, version 0.14.0, puis étape 16, version 0.15.0 (à essayer).
+- 28 décembre 2026 : version 2, étape A, version 2.0.0 (à essayer).
 
 ## Idées
 - Compte à rebours pour un autre événement que Hyrox (semi-marathon, compétition).
