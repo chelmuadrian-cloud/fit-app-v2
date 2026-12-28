@@ -79,7 +79,7 @@ function preremplir(e: EnCours, faites: SeanceFaite[]): EnCours {
   return {
     ...e,
     // le poids de la série d'avant l'emporte : c'est celui qui est sur la barre
-    poids: l.charge ? (juste ? juste.poids : l.conseil?.poids ?? memeSerie?.poids ?? l.kg ?? null) : null,
+    poids: l.charge ? (juste ? juste.poids : l.conseil?.poids ?? memeSerie?.poids ?? l.kg ?? l.poids?.kg ?? null) : null,
     // une distance fixe et un atelier Hyrox sont des consignes : on ne reprend pas ceux d'une ancienne séance
     nombre: l.min === l.max && (l.unite === 'm' || l.kg) ? l.min : l.conseil?.nombres[k] ?? memeSerie?.nombre ?? juste?.nombre ?? l.min,
   }

@@ -68,11 +68,31 @@ export type Profil = {
   duree: (typeof DUREES)[number]
   personnage: keyof typeof PERSONNAGES
   cibles: Cible[]
+  /** Facultatif. L'âge donné, et quand : il avance tout seul, sans demander la date de naissance. */
+  age?: { ans: number; le: number }
+  /** Facultatif, en cm. Le poids, lui, est dans les pesées. */
+  taille?: number
 }
-export type Brouillon = Partial<Profil>
+/** poids : la première pesée, donnée pendant les questions. */
+export type Brouillon = Partial<Profil> & { poids?: number }
+export const AGE = { min: 12, max: 100 }
+export const TAILLE = { min: 100, max: 250 }
+
+export function ageActuel(p: Pick<Profil, 'age'>, t: number): number | null {
+  if (!p.age) return null
+  const a = new Date(p.age.le), b = new Date(t)
+  const pasEncore = b.getMonth() < a.getMonth() || (b.getMonth() === a.getMonth() && b.getDate() < a.getDate())
+  return p.age.ans + Math.max(0, b.getFullYear() - a.getFullYear() - (pasEncore ? 1 : 0))
+}
+/** Avant 18 ans et dès 65 ans : plus de répétitions, départ plus léger (repères de l'ACSM pour les jeunes et de la NSCA pour les plus de 65 ans). */
+export const enDouceur = (p: Pick<Profil, 'age'>, t: number): boolean => {
+  const a = ageActuel(p, t)
+  return a !== null && (a < 18 || a >= 65)
+}
 
 const cle = <T extends object>(o: T, x: unknown): x is keyof T => typeof x === 'string' && Object.hasOwn(o, x)
 const parmi = <T>(l: readonly T[], x: unknown): x is T => l.includes(x as T)
+const entre = (x: unknown, b: { min: number; max: number }): x is number => Number.isInteger(x) && (x as number) >= b.min && (x as number) <= b.max
 
 export function lireBut(quoi: unknown, valeur: unknown): But | null {
   if (!cle(BUTS, quoi) || typeof valeur !== 'number') return null
@@ -96,7 +116,11 @@ export function lireProfil(x: unknown): Profil | null {
     if (!b || !Number.isFinite(c.depart) || c.depart < 0 || cibles.some((x) => x.quoi === b.quoi)) return null
     cibles.push({ ...b, depart: c.depart })
   }
+  const age = p.age as Profil['age']
+  if (age !== undefined && !(age && entre(age.ans, AGE) && Number.isFinite(age.le))) return null
+  if (p.taille !== undefined && !entre(p.taille, TAILLE)) return null
   return {
+    ...(age && { age: { ans: age.ans, le: age.le } }), ...(p.taille !== undefined && { taille: p.taille }),
     objectif: p.objectif, niveau: p.niveau, lieu: p.lieu, jours: p.jours, duree: p.duree, personnage: p.personnage, cibles,
     materiel: (Object.keys(MATERIEL) as Profil['materiel']).filter((m) => materiel.includes(m)),
   }

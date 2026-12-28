@@ -1,10 +1,13 @@
 import { possible, VARIANTES, type Catalogue, type Exercice, type Muscle, MUSCLES, type Role } from './exercices'
-import type { Profil } from './profil'
-import { lireHyrox, texteKg, type Hyrox } from './hyrox'
+import { enDouceur, type Profil } from './profil'
+import { aCharge, lireHyrox, texteKg, type Hyrox } from './hyrox'
 import { lirePlan, proposerJours, type Case } from './semaine'
 
-/** kg : la charge officielle d'un atelier Hyrox. Proposée la première fois, puis c'est le dernier poids noté qui compte. */
-export type Ligne = { id: string; exercice: string; series: number; min: number; max: number; repos: number; kg?: number }
+/**
+ * kg : la charge officielle d'un atelier Hyrox. Proposée la première fois, puis c'est le dernier poids noté qui compte.
+ * poids : celui que la personne a choisi, et quand. Il l'emporte tant que l'exercice n'a pas été refait depuis.
+ */
+export type Ligne = { id: string; exercice: string; series: number; min: number; max: number; repos: number; kg?: number; poids?: { kg: number; le: number } }
 export type Seance = { id: string; nom: string; exercices: Ligne[] }
 /** base : les réponses qui ont servi à le créer, pour signaler un profil modifié depuis. plan : la semaine type, vide si rien n'est encore posé. hyrox : pour un programme qui prépare une course. */
 export type Programme = { id: string; nom: string; base: string; seances: Seance[]; plan: Case[]; hyrox?: Hyrox }
@@ -26,12 +29,13 @@ export const REGLAGES: Record<Profil['objectif'], { gros: Reglage; petit: Reglag
   hyrox: { gros: { series: 3, min: 8, max: 12, repos: 90 }, petit: { series: 3, min: 12, max: 15, repos: 45 } },
 }
 
-export function nouvelleLigne(e: Exercice, p: Pick<Profil, 'objectif' | 'niveau'>): Ligne {
+export function nouvelleLigne(e: Exercice, p: Pick<Profil, 'objectif' | 'niveau' | 'age'>, t = Date.now()): Ligne {
   const r = REGLAGES[p.objectif][e.gros ? 'gros' : 'petit']
   const effort = e.role === 'cardio' || e.role === 'atelier'
   let { min, max } = r
   // sans poids à ajouter, 4 à 6 répétitions n'ont pas de sens : on en fait plus
   if (!e.charge && max < 15) [min, max] = [8, 15]
+  if (enDouceur(p, t)) [min, max] = [10, 15]
   if (e.fixe) [min, max] = e.fixe
   return {
     id: nouvelId(), exercice: e.id, min, max,
@@ -139,6 +143,9 @@ export const deplacer = <T,>(l: T[], de: number, vers: number): T[] => {
   return r
 }
 export const changerSeance = (p: Programme, id: string, f: (s: Seance) => Seance): Programme => ({ ...p, seances: p.seances.map((s) => (s.id === id ? f(s) : s)) })
+/** Un autre exercice à la même place : ni la charge officielle ni le poids choisi de l'ancien ne restent. */
+export const remplacerLigne = (p: Programme, seance: string, ligne: string, x: Partial<Ligne>): Programme =>
+  changerSeance(p, seance, (s) => ({ ...s, exercices: s.exercices.map(({ kg, poids, ...l }) => (l.id === ligne ? { ...l, ...x } : { ...l, ...(kg !== undefined && { kg }), ...(poids && { poids }) })) }))
 export const changerLigne = (p: Programme, seance: string, ligne: string, x: Partial<Ligne>): Programme =>
   changerSeance(p, seance, (s) => ({ ...s, exercices: s.exercices.map((l) => (l.id === ligne ? { ...l, ...x } : l)) }))
 export const programmeVide = (nom: string, p: Profil): Programme => ({ id: nouvelId(), nom, base: signature(p), seances: [], plan: [] })
@@ -190,7 +197,9 @@ export function lireProgramme(x: unknown, cat: Catalogue): Programme | null {
       if (!e || !id(l.id) || !entier(l.series, 1, LIMITES.series) || !entier(l.repos, 0, LIMITES.repos)) return null
       if (!entier(l.min, 1, LIMITES.quantite[e.unite]) || !entier(l.max, l.min, LIMITES.quantite[e.unite])) return null
       if (l.kg !== undefined && !(typeof l.kg === 'number' && l.kg > 0 && l.kg <= 1000)) return null
-      exercices.push({ id: l.id, exercice: l.exercice, series: l.series, min: l.min, max: l.max, repos: l.repos, ...(l.kg !== undefined && { kg: l.kg }) })
+      if (l.poids !== undefined && !(l.poids && typeof l.poids.kg === 'number' && l.poids.kg > 0 && l.poids.kg <= 1000 && Number.isFinite(l.poids.le))) return null
+      // avant la version 0.17, un exercice mis à la place d'un atelier Hyrox gardait sa charge officielle
+      exercices.push({ id: l.id, exercice: l.exercice, series: l.series, min: l.min, max: l.max, repos: l.repos, ...(l.kg !== undefined && aCharge(l.exercice) && { kg: l.kg }), ...(l.poids && { poids: { kg: l.poids.kg, le: l.poids.le } }) })
     }
     seances.push({ id: s.id, nom: s.nom.slice(0, 40), exercices })
   }
@@ -211,4 +220,5 @@ export const texteQuantite = (min: number, max: number, u: Exercice['unite']): s
   const [a, b] = enMin ? [min / 60, max / 60] : [min, max]
   return (a === b ? `${a}` : `${a} à ${b}`) + (enMin ? '\u00a0min' : u === 'rep' ? '' : `\u00a0${u}`)
 }
-export const texteLigne = (l: Ligne, e: Exercice) => `${l.series > 1 ? `${l.series}\u00a0×\u00a0` : ''}${texteQuantite(l.min, l.max, e.unite)}${l.series === 1 && e.unite === 'rep' ? '\u00a0répétitions' : ''}${l.kg ? ` à ${texteKg(l.exercice, l.kg)}` : ''}${l.repos ? `, repos\u00a0${texteRepos(l.repos)}` : ''}`
+/** kg : le poids que la séance proposera. */
+export const texteLigne = (l: Ligne, e: Exercice, kg: number | null = null) => `${l.series > 1 ? `${l.series}\u00a0×\u00a0` : ''}${texteQuantite(l.min, l.max, e.unite)}${l.series === 1 && e.unite === 'rep' ? '\u00a0répétitions' : ''}${l.kg && (kg === null || kg === l.kg) ? ` à ${texteKg(l.exercice, l.kg)}` : kg ? `, ${texteKg(l.exercice, kg)}` : ''}${l.repos ? `, repos\u00a0${texteRepos(l.repos)}` : ''}`

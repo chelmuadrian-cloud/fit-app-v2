@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { catalogue, MUSCLES, possible, texteMaterielExercice, type Exercice, type Muscle, type Perso } from '../donnees/exercices'
+import { catalogue, depuisPerso, MUSCLES, possible, texteMaterielExercice, type Exercice, type Muscle, type Perso } from '../donnees/exercices'
 import { MATERIEL } from '../donnees/profil'
-import { changerLigne, changerSeance, equivalents, LIMITES, nouvelId, nouvelleLigne, type Ligne, type Seance } from '../donnees/programme'
+import { changerSeance, equivalents, LIMITES, nouvelId, nouvelleLigne, remplacerLigne, type Ligne, type Seance } from '../donnees/programme'
 import { remplacerPar, retour } from '../navigation'
 import { Case, Ecran, Feuille, Icone, Rond, Vide } from './Cadre'
 import { Dessin } from './Dessin'
-import { Nom, type Contexte } from './Programme'
+import { Nom, PoidsPrevu, type Contexte } from './Programme'
 
 type Groupe = Muscle | 'cardio' | null
 const sansAccent = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -22,6 +22,8 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
   const propose = `Séance ${prog.seances.length + 1}`
   const [nom, setNom] = useState(propose)
   const [coches, setCoches] = useState<string[]>([])
+  /** Les poids donnés en créant un exercice, jusqu'à ce qu'il entre dans la séance. */
+  const [poids, setPoids] = useState<Record<string, Ligne['poids']>>({})
   const [muscle, setMuscle] = useState<Groupe>(null)
   const [cherche, setCherche] = useState('')
   const [tout, setTout] = useState(false)
@@ -36,14 +38,14 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
   const liste = (proches ? equivalents(ancien, cat, profil) : [...cat.values()].filter((e) => tout || coches.includes(e.id) || possible(e, profil)))
     .filter((e) => !deja.has(e.id) && correspond(e, muscle, mots))
 
-  const prendre = (e: Exercice) => {
+  const prendre = (e: Exercice, p?: Ligne['poids']) => {
     // même genre d'exercice : on garde les réglages choisis
     const garde = ancien!.unite === e.unite && ancien!.gros === e.gros && !ancien!.fixe && !e.fixe && ancien!.charge === e.charge
-    changer(changerLigne(prog, s!.id, ligne!.id, garde ? { exercice: e.id } : { ...nouvelleLigne(e, profil), id: ligne!.id }), `${ancien!.nom} remplacé.`)
+    changer(remplacerLigne(prog, s!.id, ligne!.id, { ...(garde ? { exercice: e.id } : { ...nouvelleLigne(e, profil), id: ligne!.id }), ...(p && { poids: p }) }), `${ancien!.nom} remplacé.`)
     retour(base)
   }
   const garder = () => {
-    const lignes = coches.map((id) => nouvelleLigne(cat.get(id)!, profil))
+    const lignes = coches.map((id): Ligne => ({ ...nouvelleLigne(cat.get(id)!, profil), ...(poids[id] && { poids: poids[id] }) }))
     if (s) {
       changer(changerSeance(prog, s.id, (y) => ({ ...y, exercices: [...y.exercices, ...lignes] })))
       return retour(base)
@@ -52,10 +54,11 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
     changer({ ...prog, seances: [...prog.seances, { id, nom: nom.trim().slice(0, 40) || propose, exercices: lignes }] })
     remplacerPar(`${racine}/seance/${id}`)
   }
-  const ajoute = async (p: Perso) => {
+  const ajoute = async (p: Perso, kg: Ligne['poids']) => {
     await changerPerso([...d.perso, p])
-    if (ligne) return prendre(catalogue([p]).get(p.id)!)
+    if (ligne) return prendre(catalogue([p]).get(p.id)!, kg)
     setCoches([...coches, p.id])
+    if (kg) setPoids({ ...poids, [p.id]: kg })
     setMuscle(null)
     setCherche('')
     retour(page)
@@ -97,12 +100,14 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
   )
 }
 
-function Creer({ muscle, valider, fermer }: { muscle?: Muscle; valider: (p: Perso) => Promise<void>; fermer: string }) {
+function Creer({ muscle, valider, fermer }: { muscle?: Muscle; valider: (p: Perso, kg: Ligne['poids']) => Promise<void>; fermer: string }) {
   const [p, setP] = useState<Omit<Perso, 'id'>>({ nom: '', muscle: muscle ?? 'pectoraux', materiel: 'salle', unite: 'rep' })
   const [erreur, setErreur] = useState('')
+  const [kg, setKg] = useState<Ligne['poids']>()
+  const e = depuisPerso({ ...p, id: '' })
   const garder = () => {
     if (!p.nom.trim()) return setErreur('Il manque le nom.')
-    valider({ ...p, nom: p.nom.trim(), id: `perso-${nouvelId()}` }).catch(() => setErreur('Pas enregistré. Réessaie.'))
+    valider({ ...p, nom: p.nom.trim(), id: `perso-${nouvelId()}` }, e.charge ? kg : undefined).catch(() => setErreur('Pas enregistré. Réessaie.'))
   }
   const liste = (nom: string, valeur: string, choix: [string, string][], changer: (x: string) => void) => (
     <label className="ligne-choix"><span>{nom}</span><select value={valeur} onChange={(e) => changer(e.target.value)}>{choix.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
@@ -115,6 +120,7 @@ function Creer({ muscle, valider, fermer }: { muscle?: Muscle; valider: (p: Pers
         {liste('Muscle', p.muscle, Object.entries(MUSCLES), (x) => setP({ ...p, muscle: x as Muscle }))}
         {liste('Matériel', p.materiel, [['salle', 'Machine de salle'], ['corps', 'Aucun'], ...Object.entries(MATERIEL)], (x) => setP({ ...p, materiel: x as Perso['materiel'] }))}
         {liste('On compte', p.unite, [['rep', 'Répétitions'], ['s', 'Secondes']], (x) => setP({ ...p, unite: x as Perso['unite'] }))}
+        {e.charge && <PoidsPrevu e={e} valeur={kg?.kg ?? null} changer={setKg} />}
       </div>
     </Feuille>
   )

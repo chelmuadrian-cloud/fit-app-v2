@@ -1,7 +1,7 @@
 # Suivi de fit-app 2
 
 ## Où on en est
-Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B construite, version 2.2.0 : les comptes, invisibles tant que Cloudflare n'est pas branché. Prochaine étape : brancher Cloudflare avec le propriétaire (liste plus bas), puis C, la synchronisation, à valider avant de construire.
+Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B construite : les comptes, invisibles tant que Cloudflare n'est pas branché. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Prochaine étape : brancher Cloudflare avec le propriétaire (liste plus bas), puis C, la synchronisation, à valider avant de construire.
 
 ## Étapes de la version 2
 | Étape | Contenu | État |
@@ -10,13 +10,13 @@
 | B | Comptes facultatifs, sans e-mail ni mot de passe : code d'invitation, code de secours ; exporter ou supprimer son compte | construit, à brancher |
 | C | Synchronisation : le téléphone d'abord, puis le réseau ; ni perte, ni doublon, ni mélange entre deux personnes | à faire |
 | D | Inviter un ami, donner son avis, quoi de neuf ; essai avec 2 ou 3 amis avant de continuer | à faire |
-| E | Poids prévu, réglable par série ; échauffements à part ; palier de charge ; par jambe ou par bras ; RIR | à faire |
+| E | Poids prévu par série (un seul poids par exercice est déjà en place) ; échauffements à part ; palier de charge ; par jambe ou par bras ; RIR | à faire |
 | F | Notes : réglages de machine, consigne du programme, note du jour, note de séance | à faire |
 | G | Essai du coach par fichier : profil du coach, export, proposition, puis Accepter, Modifier ou Refuser | à faire |
 | H | Coach connecté : lecture seule, puis propositions à valider dans l'app | à faire |
 | I | Retour dans fit-app, à la même adresse et avec la base d'origine | à faire |
 
-fit-app s'arrête à la version 0.16.0 : partagée avec les amis du propriétaire, qui donnent leurs avis par WhatsApp. Elle ne reçoit plus que les corrections demandées. Pour reprendre une correction ici : fusionner `main` de fit-app dans une branche, puis fusionner la pull request avec un commit de fusion, pas en « squash », pour garder les deux historiques reliés.
+fit-app est partagée avec les amis du propriétaire, qui donnent leurs avis par WhatsApp. Elle ne reçoit plus que ce qu'il demande (dernière version : 0.17.0). Pour reprendre une correction ici : fusionner `main` de fit-app dans une branche, puis fusionner la pull request avec un commit de fusion, pas en « squash », pour garder les deux historiques reliés.
 
 ## Décisions de la version 2
 - L'app marche toujours hors ligne et sans compte ; compte, synchronisation et coach sont facultatifs. Cela remplace « Ni IA, ni compte, ni serveur » (28 décembre 2026).
@@ -47,7 +47,8 @@ Mise en ligne du serveur (`.github/workflows/serveur.yml`, `serveur/publier.mjs`
 À savoir pour la suite :
 - D : les avis arrivent déjà par WhatsApp. Demander si « Donner mon avis » dans l'app reste utile.
 - C : une suppression ne laisse aucune trace et une fiche n'a pas de date de modification. Une seule fiche illisible empêche l'app de s'ouvrir, et une ancienne version enlève les champs qu'elle ne connaît pas : à régler avant de synchroniser.
-- E : `Ligne.kg` est réservé à Hyrox, et `conseiller()` rend null quand il est rempli. Le poids prévu aura son propre champ.
+- C : l'âge, la taille et le poids du corps sont personnels. Avant de les envoyer au serveur, compléter « Tes données », augmenter `ACCORD` et demander un accord à part ; pouvoir synchroniser ses séances sans eux.
+- E : `Ligne.kg` est réservé à Hyrox, et `conseiller()` rend null quand il est rempli. Le poids choisi a son propre champ, `poids`, et l'ordre des valeurs proposées est noté dans « Valeurs préremplies ».
 - I : sur iPhone, chaque app installée a ses propres données. Le passage se fera par fichier ou par la synchronisation.
 
 ## Étapes de fit-app (version 1)
@@ -70,6 +71,7 @@ Mise en ligne du serveur (`.github/workflows/serveur.yml`, `serveur/publier.mjs`
 | 15 | Interface refaite : barre fixe, retour partout, panneaux, contours, moins de texte, police Inter | en ligne |
 | 16 | Programme Hyrox (libre ou avec une date, paliers) et dessins des 53 exercices | en ligne |
 | 17 | Course Hyrox complète, chronométrée étape par étape | en ligne |
+| 18 | Poids dans le programme ; âge, taille et poids dans le personnage ; courbe du poids par semaine, mois et année | à essayer |
 
 Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. Les autres s'ajoutent par petits groupes.
 
@@ -116,7 +118,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Retours du 27 décembre 2026 (téléphone Android, 385 px de large) : Ma salle tient sur un écran (l'image prend la place qui reste) ; en Guidé, rien ne part avant « C'est parti » quand on choisit le premier poids ; bandeau de mise à jour plus petit ; « Tout effacer » dans Moi, avec écran de confirmation et sauvegarde proposée.
 - Boutique : prix fixes, prix payé gardé avec l'achat. Un achat n'est jamais retiré, même à la restauration ; « Annuler » reste possible 15 secondes. Identifiants des articles : ne jamais les changer.
 - Ma salle est une image refaite par la 3D après un achat, puis gardée sur le téléphone, hors sauvegarde (changer `VERSION_IMAGE` si la 3D de la salle change). Nouvel objet : une entrée dans `OBJETS` de `scene.js`, une dans `boutique.ts`, une image dans `public/boutique`.
-- Sauvegarde : un fichier JSON (format 9 depuis l'étape 17, les anciens se relisent). À la restauration, l'app montre le contenu et demande confirmation avant de remplacer.
+- Sauvegarde : un fichier JSON (format 10 depuis l'étape 18, les anciens se relisent). À la restauration, l'app montre le contenu et demande confirmation avant de remplacer.
 - iPhone : l'app installée n'a pas les mêmes données que Safari. L'app conseille donc de l'installer avant de répondre.
 - Repos par défaut, gros / petits exercices : force 3 min / 2 min, muscle 2 min / 1 min 15, forme 1 min 15 / 45 s, Hyrox selon l'épreuve / 45 s. Réglable pour le programme, pour un exercice, et pendant la séance (−15 s / +15 s).
 - Séances proposées : 2 jours, corps entier A et B ; 3 jours, corps entier A, B, C pour un débutant, sinon Pousser, Tirer, Jambes ; 4 jours, Haut et Bas deux fois ; 5 jours, Pousser, Tirer, Jambes, Haut, Bas ; 6 jours, Pousser, Tirer, Jambes deux fois. Hyrox : une partie des séances devient « Course et ateliers ».
@@ -126,8 +128,14 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Une suppression ou un remplacement s'annule pendant 8 secondes, sans demande de confirmation.
 - Les identifiants des exercices (`src/donnees/exercices.ts`) ne changent jamais.
 - Séance : « Commencer » propose la séance qui suit la dernière faite, dans l'ordre du programme. Toucher l'écran termine la série et lance le repos.
+- Poids dans le programme (`poids` d'une ligne, demande du 28 décembre 2026) : seulement si l'exercice se charge. L'écran montre toujours ce que la séance proposera (`poidsPropose`, un test compare les deux pour tous les exercices). `kg` reste réservé à la charge officielle Hyrox.
+- Premier poids d'un exercice jamais fait (`DEPART` dans `coach.ts`) : une part du poids du corps, 80 kg comptés au plus, arrondie vers le bas. Ce sont des estimations prudentes, les mêmes pour tous ; la formule s'affiche, et en Guidé l'app attend « C'est parti ».
+- Âge : facultatif, il avance tout seul sans date de naissance. Avant 18 ans et dès 65 ans : 10 à 15 répétitions dans un nouveau programme (repères de l'ACSM pour les jeunes, de la NSCA pour les plus de 65 ans) et un premier poids 30 % plus léger. Un programme déjà créé ne change pas.
+- Taille : facultative. Elle ne change pas les séances ; elle évite un objectif de poids trop bas (18,5 kg par mètre carré, repère de l'OMS pour l'adulte). Avant 18 ans, pas d'objectif de perte de poids. Ce chiffre n'est jamais montré comme une note.
+- Page « Poids » (`src/ecrans/Poids.tsx`) : une seule, ouverte depuis le personnage ou depuis l'objectif « Poids du corps ». Semaine, mois : un point par pesée ; année : la moyenne de chaque mois. L'échelle fait au moins 2 kg. Une pesée se corrige ou s'enlève.
+- Un nombre impossible tapé à la main est ignoré, il ne devient plus le maximum. Un exercice mis à la place d'un atelier Hyrox ne garde plus sa charge officielle.
 - Boutons − et + du poids : 1 kg par toucher, pour tous les exercices (demande du 28 décembre 2026). La charge proposée par la progression garde ses propres sauts (+2,5 kg à la barre).
-- Valeurs préremplies : le poids de la série précédente du jour, sinon celui de la dernière fois ; les répétitions de la même série la dernière fois.
+- Valeurs préremplies : le poids de la série précédente du jour, sinon le poids choisi dans le programme s'il a été changé depuis la dernière fois, sinon la progression, sinon la dernière fois, sinon la charge officielle Hyrox, sinon un départ prudent ; les répétitions de la même série la dernière fois.
 - Exercice en secondes : un toucher lance 5 s de mise en place, puis le chronomètre ; un autre l'arrête et note la durée.
 - Bips du repos : à 10 s de la fin, puis 3, 2, 1 et la fin. Ils laissent jouer la musique ; sur iPhone, le mode silencieux les coupe.
 - La séance ouverte est enregistrée à chaque geste, avec des dates : le repos continue même si l'app se ferme.
@@ -154,8 +162,8 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - 27 décembre 2026 : parcours utilisateur et rendu 3D validés, lancement du développement, étape 1.
 
 - 27 décembre 2026 : étapes 1 à 12 en ligne.
-- 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0, puis étape 15, version 0.14.0, puis étape 16, version 0.15.0, puis étape 17, version 0.16.0.
-- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher).
+- 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0, puis étape 15, version 0.14.0, puis étape 16, version 0.15.0, puis étape 17, version 0.16.0, puis étape 18, version 0.17.0.
+- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0 (à essayer).
 
 ## Idées
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.

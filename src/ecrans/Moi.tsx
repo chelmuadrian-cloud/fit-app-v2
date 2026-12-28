@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import type { Donnees, Ecriture } from '../donnees/base'
 import { reunir } from '../donnees/boutique'
 import { reunirPesees } from '../donnees/objectifs'
-import { LIEUX, NIVEAUX, OBJECTIFS, PERSONNAGES } from '../donnees/profil'
+import { ageActuel, LIEUX, NIVEAUX, OBJECTIFS, PERSONNAGES } from '../donnees/profil'
 import { creerSauvegarde, lireSauvegarde, nomFichier, type Sauvegarde } from '../donnees/sauvegarde'
 import { reunirButs } from '../donnees/trophees'
 import { SERVEUR, useConnexion, useCoupe, type Connexion } from '../compte/client'
@@ -11,6 +11,7 @@ import { donner } from '../partager'
 import { Ecran, Feuille, Ligne, Vide } from './Cadre'
 import { Compte } from './Compte'
 import { installee, Installer } from './Installer'
+import { MonPoids } from './Poids'
 import { UneReponse } from './Questions'
 
 type Props = {
@@ -18,12 +19,14 @@ type Props = {
   page: string[]
   pret: boolean
   enregistrer: (x: Ecriture) => Promise<void>
+  ecrire: (x: Ecriture, annulable?: { texte: string; refaire?: Ecriture }) => void
   dire: (texte: string) => void
   effacer: () => Promise<void>
 }
 
-export function Moi({ d, page, pret, enregistrer, dire, effacer }: Props) {
+export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props) {
   const p = d.profil
+  const age = p && ageActuel(p, Date.now())
   const [lue, setLue] = useState<Sauvegarde | null>(null)
   const fichier = useRef<HTMLInputElement>(null)
   const ouvrir = async (f?: File) => {
@@ -34,6 +37,7 @@ export function Moi({ d, page, pret, enregistrer, dire, effacer }: Props) {
   }
   const connexion = useConnexion(), coupe = useCoupe()
   if (SERVEUR && page[0] === 'compte') return <Compte page={page.slice(1)} />
+  if (p && page[0] === 'poids') return <MonPoids d={d} page={page.slice(1)} racine="moi/poids" retour="moi/question/6" ecrire={ecrire} />
   const n = page[0] === 'question' ? Number(page[1]) : 0
   return (
     <>
@@ -45,7 +49,7 @@ export function Moi({ d, page, pret, enregistrer, dire, effacer }: Props) {
             <Ligne nom="Lieu" valeur={p.lieu === 'maison' ? `${LIEUX[p.lieu].nom} (${p.materiel.length || 'sans matériel'})` : LIEUX[p.lieu].nom} vers="moi/question/3" />
             <Ligne nom="Jours par semaine" valeur={String(p.jours)} vers="moi/question/4" />
             <Ligne nom="Durée d’une séance" valeur={`${p.duree}\u00a0min`} vers="moi/question/5" />
-            <Ligne nom="Personnage" valeur={PERSONNAGES[p.personnage]} vers="moi/question/6" />
+            <Ligne nom="Personnage" valeur={`${PERSONNAGES[p.personnage]}${age !== null ? `, ${age}\u00a0ans` : ''}`} vers="moi/question/6" />
           </ul>
         ) : <Vide n="cible" action={<a className="principal" href="#/questions/1">Commencer</a>}>Quelques questions pour te connaître.</Vide>}
         <ul className="liste">
@@ -60,7 +64,7 @@ export function Moi({ d, page, pret, enregistrer, dire, effacer }: Props) {
         </ul>
         <input ref={fichier} type="file" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde" onChange={(e) => { void ouvrir(e.target.files?.[0]); e.target.value = '' }} />
       </Ecran>
-      {p && n >= 1 && n <= NOMBRE_QUESTIONS && <UneReponse key={n} n={n} profil={p} changer={(profil) => { enregistrer({ profil }).catch(() => {}) }} />}
+      {p && n >= 1 && n <= NOMBRE_QUESTIONS && <UneReponse key={n} n={n} profil={p} poids={d.pesees.at(-1)?.kg} changer={(profil) => { enregistrer({ profil }).catch(() => {}) }} />}
       {page[0] === 'installer' && <Feuille titre="Installer" fermer="moi"><Installer /></Feuille>}
       {page[0] === 'effacer' && <Effacer d={d} connexion={connexion} effacer={effacer} dire={dire} />}
       {lue && <Restaurer d={d} lue={lue} fermer={() => setLue(null)} restaurer={async () => {

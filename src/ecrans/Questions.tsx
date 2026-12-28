@@ -1,7 +1,10 @@
 import { useState, type ReactNode } from 'react'
-import { DUREES, JOURS, LIEUX, MACHINES, MATERIEL, NIVEAUX, OBJECTIFS, PERSONNAGES, type Brouillon, type Profil } from '../donnees/profil'
+import { AGE, ageActuel, DUREES, JOURS, LIEUX, MACHINES, MATERIEL, NIVEAUX, OBJECTIFS, PERSONNAGES, TAILLE, type Brouillon, type Profil } from '../donnees/profil'
+import { POIDS } from '../donnees/objectifs'
+import { texteNombre } from '../donnees/seance'
 import { NOMBRE_QUESTIONS } from '../navigation'
-import { Ecran, Feuille } from './Cadre'
+import { Ecran, Feuille, Icone } from './Cadre'
+import { Nombre } from './Seance'
 
 const cles = <T extends object>(o: T) => Object.keys(o) as (keyof T)[]
 
@@ -48,6 +51,20 @@ function Reponses({ n, b, choisir }: { n: number; b: Brouillon; choisir: (x: Bro
   )
 }
 
+/** L'âge, la taille et le poids : facultatifs, sous le personnage. Le poids se change dans sa propre page une fois l'app commencée. */
+function Mesures({ b, choisir, poids }: { b: Brouillon; choisir: (x: Brouillon) => void; poids: ReactNode }) {
+  return (
+    <>
+      <div className="groupe">
+        <Nombre rang nom="Âge" unite="ans" valeur={ageActuel(b, Date.now())} pas={1} min={AGE.min} max={AGE.max} vide depart={30} changer={(n) => choisir({ age: n === null ? undefined : { ans: Math.round(n), le: Date.now() } })} />
+        <Nombre rang nom="Taille" unite="cm" valeur={b.taille ?? null} pas={1} min={TAILLE.min} max={TAILLE.max} vide depart={170} changer={(n) => choisir({ taille: n === null ? undefined : Math.round(n) })} />
+        {poids}
+      </div>
+      <p className="petit-texte">Facultatif. Sert à proposer un premier poids, et des séries adaptées avant 18 ans et dès 65 ans.</p>
+    </>
+  )
+}
+
 /** Le parcours du début : une question par écran. */
 export function Question({ n, depart, surSuite, surRetour }: { n: number; depart: Brouillon; surSuite: (b: Brouillon) => void; surRetour: () => void }) {
   const [b, setB] = useState<Brouillon>({ jours: 3, materiel: [], ...depart })
@@ -56,11 +73,18 @@ export function Question({ n, depart, surSuite, surRetour }: { n: number; depart
       entete={<div className="avance" role="img" aria-label={`Question ${n} sur ${NOMBRE_QUESTIONS}`}><i style={{ width: `${(n / NOMBRE_QUESTIONS) * 100}%` }} /></div>}
       pied={<button type="button" className="principal" disabled={!complete(n, b)} onClick={() => surSuite(b)}>{n === NOMBRE_QUESTIONS ? 'Terminer' : 'Continuer'}</button>}>
       <Reponses n={n} b={b} choisir={(x) => setB((a) => ({ ...a, ...x }))} />
+      {n === 6 && <Mesures b={b} choisir={(x) => setB((a) => ({ ...a, ...x }))} poids={<Nombre rang nom="Poids" unite="kg" valeur={b.poids ?? null} pas={0.5} min={POIDS.min} max={POIDS.max} vide depart={70} changer={(x) => setB((a) => ({ ...a, poids: x ?? undefined }))} />} />}
     </Ecran>
   )
 }
 
 /** Une seule réponse à changer, depuis Moi. Chaque toucher est gardé. */
-export function UneReponse({ n, profil, changer }: { n: number; profil: Profil; changer: (p: Profil) => void }) {
-  return <Feuille titre={TITRES[n - 1]} fermer="moi"><Reponses n={n} b={profil} choisir={(x) => changer({ ...profil, ...x })} /></Feuille>
+export function UneReponse({ n, profil, poids, changer }: { n: number; profil: Profil; poids?: number; changer: (p: Profil) => void }) {
+  const choisir = (x: Brouillon) => changer({ ...profil, ...x })
+  return (
+    <Feuille titre={TITRES[n - 1]} fermer="moi">
+      <Reponses n={n} b={profil} choisir={choisir} />
+      {n === 6 && <Mesures b={profil} choisir={choisir} poids={<a className="ligne" href="#/moi/poids"><span className="nom-ligne">Poids</span><em>{poids ? `${texteNombre(poids)}\u00a0kg` : 'À noter'}</em><Icone n="droite" /></a>} />}
+    </Feuille>
+  )
 }

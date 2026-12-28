@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import type { Donnees } from '../donnees/base'
-import { conseiller } from '../donnees/coach'
+import { poidsPropose, proposer } from '../donnees/coach'
 import { catalogue, MUSCLES, type Catalogue, type Muscle, type Perso } from '../donnees/exercices'
 import type { Profil } from '../donnees/profil'
 import {
@@ -18,6 +18,7 @@ import { aller, remplacerPar, retour } from '../navigation'
 import { Compteur, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
 import { LancerCourse } from './CourseHyrox'
 import { Dessin } from './Dessin'
+import { Nombre } from './Seance'
 import { Exercices } from './Exercices'
 import { EtatCourse, MaCourse, NouvelHyrox } from './Hyrox'
 import { Bande, CeJour, ChoisirCardio, Jours, LeMois, lettre, UnCardio } from './Semaine'
@@ -262,7 +263,7 @@ function Lancer({ d, prog, cat, seance: s, cardio, fermer, demarrer, changerPref
 function UneSeance({ prog, cat, seance: s, changer, d, racine, ordre }: Contexte & { seance: Seance; ordre: boolean }) {
   const base = `${racine}/seance/${s.id}`
   const n = s.exercices.length
-  const jours = joursDe(prog, { seance: s.id })
+  const jours = joursDe(prog, { seance: s.id }), t = Date.now()
   const bouger = (i: number, v: number) => changer(changerSeance(prog, s.id, (y) => ({ ...y, exercices: deplacer(y.exercices, i, v) })))
   return (
     <Ecran titre={s.nom} retour={ordre ? base : racine}
@@ -273,7 +274,7 @@ function UneSeance({ prog, cat, seance: s, changer, d, racine, ordre }: Contexte
       <ul className={`liste ${ordre ? 'a-bouton' : ''}`}>
         {s.exercices.map((l, i) => {
           const e = cat.get(l.exercice)!
-          const texte = <><Dessin id={e.id} /><span className="deux-lignes"><b>{e.nom}</b><small>{texteLigne(l, e)}</small></span></>
+          const texte = <><Dessin id={e.id} /><span className="deux-lignes"><b>{e.nom}</b><small>{texteLigne(l, e, poidsPropose(l, e, d, t, cat))}</small></span></>
           return (
             <li key={l.id}>
               {ordre ? (
@@ -304,7 +305,7 @@ function PlusSeance({ prog, seance: s, changer, racine }: Contexte & { seance: S
 }
 
 type Valeurs = Pick<LigneProg, 'series' | 'min' | 'max' | 'repos'>
-function Reglages({ v, e, changer }: { v: Valeurs; e?: Exercice; changer: (x: Partial<Valeurs>) => void }) {
+function Reglages({ v, e, changer, children }: { v: Valeurs; e?: Exercice; changer: (x: Partial<Valeurs>) => void; children?: ReactNode }) {
   const u = e?.unite ?? 'rep'
   const lim = LIMITES.quantite[u]
   const pas = u === 'rep' ? 1 : u === 's' ? (v.max >= 120 ? 30 : 5) : v.max >= 200 ? 50 : 5
@@ -313,6 +314,7 @@ function Reglages({ v, e, changer }: { v: Valeurs; e?: Exercice; changer: (x: Pa
   const bas = u === 'rep' ? 1 : 5
   return (
     <div className="groupe">
+      {children}
       <Compteur nom="Séries" texte={String(v.series)} valeur={v.series} min={1} max={LIMITES.series} pas={1} changer={(series) => changer({ series })} />
       <Compteur nom={`${mot}, min`} texte={t(v.min)} valeur={v.min} min={bas} max={lim} pas={pas} changer={(min) => changer({ min, max: Math.max(min, v.max) })} />
       <Compteur nom={`${mot}, max`} texte={t(v.max)} valeur={v.max} min={bas} max={lim} pas={pas} changer={(max) => changer({ max, min: Math.min(max, v.min) })} />
@@ -321,20 +323,27 @@ function Reglages({ v, e, changer }: { v: Valeurs; e?: Exercice; changer: (x: Pa
   )
 }
 
-function UneLigne({ prog, cat, seance: s, ligne: l, changer, d, profil, racine }: Contexte & { seance: Seance; ligne: LigneProg }) {
+function UneLigne({ prog, cat, seance: s, ligne: l, changer, d, racine }: Contexte & { seance: Seance; ligne: LigneProg }) {
   const e = cat.get(l.exercice)!
   const base = `${racine}/seance/${s.id}`
-  const conseil = conseiller(l, e, d.historique, Date.now(), cat, profil)
+  const t = Date.now(), conseil = proposer(l, e, d, t, cat)
   return (
     <Feuille titre={e.nom} fermer={base}>
       <div className="presente"><Dessin id={e.id} taille="grand" />{(conseil || e.consigne) && <p className={conseil ? 'conseil' : 'consigne'}>{conseil ? conseil.texte : e.consigne}{l.kg ? ` Charge officielle\u00a0: ${texteKg(e.id, l.kg)}.` : ''}</p>}</div>
-      <Reglages v={l} e={e} changer={(x) => changer(changerLigne(prog, s.id, l.id, x))} />
+      <Reglages v={l} e={e} changer={(x) => changer(changerLigne(prog, s.id, l.id, x))}>
+        {e.charge && <PoidsPrevu e={e} valeur={poidsPropose(l, e, d, t, cat)} changer={(poids) => changer(changerLigne(prog, s.id, l.id, { poids }))} />}
+      </Reglages>
       <div className="deux">
         <a className="secondaire" href={`#/${racine}/remplacer/${s.id}/${l.id}`}><Icone n="echange" />Remplacer</a>
         <button className="secondaire danger" onClick={() => { changer(enleverLigne(prog, s.id, l.id), `${e.nom} enlevé.`); retour(base) }}><Icone n="poubelle" />Enlever</button>
       </div>
     </Feuille>
   )
+}
+
+/** Le poids de la prochaine séance. Vidé, l'app propose à nouveau le sien. */
+export function PoidsPrevu({ e, valeur, changer }: { e: Pick<Exercice, 'maison'>; valeur: number | null; changer: (x: LigneProg['poids']) => void }) {
+  return <Nombre rang nom="Poids" unite="kg" valeur={valeur} pas={1} max={1000} vide depart={e.maison?.[0]?.[0] === 'barre' ? 20 : 5} changer={(kg) => changer(kg ? { kg, le: Date.now() } : undefined)} />
 }
 
 function ToutRegler({ racine, prog, cat, profil, changer }: Contexte) {

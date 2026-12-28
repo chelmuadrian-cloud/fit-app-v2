@@ -3,7 +3,7 @@ import type { Donnees, Ecriture } from '../donnees/base'
 import { catalogue, MUSCLES, type Exercice } from '../donnees/exercices'
 import { decor, gains, REFUS } from '../donnees/boutique'
 import { nouveaux, type ButAtteint } from '../donnees/trophees'
-import { conseiller } from '../donnees/coach'
+import { proposer } from '../donnees/coach'
 import { equivalents, nouvelleLigne, texteQuantite } from '../donnees/programme'
 import {
   ajouterSerie, automatique, changerRepos, corriger, derniereFois, derniereNotee, dureeSeance, estCardio, faireQuandMeme, faitesEnCours, finPrevue, horloge, interrompre, lancerChrono, lancerGuide, mettreEnPause, nombreSeries,
@@ -44,12 +44,17 @@ export function useEcranAllume(actif: boolean) {
   }, [actif])
 }
 
-/** Un nombre qu'on change avec − et +, ou qu'on écrit en le touchant. */
-export function Nombre({ nom, unite, valeur, pas, max, vide, changer }: { nom: string; unite: string; valeur: number | null; pas: number; max: number; vide?: boolean; changer: (n: number | null) => void }) {
+/**
+ * Un nombre qu'on change avec − et +, ou qu'on écrit en le touchant.
+ * rang : sur une ligne, comme les autres réglages. depart : ce que donne le premier + quand il n'y a rien.
+ */
+export function Nombre({ nom, unite, valeur, pas, min = 0, max, vide, rang, depart, changer }: { nom: string; unite: string; valeur: number | null; pas: number; min?: number; max: number; vide?: boolean; rang?: boolean; depart?: number; changer: (n: number | null) => void }) {
   const [texte, setTexte] = useState<string | null>(null)
-  const poser = (x: number) => changer(Math.round(Math.max(vide ? 0 : 1, Math.min(max, x)) * 100) / 100)
+  const bas = min || (vide ? 0 : 1)
+  const poser = (x: number) => changer(Math.round(Math.max(bas, Math.min(max, x)) * 100) / 100)
   // de kilo en kilo, 22,5 passe à 23 puis 24 : on retombe sur des nombres ronds
   const bouger = (sens: 1 | -1) => {
+    if (valeur === null && depart) return poser(depart)
     const v = valeur ?? 0
     poser(pas === 1 ? (sens > 0 ? Math.floor(v) + 1 : Math.ceil(v) - 1) : v + sens * pas)
   }
@@ -57,18 +62,20 @@ export function Nombre({ nom, unite, valeur, pas, max, vide, changer }: { nom: s
     if (texte === null) return
     const n = Number(texte.trim().replace(',', '.'))
     if (texte.trim() === '' ? vide : false) changer(null)
-    else if (texte.trim() !== '' && Number.isFinite(n) && n >= 0) poser(n)
+    // hors des bornes, c'est une faute de frappe : on garde la valeur d'avant
+    else if (texte.trim() !== '' && Number.isFinite(n) && n >= min && n <= max) poser(n)
     setTexte(null)
   }
   return (
-    <div className="nombre" role="group" aria-label={nom}>
-      <button aria-label={`${nom} : moins`} disabled={(valeur ?? 0) <= (vide ? 0 : 1)} onClick={() => bouger(-1)}>−</button>
+    <div className={rang ? 'compteur' : 'nombre'} role="group" aria-label={nom}>
+      {rang && <span>{nom}</span>}
+      <button aria-label={`${nom} : moins`} disabled={(valeur ?? 0) <= bas} onClick={() => bouger(-1)}>−</button>
       <label>
         <input inputMode="decimal" enterKeyHint="done" autoComplete="off" aria-label={nom} placeholder="—"
-          value={texte ?? (valeur === null ? '' : texteNombre(valeur))}
+          value={texte ?? (valeur === null ? '' : `${texteNombre(valeur)}${rang ? `\u00a0${unite}` : ''}`)}
           onFocus={(x) => { setTexte(valeur === null ? '' : texteNombre(valeur)); const c = x.currentTarget; requestAnimationFrame(() => c.select()) }}
           onChange={(x) => setTexte(x.target.value)} onBlur={valider} onKeyDown={(x) => x.key === 'Enter' && x.currentTarget.blur()} />
-        <span>{unite}</span>
+        {!rang && <span>{unite}</span>}
       </label>
       <button aria-label={`${nom} : plus`} disabled={(valeur ?? 0) >= max} onClick={() => bouger(1)}>+</button>
     </div>
@@ -85,7 +92,8 @@ export function MinutesEtKm({ secondes, metres, changer }: { secondes: number; m
   )
 }
 
-const choisirPoids = (x: EnCours) => x.lignes[x.i].charge && x.poids === null && x.lignes[x.i].faites.length === 0
+/** Pas encore de poids, ou seulement une estimation : la personne confirme avant que ça parte. */
+const choisirPoids = (x: EnCours) => x.lignes[x.i].charge && (x.poids === null || !!x.lignes[x.i].conseil?.depart) && x.lignes[x.i].faites.length === 0
 export const pasNombre = (u: Exercice['unite'], n: number) => (u === 'rep' ? 1 : u === 's' ? 5 : n >= 200 ? 50 : 5)
 
 export function SeanceEnCours({ e, d, remplacement: choix, enregistrer, probleme }: Props) {
@@ -226,7 +234,7 @@ export function SeanceEnCours({ e, d, remplacement: choix, enregistrer, probleme
             <li key={y.id}>
               <button className="ligne" onClick={() => {
                 const m = Date.now(), z = nouvelleLigne(y, d.profil!)
-                changer(remplacer({ ...reprendre(e, m), chrono: null }, z, y, d.historique, conseiller(z, y, d.historique, m, cat, d.profil)))
+                changer(remplacer({ ...reprendre(e, m), chrono: null }, z, y, d.historique, proposer(z, y, d, m, cat)))
                 retour('seance')
               }}><Dessin id={y.id} /><span className="deux-lignes"><b>{y.nom}</b><small>{y.muscles.map((m) => MUSCLES[m]).join(', ') || 'Cardio'}</small></span></button>
             </li>
