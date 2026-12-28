@@ -91,7 +91,8 @@ export function exerciceAtelier(a: Atelier, p: Pick<Profil, 'lieu' | 'materiel'>
 /** Une salle Hyrox a tout ; à la maison, un seul remplaçant suffit pour que les temps ne se comparent pas à une vraie course. */
 export const versionMaison = (p: Pick<Profil, 'lieu' | 'materiel'>, cat: Catalogue) => ATELIERS.some((a) => !possible(cat.get(a.id)!, p))
 
-const ligneAtelier = (e: Exercice, p: number, enchaine: boolean, h: Reponses): Ligne => {
+/** p : le palier, de 0 à 3. */
+export const ligneAtelier = (e: Exercice, p: number, enchaine: boolean, h: Pick<Hyrox, 'qui' | 'division'>): Ligne => {
   const a = ATELIERS.find((x) => x.id === e.id)
   const kg = a && chargeOfficielle(a, h)
   return { id: nouvelId(), exercice: e.id, ...dose(e, p, enchaine)!, ...(kg !== undefined && { kg }) }

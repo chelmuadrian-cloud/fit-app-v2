@@ -11,6 +11,7 @@ import { CIBLES_MAX } from '../donnees/profil'
 import { remplacerPar, retour } from '../navigation'
 import { Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
 import { Graphique } from './Graphique'
+import { TempsCourse } from './CourseHyrox'
 import { Dessin } from './Dessin'
 import { MesObjectifs, Peser, UnObjectif } from './Objectifs'
 import { MinutesEtKm, Nombre, pasNombre, Ressentis, UNITES } from './Seance'
@@ -25,7 +26,7 @@ export function Progres(props: Props) {
   const f = nom === 'seance' && d.historique.find((x) => x.id === a)
   if (f) {
     const [i, j] = (b === 'serie' ? k ?? '' : '').split('-').map(Number)
-    return <><UneSeanceFaite key={f.id} {...props} f={f} />{f.exercices[i]?.series[j] && <UneSerie key={k} {...props} f={f} i={i} k={j} />}</>
+    return <><UneSeanceFaite key={f.id} {...props} f={f} />{!f.course && f.exercices[i]?.series[j] && <UneSerie key={k} {...props} f={f} i={i} k={j} />}</>
   }
   const s = nom === 'exercice' && liste.find((x) => x.id === a)
   if (s) return <UnExercice key={s.id} s={s} />
@@ -84,12 +85,12 @@ function Bilan({ d, ecrire }: Props) {
   )
 }
 
-function UneSeanceFaite({ f, ecrire }: Props & { f: SeanceFaite }) {
+function UneSeanceFaite({ d, f, ecrire }: Props & { f: SeanceFaite }) {
   return (
     <Ecran titre={f.nom} retour="progres/seances" action={<Rond n="poubelle" nom="Supprimer" ton="danger" onClick={() => { ecrire({ supprimer: [f.id] }, { texte: `« ${f.nom} » supprimée.`, refaire: { seances: [f] } }); retour('progres/seances') }} />}>
       <p className="petit-texte">{texteDate(f.debut)} · {resumeSeance(f)}</p>
       <Ressentis f={f} changer={(x) => ecrire({ seances: [x] })} />
-      {f.exercices.map((e, i) => (
+      {f.course ? <TempsCourse f={f} historique={d.historique} /> : f.exercices.map((e, i) => (
         <section key={i}>
           <h2 className="avec-dessin"><Dessin id={e.exercice} taille="petit" />{e.nom}</h2>
           <ul className="liste">

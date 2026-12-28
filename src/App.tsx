@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { appliquer, charger, enregistrer as garder, toutEffacer, VIDE, type Donnees, type Ecriture } from './donnees/base'
 import { conseiller } from './donnees/coach'
+import { commencerCourse } from './donnees/course'
 import { catalogue } from './donnees/exercices'
+import type { Hyrox } from './donnees/hyrox'
 import { lireProfil, type Brouillon, type Profil } from './donnees/profil'
 import { butGagne, reunirButs } from './donnees/trophees'
 import { debuter, dupliquer, nouvelId, type Ligne, type Programme as Prog, type Seance } from './donnees/programme'
@@ -15,6 +17,7 @@ import { Programme } from './ecrans/Programme'
 import { Progres } from './ecrans/Progres'
 import { complete, Question } from './ecrans/Questions'
 import { Salle } from './ecrans/Salle'
+import { CourseEnCours, FinCourse } from './ecrans/CourseHyrox'
 import { FinSeance, SeanceEnCours } from './ecrans/Seance'
 import { Trophees } from './ecrans/Trophees'
 import { useHorsLigne } from './hors-ligne/enregistrer'
@@ -85,7 +88,8 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
   // on quitte l'écran de la séance : elle se met en pause toute seule, rien ne tourne dans le dos
   useEffect(() => {
     const e = actuelles.current?.encours
-    if ('seance' in lieu || 'fin' in lieu || !e || e.pause || e.phase === 'bilan') return
+    // sauf une course complète : son chrono continue
+    if ('seance' in lieu || 'fin' in lieu || !e || e.pause || e.course || e.phase === 'bilan') return
     enregistrer({ encours: mettreEnPause(e, Date.now()) }).catch(() => {})
   }, [lieu, enregistrer])
   const personnage = d?.profil?.personnage
@@ -139,9 +143,17 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     remplacerPar('seance')
   }
 
+  const lancerCourse = (h: Hyrox) => {
+    void reveillerSon()
+    if (!d.encours && profil) enregistrer({ encours: commencerCourse(h, profil, catalogue(d.perso), nouvelId(), Date.now()) }).catch(() => {})
+    remplacerPar('seance')
+  }
+
+  if ('seance' in lieu && d.encours?.course) return <CourseEnCours e={d.encours} d={d} menu={lieu.seance === 'plus'} enregistrer={enregistrer} probleme={probleme} />
   if ('seance' in lieu && d.encours && profil) return <SeanceEnCours e={d.encours} d={d} remplacement={lieu.seance === 'remplacer'} enregistrer={enregistrer} probleme={probleme} />
   if ('fin' in lieu) {
     const f = d.historique.find((x) => x.id === lieu.fin)
+    if (f?.course) return <FinCourse f={f} historique={d.historique} buts={d.buts} enregistrer={enregistrer} />
     if (f) return <FinSeance f={f} historique={d.historique} buts={d.buts} enregistrer={enregistrer} />
   }
   const alerte = probleme && <p role="alert" className="erreur bandeau">{probleme}</p>
@@ -196,7 +208,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
         <Programme d={d} page={page} changer={changerProgramme} ajouter={ajouterProgramme} utiliser={utiliser}
           dupliquer={(p) => ajouterProgramme(dupliquer(p, `${p.nom.slice(0, 32)} (copie)`, Date.now()))} supprimer={supprimerProgramme}
           sauter={(c) => ecrire({ sauts: [...d.sauts.filter((x) => x.endsWith(`|${lundi(Date.now())}`)), cleSaut(c, Date.now())] }, { texte: 'Séance sautée.', refaire: { sauts: d.sauts } })}
-          changerPerso={(perso) => enregistrer({ perso })} changerPreferences={(preferences) => { enregistrer({ preferences }).catch(() => {}) }} demarrer={demarrer} />
+          changerPerso={(perso) => enregistrer({ perso })} changerPreferences={(preferences) => { enregistrer({ preferences }).catch(() => {}) }} demarrer={demarrer} lancerCourse={lancerCourse} />
       )}
       {ecran === 'progres' && <Progres d={d} page={page} ecrire={ecrire} enregistrer={enregistrer} />}
       {ecran === 'moi' && <Moi d={d} page={page} pret={pret} dire={(texte) => setAnnulable({ texte })} enregistrer={(x) => { setAnnulable(null); return enregistrer(x) }} effacer={effacer} />}

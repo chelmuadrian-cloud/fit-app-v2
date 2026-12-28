@@ -147,6 +147,23 @@ input::placeholder { color: var(--doux); font-weight: 400; }
 .champ-date { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; min-height: 58px; padding: 6px 8px 6px 14px; }
 .champ-date span { display: grid; line-height: 1.25; }
 .champ-date input { border: 1px solid var(--trait); min-height: 44px; padding: 4px 10px; border-radius: 12px; background: var(--touche); font-weight: 600; color-scheme: dark; }
+.depart { background: var(--jaune); color: var(--profond); }
+.seance.effort.en-course { cursor: default; }
+.en-course header { grid-template-columns: 48px 1fr auto; }
+.en-course .etapes { gap: 3px; }
+.en-course .geant { font-size: clamp(60px, 21vw, 104px); }
+.en-course .geant small { font-size: 22px; letter-spacing: -0.02em; color: inherit; font-weight: 650; }
+.chrono { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.chrono span { display: grid; justify-items: center; gap: 1px; padding: 9px 6px; border: 1px solid #0b1f3359; border-radius: 16px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.chrono b { font-size: 30px; font-weight: 700; letter-spacing: -0.03em; }
+.chrono small { color: inherit; font-weight: 600; }
+.chrono em { font-size: 15px; font-weight: 600; }
+.seance.en-course .principal { min-height: 84px; font-size: 21px; }
+.temps { display: grid; justify-items: end; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.temps b { font-size: 17px; font-weight: 650; }
+.mieux { color: var(--turquoise); }
+.moins-bien { color: var(--alerte); }
+.bravo .temps-final { font-size: 46px; font-variant-numeric: tabular-nums; }
 ol.liste { list-style: none; padding: 0; margin: 0; }
 .chez-toi { color: var(--turquoise); }
 
@@ -431,6 +448,9 @@ section { display: grid; gap: 10px; }
   .en-pause .principal { min-height: 54px; }
   .apres small:first-child { display: none; }
   .effort .milieu .dessin { width: 84px; height: 84px; margin-bottom: 4px; }
+  .seance.en-course .principal { min-height: 66px; }
+  .en-course .geant { font-size: 54px; }
+  .chrono b { font-size: 25px; }
   .bande button { min-height: 62px; }
   .plan > a { min-height: 62px; padding-block: 8px; }
 }

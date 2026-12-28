@@ -16,7 +16,10 @@ export function lirePreferences(x: unknown): Preferences {
 export type Serie = { poids: number | null; nombre: number; le: number; distance?: number }
 export type ExerciceFait = { exercice: string; nom: string; unite: Exercice['unite']; series: Serie[] }
 export type Ressenti = 'facile' | 'juste' | 'dur'
-export type SeanceFaite = { id: string; seance: string; nom: string; debut: number; fin: number; ressenti: Ressenti | null; exercices: ExerciceFait[]; prevu?: { series: number; jours: number } }
+export type SeanceFaite = { id: string; seance: string; nom: string; debut: number; fin: number; ressenti: Ressenti | null; exercices: ExerciceFait[]; prevu?: { series: number; jours: number }; course?: Course }
+/** Une course Hyrox complète (voir course.ts). On ne compare que des courses pareilles. maison : avec des remplaçants. */
+export type Course = { qui: 'femmes' | 'hommes'; division: 'open' | 'pro'; maison: boolean }
+export const HYROX = 'hyrox'
 
 /** Le cardio est gardé comme une séance d'un seul exercice, avec ce nom de séance. */
 export const CARDIO = 'cardio'
@@ -46,6 +49,8 @@ export type EnCours = {
   /** Absents d'une séance ouverte avant la version 0.5 : mode Libre. */
   mode?: Preferences['mode']
   tempo?: number
+  /** Une course complète : son chrono part à debut et ne s'arrête pas. */
+  course?: Course
 }
 
 export const MISE_EN_PLACE = 5000
@@ -75,8 +80,8 @@ function preremplir(e: EnCours, faites: SeanceFaite[]): EnCours {
     ...e,
     // le poids de la série d'avant l'emporte : c'est celui qui est sur la barre
     poids: l.charge ? (juste ? juste.poids : l.conseil?.poids ?? memeSerie?.poids ?? l.kg ?? null) : null,
-    // une distance fixe est une consigne : on ne reprend pas celle d'une ancienne séance, plus courte
-    nombre: l.unite === 'm' && l.min === l.max ? l.min : l.conseil?.nombres[k] ?? memeSerie?.nombre ?? juste?.nombre ?? l.min,
+    // une distance fixe et un atelier Hyrox sont des consignes : on ne reprend pas ceux d'une ancienne séance
+    nombre: l.min === l.max && (l.unite === 'm' || l.kg) ? l.min : l.conseil?.nombres[k] ?? memeSerie?.nombre ?? juste?.nombre ?? l.min,
   }
 }
 
@@ -221,6 +226,8 @@ export function terminer(e: EnCours, t: number, jours?: number): SeanceFaite | n
 }
 
 export function dureeSeance(f: SeanceFaite): number {
+  // une course : le chrono, exactement
+  if (f.course) return f.fin - f.debut
   // une seule longue série : sa durée est déjà connue
   if (estCardio(f)) return f.exercices.reduce((n, e) => n + e.series.reduce((x, s) => x + s.nombre * 1000, 0), 0)
   const t = [f.debut, ...f.exercices.flatMap((e) => e.series.map((s) => s.le)).sort((a, b) => a - b), f.fin]
@@ -258,8 +265,10 @@ export function lireSeanceFaite(x: unknown): SeanceFaite | null {
     if (!series || !texte(e.exercice) || !texte(e.nom) || !unite(e.unite)) return null
     exercices.push({ exercice: e.exercice, nom: e.nom, unite: e.unite, series })
   }
+  const c = f.course
+  if (c !== undefined && !(c && (c.qui === 'femmes' || c.qui === 'hommes') && (c.division === 'open' || c.division === 'pro') && typeof c.maison === 'boolean')) return null
   const prevu = f.prevu && nombre(f.prevu.series, 1, 1000) && nombre(f.prevu.jours, 1, 7) ? f.prevu : null
-  return { id: f.id, seance: f.seance, nom: f.nom, debut: f.debut, fin: f.fin, ressenti: f.ressenti, exercices, ...(prevu && { prevu: { series: prevu.series, jours: prevu.jours } }) }
+  return { id: f.id, seance: f.seance, nom: f.nom, debut: f.debut, fin: f.fin, ressenti: f.ressenti, exercices, ...(prevu && { prevu: { series: prevu.series, jours: prevu.jours } }), ...(c && { course: { qui: c.qui, division: c.division, maison: c.maison } }) }
 }
 
 /* ---- Textes ---- */
