@@ -38,12 +38,11 @@ Comptes (étape B, règles validées le 28 décembre 2026) :
 - Façons d'entrer dans la table `acces`, à part des comptes : un e-mail pourra s'ajouter sans les changer.
 - Texte « Tes données » dans `Compte.tsx`. S'il change vraiment, augmenter `ACCORD`.
 
-À faire pour brancher Cloudflare :
-1. Compte Cloudflare ouvert par le propriétaire, avec la double authentification.
-2. Base D1 « fit-app-v2 » créée avec la juridiction « eu » : elle ne peut plus changer ensuite. Vérifier que la formule gratuite le permet ; sinon, corriger « Tes données » et redemander au propriétaire.
-3. Son identifiant dans `serveur/wrangler.jsonc`, puis les migrations et la mise en ligne du Worker.
-4. Le secret `CODE_ADMIN`, 16 signes au hasard, posé par le propriétaire. L'enlever après la création de son compte.
-5. L'adresse du Worker dans `SERVEUR` (`src/compte/client.ts`), puis un essai avec deux téléphones.
+Mise en ligne du serveur (`.github/workflows/serveur.yml`, `serveur/publier.mjs`) : à chaque changement de `serveur/` sur `main`, ou à la main. Sans les secrets, elle ne fait rien. Elle crée la base avec la juridiction « eu » (qui ne peut plus changer ensuite), applique les migrations, publie, puis vérifie que le serveur répond.
+1. Le propriétaire pose trois secrets dans GitHub : `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` (deux droits seulement : Workers Scripts et D1), `CODE_ADMIN` (16 signes au hasard).
+2. Une fois en ligne, l'adresse du Worker va dans `SERVEUR` (`src/compte/client.ts`).
+3. Le propriétaire crée son compte avec `CODE_ADMIN`, puis enlève ce secret de GitHub : la mise en ligne suivante l'enlève aussi de Cloudflare.
+4. Essai avec deux téléphones. Vérifier que la formule gratuite accepte la juridiction ; sinon, corriger « Tes données » et redemander au propriétaire.
 
 À savoir pour la suite :
 - D : les avis arrivent déjà par WhatsApp. Demander si « Donner mon avis » dans l'app reste utile.
