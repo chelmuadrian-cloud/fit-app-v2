@@ -9,6 +9,7 @@ import {
 } from '../donnees/programme'
 import type { Exercice } from '../donnees/exercices'
 import { comparables, meilleure, texteTemps, totalDe } from '../donnees/course'
+import { aRedemander, cleGene, geneDe, nomGene } from '../donnees/genes'
 import { texteKg, versionMaison, type Hyrox } from '../donnees/hyrox'
 import { TEMPO, texteNombre, type Preferences } from '../donnees/seance'
 import {
@@ -20,6 +21,7 @@ import { LancerCourse } from './CourseHyrox'
 import { Dessin } from './Dessin'
 import { Nombre } from './Seance'
 import { Exercices } from './Exercices'
+import { Marque } from './Genes'
 import { EtatCourse, MaCourse, NouvelHyrox } from './Hyrox'
 import { Bande, CeJour, ChoisirCardio, Jours, LeMois, lettre, UnCardio } from './Semaine'
 
@@ -50,7 +52,7 @@ export function Programme(props: Props) {
   const [ou, nom, a, b] = props.page
   const tous = tousLesProgrammes(d)
   const prog = tous.find((p) => p.id === ou)
-  if (ou === 'nouveau' && nom === 'hyrox' && tous.length < LIMITES.programmes) return <NouvelHyrox profil={profil} cat={cat} nomVoulu={nomVoulu} noms={tous.map((p) => p.nom)} ajouter={props.ajouter} />
+  if (ou === 'nouveau' && nom === 'hyrox' && tous.length < LIMITES.programmes) return <NouvelHyrox profil={profil} cat={cat} genes={d.genes} nomVoulu={nomVoulu} noms={tous.map((p) => p.nom)} ajouter={props.ajouter} />
   if (!prog) return <><Liste {...props} profil={profil} cat={cat} surHyrox={setNomVoulu} />{ou === 'nouveau' && tous.length > 0 && <Feuille titre="Nouveau programme" bouton="Annuler" fermer="programme"><Nouveau {...props} profil={profil} cat={cat} surHyrox={setNomVoulu} /></Feuille>}</>
   const c: Contexte = { ...props, profil, prog, cat, racine: `programme/${prog.id}` }
   const seance = prog.seances.find((s) => s.id === a)
@@ -134,9 +136,10 @@ function Nouveau({ d, cat, profil, ajouter, surHyrox }: Props & { cat: Catalogue
     <div className="pile">
       <Nom valeur={nom} changer={setNom} />
       {/* qui a choisi « Hyrox » dans son profil n'a qu'une seule proposition : le vrai programme Hyrox */}
-      {profil.objectif !== 'hyrox' && <button className="choix" onClick={() => ajouter({ ...creerProgramme(profil, cat), nom: choisi })}><b>Proposé pour moi</b><span>Séances et jours prêts, à ajuster</span></button>}
+      {profil.objectif !== 'hyrox' && <button className="choix" onClick={() => ajouter({ ...creerProgramme(profil, cat, Date.now(), [], d.genes), nom: choisi })}><b>Proposé pour moi</b><span>Séances et jours prêts, à ajuster</span></button>}
       <button className="choix" onClick={() => { surHyrox(choisi === propose ? '' : choisi); remplacerPar('programme/nouveau/hyrox') }}><b>Hyrox</b><span>Les 8 ateliers, avec ou sans date</span></button>
       <button className="choix" onClick={() => ajouter(programmeVide(choisi, profil))}><b>Vide</b><span>Je crée mes séances</span></button>
+      <ul className="liste"><Ligne nom="Gênes et douleurs" valeur={d.genes.length ? `${d.genes.length} zone${d.genes.length > 1 ? 's' : ''}` : 'Aucune'} vers="moi/genes" /></ul>
     </div>
   )
 }
@@ -160,17 +163,17 @@ function UnProgramme(c: Contexte) {
   const etats = suivi ? etatSemaine(prog, d.historique, d.sauts, t) : []
   const j = suivi && !d.encours ? journee(prog, d.historique, d.sauts, t) : null
   const id = (c: CaseSemaine) => ('seance' in c ? c.seance : c.cardio)
-  const ce = j?.aFaire[0], manque = j?.manquee
+  const ce = j?.aFaire[0], manque = j?.manquee, demande = aRedemander(d.genes, t)
   const cardios = [...new Set(prog.plan.flatMap((x) => ('cardio' in x ? [x.cardio] : [])))]
   const etatDe = (x: string) => {
     const l = etats.filter((e) => id(e.c) === x).map((e) => e.etat)
     return l.includes('aujourdhui') ? 'ce' : l.length > 0 && l.every((e) => e === 'fait' || e === 'passe') && l.includes('fait') ? 'fini' : ''
   }
-  const rang = (cle: string, badge: ReactNode, nom: string, jours: number[], detail: string, vers: string) => (
+  const rang = (cle: string, badge: ReactNode, nom: string, jours: number[], detail: string, vers: string, gene = 0) => (
     <li key={cle}>
       <a className="ligne" href={`#/${racine}/${vers}`}>
         {badge ? <span className={`badge ${etatDe(cle)}`} aria-hidden="true">{etatDe(cle) === 'fini' ? <Icone n="fait" /> : badge}</span> : <Dessin id={cle} taille="petit" />}
-        <span className="deux-lignes"><b>{nom}</b><small>{[detail, jours.length ? texteJours(jours) : ''].filter(Boolean).join(' · ')}</small></span>
+        <span className="deux-lignes"><b>{nom}</b><small>{[detail, jours.length ? texteJours(jours) : ''].filter(Boolean).join(' · ')}</small>{gene > 0 && <small className="marque"><Icone n="info" />{gene} à ménager</small>}</span>
         <Icone n="droite" />
       </a>
     </li>
@@ -181,6 +184,7 @@ function UnProgramme(c: Contexte) {
       {!suivi && <button className="activer" onClick={() => utiliser(prog.id)}><span className="rondin" />Suivre ce programme</button>}
       <Bande prog={prog} cat={cat} d={d} suivi={suivi} toucher={(i) => aller(`${racine}/jour/${i}`)} />
       <Avis prog={prog} cat={cat} profil={profil} />
+      {demande && <ul className="liste"><Ligne nom={`${nomGene(demande)}\u00a0: toujours gêné\u00a0?`} vers={`moi/genes/${cleGene(demande)}`} /></ul>}
       {prog.hyrox && <EtatCourse {...c} />}
       {manque && (
         <div className="manque">
@@ -191,7 +195,7 @@ function UnProgramme(c: Contexte) {
       )}
       {(prog.seances.length > 0 || cardios.length > 0) && (
         <ul className="liste">
-          {prog.seances.map((s) => rang(s.id, lettre(prog, s.id), s.nom, joursDe(prog, { seance: s.id }), s.exercices.length ? `${minutes(s, cat)}\u00a0min` : 'Vide', `seance/${s.id}`))}
+          {prog.seances.map((s) => rang(s.id, lettre(prog, s.id), s.nom, joursDe(prog, { seance: s.id }), s.exercices.length ? `${minutes(s, cat)}\u00a0min` : 'Vide', `seance/${s.id}`, s.exercices.filter((l) => geneDe(cat.get(l.exercice)!, d.genes)).length))}
           {cardios.map((x) => rang(x, null, nomCase(prog.plan.find((y) => 'cardio' in y && y.cardio === x)!, prog, cat), joursDe(prog, { cardio: x }), '', `cardio/${x}`))}
         </ul>
       )}
@@ -274,7 +278,7 @@ function UneSeance({ prog, cat, seance: s, changer, d, racine, ordre }: Contexte
       <ul className={`liste ${ordre ? 'a-bouton' : ''}`}>
         {s.exercices.map((l, i) => {
           const e = cat.get(l.exercice)!
-          const texte = <><Dessin id={e.id} /><span className="deux-lignes"><b>{e.nom}</b><small>{texteLigne(l, e, poidsPropose(l, e, d, t, cat))}</small></span></>
+          const texte = <><Dessin id={e.id} /><span className="deux-lignes"><b>{e.nom}</b><small>{texteLigne(l, e, poidsPropose(l, e, d, t, cat))}</small><Marque t={geneDe(e, d.genes)} /></span></>
           return (
             <li key={l.id}>
               {ordre ? (
@@ -326,10 +330,10 @@ function Reglages({ v, e, changer, children }: { v: Valeurs; e?: Exercice; chang
 function UneLigne({ prog, cat, seance: s, ligne: l, changer, d, racine }: Contexte & { seance: Seance; ligne: LigneProg }) {
   const e = cat.get(l.exercice)!
   const base = `${racine}/seance/${s.id}`
-  const t = Date.now(), conseil = proposer(l, e, d, t, cat)
+  const t = Date.now(), conseil = proposer(l, e, d, t, cat), gene = geneDe(e, d.genes)
   return (
     <Feuille titre={e.nom} fermer={base}>
-      <div className="presente"><Dessin id={e.id} taille="grand" />{(conseil || e.consigne) && <p className={conseil ? 'conseil' : 'consigne'}>{conseil ? conseil.texte : e.consigne}{l.kg ? ` Charge officielle\u00a0: ${texteKg(e.id, l.kg)}.` : ''}</p>}</div>
+      <div className="presente"><Dessin id={e.id} taille="grand" />{(conseil || e.consigne) && <p className={conseil ? 'conseil' : 'consigne'}>{!conseil && gene ? `${gene.zones}\u00a0: ${gene.evite ? 'à éviter' : 'vas-y doucement'}. ` : ''}{conseil ? conseil.texte : e.consigne}{l.kg ? ` Charge officielle\u00a0: ${texteKg(e.id, l.kg)}.` : ''}</p>}</div>
       <Reglages v={l} e={e} changer={(x) => changer(changerLigne(prog, s.id, l.id, x))}>
         {e.charge && <PoidsPrevu e={e} valeur={poidsPropose(l, e, d, t, cat)} changer={(poids) => changer(changerLigne(prog, s.id, l.id, { poids }))} />}
       </Reglages>

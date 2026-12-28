@@ -194,11 +194,11 @@ describe('la courbe du poids', () => {
 })
 
 describe('la sauvegarde', () => {
-  it('au format 10, garde le poids choisi, l’âge et la taille ; les anciennes se relisent', () => {
+  it('garde le poids choisi, l’âge et la taille ; les anciennes se relisent', () => {
     const p: Programme = { id: 'a', nom: 'P', base: '', plan: [], seances: [seance(ligne('developpe', { poids: { kg: 40, le: T } }))] }
     const d = lireDonnees({ profil: { ...profil, age: { ans: 35, le: T }, taille: 178 }, programme: p, pesees: [{ le: T, kg: 70.5 }] })!
     const s = creerSauvegarde(d)
-    expect(s.format).toBe(10)
+    expect(s.format).toBeGreaterThanOrEqual(10)
     expect(lireSauvegarde(JSON.stringify(s))).toEqual({ sauvegarde: s })
     const { poids: _, ...sans } = p.seances[0].exercices[0]
     const vieux = lireSauvegarde(JSON.stringify({ ...s, format: 9, profil, programme: { ...p, seances: [seance(sans)] } }))

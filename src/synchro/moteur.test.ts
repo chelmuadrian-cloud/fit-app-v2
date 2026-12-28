@@ -86,7 +86,7 @@ describe('un nouveau téléphone', () => {
     expect(await lire(p.t)).toEqual(avant)
   })
   it('des données d’avant la synchronisation partent toutes, avec chacun des anciens formats', async () => {
-    for (let n = 1; n <= 10; n++) {
+    for (let n = 1; n <= 11; n++) {
       const p = await personne()
       await remplir(p.t, n)
       // comme si elles venaient d'une version sans marques
@@ -96,6 +96,27 @@ describe('un nouveau téléphone', () => {
       await synchro(t2)
       expect(vu(await lire(t2)), `format ${n}`).toBe(vu(await lire(p.t)))
     }
+  })
+  it('les gênes ne partent jamais, même avec « Âge, taille et poids », et suivent la personne sur ce téléphone', async () => {
+    const lea = await personne('Léa'), sam = await personne('Sam'), t = lea.t
+    await remplir(t)
+    const genes: Donnees['genes'] = [{ zone: 'genou', cote: 'g', evite: true, le: 5 }, { zone: 'nuque', evite: false, le: 6 }]
+    await ecrire(t, { genes })
+    await synchro(t)
+    await sur(t, () => M.changerCorps(lea.id, true))
+    expect(JSON.stringify([await surServeur(), await surServeur('versions'), await surServeur('comptes')])).not.toMatch(/genou|nuque|evite|genes/)
+    const t2 = await neuf(lea.code)
+    await synchro(t2)
+    expect((await lire(t2)).genes).toEqual([])
+    // Sam prend le téléphone : il ne les voit pas ; Léa les retrouve
+    await sur(t, () => C.oublier())
+    await entrer(t, sam.code); await synchro(t)
+    await sur(t, () => M.choisir(sam, false))
+    expect((await lire(t)).genes).toEqual([])
+    await sur(t, () => C.oublier())
+    await entrer(t, lea.code); await synchro(t)
+    if (M.etatActuel().quoi === 'choix') await sur(t, () => M.choisir(lea, false))
+    expect((await lire(t)).genes).toEqual(genes)
   })
   it('la séance en cours, les préférences et la connexion restent sur leur téléphone', async () => {
     const p = await personne()

@@ -1,5 +1,6 @@
 import { pasPoids, possible, VARIANTES, type Catalogue, type Exercice } from './exercices'
 import type { Donnees } from './base'
+import { geneDe } from './genes'
 import { enDouceur, type Profil } from './profil'
 import type { Ligne } from './programme'
 import { points, suivis, type Suivi } from './progres'
@@ -94,7 +95,7 @@ export const DEPART: Record<string, number> = {
 const PAR_HALTERE = new Set(['squat-halteres', 'fentes', 'developpe-halteres', 'developpe-incline', 'rowing-halteres', 'elevations', 'curl'])
 /** Au-delà, peser plus ne veut pas dire porter plus. */
 const CORPS_MAX = 80
-type Connu = Pick<Donnees, 'historique' | 'pesees' | 'profil'>
+type Connu = Pick<Donnees, 'historique' | 'pesees' | 'profil'> & Partial<Pick<Donnees, 'genes'>>
 
 export function poidsDepart(e: Exercice, d: Pick<Connu, 'pesees' | 'profil'>, t: number): { kg: number; formule: string } | null {
   const corps = d.pesees.at(-1)?.kg, part = DEPART[e.id]
@@ -104,8 +105,29 @@ export function poidsDepart(e: Exercice, d: Pick<Connu, 'pesees' | 'profil'>, t:
   return { kg: Math.max(pas, Math.floor(compte * p / pas + 1e-6) * pas), formule: `${texteNombre(Math.round(p * 100))}\u00a0% de ${texteNombre(compte)}\u00a0kg` }
 }
 
-/** Ce que la séance proposera : le poids choisi depuis la dernière fois, sinon la progression, sinon un départ prudent. */
+/** Une gêne allège une fois de 20 %, comme après quatre semaines d'arrêt. Ensuite le poids ne monte plus tant qu'elle dure. */
+export const ALLEGER_GENE = 0.2
+/** Ce que la séance proposera, en ménageant les gênes. Le poids que la personne choisit elle-même n'est jamais changé. */
 export function proposer(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'poids'>, e: Exercice, d: Connu, t: number, cat?: Catalogue): Conseil | null {
+  const c = proposerSansGene(l, e, d, t, cat), g = geneDe(e, d.genes)
+  if (!g) return c
+  const avant = derniereFois(e.id, d.historique), dernier = avant?.series.at(-1)?.poids ?? null
+  if (l.poids && l.poids.le > Math.max(g.le, avant?.le ?? 0)) return c
+  const kg = (x: number) => `${texteNombre(x)}\u00a0kg`, debut = `${g.zones}\u00a0: ${g.evite ? 'à éviter. Sinon, ' : ''}`
+  const nombres = Array.from({ length: Math.max(l.series, 1) }, () => l.min)
+  const base = e.charge ? c?.poids ?? dernier ?? l.kg ?? null : null
+  if (base !== null && base > 0) {
+    // une séance a déjà été faite avec cette gêne : on ne descend pas à chaque fois, et on ne monte pas
+    if (dernier !== null && avant!.le > g.le) { const p = Math.min(base, dernier); return { poids: p, nombres, texte: `${debut}garde ${kg(p)}, sans monter tant que ça gêne.` } }
+    const p = Math.min(base, alleger(base, ALLEGER_GENE, pasPoids(e)))
+    return { poids: p, nombres, ...(c?.depart && { depart: true as const }), texte: p < base ? `${debut}${kg(p)} au lieu de ${kg(base)} (−20\u00a0%). À ajuster.` : `${debut}commence à ${kg(p)}, sans forcer.` }
+  }
+  if (e.charge) return c
+  return { poids: null, nombres, texte: e.unite === 'rep' ? `${debut}arrête-toi à ${l.min} répétitions, sans forcer.` : `${debut}va doucement, et arrête si ça augmente.` }
+}
+
+/** Le poids choisi depuis la dernière fois, sinon la progression, sinon un départ prudent. */
+function proposerSansGene(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'poids'>, e: Exercice, d: Connu, t: number, cat?: Catalogue): Conseil | null {
   const c = conseiller(l, e, d.historique, t, cat, d.profil)
   if (!e.charge) return c
   const avant = derniereFois(e.id, d.historique)

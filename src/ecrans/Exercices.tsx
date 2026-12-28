@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { catalogue, depuisPerso, MUSCLES, possible, texteMaterielExercice, type Exercice, type Muscle, type Perso } from '../donnees/exercices'
+import { geneDe, menager } from '../donnees/genes'
 import { MATERIEL } from '../donnees/profil'
 import { changerSeance, equivalents, LIMITES, nouvelId, nouvelleLigne, remplacerLigne, type Ligne, type Seance } from '../donnees/programme'
 import { remplacerPar, retour } from '../navigation'
 import { Case, Ecran, Feuille, Icone, Rond, Vide } from './Cadre'
 import { Dessin } from './Dessin'
+import { Marque } from './Genes'
 import { Nom, PoidsPrevu, type Contexte } from './Programme'
 
 type Groupe = Muscle | 'cardio' | null
@@ -35,8 +37,8 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
   const proches = !!ancien && !muscle && !mots && !tout
   const deja = new Set(s?.exercices.map((l) => l.exercice))
   const reste = LIMITES.exercices - (s?.exercices.length ?? 0)
-  const liste = (proches ? equivalents(ancien, cat, profil) : [...cat.values()].filter((e) => tout || coches.includes(e.id) || possible(e, profil)))
-    .filter((e) => !deja.has(e.id) && correspond(e, muscle, mots))
+  const liste = menager((proches ? equivalents(ancien, cat, profil) : [...cat.values()].filter((e) => tout || coches.includes(e.id) || possible(e, profil)))
+    .filter((e) => !deja.has(e.id) && correspond(e, muscle, mots)), d.genes)
 
   const prendre = (e: Exercice, p?: Ligne['poids']) => {
     // même genre d'exercice : on garde les réglages choisis
@@ -83,7 +85,7 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
         <ul className="liste a-bouton">
           {liste.map((e) => {
             const oui = coches.includes(e.id)
-            const texte = <><Dessin id={e.id} /><span className="deux-lignes"><b>{e.nom}</b><small>{detail(e)}</small></span></>
+            const texte = <><Dessin id={e.id} /><span className="deux-lignes"><b>{e.nom}</b><small>{detail(e)}</small><Marque t={geneDe(e, d.genes)} /></span></>
             return (
               <li key={e.id}>
                 {ligne ? <button className="ligne" onClick={() => prendre(e)}>{texte}</button>

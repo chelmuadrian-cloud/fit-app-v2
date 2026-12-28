@@ -4,6 +4,7 @@ import { catalogue, MUSCLES, type Exercice } from '../donnees/exercices'
 import { decor, gains, REFUS } from '../donnees/boutique'
 import { nouveaux, type ButAtteint } from '../donnees/trophees'
 import { proposer } from '../donnees/coach'
+import { geneDe, menager } from '../donnees/genes'
 import { equivalents, nouvelleLigne, texteQuantite } from '../donnees/programme'
 import {
   ajouterSerie, automatique, changerRepos, corriger, derniereFois, derniereNotee, dureeSeance, estCardio, faireQuandMeme, faitesEnCours, finPrevue, horloge, interrompre, lancerChrono, lancerGuide, mettreEnPause, nombreSeries,
@@ -14,6 +15,7 @@ import { joursPrevus, nomCardio } from '../donnees/semaine'
 import { aller, enArriere, remplacerPar, retour } from '../navigation'
 import { Ecran, Icone, Segments } from './Cadre'
 import { Dessin } from './Dessin'
+import { Marque } from './Genes'
 import { texteKg } from '../donnees/hyrox'
 import { commenceParLEffort, mouvement, type Etat3D } from '../scene3d'
 import { Salle3D } from './Salle3D'
@@ -225,7 +227,7 @@ export function SeanceEnCours({ e, d, remplacement: choix, enregistrer, probleme
   const n = faitesEnCours(e)
   if (choix && e.phase !== 'bilan') {
     const x = cat.get(l.exercice)
-    const liste = x && d.profil ? equivalents(x, cat, d.profil).filter((y) => !e.lignes.some((z) => z.exercice === y.id && !z.passe)) : []
+    const liste = x && d.profil ? menager(equivalents(x, cat, d.profil).filter((y) => !e.lignes.some((z) => z.exercice === y.id && !z.passe)), d.genes) : []
     return (
       <Ecran titre="Remplacer" retour="seance">
         <p className="petit-texte">Pour aujourd’hui seulement.</p>
@@ -236,7 +238,7 @@ export function SeanceEnCours({ e, d, remplacement: choix, enregistrer, probleme
                 const m = Date.now(), z = nouvelleLigne(y, d.profil!)
                 changer(remplacer({ ...reprendre(e, m), chrono: null }, z, y, d.historique, proposer(z, y, d, m, cat)))
                 retour('seance')
-              }}><Dessin id={y.id} /><span className="deux-lignes"><b>{y.nom}</b><small>{y.muscles.map((m) => MUSCLES[m]).join(', ') || 'Cardio'}</small></span></button>
+              }}><Dessin id={y.id} /><span className="deux-lignes"><b>{y.nom}</b><small>{y.muscles.map((m) => MUSCLES[m]).join(', ') || 'Cardio'}</small><Marque t={geneDe(y, d.genes)} /></span></button>
             </li>
           ))}
         </ul>

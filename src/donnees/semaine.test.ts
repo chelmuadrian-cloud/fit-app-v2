@@ -134,7 +134,7 @@ describe('cardio', () => {
 })
 
 describe('sauvegarde', () => {
-  const d = { profil, programme: p, autres: [], pesees: [], perso: [], historique: [cardio(jour(0))], boutique: { achats: [], haut: '', bas: '' }, buts: [] }
+  const d = { profil, programme: p, autres: [], pesees: [], perso: [], historique: [cardio(jour(0))], boutique: { achats: [], haut: '', bas: '' }, buts: [], genes: [] }
   it('garde la semaine et le cardio, et relit une sauvegarde au format 5', () => {
     const boutique = lireDonnees({ profil, programme: null })!.boutique
     const s = JSON.parse(JSON.stringify(creerSauvegarde({ ...d, boutique })))

@@ -377,7 +377,7 @@ function TesDonnees() {
   return (
     <div className="tes-donnees">
       {p('Ce qui est gardé', 'Tes séances, programmes, exercices créés, réponses du profil, achats et trophées. Ton surnom, que tu peux changer, tes dates de création et d’accord, tes téléphones connectés. De tes codes, seulement une empreinte illisible. Ni e-mail, ni nom.')}
-      {p('Âge, taille et poids', 'Ils restent sur ton téléphone, sauf si tu choisis de les envoyer.')}
+      {p('Âge, taille et poids', 'Ils restent sur ton téléphone, sauf si tu choisis de les envoyer. Tes gênes et douleurs, elles, ne partent jamais.')}
       {p('Après un code faux', 'Une empreinte de ton adresse internet, effacée sous deux jours.')}
       {p('Où', 'Chez Cloudflare. La base est dans l’Union européenne ; les demandes passent par leur réseau, qui est mondial.')}
       {p('Pourquoi', 'Retrouver tes séances sur tous tes téléphones. Ni publicité, ni statistiques, ni partage.')}

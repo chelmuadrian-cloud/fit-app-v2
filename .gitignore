@@ -7,3 +7,4 @@ dist
 fit-app*sauvegarde*.json
 serveur/wrangler.publier.jsonc
 .wrangler
+__pycache__/

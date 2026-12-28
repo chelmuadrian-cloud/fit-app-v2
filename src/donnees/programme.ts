@@ -1,4 +1,5 @@
 import { possible, VARIANTES, type Catalogue, type Exercice, type Muscle, MUSCLES, type Role } from './exercices'
+import { geneDe, type Gene } from './genes'
 import { enDouceur, type Profil } from './profil'
 import { aCharge, lireHyrox, texteKg, type Hyrox } from './hyrox'
 import { lirePlan, proposerJours, type Case } from './semaine'
@@ -86,9 +87,9 @@ export function modeles(p: Profil): string[] {
 }
 
 /** Une séance d'un modèle, avec le matériel qu'on a. vus : ce qui est déjà dans la semaine, pour varier. */
-export function composer(modele: string, p: Profil, cat: Catalogue, vus: Map<string, number> = new Map()): Seance {
+export function composer(modele: string, p: Profil, cat: Catalogue, vus: Map<string, number> = new Map(), genes: Gene[] = []): Seance {
   // les exercices de cardio d'avant la version 0.12 (vélo, corde) restent possibles en salle, dans une séance Hyrox
-  const dispo = [...cat.values()].filter((e) => !e.perso && !(e.cardio && (e.fixe?.[0] ?? 0) >= 300) && possible(e, p))
+  const dispo = [...cat.values()].filter((e) => !e.perso && !(e.cardio && (e.fixe?.[0] ?? 0) >= 300) && possible(e, p) && !geneDe(e, genes)?.evite)
   const { nom, roles } = MODELES[modele]
   const s: Seance = { id: nouvelId(), nom, exercices: [] }
   for (const role of roles) {
@@ -97,8 +98,9 @@ export function composer(modele: string, p: Profil, cat: Catalogue, vus: Map<str
     const tous = dispo.filter((e) => e.role === role && !pris.has(e.id))
     const choix = dispo.some((e) => e.role === role && !e.secours) ? tous.filter((e) => !e.secours) : tous
     const adaptes = p.niveau === 'debutant' && choix.some((e) => !e.avance) ? choix.filter((e) => !e.avance) : choix
-    // on varie : d'abord ce qui est le moins vu dans la semaine
-    const e = adaptes.sort((a, b) => (vus.get(a.id) ?? 0) - (vus.get(b.id) ?? 0))[0]
+    // on varie : d'abord ce qui est le moins vu dans la semaine, parmi ce qui ménage le mieux une gêne
+    const varies = adaptes.sort((a, b) => (vus.get(a.id) ?? 0) - (vus.get(b.id) ?? 0)), doux = varies.filter((x) => !geneDe(x, genes))
+    const e = (doux.length ? doux : varies)[0]
     if (!e) continue
     vus.set(e.id, (vus.get(e.id) ?? 0) + 1)
     s.exercices.push(nouvelleLigne(e, p))
@@ -109,11 +111,11 @@ export function composer(modele: string, p: Profil, cat: Catalogue, vus: Map<str
 }
 
 /** cardio : ce qui est déjà posé sur la semaine et doit rester. */
-export function creerProgramme(p: Profil, cat: Catalogue, t = Date.now(), cardio: Case[] = []): Programme {
+export function creerProgramme(p: Profil, cat: Catalogue, t = Date.now(), cardio: Case[] = [], genes: Gene[] = []): Programme {
   const vus = new Map<string, number>()
   const liste = modeles(p)
   const seances = liste.map((m, i): Seance => {
-    const s = composer(m, p, cat, vus)
+    const s = composer(m, p, cat, vus, genes)
     return liste.filter((x) => x === m).length > 1 ? { ...s, nom: `${s.nom} ${liste.slice(0, i + 1).filter((x) => x === m).length}` } : s
   })
   return proposerJours({ id: nouvelId(), nom: NOM_PROGRAMME, base: signature(p), seances, plan: cardio.filter((c) => 'cardio' in c) }, t)

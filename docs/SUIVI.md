@@ -1,7 +1,7 @@
 # Suivi de fit-app 2
 
 ## Où on en est
-Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B en ligne depuis la version 2.4.0 : le serveur est à https://fit-app-v2.fit-app-on.workers.dev, à essayer avec deux téléphones. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Étape C, la synchronisation, en ligne depuis la version 2.5.0 : à essayer avec deux téléphones. Version 2.5.1 : chacun change son surnom dans Compte. Version 2.5.2 : contrastes revus et écran de repos refait. Ensuite : les gênes (règles validées, liste des exercices par zone à valider), puis D.
+Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B en ligne depuis la version 2.4.0 : le serveur est à https://fit-app-v2.fit-app-on.workers.dev, à essayer avec deux téléphones. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Étape C, la synchronisation, en ligne depuis la version 2.5.0 : à essayer avec deux téléphones. Version 2.5.1 : chacun change son surnom dans Compte. Version 2.5.2 : contrastes revus et écran de repos refait. Version 2.6.0 : la page « Gênes », à essayer. Ensuite : D.
 
 ## Étapes de la version 2
 | Étape | Contenu | État |
@@ -9,7 +9,7 @@
 | A | Copie séparée : base, caches, chemin, nom, icône ; import d'une sauvegarde de fit-app | en ligne |
 | B | Comptes facultatifs, sans e-mail ni mot de passe : code d'invitation, code de secours ; exporter ou supprimer son compte | en ligne |
 | C | Synchronisation : le téléphone d'abord, puis le réseau ; ni perte, ni doublon, ni mélange entre deux personnes | à essayer |
-| C2 | Gênes : un corps vu de dos, « Gêne » ou « J'évite » par zone ; l'app propose un autre exercice sans rien bloquer | règles validées, liste à valider |
+| C2 | Gênes : un corps vu de dos, « Gêne » ou « J'évite » par zone ; l'app propose un autre exercice sans rien bloquer | à essayer |
 | D | Inviter un ami, donner son avis, quoi de neuf ; essai avec 2 ou 3 amis avant de continuer | à faire |
 | E | Poids prévu par série (un seul poids par exercice est déjà en place) ; échauffements à part ; palier de charge ; par jambe ou par bras ; RIR | à faire |
 | F | Notes : réglages de machine, consigne du programme, note du jour, note de séance | à faire |
@@ -53,12 +53,18 @@ Synchronisation (étape C, règles validées le 28 décembre 2026) :
 - « Tout effacer » vide le téléphone, rangements compris ; ce qui est déjà envoyé reste sur le compte. Supprimer son compte efface tout du serveur et laisse les téléphones comme ils sont.
 - Essais : plusieurs téléphones simulés avec le vrai serveur local, coupures à chaque demande, scénarios au hasard (`GRAINES=70 npx vitest run src/synchro -t hasard` pour en faire plus).
 
-Gênes (demande du 28 décembre 2026, règles validées le même jour, pas encore construit) :
-- Page ouverte depuis Personnage : un corps vu de dos, pour que la gauche de la personne soit à gauche de l'écran. 19 zones : nuque, haut du dos, bas du dos, puis épaule, coude, poignet et main, hanche, cuisse, genou, mollet, cheville et pied, à gauche et à droite.
+Gênes (demande du 28 décembre 2026, règles et liste des exercices validées le même jour) :
+- Page ouverte depuis Personnage, ou depuis « Nouveau programme » : un corps vu de dos, pour que la gauche de la personne soit à gauche de l'écran. 19 zones : nuque, haut du dos, bas du dos, puis épaule, coude, poignet et main, hanche, cuisse, genou, mollet, cheville et pied, à gauche et à droite.
 - Par zone : « Rien », « Gêne » (plus léger) ou « J'évite » (un autre exercice proposé).
 - L'app propose, la personne décide : exercices marqués dans le programme, avec « Remplacer ». Rien de bloqué, rien de changé tout seul. Un nouveau programme en tient compte.
+- « Gêne » : 20 % de moins une seule fois (comme après quatre semaines d'arrêt), puis le même poids sans monter tant que ça dure, et les répétitions du bas de la fourchette. Le poids choisi par la personne n'est jamais changé.
+- « J'évite » : « Remplacer » montre d'abord les exercices qui ménagent la zone. Sans remplaçant, l'app propose plus léger.
+- Nouveau programme : ce qu'on évite n'y est pas ; pour une simple gêne, un exercice qui ménage la zone passe avant. Dans un programme Hyrox, seule la séance « Force » s'adapte : les ateliers sont ceux de la course.
+- Exercice créé par la personne : l'app ne connaît que son muscle, le repère est moins précis.
+- Gauche ou droite ne change pas encore les exercices ; ce sera utile avec « par jambe ou par bras » (étape E).
+- La liste par zone est une analyse des mouvements, pas un avis médical. À faire relire par un physio si possible.
 - Repères de douleur d'un hôpital du NHS (St George's) : 0 à 3 sur 10, continuer ; 4 à 6, adapter ; 7 et plus, arrêter et consulter. Une phrase dit que l'app ne connaît pas la cause, et quand consulter.
-- Données de santé : elles restent sur le téléphone, hors synchronisation, et ne font pas partie de « Âge, taille et poids ».
+- Données de santé : elles restent sur le téléphone (dans la sauvegarde JSON aussi, format 11), hors synchronisation, et ne font pas partie de « Âge, taille et poids ».
 - Après 4 semaines, une seule question : « Toujours gêné ? »
 
 Mise en ligne du serveur (`.github/workflows/serveur.yml`, `serveur/publier.mjs`) : à chaque changement de `serveur/` sur `main`, ou à la main. Sans les secrets, elle ne fait rien. Elle crée la base avec la juridiction « eu » (qui ne peut plus changer ensuite), applique les migrations, publie, puis vérifie que le serveur répond.
@@ -71,6 +77,7 @@ Mise en ligne du serveur (`.github/workflows/serveur.yml`, `serveur/publier.mjs`
 - D : les avis arrivent déjà par WhatsApp. Demander si « Donner mon avis » dans l'app reste utile.
 - D : avant d'inviter de vrais amis, prévoir une version d'essai pour le propriétaire avant chaque publication.
 - E : `Ligne.kg` est réservé à Hyrox, et `conseiller()` rend null quand il est rempli. Le poids choisi a son propre champ, `poids`, et l'ordre des valeurs proposées est noté dans « Valeurs préremplies ».
+- G et H : ne jamais donner les gênes au coach sans un accord à part.
 - I : sur iPhone, chaque app installée a ses propres données. Le passage se fera par fichier ou par la synchronisation.
 
 ## Étapes de fit-app (version 1)
@@ -140,13 +147,14 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Retours du 27 décembre 2026 (téléphone Android, 385 px de large) : Ma salle tient sur un écran (l'image prend la place qui reste) ; en Guidé, rien ne part avant « C'est parti » quand on choisit le premier poids ; bandeau de mise à jour plus petit ; « Tout effacer » dans Moi, avec écran de confirmation et sauvegarde proposée.
 - Boutique : prix fixes, prix payé gardé avec l'achat. Un achat n'est jamais retiré, même à la restauration ; « Annuler » reste possible 15 secondes. Identifiants des articles : ne jamais les changer.
 - Ma salle est une image refaite par la 3D après un achat, puis gardée sur le téléphone, hors sauvegarde (changer `VERSION_IMAGE` si la 3D de la salle change). Nouvel objet : une entrée dans `OBJETS` de `scene.js`, une dans `boutique.ts`, une image dans `public/boutique`.
-- Sauvegarde : un fichier JSON (format 10 depuis l'étape 18, les anciens se relisent). À la restauration, l'app montre le contenu et demande confirmation avant de remplacer.
+- Sauvegarde : un fichier JSON (format 11 depuis les gênes, 10 depuis l'étape 18, les anciens se relisent). À la restauration, l'app montre le contenu et demande confirmation avant de remplacer.
 - iPhone : l'app installée n'a pas les mêmes données que Safari. L'app conseille donc de l'installer avant de répondre.
 - Repos par défaut, gros / petits exercices : force 3 min / 2 min, muscle 2 min / 1 min 15, forme 1 min 15 / 45 s, Hyrox selon l'épreuve / 45 s. Réglable pour le programme, pour un exercice, et pendant la séance (−15 s / +15 s).
 - Séances proposées : 2 jours, corps entier A et B ; 3 jours, corps entier A, B, C pour un débutant, sinon Pousser, Tirer, Jambes ; 4 jours, Haut et Bas deux fois ; 5 jours, Pousser, Tirer, Jambes, Haut, Bas ; 6 jours, Pousser, Tirer, Jambes deux fois. Hyrox : une partie des séances devient « Course et ateliers ».
 - Séries × répétitions, gros / petits exercices : force 4 × 4 à 6 / 3 × 8 à 10, muscle 3 × 8 à 12 / 3 × 10 à 15, forme 3 × 10 à 15 / 2 × 12 à 15, Hyrox 3 × 8 à 12 / 3 × 12 à 15. Débutant : une série de moins. Exercice sans poids à ajouter : 8 à 15 répétitions.
 - Nombre d'exercices : 3 en 30 min, 5 en 45, 6 en 60, 8 en 75, moins si les repos sont longs.
 - Durée estimée = 8 min d'échauffement + pour chaque exercice : séries × effort (3,5 s par répétition) + repos entre les séries + 2 min d'installation.
+- Le message « Annuler » disparaissait parfois aussitôt, quand l'écran changeait juste après le geste : l'heure du message est maintenant notée tout de suite (2.6.0 ; fit-app a encore ce défaut).
 - Une suppression ou un remplacement s'annule pendant 8 secondes, sans demande de confirmation.
 - Les identifiants des exercices (`src/donnees/exercices.ts`) ne changent jamais.
 - Séance : « Commencer » propose la séance qui suit la dernière faite, dans l'ordre du programme. Toucher l'écran termine la série et lance le repos.
@@ -186,7 +194,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 
 - 27 décembre 2026 : étapes 1 à 12 en ligne.
 - 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0, puis étape 15, version 0.14.0, puis étape 16, version 0.15.0, puis étape 17, version 0.16.0, puis étape 18, version 0.17.0.
-- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0, puis Cloudflare branché, version 2.4.0, puis étape C, version 2.5.0, puis changement de surnom, version 2.5.1, puis contrastes et écran de repos, version 2.5.2.
+- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0, puis Cloudflare branché, version 2.4.0, puis étape C, version 2.5.0, puis changement de surnom, version 2.5.1, puis contrastes et écran de repos, version 2.5.2, puis page « Gênes », version 2.6.0.
 
 ## Idées
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.
