@@ -50,8 +50,10 @@ export function App() {
 function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) => void }) {
   const [lieu, setLieu] = useState(() => lireAdresse(location.hash))
   const [d, setD] = useState<Donnees | undefined>(undefined)
-  const [annulable, setAnnulable] = useState<Message | null>(null)
+  const [annulable, poserMessage] = useState<Message | null>(null)
+  /** Quand le message est arrivé : noté tout de suite, car le changement d'écran qui suit ne doit pas l'emporter avec « Annuler ». */
   const depuis = useRef(0)
+  const setAnnulable = useCallback((m: Message | null) => { depuis.current = Date.now(); poserMessage(m) }, [])
   const [probleme, setProbleme] = useState('')
   const brouillon = useRef<Brouillon>({})
   const { pret, nouvelle } = useHorsLigne()
@@ -61,7 +63,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       noterNavigation()
       setLieu(lireAdresse(location.hash))
       // un « Annuler » s'en va quand on passe à autre chose (sauf un achat, dont on regarde l'effet dans la salle)
-      if (Date.now() - depuis.current > 800) setAnnulable((a) => (a?.refaire?.boutique ? a : null))
+      if (Date.now() - depuis.current > 800) poserMessage((a) => (a?.refaire?.boutique ? a : null))
     }
     addEventListener('hashchange', suivre)
     void entretenir()
@@ -126,7 +128,6 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
   }, [personnage, surPersonnage])
   useEffect(() => {
     if (!annulable) return
-    depuis.current = Date.now()
     // un achat laisse plus de temps : l'image de la salle se refait en même temps
     const t = setTimeout(() => setAnnulable(null), annulable.refaire?.boutique ? 15_000 : annulable.refaire ? 8000 : 4000)
     return () => clearTimeout(t)

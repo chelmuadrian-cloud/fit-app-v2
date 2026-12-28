@@ -154,6 +154,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Séries × répétitions, gros / petits exercices : force 4 × 4 à 6 / 3 × 8 à 10, muscle 3 × 8 à 12 / 3 × 10 à 15, forme 3 × 10 à 15 / 2 × 12 à 15, Hyrox 3 × 8 à 12 / 3 × 12 à 15. Débutant : une série de moins. Exercice sans poids à ajouter : 8 à 15 répétitions.
 - Nombre d'exercices : 3 en 30 min, 5 en 45, 6 en 60, 8 en 75, moins si les repos sont longs.
 - Durée estimée = 8 min d'échauffement + pour chaque exercice : séries × effort (3,5 s par répétition) + repos entre les séries + 2 min d'installation.
+- Le message « Annuler » disparaissait parfois aussitôt, quand l'écran changeait juste après le geste : l'heure du message est maintenant notée tout de suite (2.6.0 ; fit-app a encore ce défaut).
 - Une suppression ou un remplacement s'annule pendant 8 secondes, sans demande de confirmation.
 - Les identifiants des exercices (`src/donnees/exercices.ts`) ne changent jamais.
 - Séance : « Commencer » propose la séance qui suit la dernière faite, dans l'ordre du programme. Toucher l'écran termine la série et lance le repos.
