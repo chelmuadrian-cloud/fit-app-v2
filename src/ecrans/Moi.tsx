@@ -68,7 +68,7 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
       {page[0] === 'installer' && <Feuille titre="Installer" fermer="moi"><Installer /></Feuille>}
       {page[0] === 'effacer' && <Effacer d={d} connexion={connexion} effacer={effacer} dire={dire} />}
       {lue && <Restaurer d={d} lue={lue} fermer={() => setLue(null)} restaurer={async () => {
-        await enregistrer({ profil: lue.profil, programme: lue.programme, autres: lue.autres, pesees: reunirPesees(d.pesees, lue.pesees), perso: lue.perso, seances: lue.historique, boutique: reunir(d.boutique, lue.boutique), buts: reunirButs(d.buts, lue.buts) }).then(() => dire('Sauvegarde restaurée.'), () => {})
+        await enregistrer({ profil: lue.profil, programme: lue.programme, autres: lue.autres, pesees: reunirPesees(d.pesees, lue.pesees), perso: [...lue.perso, ...d.perso.filter((x) => !lue.perso.some((y) => y.id === x.id))], seances: lue.historique, boutique: reunir(d.boutique, lue.boutique), buts: reunirButs(d.buts, lue.buts) }).then(() => dire('Sauvegarde restaurée.'), () => {})
         setLue(null)
       }} />}
     </>

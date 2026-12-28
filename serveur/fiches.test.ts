@@ -33,7 +33,7 @@ describe('envoyer et lire', () => {
   it('garde, numérote et rend dans l’ordre, sans rien changer au contenu', async () => {
     const a = await compte()
     const r = await envoyer(a, [f('seance/un', { nom: 'É « ’ " \\ 💪', n: 1.5 }), f('programme/p', { x: null })])
-    expect(r).toMatchObject({ statut: 200, x: { acceptees: [{ cle: 'seance/un', rev: 1 }, { cle: 'programme/p', rev: 2 }], conflits: [] } })
+    expect(r).toMatchObject({ statut: 200, x: { de: 0, a: 2, acceptees: [{ cle: 'seance/un', rev: 1 }, { cle: 'programme/p', rev: 2 }], conflits: [] } })
     const l = await lire(a)
     expect(l.fiches.map((x: any) => [x.cle, x.rev, JSON.parse(x.contenu)])).toEqual([['seance/un', 1, { nom: 'É « ’ " \\ 💪', n: 1.5 }], ['programme/p', 2, { x: null }]])
     expect(await lire(a, 1)).toMatchObject({ fiches: [{ cle: 'programme/p' }], suite: false, jusqua: 2 })

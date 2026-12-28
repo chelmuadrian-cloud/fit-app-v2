@@ -67,7 +67,8 @@ export async function envoyer(c: Contexte) {
     if (y?.rev === avant + i + 1) acceptees.push({ cle: x.cle, rev: y.rev })
     else conflits.push(y ?? { cle: x.cle, absente: true })
   })
-  return { acceptees, conflits, versions: versions.map((x) => x.id), corps: !!qui.corps }
+  // de, a : si le téléphone avait tout lu jusqu'à « de », il est à jour jusqu'à « a »
+  return { de: avant, a: avant + lot.length, acceptees, conflits, versions: versions.map((x) => x.id), corps: !!qui.corps }
 }
 
 /** Tout ce qui a changé depuis un numéro, dans l'ordre. */
@@ -75,9 +76,12 @@ export async function lireFiches(c: Contexte) {
   memeCompte(c, c.question.get('compte'))
   const depuis = Number(c.question.get('depuis') ?? 0)
   if (!entier(depuis)) throw new Refus(400, 'invalide')
-  const l = (await c.base.prepare('SELECT cle, rev, le, format, contenu FROM fiches WHERE compte = ? AND rev > ? ORDER BY rev LIMIT ?').bind(c.qui.compte, depuis, PAGE + 1).all<Ligne>()).results
-  const fiches = l.slice(0, PAGE)
-  return { fiches, suite: l.length > PAGE, jusqua: fiches.at(-1)?.rev ?? depuis, corps: !!c.qui.corps }
+  const r = await c.base.batch<unknown>([
+    c.base.prepare('SELECT cle, rev, le, format, contenu FROM fiches WHERE compte = ? AND rev > ? ORDER BY rev LIMIT ?').bind(c.qui.compte, depuis, PAGE + 1),
+    c.base.prepare('SELECT rev FROM comptes WHERE id = ?').bind(c.qui.compte),
+  ])
+  const l = r[0].results as Ligne[], fiches = l.slice(0, PAGE), suite = l.length > PAGE
+  return { fiches, suite, jusqua: suite ? fiches.at(-1)!.rev : (r[1].results[0] as { rev: number }).rev, corps: !!c.qui.corps }
 }
 
 export async function lireVersions(c: Contexte) {

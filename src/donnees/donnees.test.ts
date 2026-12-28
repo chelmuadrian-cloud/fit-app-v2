@@ -96,7 +96,7 @@ describe('stockage', () => {
   it('conserve les données quand une version suivante fait évoluer la base', async () => {
     await enregistrer({ programme, seances: complet.historique })
     const base = await ouvrir([...MIGRATIONS, (b) => void b.createObjectStore('essai')])
-    expect([...base.objectStoreNames].sort()).toEqual(['essai', 'reglages', 'seances'])
+    expect([...base.objectStoreNames].sort()).toEqual(['essai', 'reglages', 'seances', 'synchro', 'tiroirs'])
     const lu = await new Promise((ok) => {
       const r = base.transaction('reglages').objectStore('reglages').get('programme')
       r.onsuccess = () => ok(r.result)
