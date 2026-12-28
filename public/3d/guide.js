@@ -27,7 +27,7 @@ function enPlace(B,id,u,tm){const M=MOUV[id];if(M.sol)return auSol(B,id,u,tm);if
 
 let pret=null;
 window.Scene3D={ouvrir:()=>pret??=(async()=>{
- const S=new Fit3D.Scene(),cv=S.r.domElement;cv.style.cssText='width:100%;height:100%;display:block;background:#231c18';S.corps('h');Salle.ambiance(S);const room=Salle.salle([]);S.s.add(room);await Promise.race([Salle.logo,new Promise(r=>setTimeout(r,2500))]);
+ const S=new Fit3D.Scene(false),cv=S.r.domElement;cv.style.cssText='width:100%;height:100%;display:block;background:#231c18';S.corps('h');Salle.ambiance(S);const room=Salle.salle([]);S.s.add(room);await Promise.race([Salle.logo,new Promise(r=>setTimeout(r,2500))]);
  S.s.fog=new T.Fog(new T.Color('#0b1f33').convertSRGBToLinear(),6,13);S.r.setClearColor('#0b1f33',1);S.fl.material.visible=false;S.s.children.forEach(l=>{if(l.isHemisphereLight)l.intensity=.06});
  S.k.intensity=2;S.k.shadow.mapSize.set(2048,2048);S.k.shadow.radius=3;Object.assign(S.k.shadow.camera,{left:-2.2,right:2.2,top:2.4,bottom:-1.6,near:.5,far:12});S.k.shadow.camera.updateProjectionMatrix();S.rim.intensity=1.5;S.fil.intensity=.25;
  const av0=S.s.children.length,ct=Salle.contacts(S),ombres=S.s.children.slice(av0);S.avant=()=>{ct();S.k.position.set(1.9,3.7,2.7);S.k.target.position.set(0,.7,0);S.rim.position.set(-2.3,2.6,-1.8);S.fil.position.set(-2.5,1.6,2.5)};
@@ -54,7 +54,7 @@ window.Scene3D={ouvrir:()=>pret??=(async()=>{
  const enseigne=(k,y)=>{const o=S.s.getObjectByName('enseigne');o.scale.set(k,k,1);o.position.y=y},AZ=9;
  const enSalle=(e,a)=>{S.corps(e.perso);habiller(e);S.load('sqc',e.perso);S.M={...MOUV.sqc,at:(ph,b)=>debout(b,.4),cam:[a,1.27,7.7,5,-.35,0,.17]};S.tm=0;Fit3D.uni.uZ.value=0;S.c.fov=36;enseigne(2,2.12);if(fond!=1){fond=1;cv.style.opacity=1}};
  const sortir=()=>{enseigne(1,1.77);S.c.fov=26;S.cadre=0;S.c.clearViewOffset();cv.style.background='#231c18'};
- const photo=async(e,w,h)=>{cancelAnimationFrame(id0);await S.pret();enSalle(e,e.az??AZ);Salle.photo=true;const seul=e.sans?S.s.children.filter(o=>o==S.B.g):[],voir=v=>{seul.forEach(o=>o.visible=v);if(e.sans)ombres.forEach(o=>o.visible=v)};voir(false);S.draw(0,w,h,0,1,true,1);S.draw(0,w,h,0,1,true,1);voir(true);const im=cv.toDataURL('image/jpeg',.88);sortir();Salle.photo=false;vue?.();return im};
+ const photo=async(e,w,h)=>{cancelAnimationFrame(id0);/* le personnage demande ses images en arrivant : on les attend, sinon il sort tout noir */S.corps(e.perso);await S.pret();enSalle(e,e.az??AZ);Salle.photo=true;const seul=e.sans?S.s.children.filter(o=>o==S.B.g):[],voir=v=>{seul.forEach(o=>o.visible=v);if(e.sans)ombres.forEach(o=>o.visible=v)};voir(false);S.draw(0,w,h,0,1,true,1);S.draw(0,w,h,0,1,true,1);voir(true);const im=cv.toDataURL('image/jpeg',.88);sortir();Salle.photo=false;vue?.();return im};
  /* La salle se tourne au doigt, entre deux butées : au-delà on verrait derrière les murs. Rien n'est calculé tant qu'on ne bouge pas. */
  const MIN=-18,MAX=65,calme=matchMedia('(prefers-reduced-motion: reduce)');let vue=null;
  const tourner=(hote,lire,surTour)=>{let az=AZ,v=0,doigt=null,rq=0,avant=0,lente=0,qual=dpr,fini=false,perdu=false;cancelAnimationFrame(id0);etat=null;
@@ -71,10 +71,10 @@ window.Scene3D={ouvrir:()=>pret??=(async()=>{
     const d=(doigt.x-e.clientX)*96/Math.max(300,hote.clientWidth),dt=Math.max(1,e.timeStamp-doigt.t)/1000;az=Math.max(MIN-60,Math.min(MAX+60,az+d));v=v*.6+Math.max(-220,Math.min(220,d/dt))*.4;doigt.x=e.clientX;doigt.t=e.timeStamp;lancer()},
    haut=e=>{/* au doigt, prendre la main au canevas envoie déjà cet événement depuis lui : ce n'est pas la fin du geste */if(!doigt||e.pointerId!=doigt.id||(e.type=='lostpointercapture'&&e.target!=hote))return;const pris=doigt.pris;if(calme.matches||e.type!='pointerup'||e.timeStamp-doigt.t>90)v=0;doigt=null;if(pris)lancer()},
    touche=e=>{const d={ArrowLeft:-10,ArrowRight:10}[e.key];if(!d)return;e.preventDefault();v=0;az=Math.max(MIN,Math.min(MAX,az+d));surTour?.();lancer()},
-   perte=e=>{e.preventDefault();perdu=true;cv.style.visibility='hidden'},retour=()=>{perdu=false;cv.style.visibility='';lancer()};
-  const ev=[[hote,'pointerdown',bas],[hote,'pointermove',va],[hote,'pointerup',haut],[hote,'pointercancel',haut],[hote,'lostpointercapture',haut],[hote,'keydown',touche],[cv,'webglcontextlost',perte],[cv,'webglcontextrestored',retour]];ev.forEach(([o,n,f])=>o.addEventListener(n,f));
+   /* le téléphone peut reprendre la 3D quand l'app passe derrière : l'image fixe revient en attendant */perte=e=>{e.preventDefault();perdu=true;hote.dataset.perdu='1'},retour=()=>{perdu=false;S.r.setClearColor('#0b1f33',1);peindre(true);delete hote.dataset.perdu},revoir=()=>{if(!document.hidden)peindre(true)};
+  const ev=[[hote,'pointerdown',bas],[hote,'pointermove',va],[hote,'pointerup',haut],[hote,'pointercancel',haut],[hote,'lostpointercapture',haut],[hote,'keydown',touche],[cv,'webglcontextlost',perte],[cv,'webglcontextrestored',retour],[document,'visibilitychange',revoir]];ev.forEach(([o,n,f])=>o.addEventListener(n,f));
   const ro=new ResizeObserver(()=>peindre(true));vue=()=>peindre(true);hote.append(cv);cv.style.opacity=fond=1;peindre(true);ro.observe(hote);
-  return{rafraichir:()=>peindre(true),angle:()=>vu(),arreter(){if(fini)return;fini=true;vue=null;cancelAnimationFrame(rq);ro.disconnect();ev.forEach(([o,n,f])=>o.removeEventListener(n,f));cv.style.visibility='';sortir();cv.remove()}}};
+  return{rafraichir:()=>peindre(true),angle:()=>vu(),arreter(){if(fini)return;fini=true;vue=null;cancelAnimationFrame(rq);ro.disconnect();ev.forEach(([o,n,f])=>o.removeEventListener(n,f));delete hote.dataset.perdu;sortir();cv.remove()}}};
  return{canvas:cv,photo,tourner,textures:()=>S.pret(),
   /** f rend l'état de la séance à chaque image */
   montrer(f){etat=f;S.corps(f().perso);cancelAnimationFrame(id0);id0=requestAnimationFrame(image)},

@@ -133,7 +133,8 @@ const PROP={
  bandF:()=>{const a=link(.009,MA.band),b=link(.009,MA.band);return[grp(a,b),w=>{a.between(v(w.L.foot.x+.035,.02,w.L.foot.z+.06),w.L.g);b.between(v(w.R.foot.x-.035,.02,w.R.foot.z+.06),w.R.g)}]}
 };
 /* ---- Scène ---- */
-class Scene{constructor(){const r=this.r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true,powerPreference:'low-power'});r.outputEncoding=T.sRGBEncoding;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=.82;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.setClearColor(0,0);
+/* transparent : pour les dessins. Dans l'app, le canevas est opaque : rien ne peut se voir au travers. */
+class Scene{constructor(transparent=true){const r=this.r=new T.WebGLRenderer({antialias:true,alpha:transparent,preserveDrawingBuffer:true,powerPreference:'low-power'});r.outputEncoding=T.sRGBEncoding;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=.82;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.setClearColor(0,0);
  for(const k of['c1','c2','c3','cL'])uni[k].value.convertSRGBToLinear();Object.values(MA).forEach(m=>m.color.convertSRGBToLinear());
  const s=this.s=new T.Scene();s.add(new T.HemisphereLight('#cfe0ea','#2a2320',.36));const k=this.k=new T.DirectionalLight('#fff1dc',1.12);k.castShadow=true;k.shadow.mapSize.set(1024,1024);Object.assign(k.shadow.camera,{left:-1.6,right:1.6,top:1.9,bottom:-1.2,near:.5,far:9});k.shadow.bias=-.0006;k.shadow.normalBias=.012;s.add(k,k.target);
  this.rim=new T.DirectionalLight('#bfeef2',.55);s.add(this.rim,this.rim.target);this.fil=new T.DirectionalLight('#9fb4c5',.28);s.add(this.fil);

@@ -104,6 +104,8 @@ Retours du 28 décembre 2026, 18 h 12 (version 2.9.0) :
 - L'écran de repos dit le poids de la série qui vient.
 - La coche verte réapparaît depuis le début à chaque geste, même rapproché.
 
+- Personnage en double dans Ma salle (2.10.1) : l'image fixe restait sous la 3D, et la 3D devenait en partie transparente quand le téléphone l'avait interrompue. La 3D est maintenant opaque, et l'image et la 3D ne sont jamais visibles ensemble (testé en coupant puis en rendant la 3D). La photo de la salle attend aussi les images du personnage : il pouvait sortir tout noir.
+
 À savoir pour la suite :
 - E : `Ligne.kg` est réservé à Hyrox, et `conseiller()` rend null quand il est rempli. Le poids choisi a son propre champ, `poids`, et l'ordre des valeurs proposées est noté dans « Valeurs préremplies ».
 - G et H : ne jamais donner les gênes au coach sans un accord à part.

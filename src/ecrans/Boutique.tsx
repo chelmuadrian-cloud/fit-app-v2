@@ -7,7 +7,7 @@ import { Ecran, Feuille, Icone, Segments } from './Cadre'
 
 const BASE = import.meta.env.BASE_URL
 /** À changer quand la 3D de la salle change : les images gardées sont alors refaites. */
-const VERSION_IMAGE = 3
+const VERSION_IMAGE = 4
 const n = (x: number) => x.toLocaleString('fr-CH')
 export const texteEtoiles = (k: number) => `${k} étoile${k > 1 ? 's' : ''} sur 5`
 
@@ -75,10 +75,11 @@ export function VueSalle({ d, ecrire }: { d: Donnees; ecrire: (x: Ecriture) => v
         const v = s.tourner(cadre, () => tenue.current, () => { setAide(false); noterTourne() })
         fermer = v.arreter
         salle.current = v
-        setVivante(true)
-        // l'autre personnage charge ses propres images de peau et de cheveux
+        // l'autre personnage charge ses propres images de peau et de cheveux : on ne montre la 3D qu'une fois complète
         await s.textures()
-        if (!parti) v.rafraichir()
+        if (parti) return
+        v.rafraichir()
+        setVivante(true)
       }).catch((e) => console.warn('fit-app : la salle reste en image', e))
     }, 400)
     return () => {
