@@ -335,6 +335,19 @@ ol.liste { list-style: none; padding: 0; margin: 0; }
 .plan-bas > .principal { flex: none; width: auto; min-height: 50px; margin: 0 9px 9px; }
 .plan-bas .badge { flex: none; }
 .plan-jour { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* « Mon sport » : un symbole par jour, et pas de bouton dans le cadre, il est en bas */
+.plan-sport .bande button { min-height: 77px; }
+.plan-sport .plan-bas { height: 90px; }
+.ses-sports { display: flex; justify-content: center; gap: 2px; }
+.ses-sports > i { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; }
+.bande .ses-sports .icone { width: 20px; height: 20px; stroke-width: 2; color: var(--encre); }
+.bande [aria-current] .ses-sports .icone { color: var(--profond); }
+.bande .ses-sports .fait { background: var(--turquoise); }
+.bande .ses-sports .fait .icone { color: var(--profond); stroke-width: 2.2; }
+.bande [aria-current] .ses-sports .fait { background: var(--profond); }
+.bande [aria-current] .ses-sports .fait .icone { color: var(--turquoise); }
+.deux-sports > i { width: 20px; height: 20px; }
+.bande .deux-sports .icone { width: 15px; height: 15px; }
 .plan-quoi.repos b { font-size: 24px; letter-spacing: -0.02em; }
 .plan-jour { grid-column: 1; font-size: 14px; color: var(--doux); }
 .plan-quoi { grid-column: 1; display: grid; gap: 5px; }
@@ -364,19 +377,10 @@ ol.liste { list-style: none; padding: 0; margin: 0; }
 /* la coche verte prend la place de la flèche */
 .barre h1:has(.fait > i) .titre .icone { visibility: hidden; }
 .barre h1 .titre ~ .fait { margin-left: -27px; }
-.bande .jour { display: grid; align-content: start; justify-items: center; gap: 7px; min-height: 58px; padding: 8px 0 6px; border: 1px solid var(--trait); border-radius: 13px; background: var(--touche); }
-.bande .jour > .icone { width: 22px; height: 22px; stroke-width: 2; color: var(--encre); }
-.bande .jour.libre { background: transparent; border-color: #2f5875; }
-.bande .jour.fini { background: var(--turquoise); border-color: var(--turquoise); }
-.bande .jour.fini > * { color: var(--profond); }
-.bande .jour > .icone { fill: none; }
-.bande .jour.fini > .icone { stroke-width: 2; }
-.bande .jour[aria-current]:not(.fini) { background: transparent; border: 2px solid var(--jaune); }
-.bande .jour[aria-current].fini { background: var(--turquoise); border: 1px solid var(--turquoise); box-shadow: 0 0 0 2px var(--carte), 0 0 0 4px var(--jaune); }
-.bande .jour[aria-current] > * { color: var(--encre); }
-.bande .jour.fini[aria-current] > * { color: var(--profond); }
-.a-confirmer { display: grid; grid-template-columns: 26px 1fr auto auto; align-items: center; gap: 9px; min-height: 78px; padding: 10px 12px 10px 14px; }
-.a-confirmer b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a-confirmer { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 9px; padding: 0 12px 0 0; }
+.plan .a-confirmer > a { display: flex; align-items: center; gap: 9px; align-self: stretch; min-width: 0; min-height: 0; padding: 4px 0 4px 14px; }
+.a-confirmer .deux-lignes { min-width: 0; }
+.a-confirmer b, .a-confirmer small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .a-confirmer button { min-height: 44px; padding: 0 13px; border: 1px solid var(--trait); border-radius: 22px; background: var(--touche); font-weight: 650; }
 .a-confirmer .oui { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); }
 .accueil .corps > .liste { flex: none; }
@@ -400,13 +404,18 @@ ol.liste { list-style: none; padding: 0; margin: 0; }
 .feuille:has(.sports), .feuille:has(.sports) > .feuille-fond { max-height: 95dvh; }
 .feuille-corps:has(> .sports) { gap: 12px; padding-bottom: 14px; }
 .quand { display: grid; gap: 8px; }
-.quand h2 { margin: 0 4px; }
+.quand h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 4px; }
+.quand h2 small { color: var(--jaune); font-size: 14px; font-weight: 600; }
+.avec-lien { display: flex; align-items: center; justify-content: space-between; }
+.avec-lien a { position: relative; padding: 5px 13px; border: 1px solid var(--trait); border-radius: 16px; background: var(--touche); color: var(--encre); font-size: 14px; font-weight: 600; }
+.avec-lien a::after { content: ''; position: absolute; inset: -8px -6px; }
 .avec-date { display: grid; grid-template-columns: 1fr 46px; gap: 8px; }
 .avec-date label { position: relative; display: grid; place-items: center; border: 1px solid var(--trait); border-radius: 13px; background: var(--touche); }
 .avec-date .oui { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); }
 .avec-date input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; color-scheme: dark; }
 .avec-date input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; }
-.avec-date label:focus-within { outline: 3px solid var(--turquoise); outline-offset: 2px; }
+/* seulement au clavier : après un toucher, on croirait deux jours choisis */
+.avec-date .clavier:focus-within { outline: 3px solid var(--turquoise); outline-offset: 2px; }
 .barres .barre-semaine { fill: #2b8d8a; cursor: pointer; }
 .barres .choisie { fill: var(--turquoise); }
 .barres .choisi { fill: var(--encre); font-weight: 700; }
@@ -443,8 +452,6 @@ ol.liste { list-style: none; padding: 0; margin: 0; }
 .bande [aria-current] span, .bande [aria-current] .non, .bande [aria-current] .icone { color: var(--profond); }
 .bande [aria-current] b:not(.non) { color: var(--jaune); }
 /* « Mon sport » : le symbole d'un jour fait ou d'aujourd'hui se fondait dans sa case */
-.bande.muette .jour.fini .icone { color: var(--profond); stroke-width: 2.2; }
-.bande.muette .jour[aria-current]:not(.fini) .icone { color: var(--encre); }
 .bande [aria-pressed='true'] { box-shadow: 0 0 0 2px var(--carte), 0 0 0 4px var(--turquoise); }
 .jours { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
 .jours button { min-height: 46px; padding: 0; border: 1px solid var(--trait); border-radius: 13px; background: var(--carte); font-size: 14px; font-weight: 600; }
@@ -858,6 +865,18 @@ section { display: grid; gap: 10px; }
   .plan-bas { height: 82px; flex-direction: row; align-items: center; }
   .plan-bas > a:not(.principal) { min-width: 0; padding-right: 10px; }
   .plan-bas > .principal { min-height: 48px; margin: 0 10px 0 0; padding-inline: 14px; font-size: 16px; }
+  .plan-sport .plan-bas { height: 60px; }
+  .plan-sport .bande button, .seances-sport .bande button { min-height: 69px; gap: 3px; padding: 5px 0 3px; }
+  .ses-sports:not(.deux-sports) > i { width: 24px; height: 24px; }
+  .plan-sport .semaine-nav { padding-top: 4px; }
+  .plan-sport .ma-semaine, .seances-sport .ma-semaine { gap: 3px; }
+  .plan-sport .bande { padding-top: 4px; }
+  .accueil:has(.plan-sport) .portrait { min-height: 70px; }
+  .plan-sport .plan-bas > a:not(.principal) { padding-block: 0; }
+  /* deux choses ce jour-là : le jour se lit déjà dans la bande */
+  .plan-sport .plan-jour:has(+ .plan-quoi > span + span) { display: none; }
+  .seances-sport.fixe .corps > .defile { min-height: 132px; }
+  .seances-sport .corps { gap: 9px; padding-block: 9px; }
   .plan-bas:has(> .principal) :is(.plan-quoi small, .plan-quoi .badge, a:not(.principal) > .icone) { display: none; }
   .plan-bas:has(> .principal) > a:not(.principal) { grid-template-columns: 1fr; }
 }
@@ -881,7 +900,11 @@ section { display: grid; gap: 10px; }
 }
 @media (max-width: 350px) {
   .sports button { padding-inline: 0; font-size: 12.5px; letter-spacing: -0.02em; }
-  .a-confirmer > .badge { display: none; }
+  .a-confirmer .badge { display: none; }
+  .a-confirmer { gap: 6px; padding-right: 8px; }
+  .a-confirmer button { padding: 0 10px; }
+  .deux-sports > i { width: 17px; height: 17px; }
+  .bande .deux-sports .icone { width: 13px; height: 13px; }
 }
 @media (max-height: 640px) {
   .feuille:has(.sports) header { padding: 12px 16px 6px; }

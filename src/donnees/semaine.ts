@@ -1,117 +1,32 @@
+import { agenda, DATES_MAX, debutJour, enDate, jourDe, joursDuMois, lireDate, lundi, numeroJour, plusJours, type Exception, type Fois, type Pose, type Revient } from './agenda'
 import { MUSCLES, SANS_AVIS, type Catalogue, type Muscle } from './exercices'
 import type { Profil } from './profil'
 import { nouvelId, type Programme, type Seance } from './programme'
 import { CARDIO, estCardio, type SeanceFaite } from './seance'
 import { estSport } from './sport'
 
+/* Les dates et les règles du calendrier sont dans agenda.ts, partagées avec « Mon sport ». */
+export { DATES_MAX, debutJour, dernierJour, enDate, jourDe, lireDate, lireExceptions, lundi, numeroJour, plusJours, type Exception } from './agenda'
+
 export type Quoi = { seance: string } | { cardio: string; minutes: number }
-/**
- * Chaque semaine, le même jour (0 = lundi) : une séance, ou du cardio sur une machine.
- * le : à partir de quand, pour ne pas dire « pas faite » d'un jour d'avant.
- */
-export type Case = { id: string; jour: number; le: number } & Quoi
-/** Une fois. date : un jour du calendrier, AAAA-MM-JJ, le même où que soit le téléphone. */
-export type UneFois = { id: string; date: string; le: number; saute?: true } & Quoi
-/** Ce qui change une seule semaine pour une case qui revient : déplacée (vers), sautée, ou enlevée si ni l'un ni l'autre. semaine : la date de son lundi. */
-export type Exception = { c: string; semaine: string; vers?: string; saute?: true }
-/** Une chose prévue, un jour précis. id : celui de la case et de sa semaine, ou celui de la date. t : le début du jour. */
-export type Prevu = { id: string; t: number; le: number; une: boolean; vers: boolean; saute: boolean; c: string; semaine: string } & Quoi
+/** Chaque semaine, le même jour : une séance, ou du cardio sur une machine. */
+export type Case = Revient & Quoi
+export type UneFois = Fois & Quoi
+export type Prevu = Pose & Quoi
 export const JOURS_SEMAINE = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'] as const
 export const CARDIO_MINUTES = { min: 5, max: 180, pas: 5 }
 
-/* ---- Dates : une semaine commence le lundi, à l'heure du téléphone ---- */
-export const debutJour = (t: number) => new Date(t).setHours(0, 0, 0, 0)
-export const numeroJour = (t: number) => (new Date(t).getDay() + 6) % 7
-/** Ajoute des jours sans se tromper aux changements d'heure. */
-export function plusJours(t: number, n: number): number {
-  const d = new Date(debutJour(t))
-  d.setDate(d.getDate() + n)
-  return d.getTime()
-}
-export const lundi = (t: number) => plusJours(t, -numeroJour(t))
-
-/** Midi : un jour reste le même jour, heure d'été comprise. */
-export const jourDe = (date: string) => debutJour(new Date(`${date}T12:00:00`).getTime())
-export const enDate = (t: number) => {
-  const d = new Date(t), n = (x: number) => String(x).padStart(2, '0')
-  return `${d.getFullYear()}-${n(d.getMonth() + 1)}-${n(d.getDate())}`
-}
-export const lireDate = (x: unknown): string | null => (typeof x === 'string' && /^20\d\d-\d\d-\d\d$/.test(x) && !Number.isNaN(jourDe(x)) && enDate(jourDe(x)) === x ? x : null)
-/** Le dernier jour où l'on peut prévoir : dans un an. */
-export const dernierJour = (t: number) => plusJours(t, 365)
-
-/* ---- Ce qui est prévu, jour par jour ---- */
-/** Au plus : la fiche du programme doit rester sous la limite du serveur. */
-export const DATES_MAX = 300
-/** Les vieilles dates s'en vont au bout de huit semaines. Les séances faites, elles, restent dans l'historique. */
-const GARDER = 56
 const pareilles = (a: Quoi, b: Quoi) => ('seance' in a ? 'seance' in b && a.seance === b.seance : 'cardio' in b && a.cardio === b.cardio)
 export const quoiDe = (x: Quoi): Quoi => ('seance' in x ? { seance: x.seance } : { cardio: x.cardio, minutes: x.minutes })
-
-/** Tout ce qui est prévu la semaine de t, dans l'ordre des jours, les séances d'abord. */
-export function prevusSemaine(p: Programme, t: number): Prevu[] {
-  const debut = lundi(t), fin = plusJours(debut, 7), semaine = enDate(debut), ex = p.exceptions ?? []
-  const dedans = (x: number) => x >= debut && x < fin
-  const l: Prevu[] = []
-  for (const c of p.plan) {
-    const commun = { c: c.id, le: c.le, une: false, ...quoiDe(c) }
-    const e = ex.find((x) => x.c === c.id && x.semaine === semaine)
-    // avant la semaine où elle a été posée, elle n'existait pas
-    if (debut >= lundi(c.le) && (!e || (e.saute && !e.vers))) l.push({ ...commun, id: `${c.id}-${semaine}`, semaine, t: plusJours(debut, c.jour), vers: false, saute: !!e })
-    // déplacée ce jour-là, peut-être depuis une autre semaine
-    for (const x of ex) if (x.c === c.id && x.vers && dedans(jourDe(x.vers))) l.push({ ...commun, id: `${c.id}-${x.semaine}`, semaine: x.semaine, t: jourDe(x.vers), vers: true, saute: !!x.saute })
-  }
-  for (const d of p.dates ?? []) if (dedans(jourDe(d.date))) l.push({ id: d.id, c: d.id, semaine: '', le: d.le, une: true, vers: false, saute: !!d.saute, t: jourDe(d.date), ...quoiDe(d) })
-  // la même chose n'est prévue qu'une fois par jour, même si deux téléphones l'ont posée
-  return l.filter((x, i) => l.findIndex((y) => y.t === x.t && pareilles(x, y)) === i).sort((a, b) => a.t - b.t || Number('cardio' in a) - Number('cardio' in b))
-}
-export const prevusJour = (p: Programme, t: number): Prevu[] => prevusSemaine(p, t).filter((x) => x.t === debutJour(t))
-/** Retrouver une chose prévue par son adresse. */
-export const trouverPrevu = (p: Programme, t: number, id: string): Prevu | undefined => prevusJour(p, t).find((x) => x.id === id)
-export const dejaLe = (p: Programme, quoi: Quoi, t: number) => prevusJour(p, t).some((x) => pareilles(x, quoi))
-/** Les prochaines fois hors de ce qui revient chaque semaine. */
-export const datesAVenir = (p: Programme, quoi: Quoi, t: number): number[] => (p.dates ?? []).filter((d) => !d.saute && pareilles(d, quoi)).map((d) => jourDe(d.date)).filter((x) => x >= debutJour(t)).sort((a, b) => a - b)
+// les séances d'abord, puis le cardio
+const { ranger, ...gestes } = agenda<Quoi>({ pareilles, quoi: quoiDe, rang: (x) => Number('cardio' in x) })
+export const { prevusSemaine, prevusJour, trouverPrevu, dejaLe, datesAVenir, plein, prevoir, deplacer, sauter, enlever } = gestes
 /** Rien du tout, ni chaque semaine ni à une date à venir. */
 export const sansJour = (p: Programme, t: number) => !p.plan.length && !(p.dates ?? []).some((d) => jourDe(d.date) >= lundi(t))
 
-/* ---- Prévoir, déplacer, enlever ---- */
-/** Enlève ce qui ne sert plus : vieilles dates, et changements d'une case qui n'existe plus. */
-function ranger(p: Programme, t: number): Programme {
-  const { dates: d0 = [], exceptions: e0 = [], ...reste } = p, limite = plusJours(t, -GARDER)
-  const dates = d0.filter((x) => jourDe(x.date) >= limite)
-  const exceptions = e0.filter((x) => p.plan.some((c) => c.id === x.c) && jourDe(x.vers ?? x.semaine) >= limite)
-  return { ...reste, ...(dates.length && { dates }), ...(exceptions.length && { exceptions }) }
-}
-const pleines = (p: Programme) => (p.dates?.length ?? 0) + (p.exceptions?.length ?? 0) >= DATES_MAX
-export const plein = (p: Programme, t: number) => pleines(p) && pleines(ranger(p, t))
-
+/* ---- Poser des jours ---- */
 export const joursDe = (p: Programme, quoi: { seance: string } | { cardio: string }): number[] =>
   p.plan.filter((c) => pareilles(c, 'cardio' in quoi ? { ...quoi, minutes: 0 } : quoi)).map((c) => c.jour).sort((a, b) => a - b)
-
-/** Une fois, ou chaque semaine à partir de ce jour. La même chose ne se prévoit qu'une fois par jour. */
-export function prevoir(p: Programme, quoi: Quoi, jour: number, souvent: boolean, t: number): Programme {
-  if (dejaLe(p, quoi, jour)) return p
-  if (!souvent) return plein(p, t) ? p : ranger({ ...p, dates: [...(p.dates ?? []), { id: nouvelId(), date: enDate(jour), le: t, ...quoiDe(quoi) }] }, t)
-  const n = numeroJour(jour), avant = p.plan.find((c) => c.jour === n && pareilles(c, quoi))
-  // elle revenait déjà ce jour-là, mais pas cette semaine : elle y revient
-  if (avant) return ranger({ ...p, exceptions: (p.exceptions ?? []).filter((x) => !(x.c === avant.id && x.semaine === enDate(lundi(jour)))) }, t)
-  return ranger({ ...p, plan: [...p.plan, { id: nouvelId(), jour: n, le: Math.max(t, debutJour(jour)), ...quoiDe(quoi) }], dates: p.dates?.filter((d) => !(pareilles(d, quoi) && jourDe(d.date) >= debutJour(jour) && numeroJour(jourDe(d.date)) === n)) }, t)
-}
-/** Change une seule semaine d'une case. */
-const seulement = (p: Programme, x: Prevu, e: Omit<Exception, 'c' | 'semaine'> | null, t: number): Programme =>
-  ranger({ ...p, exceptions: [...(p.exceptions ?? []).filter((y) => !(y.c === x.c && y.semaine === x.semaine)), ...(e ? [{ c: x.c, semaine: x.semaine, ...e }] : [])] }, t)
-/** toutes : le jour change pour toutes les semaines. Rien ne se décale tout seul ailleurs. */
-export function deplacer(p: Programme, x: Prevu, jour: number, toutes: boolean, t: number): Programme {
-  if (toutes && !x.une ? p.plan.some((c) => c.jour === numeroJour(jour) && pareilles(c, x)) : dejaLe(p, x, jour)) return p
-  if (x.une) return ranger({ ...p, dates: p.dates?.map((d) => { if (d.id !== x.id) return d; const { saute: _, ...reste } = d; return { ...reste, date: enDate(jour) } }) }, t)
-  if (toutes) return seulement({ ...p, plan: p.plan.map((c) => (c.id === x.c ? { ...c, jour: numeroJour(jour), le: Math.max(c.le, t) } : c)) }, x, null, t)
-  const c = p.plan.find((y) => y.id === x.c)!
-  return seulement(p, x, debutJour(jour) === plusJours(jourDe(x.semaine), c.jour) ? null : { vers: enDate(jour) }, t)
-}
-export const sauter = (p: Programme, x: Prevu, t: number): Programme =>
-  x.une ? { ...p, dates: p.dates?.map((d) => (d.id === x.id ? { ...d, saute: true as const } : d)) } : seulement(p, x, { ...(x.vers && { vers: enDate(x.t) }), saute: true }, t)
-export const enlever = (p: Programme, x: Prevu, toutes: boolean, t: number): Programme =>
-  x.une ? ranger({ ...p, dates: p.dates?.filter((d) => d.id !== x.id) }, t) : toutes ? ranger({ ...p, plan: p.plan.filter((c) => c.id !== x.c) }, t) : seulement(p, x, {}, t)
 
 /** Un jour de chaque semaine, coché ou non. Une séance ne se pose qu'une fois par jour. */
 export function poserSeance(p: Programme, seance: string, jour: number, oui: boolean, t: number): Programme {
@@ -223,17 +138,11 @@ export function recuperation(p: Programme, cat: Catalogue, t: number): { muscles
 export type JourMois = { t: number; dansLeMois: boolean; faites: SeanceFaite[]; prevues: Prevu[] }
 export const faitesLe = (h: SeanceFaite[], t: number) => h.filter((f) => debutJour(f.debut) === debutJour(t)).sort((a, b) => a.debut - b.debut)
 export function mois(p: Programme | null, h: SeanceFaite[], annee: number, m: number, t: number): JourMois[] {
-  const premier = lundi(new Date(annee, m, 1).getTime())
-  const dernier = new Date(annee, m + 1, 0).getTime()
-  const r: JourMois[] = []
-  for (let debut = premier; debut <= dernier; debut = plusJours(debut, 7)) {
-    const l = p ? etatSemaine(p, h, t, debut).filter((x) => x.etat === 'prevu' || x.etat === 'aujourdhui') : []
-    for (let i = 0; i < 7; i++) {
-      const j = plusJours(debut, i)
-      r.push({ t: j, dansLeMois: new Date(j).getMonth() === m, faites: faitesLe(h, j), prevues: l.filter((x) => x.c.t === j).map((x) => x.c) })
-    }
-  }
-  return r
+  let l: Prevu[] = []
+  return joursDuMois(annee, m).map((x, i) => {
+    if (i % 7 === 0) l = p ? etatSemaine(p, h, t, x.t).filter((y) => y.etat === 'prevu' || y.etat === 'aujourdhui').map((y) => y.c) : []
+    return { ...x, faites: faitesLe(h, x.t), prevues: l.filter((c) => c.t === x.t) }
+  })
 }
 
 /* ---- Textes ---- */
@@ -290,9 +199,6 @@ export function lireDates(x: unknown, seances: Seance[], cat: Catalogue): UneFoi
     return cat.get(d.cardio)?.cardio && Number.isInteger(d.minutes) && d.minutes >= CARDIO_MINUTES.min && d.minutes <= CARDIO_MINUTES.max ? [{ ...commun, cardio: d.cardio, minutes: d.minutes }] : []
   }).slice(0, DATES_MAX)
 }
-export const lireExceptions = (x: unknown, plan: Case[]): Exception[] =>
-  (Array.isArray(x) ? x : []).flatMap((e): Exception[] => (e && plan.some((c) => c.id === e.c) && lireDate(e.semaine) && (e.vers === undefined || lireDate(e.vers)) ? [{ c: e.c, semaine: e.semaine, ...(e.vers && { vers: e.vers }), ...(e.saute === true && { saute: true as const }) }] : [])).slice(0, DATES_MAX)
-
 /** Jusqu'à la version 2.28, un saut restait sur le téléphone, à part : « case|lundi ». Il passe dans le programme. */
 export const reprendreSauts = (p: Programme, sauts: unknown): Programme => {
   const l = (Array.isArray(sauts) ? sauts : []).flatMap((x): Exception[] => {

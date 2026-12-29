@@ -56,7 +56,6 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
       <Ecran titre="Mon entraînement" retour="moi" classe="compact">
         <ul className="liste">
           {sportif && <Ligne nom="Sport principal" valeur={SPORTS[d.sport.principal ?? 'basket'].nom} vers="salle/sport" />}
-          {sportif && <Ligne nom="Fois par semaine" valeur={String(d.sport.rythme)} vers="programme" />}
           <Ligne nom="Mon corps" valeur={age !== null ? `${age}\u00a0ans` : ''} vers="moi/question/6" />
         </ul>
         {!p.rapide && (

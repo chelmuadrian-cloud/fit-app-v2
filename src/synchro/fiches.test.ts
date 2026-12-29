@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { lireSauvegarde } from '../donnees/sauvegarde'
+import { FORMAT, lireSauvegarde } from '../donnees/sauvegarde'
 import { VIDE } from '../donnees/base'
 import { TENUE } from '../donnees/boutique'
 import { dupliquer } from '../donnees/programme'
@@ -19,7 +19,7 @@ const complet = (): Listes => {
 
 describe('découper et rassembler', () => {
   it('toutes les anciennes sauvegardes reviennent à l’identique', () => {
-    for (let n = 1; n <= 15; n++) {
+    for (let n = 1; n <= FORMAT; n++) {
       const d = listes(sauvegarde(n))
       expect(canon(assembler(enFiches(d), d)), `format ${n}`).toBe(canon(d))
     }
@@ -28,7 +28,7 @@ describe('découper et rassembler', () => {
     expect(canon(assembler(enFiches(VIDE), VIDE))).toBe(canon(listes(VIDE)))
   })
   it('chaque fiche passe par du texte et se relit telle quelle', () => {
-    for (let n = 1; n <= 15; n++) {
+    for (let n = 1; n <= FORMAT; n++) {
       const s = sauvegarde(n)
       for (const [cle, x] of [...enFiches(s), ...s.historique.map((f): [string, unknown] => [cleSeance(f.id), f])]) expect(canon(lireFiche(cle, JSON.parse(JSON.stringify(x)), s.perso)), cle).toBe(canon(x))
     }
