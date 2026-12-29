@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Donnees } from '../donnees/base'
 import { poidsPropose, proposer } from '../donnees/coach'
 import { catalogue, MUSCLES, pasPoids, PRECISIONS, precisionsDe, unOuDeux, type Catalogue, type Muscle, type Perso } from '../donnees/exercices'
@@ -13,9 +13,9 @@ import { aRedemander, cleGene, geneDe, nomGene } from '../donnees/genes'
 import { texteKg, versionMaison, type Hyrox } from '../donnees/hyrox'
 import { BAISSES, chauffes, ecart, ENTRE, PARTS_CHAUFFE, poidsDesBaisses, TEMPO, texteCote, texteKilos, texteNombre, type Preferences } from '../donnees/seance'
 import {
-  CARDIO_MINUTES, cardiosDe, enDate, enleverCardio, etatSemaine, jourDe, JOURS_SEMAINE, journee, lireDate, lundi, nomCardio, nomCase, numeroJour, poserSeance, prevusSemaine, proposerJours, recuperation, sansJour, seanceCardio, texteJours, texteQuand, type Quoi,
+  CARDIO_MINUTES, cardiosDe, court, datesAVenir, enleverCardio, joursDe, nomCardio, nomCase, poserSeance, proposerJours, recuperation, sansJour, seanceCardio, texteJourCourt, texteQuand, type Quoi,
 } from '../donnees/semaine'
-import { aller, remplacerPar, retour } from '../navigation'
+import { remplacerPar, retour } from '../navigation'
 import { Case, defile, Compteur, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
 import { Apercu, aUnApercu, VoirDessin } from './Apercu'
 import { LancerCourse } from './CourseHyrox'
@@ -25,7 +25,7 @@ import { Enlever, LigneEnlevable, lireEnlever, type AEnlever } from './Enlever'
 import { ChoixPartie, Exercices } from './Exercices'
 import { Marque } from './Genes'
 import { EtatCourse, MaCourse, NouvelHyrox } from './Hyrox'
-import { Bande, ChaqueSemaine, ChoisirCardio, LeMois, lettre, UnCardio, UnJour } from './Semaine'
+import { ChaqueSemaine, ChoisirCardio, majuscule, UnCardio } from './Semaine'
 
 export type Props = {
   d: Donnees
@@ -35,8 +35,7 @@ export type Props = {
   ajouter: (p: Prog) => void
   utiliser: (id: string) => void
   dupliquer: (p: Prog) => void
-  /** ou : l'écran où l'on reste ensuite. */
-  supprimer: (p: Prog, ou?: string) => void
+  supprimer: (p: Prog) => void
   changerPerso: (l: Perso[]) => Promise<void>
   renommer: (exercice: string, nom: string) => void
   changerPreferences: (p: Preferences) => void
@@ -46,42 +45,35 @@ export type Props = {
 /** racine : l'adresse du programme ouvert. */
 export type Contexte = Props & { profil: Profil; prog: Prog; cat: Catalogue; racine: string }
 
+/** L'écran du programme en cours. Un seul programme se montre à la fois : celui qu'on fait. Les autres sont dans la liste déroulante. */
 export function Programme(props: Props) {
   const { d } = props
   // le nom écrit dans « Nouveau programme » suit jusqu'à l'écran Hyrox
   const [nomVoulu, setNomVoulu] = useState('')
-  const dernier = useRef<string | null>(null)
   if (!d.profil) return <Ecran titre="Programme"><Vide n="calendrier" action={<a className="principal" href="#/questions/1">Commencer</a>}>Quelques questions, et ton programme est prêt.</Vide></Ecran>
-  const cat = catalogue(d.perso), profil = d.profil
-  const [ou, nom, a, b] = props.page
-  const tous = tousLesProgrammes(d)
-  const prog = tous.find((p) => p.id === ou)
-  // pendant « Nouveau programme », celui qu'on avait ouvert le reste
-  if (prog) dernier.current = prog.id
-  else if (!ou) dernier.current = null
-  if (ou === 'nouveau' && nom === 'hyrox' && tous.length < LIMITES.programmes) return <NouvelHyrox profil={profil} cat={cat} genes={d.genes} nomVoulu={nomVoulu} noms={tous.map((p) => p.nom)} ajouter={props.ajouter} ateliers={a === 'ateliers'} />
-  if (!prog) {
-    // sans adresse précise : celui qu'on suit, ou le seul qu'il y a
-    const montre = tous.find((p) => p.id === dernier.current) ?? d.programme ?? (tous.length === 1 ? tous[0] : undefined)
-    return (
-      <>
-        <Programmes {...props} profil={profil} cat={cat} surHyrox={setNomVoulu} montre={montre} enleve={lireEnlever(props.page)} jour={null} />
-        {ou === 'nouveau' && tous.length > 0 && <Feuille titre="Nouveau programme" bouton="Annuler" fermer={dernier.current ? `programme/${dernier.current}` : 'programme'}><Nouveau {...props} profil={profil} cat={cat} surHyrox={setNomVoulu} /></Feuille>}
-      </>
-    )
-  }
+  const cat = catalogue(d.perso), profil = d.profil, tous = tousLesProgrammes(d), prog = d.programme
+  const neuf = { ...props, profil, cat, surHyrox: setNomVoulu }, [ou, ...suite] = props.page
+  if (ou === 'nouveau' && suite[0] === 'hyrox' && tous.length < LIMITES.programmes) return <NouvelHyrox profil={profil} cat={cat} genes={d.genes} nomVoulu={nomVoulu} noms={tous.map((p) => p.nom)} ajouter={props.ajouter} ateliers={suite[1] === 'ateliers'} />
+  if (!tous.length) return <Ecran titre="Programme"><div className="milieu-page"><Nouveau {...neuf} /></div></Ecran>
+  const dessus = (
+    <>
+      {ou === 'choisir' && <Liste {...neuf} ouvert={lireEnlever(suite)} />}
+      {ou === 'nouveau' && <Feuille titre="Nouveau programme" bouton="Annuler" fermer="programme"><Nouveau {...neuf} /></Feuille>}
+    </>
+  )
+  if (!prog) return <><Ecran titre="Programme" classe="compact"><EnCours /><Vide n="calendrier">Choisis le programme que tu veux suivre.</Vide></Ecran>{dessus}</>
   const c: Contexte = { ...props, profil, prog, cat, racine: `programme/${prog.id}` }
+  // l'adresse d'un autre programme, gardée d'avant : on montre celui qui est en cours
+  const [nom, a, b] = ou === prog.id ? suite : []
   const seance = prog.seances.find((s) => s.id === a)
   const ligne = seance?.exercices.find((l) => l.id === b)
   const exo = props.page.at(-1) === 'exo', corps = props.page.at(-1) === 'muscle', apercu = props.page.at(-2) === 'apercu' ? props.page.at(-1) : undefined
-  const cardio = !!a && !!cat.get(a)?.cardio
 
   // des écrans entiers
   if (nom === 'creer' && prog.seances.length < LIMITES.seances) return <Exercices {...c} exo={exo} corps={corps} apercu={apercu} />
   if (nom === 'ajouter' && seance) return <Exercices {...c} seance={seance} exo={exo} corps={corps} apercu={apercu} />
   if (nom === 'remplacer' && seance && ligne) return <Exercices {...c} seance={seance} ligne={ligne} exo={exo} corps={corps} apercu={apercu} />
   if (nom === 'superset' && seance && ligne) return <Superset key={ligne.id} {...c} seance={seance} ligne={ligne} />
-  if (nom === 'mois') return <LeMois {...c} suite={props.page.slice(2)} />
   if (nom === 'reglages') return <ToutRegler {...c} />
   // une séance, et ses panneaux par-dessus
   if ((nom === 'seance' || nom === 'ligne' || nom === 'options' || nom === 'charges') && seance) {
@@ -98,17 +90,16 @@ export function Programme(props: Props) {
       </>
     )
   }
-  // tous les programmes, celui-ci ouvert, et ses panneaux
+  // le programme en cours, et ses panneaux
   return (
     <>
-      <Programmes {...props} profil={profil} cat={cat} surHyrox={setNomVoulu} montre={prog} enleve={lireEnlever(props.page.slice(1))} jour={nom === 'jour' ? lireDate(a) : null} />
-      {nom === 'jour' && lireDate(a) && <UnJour key={a} {...c} suite={props.page.slice(3)} base={c.racine} date={a} />}
-      {nom === 'cardio' && cardio && <UnCardio key={a} {...c} exercice={a} />}
-      {nom === 'ajout' && <ChoisirCardio {...c} fermer={c.racine} choisir={(x) => remplacerPar(`${c.racine}/cardio/${x}`)} />}
+      <UnProgramme key={prog.id} {...c} ouvert={nom === 'enlever' ? lireEnlever(suite) : null} />
+      {dessus}
+      {nom === 'cardio' && a && cat.get(a)?.cardio && <UnCardio key={a} {...c} exercice={a} />}
+      {nom === 'ajout' && <ChoisirCardio {...c} fermer="programme" choisir={(x) => remplacerPar(`${c.racine}/cardio/${x}`)} />}
       {nom === 'plus' && <Plus {...c} />}
       {nom === 'course' && prog.hyrox && <MaCourse {...c} />}
       {nom === 'complete' && prog.hyrox && <LancerCourse {...c} />}
-      {nom === 'lancer' && (seance || cardio) && <Lancer key={a} {...c} seance={seance} cardio={seance ? undefined : a} fermer={c.racine} />}
     </>
   )
 }
@@ -119,62 +110,43 @@ export const tousLesProgrammes = (d: Donnees): Prog[] => {
   return [...(d.programme ? [d.programme] : []), ...d.autres].sort((a, b) => (rang(a) < rang(b) ? -1 : 1))
 }
 
-/**
- * Tous les programmes sur une seule page : un seul est ouvert, sous son nom, les autres tiennent sur une ligne.
- * montre : celui qui est ouvert. enleve : la ligne ouverte par une touche longue, un programme ou une chose du programme ouvert.
- */
-function Programmes({ montre, enleve, jour, ...c }: Props & { profil: Profil; cat: Catalogue; surHyrox: (nom: string) => void; montre: Prog | undefined; enleve: AEnlever; jour: string | null }) {
-  const { d, cat, utiliser, supprimer } = c, t = Date.now()
-  const l = tousLesProgrammes(d), suivi = d.programme
-  const ouvert = useRef<HTMLLIElement>(null), avant = useRef(montre?.id)
-  useLayoutEffect(() => {
-    // celui qu'on vient d'ouvrir se voit en entier, ou au moins depuis son nom
-    const x = ouvert.current
-    if (x && avant.current !== montre?.id) x.scrollIntoView({ block: x.offsetHeight > x.parentElement!.clientHeight ? 'start' : 'nearest' })
-    avant.current = montre?.id
-  }, [montre?.id])
-  if (!l.length) return <Ecran titre="Programme"><div className="milieu-page"><Nouveau {...c} /></div></Ecran>
-  const base = montre ? `programme/${montre.id}` : 'programme'
-  const ce = suivi && !d.encours ? journee(suivi, d.historique, t).aFaire[0] : undefined
-  // les mêmes effets, et les mêmes mots, que « Supprimer » dans une séance ou « Enlever » dans un cardio
-  const vise = l.find((p) => p.id === enleve?.id), seance = montre?.seances.find((s) => s.id === enleve?.id), cardio = montre && cardiosDe(montre, t).find((x) => x.cardio === enleve?.id)
-  const enlever = () => {
-    if (vise) return supprimer(vise, vise === montre ? 'programme' : base)
-    if (seance) c.changer(enleverSeance(montre!, seance.id), `« ${seance.nom} » supprimée.`)
-    else if (cardio) c.changer(enleverCardio(montre!, cardio.cardio, t), `${nomCardio(cat.get(cardio.cardio)!.nom)} enlevé.`)
-    retour(base)
-  }
+/** Le nom du programme en cours, avec sa flèche : toucher ouvre la liste. */
+const EnCours = ({ prog }: { prog?: Prog }) => <a className="en-cours-prog" href="#/programme/choisir" aria-haspopup="listbox" aria-label={prog ? `Programme en cours : ${prog.nom}. Changer` : 'Choisir un programme'}><span>{prog && <small>En cours</small>}<b>{prog?.nom ?? 'Choisis un programme'}</b></span><Icone n="bas" /></a>
+
+/** La liste déroulante. Toucher un programme le choisit : ses séances s'affichent, et le calendrier de « Ma salle » suit. Une touche longue pour l'enlever. */
+function Liste({ d, utiliser, supprimer, ouvert }: Props & { ouvert: AEnlever }) {
+  const f = useRef<HTMLDialogElement>(null), l = tousLesProgrammes(d), actuel = d.programme, vise = ouvert && l.find((p) => p.id === ouvert.id)
+  const fermer = () => retour('programme')
+  useEffect(() => {
+    // elle se déroule de l'endroit même où l'on a touché
+    const x = f.current!, champ = document.querySelector('.ecran .en-cours-prog')?.getBoundingClientRect()
+    if (champ) { x.style.top = `${champ.top}px`; x.style.left = `${champ.left}px`; x.style.width = `${champ.width}px`; x.style.maxHeight = `calc(100dvh - ${champ.top + 16}px)` }
+    if (!x.open) x.showModal()
+    x.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' })
+    return () => x.close()
+  }, [])
   return (
-    <Ecran fixe titre="Programme" classe="compact" memoire={`programme ${montre?.id}`}
-      action={l.length < LIMITES.programmes ? <Rond n="plus" nom="Nouveau programme" vers="programme/nouveau" ton="fort" /> : undefined}
-      pied={ce && <a className="principal" href={`#/programme/${suivi!.id}/lancer/${'seance' in ce ? ce.seance : ce.cardio}`}><Icone n="jouer" /><span>{nomCase(ce, suivi!, cat)}</span></a>}>
-      <ul className="programmes defile" role="radiogroup" aria-label="Programme suivi">
-        {l.map((p) => {
-          const oui = p.id === suivi?.id, ici = p === montre, lieu = lieuDe(p)
-          // celui qu'on suit montre sa vraie semaine ; les autres, ce qui y revient
-          const jours = [...new Set(oui ? prevusSemaine(p, t).map((x) => numeroJour(x.t)) : p.plan.map((x) => x.jour))].sort()
-          const nom = <span className="nom-prog"><b>{p.nom}</b>{lieu && <i className="lieu" role="img" aria-label={LIEUX[lieu].nom}><Icone n={lieu === 'maison' ? 'maison' : 'haltere'} /></i>}{oui && <em>Suivi</em>}</span>
-          return (
-            <li key={p.id} ref={ici ? ouvert : undefined} className={oui ? 'suivi' : ''}>
-              <LigneEnlevable en="div" id={p.id} nom={p.nom} base={base} ouvert={enleve} classe="tete-prog">
-                {/* suivre un programme l'ouvre aussi : c'est lui qu'on vient de choisir */}
-                <button role="radio" aria-checked={oui} aria-label={`Suivre ${p.nom}`} className="coche" onClick={() => { if (!oui) utiliser(p.id); if (!ici) remplacerPar(`programme/${p.id}`) }}><span>{oui && <Icone n="fait" />}</span></button>
-                {ici ? <h2>{nom}</h2> : (
-                  <button className="ouvrir" aria-expanded={false} onClick={() => remplacerPar(`programme/${p.id}`)}>
-                    {nom}
-                    <small>{jours.length ? texteJours(jours) : 'Aucun jour'}</small>
-                    <Icone n="bas" />
-                  </button>
-                )}
-                {ici && <Rond n="points" nom="Options du programme" vers={`programme/${p.id}/plus`} />}
+    <>
+      <dialog ref={f} className="deroule" aria-label="Changer de programme" onCancel={(e) => { e.preventDefault(); fermer() }} onClick={(e) => { if (e.target === f.current) fermer() }}>
+        <button type="button" className="en-cours-prog" aria-expanded onClick={fermer}><span>{actuel && <small>En cours</small>}<b>{actuel?.nom ?? 'Choisis un programme'}</b></span><Icone n="haut" /></button>
+        <ul role="listbox" aria-label="Mes programmes">
+          {l.map((p) => {
+            const oui = p === actuel, lieu = lieuDe(p), n = p.seances.length
+            return (
+              <LigneEnlevable key={p.id} id={p.id} nom={p.nom} base="programme/choisir" ouvert={ouvert} classe={oui ? 'oui' : ''}>
+                <button type="button" className="ligne" role="option" aria-selected={oui} onClick={() => { if (!oui) utiliser(p.id); fermer() }}>
+                  {lieu ? <i className="lieu" role="img" aria-label={LIEUX[lieu].nom}><Icone n={lieu === 'maison' ? 'maison' : 'haltere'} /></i> : <i className="lieu" />}
+                  <span className="deux-lignes"><b>{p.nom}</b><small>{n ? `${n} séance${n > 1 ? 's' : ''}` : p.plan.length ? 'Cardio' : 'Vide'}</small></span>
+                  {oui && <Icone n="fait" />}
+                </button>
               </LigneEnlevable>
-              {ici && <UnProgramme key={p.id} {...c} prog={p} racine={`programme/${p.id}`} ouvert={enleve} jour={jour} />}
-            </li>
-          )
-        })}
-      </ul>
-      <Enlever ouvert={enleve} base={base} nom={vise?.nom ?? seance?.nom ?? (cardio && nomCase({ ...cardio }, montre!, cat))} enlever={enlever} />
-    </Ecran>
+            )
+          })}
+          {l.length < LIMITES.programmes && <li className="nouveau"><button type="button" className="ligne" onClick={() => remplacerPar('programme/nouveau')}><i className="lieu"><Icone n="plus" /></i><span className="nom-ligne">Nouveau programme</span></button></li>}
+        </ul>
+      </dialog>
+      <Enlever ouvert={ouvert} base="programme/choisir" nom={vise?.nom} enlever={() => vise && supprimer(vise)} />
+    </>
   )
 }
 
@@ -209,55 +181,55 @@ function NomGarde({ nom, garder }: { nom: string; garder: (x: string) => void })
   }} />
 }
 
-/** Ce qu'il y a dans un programme ouvert : sa semaine, puis ses séances et son cardio. */
-function UnProgramme({ ouvert, jour, ...c }: Contexte & { ouvert: AEnlever; jour: string | null }) {
-  const { prog, cat, d, racine, profil } = c
-  const suivi = d.programme?.id === prog.id, t = Date.now()
-  // la semaine affichée ; ouverte depuis l'accueil, celle du jour qu'on y a touché
-  const [semaine, setSemaine] = useState(() => lundi(jour ? jourDe(jour) : t))
-  const etats = suivi ? etatSemaine(prog, d.historique, t) : []
-  const j = suivi && !d.encours ? journee(prog, d.historique, t) : null
-  const id = (c: Quoi) => ('seance' in c ? c.seance : c.cardio)
-  const manque = j?.manquee, demande = aRedemander(d.genes, t)
-  const machines = cardiosDe(prog, t), cardios = machines.map((x) => x.cardio)
-  const etatDe = (x: string) => {
-    const l = etats.filter((e) => id(e.c) === x).map((e) => e.etat)
-    return l.includes('aujourdhui') ? 'ce' : l.length > 0 && l.every((e) => e === 'fait' || e === 'passe') && l.includes('fait') ? 'fini' : ''
-  }
-  const rang = (cle: string, badge: ReactNode, nom: string, jours: string, detail: string, vers: string, gene = 0) => (
+/** Les jours d'une séance ou d'un cardio, en deux ou trois mots. Une date seule n'est dite que s'il n'y a rien chaque semaine. */
+function PucesJours({ prog, quoi }: { prog: Prog; quoi: Quoi }) {
+  const l = joursDe(prog, quoi), dates = datesAVenir(prog, quoi, Date.now())
+  const mots = l.length === 7 ? ['Tous les jours'] : l.length > 3 ? [`${l.length} jours`] : l.length ? l.map(court) : dates.length ? [majuscule(texteJourCourt(dates[0]))] : []
+  return mots.length > 0 && <span className="puces-jours" aria-label={texteQuand(prog, quoi, Date.now())}>{mots.map((x) => <i key={x}>{x}</i>)}</span>
+}
+
+/** Le programme en cours : ce qu'il contient. Le calendrier est dans « Ma salle ». */
+function UnProgramme({ ouvert, ...c }: Contexte & { ouvert: AEnlever }) {
+  const { prog, cat, d, racine, profil, changer } = c, t = Date.now()
+  const demande = aRedemander(d.genes, t), machines = cardiosDe(prog, t)
+  const rang = (cle: string, nom: string, quoi: Quoi, detail: string, vers: string, gene = 0) => (
     <LigneEnlevable key={cle} id={cle} nom={nom} base={racine} ouvert={ouvert}>
       <a className="ligne" href={`#/${racine}/${vers}`}>
-        {badge ? <span className={`badge ${etatDe(cle)}`} aria-hidden="true">{etatDe(cle) === 'fini' ? <Icone n="fait" /> : badge}</span> : <Dessin id={cle} taille="petit" />}
-        <span className="deux-lignes"><b>{nom}</b><small>{[detail, jours].filter(Boolean).join(' · ')}{gene > 0 && <span className="marque"> · <Icone n="info" />{gene} à ménager</span>}</small></span>
+        <span className="deux-lignes"><b>{nom}</b><small>{detail}{gene > 0 && <span className="marque"> · <Icone n="info" />{gene} à ménager</span>}</small></span>
+        <PucesJours prog={prog} quoi={quoi} />
         <Icone n="droite" />
       </a>
     </LigneEnlevable>
   )
-  const nomDuCardio = (x: string) => nomCase(machines.find((y) => y.cardio === x)!, prog, cat)
+  // les mêmes effets, et les mêmes mots, que « Supprimer » dans une séance ou « Enlever » dans un cardio
+  const seance = prog.seances.find((s) => s.id === ouvert?.id), cardio = machines.find((x) => x.cardio === ouvert?.id)
+  const enlever = () => {
+    if (seance) changer(enleverSeance(prog, seance.id), `« ${seance.nom} » supprimée.`)
+    else if (cardio) changer(enleverCardio(prog, cardio.cardio, t), `${nomCardio(cat.get(cardio.cardio)!.nom)} enlevé.`)
+    retour('programme')
+  }
+  const sans = (quoi: Quoi) => !joursDe(prog, quoi).length && !datesAVenir(prog, quoi, t).length, n = prog.seances.length + machines.length
   return (
-    <div className="contenu-prog">
-      <Bande prog={prog} cat={cat} d={d} suivi={suivi} semaine={semaine} changerSemaine={setSemaine} toucher={(x) => aller(`${racine}/jour/${enDate(x)}`)} />
-      <Avis prog={prog} cat={cat} profil={profil} semaine={semaine} />
-      {demande && <ul className="liste"><Ligne nom={`${nomGene(demande)}\u00a0: toujours gêné\u00a0?`} vers={`moi/genes/${cleGene(demande)}`} /></ul>}
+    <Ecran fixe titre="Programme" classe="compact" memoire={racine} action={<Rond n="points" nom="Options du programme" vers={`${racine}/plus`} />}>
+      <EnCours prog={prog} />
       {prog.hyrox && <EtatCourse {...c} />}
-      {manque && (
-        <a className="manque" href={`#/${racine}/jour/${enDate(manque.t)}/${manque.id}`}>
-          <span><small>Pas fait {JOURS_SEMAINE[numeroJour(manque.t)]}</small><b>{nomCase(manque, prog, cat)}</b></span>
-          <Icone n="droite" />
-        </a>
-      )}
-      {(prog.seances.length > 0 || cardios.length > 0) && (
-        <ul className={`liste ${prog.seances.length + cardios.length > 3 ? 'serree' : ''}`}>
-          {prog.seances.map((s) => rang(s.id, lettre(prog, s.id), s.nom, texteQuand(prog, { seance: s.id }, t), s.exercices.length ? `${minutes(s, cat)}\u00a0min` : 'Vide', `seance/${s.id}`, s.exercices.filter((l) => geneDe(cat.get(l.exercice)!, d.genes)).length))}
-          {machines.map((x) => rang(x.cardio, null, nomDuCardio(x.cardio), texteQuand(prog, x, t), '', `cardio/${x.cardio}`))}
+      <Avis prog={prog} cat={cat} profil={profil} />
+      {demande && <ul className="liste"><Ligne nom={`${nomGene(demande)}\u00a0: toujours gêné\u00a0?`} vers={`moi/genes/${cleGene(demande)}`} /></ul>}
+      {n === 0 && <Vide n="haltere">Ajoute ta première séance.</Vide>}
+      {n > 0 && <h2>Mes séances</h2>}
+      {n > 0 && (
+        <ul className={`liste ${defile(n)}`}>
+          {prog.seances.map((s) => rang(s.id, s.nom, { seance: s.id }, [s.exercices.length ? `${minutes(s, cat)}\u00a0min` : 'Vide', sans({ seance: s.id }) && 'sans jour'].filter(Boolean).join(', '), `seance/${s.id}`, s.exercices.filter((l) => geneDe(cat.get(l.exercice)!, d.genes)).length))}
+          {machines.map((x) => rang(x.cardio, nomCardio(cat.get(x.cardio)!.nom), x, `${x.minutes}\u00a0min`, `cardio/${x.cardio}`))}
           {prog.hyrox && <CourseComplete {...c} />}
         </ul>
       )}
+      <Enlever ouvert={ouvert} base="programme" nom={seance?.nom ?? (cardio && nomCase(cardio, prog, cat))} enlever={enlever} />
       <div className="deux">
         {prog.seances.length < LIMITES.seances && <a className="secondaire" href={`#/${racine}/creer`}><Icone n="plus" />Séance</a>}
         <a className="secondaire" href={`#/${racine}/ajout`}><Icone n="plus" />Cardio</a>
       </div>
-    </div>
+    </Ecran>
   )
 }
 
@@ -266,16 +238,16 @@ function CourseComplete({ prog, profil, cat, d, racine }: Contexte) {
   const h = prog.hyrox!
   const m = meilleure(comparables({ qui: h.qui, division: h.division, maison: versionMaison(profil, cat) }, d.historique))
   return (
-      <li><a className="ligne" href={`#/${racine}/complete`}><span className="badge" aria-hidden="true"><Icone n="chrono" /></span><span className="deux-lignes"><b>Course complète</b><small>{m ? `Meilleur temps ${texteTemps(totalDe(m))}` : '8 × 1\u00a0km et 8 ateliers'}</small></span><Icone n="droite" /></a></li>
+      <li><a className="ligne" href={`#/${racine}/complete`}><span className="deux-lignes"><b>Course complète</b><small>{m ? `Meilleur temps ${texteTemps(totalDe(m))}` : '8 × 1\u00a0km et 8 ateliers'}</small></span><Icone n="droite" /></a></li>
   )
 }
 
-/** Une seule ligne, la plus utile, pour la semaine affichée. Jamais un blocage. */
-function Avis({ prog, cat, profil, semaine }: Pick<Contexte, 'prog' | 'cat' | 'profil'> & { semaine: number }) {
-  const r = recuperation(prog, cat, semaine)
+/** Une seule ligne, la plus utile, pour cette semaine. Jamais un blocage. */
+function Avis({ prog, cat, profil }: Pick<Contexte, 'prog' | 'cat' | 'profil'>) {
+  const r = recuperation(prog, cat, Date.now())
   const noms = (l: Muscle[]) => l.slice(0, 3).map((m) => MUSCLES[m].toLowerCase()).join(', ') + (l.length > 3 ? '…' : '')
   const oublies = !prog.hyrox && prog.seances.some((s) => s.exercices.length) ? musclesOublies(prog, cat, profil) : []
-  const texte = sansJour(prog, Date.now()) && prog.seances.some((s) => s.exercices.length) ? 'Touche un jour pour y placer une séance' : r.muscles.length ? `2 jours de suite : ${noms(r.muscles)}` : r.sansRepos ? 'Aucun jour de repos' : oublies.length ? `Jamais travaillés : ${noms(oublies)}` : ''
+  const texte = sansJour(prog, Date.now()) && prog.seances.some((s) => s.exercices.length) ? 'Touche une séance pour choisir ses jours' : r.muscles.length ? `2 jours de suite : ${noms(r.muscles)}` : r.sansRepos ? 'Aucun jour de repos' : oublies.length ? `Jamais travaillés : ${noms(oublies)}` : ''
   return texte ? <p className="avis"><Icone n="info" />{texte}</p> : null
 }
 
@@ -283,12 +255,11 @@ function Plus({ prog, d, racine, changer, dupliquer, supprimer }: Contexte) {
   const plein = tousLesProgrammes(d).length >= LIMITES.programmes
   const pleines = prog.seances.some((s) => s.exercices.length)
   return (
-    <Feuille titre="Programme" fermer={racine}>
+    <Feuille titre="Programme" fermer="programme">
       <NomGarde nom={prog.nom} garder={(nom) => changer({ ...prog, nom })} />
       <ul className="liste">
-        <Ligne nom="Voir le mois" vers={`${racine}/mois`} />
         {pleines && <Ligne nom="Séries et repos de tout" vers={`${racine}/reglages`} />}
-        {pleines && <Ligne nom="Placer les séances pour moi" onClick={() => { changer(proposerJours(prog, Date.now()), 'Séances placées.'); retour(racine) }} />}
+        {pleines && <Ligne nom="Placer les séances pour moi" onClick={() => { changer(proposerJours(prog, Date.now()), 'Séances placées.'); retour('programme') }} />}
         {!plein && <Ligne nom="Copier" onClick={() => dupliquer(prog)} />}
       </ul>
       <ul className="liste"><Ligne nom="Supprimer" ton="danger" onClick={() => supprimer(prog)} /></ul>
@@ -321,7 +292,7 @@ function UneSeance({ prog, cat, seance: s, changer, d, racine, ordre, ouvert }: 
   const visee = s.exercices.find((l) => l.id === ouvert?.id), nomVise = visee && cat.get(visee.exercice)!.nom
   const deplacer = (i: number, sens: 1 | -1) => changer(changerSeance(prog, s.id, (y) => ({ ...y, exercices: bouger(y.exercices, i, sens) })))
   return (
-    <Ecran fixe titre={s.nom} retour={ordre ? base : racine} classe="compact"
+    <Ecran fixe titre={s.nom} retour={ordre ? base : 'programme'} classe="compact"
       action={ordre ? <button className="ok" onClick={() => retour(base)}>OK</button> : <Rond n="points" nom="Options de la séance" vers={`${base}/plus`} />}
       pied={n > 0 && !d.encours && !ordre && <a className="principal" href={`#/${base}/lancer`}><Icone n="jouer" />Commencer</a>}>
       {!ordre && <ChaqueSemaine prog={prog} quoi={{ seance: s.id }} basculer={(j, jours) => changer(poserSeance(prog, s.id, j, !jours.includes(j), Date.now()))} />}
@@ -356,7 +327,7 @@ function PlusSeance({ prog, seance: s, changer, racine }: Contexte & { seance: S
     <Feuille titre="Séance" fermer={base}>
       <NomGarde nom={s.nom} garder={(nom) => changer(changerSeance(prog, s.id, (y) => ({ ...y, nom })))} />
       {s.exercices.length > 1 && <ul className="liste"><Ligne nom="Changer l’ordre" onClick={() => remplacerPar(`${base}/ordre`)} /></ul>}
-      <ul className="liste"><Ligne nom="Supprimer" ton="danger" onClick={() => { changer(enleverSeance(prog, s.id), `« ${s.nom} » supprimée.`); retour(racine) }} /></ul>
+      <ul className="liste"><Ligne nom="Supprimer" ton="danger" onClick={() => { changer(enleverSeance(prog, s.id), `« ${s.nom} » supprimée.`); retour('programme') }} /></ul>
     </Feuille>
   )
 }
@@ -509,10 +480,10 @@ export function PoidsPrevu({ e, valeur, changer, deux, changerDeux }: { e: Pick<
   return <Nombre rang plus={changerDeux && <Fois deux={deux} changer={changerDeux} />} nom="Poids" unite="kg" valeur={valeur} pas={PAS_KG} max={1000} vide depart={e.maison?.[0]?.[0] === 'barre' ? 20 : 5} changer={(kg) => changer(kg ? { kg, le: Date.now() } : undefined)} />
 }
 
-function ToutRegler({ racine, prog, cat, profil, changer }: Contexte) {
+function ToutRegler({ prog, cat, profil, changer }: Contexte) {
   const [r, setR] = useState(REGLAGES[profil.objectif])
   return (
-    <Ecran titre="Séries et repos" retour={racine} classe="compact" pied={<button className="principal" onClick={() => { changer(toutRegler(prog, cat, r), 'Réglages appliqués.'); retour(racine) }}>Appliquer à tout</button>}>
+    <Ecran titre="Séries et repos" retour="programme" classe="compact" pied={<button className="principal" onClick={() => { changer(toutRegler(prog, cat, r), 'Réglages appliqués.'); retour('programme') }}>Appliquer à tout</button>}>
       <h2>Gros exercices</h2>
       <Reglages v={r.gros} changer={(x) => setR({ ...r, gros: { ...r.gros, ...x } })} />
       <h2>Petits exercices</h2>

@@ -8,7 +8,7 @@ import { creerSauvegarde, FORMAT, lireSauvegarde } from './sauvegarde'
 import { SPORT_VIDE } from './sport'
 import { commencer, corriger, dureeSeance, finPrevue, lancerGuide, lireSeanceFaite, seriefinie, terminer, texteSeries, type SeanceFaite } from './seance'
 import {
-  cardiosDe, datesAVenir, DATES_MAX, dejaLe, deplacer, dernierJour, enDate, enlever, enleverCardio, etatSemaine, jourDe, joursDe, joursPrevus, journee, lireDates, lundi, mois, numeroJour, plein, plusJours, poserCardio, poserSeance, prevoir, prevusJour, prevusSemaine,
+  cardiosDe, datesAVenir, DATES_MAX, dejaLe, deplacer, dernierJour, enDate, enlever, enleverCardio, etatSemaine, jourDe, joursDe, joursPrevus, journee, lireDates, lundi, mois, numeroJour, plein, plusJours, poserCardio, poserSeance, prevoir, prevusJour, prevusSemaine, prochaine,
   proposerJours, recuperation, repartir, reprendreSauts, sansJour, sauter, seanceCardio, semaineDe, texteJour, texteJours, texteMois, texteQuand, type Prevu,
 } from './semaine'
 import { trophees } from './trophees'
@@ -36,6 +36,18 @@ describe('semaine type', () => {
     expect(joursDe(poserSeance(p, 's1', 0, false, 1), { seance: 's1' })).toEqual([])
     expect(enleverSeance(p, 's1').plan.some((c) => 'seance' in c && c.seance === 's1')).toBe(false)
     expect([texteJours([0, 2]), texteJours([0, 1, 2, 3, 4, 5, 6]), texteJours([])]).toEqual(['Lun, Mer', 'tous les jours', 'aucun jour'])
+  })
+  it('dit la prochaine chose prévue : ni celle d’aujourd’hui, ni une déjà faite, même dans plusieurs semaines', () => {
+    const q = poserSeance(poserSeance(p0, 's1', 0, true, jour(-7)), 's2', 2, true, jour(-7)), dit = (x: Prevu | null) => x && [enDate(x.t), 'seance' in x && x.seance]
+    expect(dit(prochaine(q, [], jour(0)))).toEqual(['2027-01-06', 's2'])
+    expect(dit(prochaine(q, [], jour(2)))).toEqual(['2027-01-11', 's1'])
+    // faite en avance lundi : mercredi est déjà réglé
+    expect(dit(prochaine(q, [faite('s2', jour(0))], jour(0)))).toEqual(['2027-01-11', 's1'])
+    // sautée : la suivante
+    const saut = sauter(q, prevusJour(q, jour(2))[0], jour(0))
+    expect(dit(prochaine(saut, [], jour(0)))).toEqual(['2027-01-11', 's1'])
+    expect(dit(prochaine(prevoir(p0, { seance: 's2' }, jour(40), false, jour(0)), [], jour(0)))).toEqual([enDate(jour(40)), 's2'])
+    expect(prochaine(p0, [], jour(0))).toBeNull()
   })
   it('garde la date de pose quand la durée ou les jours changent', () => {
     const q = poserCardio(p, 'tapis-marche', 45, [5, 6], jour(0))

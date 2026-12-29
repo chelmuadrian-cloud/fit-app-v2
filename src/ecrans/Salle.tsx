@@ -6,7 +6,7 @@ import { solde } from '../donnees/boutique'
 import { catalogue } from '../donnees/exercices'
 import { minutes } from '../donnees/programme'
 import { texteNombre } from '../donnees/seance'
-import { debutJour, enDate, journee, lundi, nomCase, plusJours, sansJour, semaineDe, texteJour } from '../donnees/semaine'
+import { debutJour, enDate, JOURS_SEMAINE, journee, lireDate, lundi, nomCardio, nomCase, numeroJour, plusJours, prochaine, sansJour, semaineDe, texteJour, texteJourCourt } from '../donnees/semaine'
 import { trophees } from '../donnees/trophees'
 import { NOM } from '../identite'
 import { Bravos, Vue } from './Amis'
@@ -16,13 +16,12 @@ import { Ecran, Icone } from './Cadre'
 import { Drapeau } from './Drapeau'
 import { CADRAGES, Portrait } from './Portrait'
 import { installee, Installer } from './Installer'
-import { Lancer, type Props as DuProgramme } from './Programme'
-import { Bande, DIT, lettre, majuscule } from './Semaine'
+import { Lancer, type Contexte, type Props as DuProgramme } from './Programme'
+import { Bande, DIT, LeMois, majuscule, UnJour } from './Semaine'
 
-type Props = Pick<DuProgramme, 'd' | 'page' | 'demarrer' | 'changerPreferences'>
-
-/** L'accueil : la salle, la semaine, et la séance du jour à lancer. Le reste se fait dans Programme. */
-export function Salle({ d, page, ...lancer }: Props) {
+/** L'accueil : la salle, le calendrier, et la séance du jour à lancer. C'est le seul calendrier : ce que contient le programme est dans « Programme ». */
+export function Salle(props: DuProgramme) {
+  const { d, page } = props
   if (!d.profil) {
     return (
       <Ecran titre={NOM} logo={<Drapeau />} classe="accueil" pied={<a className="principal" href="#/salle/mode">Commencer</a>}>
@@ -33,7 +32,10 @@ export function Salle({ d, page, ...lancer }: Props) {
     )
   }
   const gagnes = trophees(d.historique, d.buts), p = d.programme, cat = catalogue(d.perso)
+  const c: Contexte | null = p && { ...props, profil: d.profil, prog: p, cat, racine: `programme/${p.id}` }
+  if (c && page[0] === 'mois') return <LeMois {...c} suite={page.slice(1)} />
   const quoi = page[0] === 'lancer' && !d.encours ? page[1] : undefined, seance = p?.seances.find((s) => s.id === quoi && s.exercices.length)
+  const date = page[0] === 'jour' ? lireDate(page[1]) : null
   return (
     <>
       <Ecran titre="Ma salle" choix="salle/mode" classe="accueil" action={<Vue ici="moi" d={d} />}>
@@ -44,7 +46,8 @@ export function Salle({ d, page, ...lancer }: Props) {
           <a className="tuile" href="#/salle/trophees"><Icone n="coupe" /><span><b>Trophées</b><small>{gagnes.filter((t) => t.le).length} sur {gagnes.length}</small></span></a>
         </div>
       </Ecran>
-      {p && quoi && (seance || cat.get(quoi)?.cardio) && <Lancer key={quoi} {...lancer} d={d} prog={p} cat={cat} seance={seance} cardio={seance ? undefined : quoi} fermer="salle" />}
+      {c && date && <UnJour key={date} {...c} suite={page.slice(2)} base="salle" ici={`salle/jour/${date}`} date={date} />}
+      {c && quoi && (seance || cat.get(quoi)?.cardio) && <Lancer key={quoi} {...c} seance={seance} cardio={seance ? undefined : quoi} fermer="salle" />}
     </>
   )
 }
@@ -62,41 +65,46 @@ export function Moi({ d, accueil }: { d: Donnees; accueil?: boolean }) {
   )
 }
 
-/** Ce qui tient dans le cadre, qui garde toujours la même taille : avec le bouton, puis sans. */
-const LIGNES = [2, 4]
+/** « demain », puis « ven 1 janv. » */
+const bientot = (jour: number, ce: number) => (jour === plusJours(ce, 1) ? 'demain' : texteJourCourt(jour))
+
 /**
- * La semaine du programme suivi. Toucher un jour en montre le détail, toucher le détail ouvre le programme.
- * « Commencer » n'est là qu'aujourd'hui, tant qu'il reste quelque chose à faire. Sans lui, le texte prend sa place : le cadre ne change pas de taille.
+ * Le calendrier. Toucher un jour en montre le détail, toucher le détail ouvre ce jour.
+ * Le cadre garde toujours la même taille : en bas, « Commencer » s'il reste quelque chose à faire aujourd'hui, sinon ce qui vient ensuite.
  */
 function Plan({ d }: { d: Donnees }) {
   const t = Date.now(), ce = debutJour(t)
   const [jour, setJour] = useState(ce)
   const p = d.programme, semaine = lundi(jour)
   if (!p || sansJour(p, t)) {
-    return <a className="plan-vide" href={p ? `#/programme/${p.id}` : '#/programme'}><Icone n="calendrier" /><b>{p ? 'Choisis tes jours' : d.autres.length ? 'Choisis un programme' : 'Crée ton programme'}</b><Icone n="droite" /></a>
+    return <a className="plan-vide" href={p || !d.autres.length ? '#/programme' : '#/programme/choisir'}><Icone n="calendrier" /><b>{p ? 'Choisis tes jours' : d.autres.length ? 'Choisis un programme' : 'Crée ton programme'}</b><Icone n="droite" /></a>
   }
   const cat = catalogue(d.perso), { etats, enPlus } = semaineDe(p, d.historique, t, jour)
-  const l = etats.filter((x) => x.c.t === jour), plus = enPlus.filter((f) => debutJour(f.debut) === jour)
-  const suivant = jour === ce && !d.encours ? journee(p, d.historique, t).aFaire[0] : undefined
+  const l = etats.filter((x) => x.c.t === jour), j = jour === ce && !d.encours ? journee(p, d.historique, t) : null
+  // la même séance faite deux fois ne prend qu'une ligne
+  const faites = new Map<string, number>()
+  for (const nom of [...l.flatMap((x) => (x.etat === 'fait' ? [nomCase(x.c, p, cat)] : [])), ...enPlus.filter((f) => debutJour(f.debut) === jour).map((f) => f.nom)]) faites.set(nom, (faites.get(nom) ?? 0) + 1)
   const lignes = [
     // ce qui reste à faire d'abord : s'il y en a trop, c'est ce qu'il faut voir
-    ...[...l].sort((x, y) => Number(x.etat === 'fait') - Number(y.etat === 'fait')).map(({ c, etat }) => {
-      const e = DIT[etat], s = 'seance' in c && p.seances.find((x) => x.id === c.seance)
-      return <span key={c.id}>{s ? <><i className="badge petit">{lettre(p, s.id)}</i><b>{s.nom}</b>{!e && <small>{minutes(s, cat)}{'\u00a0'}min</small>}</> : <><i className="badge petit"><Icone n="coeur" /></i><b>{nomCase(c, p, cat)}</b></>}{e && <em className={e === 'fait' ? 'fini' : ''}>{e}</em>}</span>
+    ...l.filter((x) => x.etat !== 'fait').map(({ c, etat }) => {
+      const s = 'seance' in c && p.seances.find((x) => x.id === c.seance)
+      return <span key={c.id}><b>{'seance' in c ? nomCase(c, p, cat) : nomCardio(cat.get(c.cardio)?.nom ?? 'Cardio')}</b>{DIT[etat] ? <em>{DIT[etat]}</em> : <small>{s ? minutes(s, cat) : 'cardio' in c && c.minutes}{'\u00a0'}min</small>}</span>
     }),
-    ...plus.map((f) => <span key={f.id}><b>{f.nom}</b><em className="fini">fait</em></span>),
+    ...[...faites].map(([nom, n]) => <span key={nom}><b>{nom}</b>{n > 1 && <small>{n} fois</small>}<em className="fini">fait</em></span>),
   ]
-  const place = LIGNES[suivant ? 0 : 1], trop = lignes.length - place
+  const suivant = j?.aFaire[0], manque = !suivant && j?.manquee, apres = jour === ce && !suivant && !manque ? prochaine(p, d.historique, t) : null
   return (
     <section className="plan">
-      <Bande prog={p} cat={cat} d={d} suivi semaine={semaine} choisi={jour} toucher={setJour} changerSemaine={(l) => setJour(l === lundi(t) ? ce : plusJours(l, 0))} />
+      <Bande prog={p} cat={cat} d={d} semaine={semaine} choisi={jour} toucher={setJour} changerSemaine={(l) => setJour(l === lundi(t) ? ce : l)} mois="salle/mois" />
       <div className="plan-bas">
-        <a href={`#/programme/${p.id}/jour/${enDate(jour)}`} aria-live="polite">
-          <span className="plan-jour">{jour === ce ? 'Aujourd’hui' : majuscule(texteJour(jour, t))}{trop > 0 && `, et ${trop} de plus`}</span>
-          <span className={`plan-quoi ${lignes.length ? '' : 'repos'}`}>{lignes.length ? lignes.slice(0, place) : <b>Repos</b>}</span>
+        <a href={`#/salle/jour/${enDate(jour)}`} aria-live="polite">
+          <span className="plan-jour">{jour === ce ? 'Aujourd’hui' : majuscule(texteJour(jour, t))}{lignes.length > 2 && `, et ${lignes.length - 2} de plus`}</span>
+          <span className={`plan-quoi ${lignes.length ? '' : 'repos'}`}>{lignes.length ? lignes.slice(0, 2) : <b>Repos</b>}</span>
           <Icone n="droite" />
         </a>
         {suivant && <a className="principal" href={`#/salle/lancer/${'seance' in suivant ? suivant.seance : suivant.cardio}`}><Icone n="jouer" />Commencer</a>}
+        {manque && <a className="ensuite" href={`#/salle/jour/${enDate(manque.t)}/${manque.id}`}>Pas fait {JOURS_SEMAINE[numeroJour(manque.t)]} : <b>{nomCase(manque, p, cat)}</b></a>}
+        {apres && <a className="ensuite" href={`#/salle/jour/${enDate(apres.t)}`}>Prochaine : <b>{nomCase(apres, p, cat)}</b>, {bientot(apres.t, ce)}</a>}
       </div>
     </section>
   )

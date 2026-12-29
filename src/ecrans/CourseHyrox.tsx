@@ -23,12 +23,12 @@ const quantite = (x: Quoi) => (x.exercice === 'course' ? '1\u00a0km' : texteQuan
 const detail = (x: Quoi) => quantite(x) + (x.poids !== null ? ` à ${texteKg(x.exercice, x.poids)}` : '')
 
 /** Avant de partir. */
-export function LancerCourse({ prog, profil, cat, d, racine, lancerCourse }: Contexte) {
+export function LancerCourse({ prog, profil, cat, d, lancerCourse }: Contexte) {
   const h = prog.hyrox!
   const c: Course = { qui: h.qui, division: h.division, maison: versionMaison(profil, cat) }
   const l = comparables(c, d.historique), m = meilleure(l)
   return (
-    <Feuille titre="Course complète" bouton="Fermer" fermer={racine} pied={!d.encours && <button className="principal" onClick={() => lancerCourse(h)}><Icone n="jouer" />Commencer</button>}>
+    <Feuille titre="Course complète" bouton="Fermer" fermer="programme" pied={!d.encours && <button className="principal" onClick={() => lancerCourse(h)}><Icone n="jouer" />Commencer</button>}>
       <p className="legende-mode">1 km, un atelier, huit fois. Le chrono ne s’arrête pas.</p>
       <ul className="liste">
         <li><span className="ligne"><span>Catégorie</span><em>{QUI[c.qui]} {DIVISIONS[c.division]}{c.maison ? ', maison' : ''}</em></span></li>

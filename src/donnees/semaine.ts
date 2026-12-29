@@ -63,6 +63,15 @@ export function proposerJours(p: Programme, t: number): Programme {
   return ranger({ ...p, plan: [...p.plan.filter((c) => 'cardio' in c), ...s.map((x, i): Case => ({ id: nouvelId(), jour: jours[i], le: t, seance: x.id }))] }, t)
 }
 
+/** La prochaine chose prévue, à partir de demain. On cherche deux mois devant. */
+export function prochaine(p: Programme, h: SeanceFaite[], t: number): Prevu | null {
+  for (let i = 0; i < 9; i++) {
+    const x = etatSemaine(p, h, t, plusJours(lundi(t), 7 * i)).find((y) => y.etat === 'prevu' && !y.c.saute)
+    if (x) return x.c
+  }
+  return null
+}
+
 /** Combien de jours tenir pour gagner sa semaine : les jours de séance prévus cette semaine-là ; sans séance, ceux de cardio ; sans rien, la réponse du profil. */
 export function joursPrevus(p: Programme | null, profil: Pick<Profil, 'jours'>, t: number): { jours: number; cardioSeul: boolean } {
   const l = p ? prevusSemaine(p, t) : [], jours = (x: Prevu[]) => new Set(x.map((c) => c.t)).size

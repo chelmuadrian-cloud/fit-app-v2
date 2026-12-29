@@ -327,23 +327,26 @@ ol.liste { list-style: none; padding: 0; margin: 0; }
 .accueil .plan, .accueil .deux { flex: none; }
 .plan { border: 1px solid var(--trait); border-radius: 20px; background: var(--carte); overflow: hidden; }
 .plan .bande { padding: 8px 8px 0; }
-.plan a:not(.principal) { display: grid; grid-template-columns: 1fr 18px; align-items: center; align-content: center; gap: 2px 10px; min-height: 78px; padding: 10px 14px; }
+.plan-bas > a:not(.principal, .ensuite) { display: grid; grid-template-columns: 1fr 18px; align-items: center; align-content: center; gap: 2px 10px; min-height: 78px; padding: 10px 14px; }
 /* toujours la même taille, quel que soit le jour touché : rien ne bouge autour */
-.plan .bande button { min-height: 92px; gap: 4px; padding: 7px 0 5px; }
-.plan-bas { height: 148px; display: flex; flex-direction: column; }
-.plan-bas > a:not(.principal) { flex: 1; min-height: 0; padding-block: 6px 5px; }
+.plan .bande button { min-height: 77px; gap: 4px; padding: 7px 0 5px; }
+.plan-bas { height: 144px; margin-top: 10px; border-top: 1px solid #2f5875; display: flex; flex-direction: column; }
+.plan-bas > a:not(.principal, .ensuite) { flex: 1; min-height: 0; padding-block: 6px 4px; }
 .plan-bas > .principal { flex: none; width: auto; min-height: 50px; margin: 0 9px 9px; }
+.plan .ensuite { flex: none; display: block; min-height: 46px; margin: 0 14px; padding: 11px 0; border-top: 1px solid #2f5875; color: var(--doux); font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ensuite b { color: var(--encre); font-weight: 650; }
 .plan-bas .badge { flex: none; }
 .plan-jour { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* « Mon sport » : un symbole par jour, et pas de bouton dans le cadre, il est en bas */
-.plan-sport .bande button { min-height: 77px; }
-.plan-sport .plan-bas { height: 90px; }
+.plan-sport .plan-bas { height: 84px; }
 .ses-sports { display: flex; justify-content: center; gap: 2px; }
 .ses-sports > i { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; }
 .bande .ses-sports .icone { width: 20px; height: 20px; stroke-width: 2; color: var(--encre); }
 .bande [aria-current] .ses-sports .icone { color: var(--profond); }
+.bande .ses-sports .non { opacity: 0.45; }
+.bande .ses-sports .i-fait { width: 16px; height: 16px; stroke-width: 3.4; }
 .bande .ses-sports .fait { background: var(--turquoise); }
-.bande .ses-sports .fait .icone { color: var(--profond); stroke-width: 2.2; }
+.bande .ses-sports .fait .icone { color: var(--profond); }
 .bande [aria-current] .ses-sports .fait { background: var(--profond); }
 .bande [aria-current] .ses-sports .fait .icone { color: var(--turquoise); }
 .deux-sports > i { width: 20px; height: 20px; }
@@ -352,11 +355,12 @@ ol.liste { list-style: none; padding: 0; margin: 0; }
 .plan-jour { grid-column: 1; font-size: 14px; color: var(--doux); }
 .plan-quoi { grid-column: 1; display: grid; gap: 5px; }
 .plan-quoi > span { display: flex; align-items: center; gap: 9px; }
-.plan-quoi b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
-.plan-quoi small, .plan-quoi em { flex: none; margin-left: auto; }
+.plan-quoi b { min-width: 0; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+.plan-quoi small, .plan-quoi em { flex: none; }
+.plan-quoi b { flex: 1; }
 .plan-quoi em { color: var(--jaune); font-size: 14px; font-weight: 600; }
 .plan-quoi em.fini { color: var(--turquoise); }
-.plan a:not(.principal) > .icone { grid-column: 2; grid-row: 1 / 3; }
+.plan-bas > a:not(.principal, .ensuite) > .icone { grid-column: 2; grid-row: 1 / 3; }
 .plan-vide { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 16px; border: 1px solid var(--jaune); border-radius: 18px; background: var(--carte); }
 .plan-vide b { flex: 1; }
 .plan-vide > .icone:first-child { color: var(--jaune); }
@@ -426,9 +430,9 @@ ol.liste { list-style: none; padding: 0; margin: 0; }
 .ma-semaine { display: grid; gap: 6px; }
 .semaine-nav { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; }
 .semaine-nav h2 { margin: 0; font-size: 17px; color: var(--encre); font-weight: 700; }
-.semaine-nav > button:not(.rond) { justify-self: center; min-height: 44px; padding: 2px 18px; display: grid; justify-items: center; line-height: 1.2; border: 1px solid var(--trait); border-radius: 22px; background: var(--carte); }
-.semaine-nav > button b { font-size: 15px; font-weight: 700; }
-.semaine-nav > button small { font-size: 13px; color: var(--jaune); font-weight: 600; }
+.semaine-nav > :is(a, button):not(.rond) { justify-self: center; min-height: 44px; padding: 2px 18px; display: grid; justify-items: center; line-height: 1.2; border: 1px solid var(--trait); border-radius: 22px; background: var(--carte); }
+.semaine-nav > :is(a, button) b { font-size: 15px; font-weight: 700; }
+.semaine-nav > :is(a, button) small { font-size: 13px; color: var(--jaune); font-weight: 600; }
 .bande { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; touch-action: pan-y; }
 .bande.suite { animation: semaine-suite 0.2s ease-out; }
 .bande.retour { animation: semaine-retour 0.2s ease-out; }
@@ -436,21 +440,18 @@ ol.liste { list-style: none; padding: 0; margin: 0; }
 @keyframes semaine-retour { from { opacity: 0.3; transform: translateX(-34px); } }
 .plan .semaine-nav { padding: 8px 8px 0; }
 :is(.semaine-nav, .mois-nav) .rond .icone { width: 22px; height: 22px; color: var(--encre); stroke-width: 2.4; }
-.bande .non { background: transparent; color: var(--doux); text-decoration: line-through; }
 .bande time { font-size: 16px; line-height: 1; font-weight: 600; }
 .bande button { display: grid; align-content: start; justify-items: center; gap: 5px; min-height: 66px; padding: 8px 0 6px; border: 1px solid var(--trait); border-radius: 13px; background: var(--touche); }
 .bande .libre { background: transparent; border-color: #2f5875; }
 .bande span { font-size: 13px; line-height: 1; color: var(--doux); }
-.bande b { min-width: 24px; padding: 3px 4px; border-radius: 7px; background: var(--profond); font-size: 14px; line-height: 1; font-weight: 700; text-align: center; }
 .bande .icone { width: 17px; height: 17px; stroke-width: 2.6; color: var(--doux); }
 .bande .fini { border-color: var(--turquoise); }
-.bande .fini b, .bande .fini .icone { color: var(--turquoise); }
+.bande .fini .icone { color: var(--turquoise); }
 .bande .fini .icone { stroke-width: 3.4; }
 .bande .rate { border-color: var(--jaune); border-style: dashed; }
 .bande [aria-current] time { color: var(--profond); }
 .bande [aria-current] { background: var(--jaune); border: 1px solid var(--jaune); }
-.bande [aria-current] span, .bande [aria-current] .non, .bande [aria-current] .icone { color: var(--profond); }
-.bande [aria-current] b:not(.non) { color: var(--jaune); }
+.bande [aria-current] span, .bande [aria-current] .icone { color: var(--profond); }
 /* « Mon sport » : le symbole d'un jour fait ou d'aujourd'hui se fondait dans sa case */
 .bande [aria-pressed='true'] { box-shadow: 0 0 0 2px var(--carte), 0 0 0 4px var(--turquoise); }
 .jours { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
@@ -475,29 +476,28 @@ i.prevu { border-color: var(--jaune) !important; }
 .legende span { display: flex; align-items: center; gap: 6px; }
 
 /* ---- Programme ---- */
-.programmes { display: grid; gap: 9px; align-content: start; grid-auto-rows: max-content; }
-.programmes > li { border: 1px solid var(--trait); border-radius: 18px; background: var(--carte); overflow: hidden; }
-.programmes > .suivi { border-color: var(--turquoise); box-shadow: inset 0 0 0 1px var(--turquoise); }
-.tete-prog { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; min-height: 52px; }
-.tete-prog h2 { min-width: 0; margin: 0; color: var(--encre); font-size: inherit; line-height: 1.3; }
-.tete-prog .coche { align-self: stretch; }
-.tete-prog .rond { margin-right: 8px; }
-.ouvrir { grid-column: 2 / 4; display: grid; grid-template-columns: minmax(0, 1fr) 18px; align-items: center; gap: 0 10px; min-height: 52px; padding: 4px 14px 4px 0; border: 0; line-height: 1.3; background: none; text-align: left; }
-.ouvrir > .icone { grid-column: 2; grid-row: 1 / 3; }
-.contenu-prog { display: grid; gap: 9px; grid-template-columns: minmax(0, 1fr); padding: 0 9px 9px; }
-.contenu-prog .ligne { min-height: 48px; padding-block: 4px; }
-.contenu-prog .deux-lignes { line-height: 1.24; }
-.contenu-prog .deux .secondaire { min-height: 44px; }
-.contenu-prog .liste, .contenu-prog .tuile { background: var(--fond); }
-.coche { display: grid; place-items: center; padding: 0; border: 0; background: none; }
-.coche span { width: 28px; height: 28px; display: grid; place-items: center; border: 2px solid #6f90a6; border-radius: 50%; }
-.coche[aria-checked='true'] span { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); }
-.coche .icone { width: 17px; height: 17px; stroke-width: 3.2; }
-.nom-prog b { font-size: 18px; font-weight: 650; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nom-prog { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.lieu { flex: none; display: grid; color: var(--doux); }
-.lieu .icone { width: 19px; height: 19px; stroke-width: 2; }
-.nom-prog em { flex: none; padding: 1px 9px; border-radius: 10px; background: #3fd6cd2b; color: var(--turquoise); font-size: 13px; font-weight: 650; }
+/* une liste déroulante : le programme en cours, puis tous les autres quand on la touche */
+.en-cours-prog { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 8px 16px; border: 1px solid var(--turquoise); border-radius: 16px; background: var(--carte); color: var(--encre); text-align: left; }
+.en-cours-prog > span { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
+.en-cours-prog small { color: var(--turquoise); font-size: 14px; font-weight: 650; }
+.en-cours-prog b { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.en-cours-prog > .icone { width: 24px; height: 24px; color: var(--turquoise); stroke-width: 2.6; }
+.deroule { position: fixed; max-width: none; margin: 0; padding: 0; border: 1px solid var(--turquoise); border-radius: 16px; background: var(--carte); color: var(--encre); overflow: hidden; }
+.deroule[open] { display: flex; flex-direction: column; animation: derouler 0.2s cubic-bezier(0.2, 0.85, 0.3, 1); }
+.deroule::backdrop { background: #04101cb3; animation: venir 0.2s; }
+@keyframes derouler { from { clip-path: inset(0 0 calc(100% - 62px) 0 round 16px); } to { clip-path: inset(0 round 16px); } }
+.deroule > .en-cours-prog { flex: none; min-height: 60px; border: 0; border-bottom: 1px solid var(--turquoise); border-radius: 0; }
+.deroule ul { min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 0; list-style: none; }
+.deroule li + li { border-top: 1px solid #2f5875; }
+.deroule .ligne { min-height: 56px; }
+.deroule .oui { background: #1d4a5a; }
+.deroule .oui .ligne > .icone { color: var(--turquoise); stroke-width: 3.2; }
+.deroule .nouveau { background: var(--fond); }
+.deroule .nouveau .icone { color: var(--jaune); }
+.lieu { flex: none; width: 22px; display: grid; place-items: center; color: var(--doux); }
+.lieu .icone { width: 20px; height: 20px; stroke-width: 2; }
+.puces-jours { flex: none; display: flex; gap: 5px; }
+.puces-jours i { padding: 3px 8px; border: 1px solid #4d7b98; border-radius: 9px; background: var(--profond); font-size: 13px; line-height: 1.3; font-weight: 650; font-style: normal; }
 .milieu-page { align-self: center; }
 .pile { display: grid; gap: 12px; }
 .choix { display: grid; align-content: center; gap: 2px; min-height: 68px; padding: 10px 16px; border: 1px solid var(--trait); border-radius: 16px; background: var(--carte); text-align: left; }
@@ -508,7 +508,6 @@ i.prevu { border-color: var(--jaune) !important; }
 .avis { display: flex; align-items: center; gap: 7px; margin: -4px 4px; font-size: 14px; color: var(--doux); }
 .avis .icone { width: 17px; height: 17px; color: var(--jaune); }
 .manque { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border: 1px dashed var(--jaune); border-radius: 16px; }
-a.manque { grid-template-columns: 1fr auto; min-height: 58px; padding-right: 12px; }
 .manque span { display: grid; line-height: 1.25; }
 .manque b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .manque button, .manque a { min-height: 42px; display: grid; place-items: center; padding: 0 15px; border: 1px solid var(--trait); border-radius: 21px; background: var(--carte); font-weight: 650; }
@@ -859,26 +858,28 @@ section { display: grid; gap: 10px; }
   .en-course .geant { font-size: 54px; }
   .chrono b { font-size: 25px; }
   .bande button { min-height: 58px; }
-  .plan a:not(.principal) { min-height: 62px; padding-block: 8px; }
-  /* trop bas pour deux étages : le bouton se met à côté */
   .accueil .corps { gap: 8px; padding-block: 8px; }
-  .plan-bas { height: 82px; flex-direction: row; align-items: center; }
-  .plan-bas > a:not(.principal) { min-width: 0; padding-right: 10px; }
-  .plan-bas > .principal { min-height: 48px; margin: 0 10px 0 0; padding-inline: 14px; font-size: 16px; }
-  .plan-sport .plan-bas { height: 60px; }
-  .plan-sport .bande button, .seances-sport .bande button { min-height: 69px; gap: 3px; padding: 5px 0 3px; }
+  .plan .bande button, .seances-sport .bande button { min-height: 69px; gap: 3px; padding: 5px 0 3px; }
   .ses-sports:not(.deux-sports) > i { width: 24px; height: 24px; }
-  .plan-sport .semaine-nav { padding-top: 4px; }
-  .plan-sport .ma-semaine, .seances-sport .ma-semaine { gap: 3px; }
-  .plan-sport .bande { padding-top: 4px; }
-  .accueil:has(.plan-sport) .portrait { min-height: 70px; }
-  .plan-sport .plan-bas > a:not(.principal) { padding-block: 0; }
+  .plan .semaine-nav { padding-top: 4px; }
+  .plan .ma-semaine, .seances-sport .ma-semaine { gap: 3px; }
+  .plan .bande { padding-top: 4px; }
+  .plan-bas { height: 84px; margin-top: 7px; }
+  .plan-bas > a:not(.principal, .ensuite) { min-width: 0; min-height: 0; padding-block: 2px; }
+  .plan .ensuite { min-height: 34px; padding-block: 6px; }
+  .plan-quoi.repos b { font-size: 20px; line-height: 1.2; }
+  .plan-bas:has(.plan-quoi > span + span) .ensuite { display: none; }
+  /* trop bas pour deux étages : le bouton se met à côté */
+  .plan-bas:has(> .principal) { flex-direction: row; align-items: center; }
+  .plan-bas > .principal { min-height: 48px; margin: 0 10px 0 0; padding-inline: 14px; font-size: 16px; }
+  .plan-bas:has(> .principal) > a:not(.principal) { grid-template-columns: 1fr; padding-right: 10px; }
+  .plan-bas:has(> .principal) :is(.plan-quoi small, a:not(.principal) > .icone) { display: none; }
+  .plan-sport .plan-bas { height: 60px; margin-top: 4px; }
   /* deux choses ce jour-là : le jour se lit déjà dans la bande */
   .plan-sport .plan-jour:has(+ .plan-quoi > span + span) { display: none; }
+  .accueil:has(.plan-sport) .portrait { min-height: 66px; }
   .seances-sport.fixe .corps > .defile { min-height: 132px; }
   .seances-sport .corps { gap: 9px; padding-block: 9px; }
-  .plan-bas:has(> .principal) :is(.plan-quoi small, .plan-quoi .badge, a:not(.principal) > .icone) { display: none; }
-  .plan-bas:has(> .principal) > a:not(.principal) { grid-template-columns: 1fr; }
 }
 @media (max-width: 350px) {
   .compteur { grid-template-columns: 1fr 44px 74px 44px; }
@@ -889,9 +890,10 @@ section { display: grid; gap: 10px; }
   .jours button { font-size: 13px; }
   .bande, .jours { gap: 4px; }
   .semaine-nav h2 { font-size: 15px; }
-  .nom-prog em { display: none; }
-  .contenu-prog small { font-size: 13px; letter-spacing: -0.01em; }
-  .contenu-prog .ligne { padding-inline: 10px; gap: 9px; }
+  .semaine-nav > :is(a, button):not(.rond) { padding-inline: 10px; }
+  .semaine-nav > :is(a, button) b { font-size: 14px; letter-spacing: -0.02em; white-space: nowrap; }
+  .puces-jours { gap: 3px; }
+  .puces-jours i { padding: 3px 6px; }
   .segments button { font-size: 14px; }
   .deux > .segments button { padding-inline: 3px; font-size: 14px; }
   .barre .segments button { padding: 2px 8px; font-size: 14px; }
