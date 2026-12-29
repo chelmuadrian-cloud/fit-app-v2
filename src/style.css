@@ -38,6 +38,9 @@ a { color: inherit; text-decoration: none; }
 .ecran { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .barre { flex: none; display: grid; grid-template-columns: 44px 1fr minmax(44px, auto); align-items: center; gap: 8px; min-height: calc(60px + var(--haut)); padding: calc(8px + var(--haut)) 16px 8px; background: var(--profond); border-bottom: 1px solid var(--trait); }
 .barre h1 { display: flex; justify-content: center; align-items: center; font-size: 18px; white-space: nowrap; }
+/* le logo devant le nom de l'app */
+.drapeau { flex: none; height: 32px; margin-right: 9px; }
+.barre h1 > .drapeau + span { overflow: hidden; text-overflow: ellipsis; }
 h1 > span:first-child, .feuille h2 > span:first-child { overflow: hidden; text-overflow: ellipsis; }
 /* un long titre se raccourcit le temps de la coche */
 .barre h1:has(.fait > i) > span:first-child { max-width: calc(100% - 52px); }

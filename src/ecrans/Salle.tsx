@@ -13,6 +13,7 @@ import { Bravos, Vue } from './Amis'
 import { Etoiles } from './Boutique'
 import { Bulle } from './Bulle'
 import { Ecran, Icone } from './Cadre'
+import { Drapeau } from './Drapeau'
 import { CADRAGES, Portrait } from './Portrait'
 import { installee, Installer } from './Installer'
 import { Bande, DIT, lettre, majuscule } from './Semaine'
@@ -21,7 +22,7 @@ import { Bande, DIT, lettre, majuscule } from './Semaine'
 export function Salle({ d }: { d: Donnees }) {
   if (!d.profil) {
     return (
-      <Ecran titre={NOM} classe="accueil" pied={<a className="principal" href="#/salle/mode">Commencer</a>}>
+      <Ecran titre={NOM} logo={<Drapeau />} classe="accueil" pied={<a className="principal" href="#/salle/mode">Commencer</a>}>
         <div className="portrait"><img className="plein" src={`${import.meta.env.BASE_URL}3d/lieux/depart.webp`} alt="Deux personnages dans la salle en plein air" /></div>
         {SERVEUR && <a className="secondaire" href="#/moi/compte">J’ai un code</a>}
         {!installee() && <Installer />}

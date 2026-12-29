@@ -2,18 +2,36 @@
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
-    <title>fit-app 2</title>
+    <title>Fit App</title>
     <meta name="description" content="Crée ton programme de musculation, suis tes séances et remplis ta salle." />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0b1f33" />
-    <meta name="apple-mobile-web-app-title" content="fit-app 2" />
+    <meta name="apple-mobile-web-app-title" content="Fit App" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
     <link rel="icon" href="%BASE_URL%icones/icone-192.png" type="image/png" />
     <link rel="apple-touch-icon" href="%BASE_URL%icones/icone-180.png" />
+    <!-- L'ouverture (src/ouverture.ts) : le drapeau s'affiche avant même que l'app soit chargée, à la place et à la taille qu'il a sur l'écran d'Android. -->
+    <style>
+      body { margin: 0; background: #0b1f33; }
+      #ouverture { position: fixed; inset: 0; z-index: 9999; background: #0b1f33; touch-action: none; animation: lacher 0s 12s forwards; }
+      #ouverture > svg { position: absolute; left: 50%; top: calc(50% + var(--decale, 0px)); width: 192px; height: 192px; margin: -96px 0 0 -96px; }
+      #ouverture > canvas { display: block; width: 100%; height: 100%; }
+      #ouverture.peinte { background: none; }
+      #ouverture.part { opacity: 0; transition: opacity 0.15s; }
+      .deja #ouverture { display: none; }
+      @keyframes lacher { to { visibility: hidden; } }
+    </style>
+    <script>
+      try { if (sessionStorage.getItem('fitv2-ouverte')) document.documentElement.className = 'deja' } catch (e) {}
+      if (/Android/.test(navigator.userAgent) && matchMedia('(display-mode: standalone)').matches) document.documentElement.style.setProperty('--decale', -Math.max(0, Math.min(40, (screen.height - innerHeight) / 2)) + 'px')
+    </script>
   </head>
   <body>
     <div id="app"></div>
+    <div id="ouverture" aria-hidden="true">
+      <svg viewBox="-60 -60 120 120"><path d="M-43 -45V50" stroke="#f4fbfa" stroke-width="4" stroke-linecap="round" /><path d="M-36 -36.85L-16 -38.6L-16 -18.6L-36 -16.85ZM4 -40.35L24 -42.1L24 -22.1L4 -20.35ZM-16 -18.6L4 -20.35L4 -0.35L-16 1.4ZM24 -22.1L44 -23.85L44 -3.85L24 -2.1ZM-36 3.15L-16 1.4L-16 21.4L-36 23.15ZM4 -0.35L24 -2.1L24 17.9L4 19.65ZM-16 21.4L4 19.65L4 39.65L-16 41.4ZM24 17.9L44 16.15L44 36.15L24 37.9Z" fill="#f4fbfa" /><path d="M-36 -36.85L44 -43.85L44 36.15L-36 43.15Z" fill="none" stroke="#f4fbfa" stroke-width="3.5" stroke-linejoin="round" /><path d="M4 -20.35L24 -22.1L24 -2.1L4 -0.35Z" fill="#ffd21f" stroke="#3fd6cd" stroke-width="3.2" stroke-linejoin="round" /><path d="M20 -5.75L28 -6.45L28 1.55L20 2.25Z" fill="#3fd6cd" stroke="#0a1a2b" stroke-width="1.6" stroke-linejoin="round" /></svg>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

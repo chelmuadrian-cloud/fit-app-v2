@@ -31,6 +31,7 @@ import { actualiser, bientot } from './amis/cercle'
 import { entretenir, oublier, SERVEUR } from './compte/client'
 import { LISTES } from './synchro/fiches'
 import { apresEcriture, demarrer as demarrerSynchro, maintenant } from './synchro/moteur'
+import { direPret, ouvertureFinie } from './ouverture'
 import { reveillerSon } from './sons'
 import { aller, ECRANS, enArriere, lireAdresse, NOMBRE_QUESTIONS, noterNavigation, remplacerPar, retour, type Ecran } from './navigation'
 
@@ -82,12 +83,14 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     charger().then((x) => {
       if (fini) return
       setD(x)
-      setNeuf(aMontrer(derniereVue(), !!x.profil))
+      direPret(!!x.encours)
+      // par-dessus l'accueil, jamais par-dessus l'animation d'ouverture
+      void ouvertureFinie.then(() => { if (!fini) setNeuf(aMontrer(derniereVue(), !!x.profil)) })
       if (!x.profil) noterVue()
       arreter = demarrerSynchro(relire)
       // les bravos reçus, et ce que je montre : sans réseau, on garde ce qu'on sait
       void actualiser(x).catch(() => {})
-    }, () => setProbleme('Impossible de lire tes données sur ce téléphone. Ferme l’app et rouvre-la. Rien n’a été effacé.'))
+    }, () => { direPret(false); setProbleme('Impossible de lire tes données sur ce téléphone. Ferme l’app et rouvre-la. Rien n’a été effacé.') })
     return () => { fini = true; arreter(); removeEventListener('hashchange', suivre); document.removeEventListener('visibilitychange', revenir) }
   }, [])
 

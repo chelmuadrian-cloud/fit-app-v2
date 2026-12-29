@@ -1,6 +1,6 @@
-# fit-app 2 : consignes de travail
+# Fit App : consignes de travail
 
-Version 2 de fit-app, développée à côté de l'actuelle (dépôt `fit-app`, en ligne sous `/fit-app/`). À la fin, elle sera ramenée dans `fit-app`, à la même adresse et avec sa base d'origine.
+L'app officielle (dépôt `fit-app-v2`). L'ancienne, dépôt `fit-app`, en ligne sous `/fit-app/`, ne change plus : elle reste le temps que chacun passe à celle-ci avec sa sauvegarde. Ne pas la supprimer sans l'accord du propriétaire.
 
 Lire `docs/SUIVI.md` au début de chaque séance, dire en 3 lignes où on en est et proposer la suite.
 
@@ -23,7 +23,8 @@ Lire `docs/SUIVI.md` au début de chaque séance, dire en 3 lignes où on en est
 - Images de la personne : `tenue.js` (habits), `vestiaire.js` (peau, cheveux, accessoires, matériel), `atelier.js` (lumière, lieux, cadrages), reliés par `src/atelier.ts`. Une image se dessine une fois puis se garde ; augmenter `VERSION` dans `src/atelier.ts` si le dessin change. Décors et carte commune : `outils/carte/rendre.py` ; places sur la carte : `src/amis/carte.ts` ; vignettes : `outils/3d/vignettes.py`.
 - La 3D a son propre cache : une mise à jour ne la retélécharge que si elle change.
 - Le domaine est partagé : tout ce qui distingue l'app est dans `src/identite.ts` (nom, chemin, base, préfixe des caches et des réglages, marque des sauvegardes), à répéter dans `index.html` et `public/manifest.webmanifest`. Les caches commencent par `fitv2-`, jamais par `fit-app-`, que fit-app efface. `src/separation.test.ts` le vérifie.
-- Icônes : `python3 outils/icones/icones.py` (la vraie app et la version d'essai).
+- Icônes : `python3 outils/icones/icones.py` (la vraie app et la version d'essai). Deux icônes « masque » : la petite, turquoise, pour l'écran d'accueil ; la grande, bleu nuit, pour l'écran qu'Android affiche pendant l'ouverture.
+- Ouverture (`src/ouverture.ts`, `src/drapeau.ts`) : le drapeau immobile est dans `index.html`, affiché avant l'app ; l'animation repart du même endroit. Une mesure changée là se change aussi dans la page et l'icône, un test le vérifie. Rien ne s'ouvre ni ne se dessine pendant ce temps (`ouvertureFinie`).
 - Version d'essai (`npm run essai`, `essai/`, `.github/workflows/essai.yml`) : `git push origin ma-branche:essai --force` la met en ligne chez Cloudflare, à une adresse à part. Ses données sont séparées par le téléphone lui-même ; elle n'a pas de compte. Seuls le nom, l'icône et le chemin diffèrent (`identite(essai)`). En pause tant que le propriétaire est seul sur l'app (il le dira) ; ensuite : d'abord son essai, puis la fusion.
 - « Quoi de neuf » (`src/nouveautes.ts`) : ajouter une entrée de trois lignes au plus quand une publication change quelque chose de visible, avec le numéro de cette version.
 - Serveur des comptes dans `serveur/` : un Worker Cloudflare et une base D1. `src/index.ts` n'exporte que le Worker, tout est dans `src/comptes.ts`. Une nouvelle route se déclare dans `ROUTES` avec qui y a droit (`tous`, `compte`, `admin`) ; elle agit sur le compte du jeton, jamais sur un identifiant reçu. Aucun code ni jeton en clair dans la base, les journaux ou les réponses d'erreur.

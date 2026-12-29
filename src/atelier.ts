@@ -6,6 +6,7 @@ import { parDate } from './donnees/progres'
 import { SPORTS, type LieuSport } from './donnees/sport'
 import { trophees } from './donnees/trophees'
 import { PREFIXE } from './identite'
+import { ouvertureFinie } from './ouverture'
 import { chargerScripts, mouvement } from './scene3d'
 
 /** À changer quand la 3D ou les décors changent : les images gardées sont alors refaites. */
@@ -84,6 +85,8 @@ function uneFois(cle: string, encore: () => boolean, apres: boolean, pret: Promi
     const c = await ouvrirCache(), gardee = await c?.match(adresse(cle)).catch(() => undefined)
     if (gardee) return retenir(cle, await gardee.blob())
     if (!encore()) return null
+    // dessiner occupe le téléphone : l'animation d'ouverture passe avant
+    await ouvertureFinie
     await pret
     if (!encore()) return null
     await chargerScripts(['tenue', 'vestiaire', 'atelier'])

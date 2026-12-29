@@ -4,6 +4,7 @@ import { decorDe, dessiner, lookDe, maTenue, ouEst } from '../atelier'
 import { totalGagne } from '../donnees/boutique'
 import { dateCourte } from '../donnees/progres'
 import { comptees, FAMILLES, trophees, type Famille, type Trophee } from '../donnees/trophees'
+import { peindreDrapeau } from '../drapeau'
 import { NOM } from '../identite'
 import { donner } from '../partager'
 import { CHIFFRE, dessinMedaille, metal } from './Medaille'
@@ -125,6 +126,11 @@ async function imageDuMur(l: Trophee[], seances: number, points: number, photo: 
   }
   g.fillStyle = '#3fd6cd'
   g.font = titre(32)
-  g.fillText(NOM, L / 2, c.height - 44)
+  // le drapeau, puis le nom, sur une ligne
+  const large = g.measureText(NOM).width, drapeau = 42
+  g.fillText(NOM, L / 2 + (drapeau + 12) / 2, c.height - 44)
+  g.translate(L / 2 - (large + 12) / 2, c.height - 55)
+  g.scale(drapeau / 91, drapeau / 91)
+  peindreDrapeau(g)
   return new Promise((ok, non) => c.toBlob((b) => (b ? ok(b) : non(new Error('image vide'))), 'image/png'))
 }

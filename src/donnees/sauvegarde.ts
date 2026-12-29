@@ -22,10 +22,10 @@ export function lireSauvegarde(texte: string): { sauvegarde: Sauvegarde } | { er
   try {
     x = JSON.parse(texte)
   } catch {
-    return { erreur: 'Ce fichier n’est pas une sauvegarde de fit-app.' }
+    return { erreur: 'Ce fichier n’est pas une sauvegarde de Fit App.' }
   }
   if (!x || typeof x !== 'object' || typeof x.app !== 'string' || !Object.hasOwn(CONNUES, x.app) || typeof x.format !== 'number') {
-    return { erreur: 'Ce fichier n’est pas une sauvegarde de fit-app.' }
+    return { erreur: 'Ce fichier n’est pas une sauvegarde de Fit App.' }
   }
   if (x.format > CONNUES[x.app]) return { erreur: 'Cette sauvegarde vient d’une version plus récente. Mets d’abord l’app à jour.' }
   const d = lireDonnees(x)

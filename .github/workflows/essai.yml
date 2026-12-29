@@ -31,7 +31,7 @@ jobs:
       - run: |
           adresse=$(grep -o 'https://[a-z0-9.-]*\.workers\.dev' sortie.txt | head -1)
           for i in $(seq 1 20); do
-            if curl -fsS "$adresse/" | grep -q 'fit-app essai'; then echo "En ligne : $adresse" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+            if curl -fsS "$adresse/" | grep -q 'Fit App essai'; then echo "En ligne : $adresse" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
             sleep 5
           done
           echo "Publiée, mais elle ne répond pas."; exit 1
