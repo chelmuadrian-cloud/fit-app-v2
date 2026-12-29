@@ -20,6 +20,7 @@ import { Moi as MoiEnImage } from './Salle'
 import { installee, Installer } from './Installer'
 import { MonPoids } from './Poids'
 import { UneReponse } from './Questions'
+import { BulleAvis, TonAvis } from './Retours'
 import { LigneSoutien, Soutenir, useSoutien } from './Soutien'
 
 type Props = {
@@ -72,7 +73,7 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
   )
   return (
     <>
-      <Ecran titre="Mon profil" classe="accueil compact">
+      <Ecran titre="Mon profil" classe="accueil compact" action={<BulleAvis />}>
         {p ? (
           <>
             <MoiEnImage d={d} />
@@ -95,6 +96,7 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
         <LigneSoutien s={soutien} />
         <input ref={fichier} type="file" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde" onChange={(e) => { void ouvrir(e.target.files?.[0]); e.target.value = '' }} />
       </Ecran>
+      {SERVEUR && page[0] === 'avis' && <TonAvis />}
       {page[0] === 'installer' && <Feuille titre="Installer" fermer="moi"><Installer /></Feuille>}
       {page[0] === 'soutenir' && soutien && <Soutenir s={soutien} page={page[1]} />}
       {page[0] === 'effacer' && <Effacer d={d} connexion={connexion} effacer={effacer} dire={dire} />}

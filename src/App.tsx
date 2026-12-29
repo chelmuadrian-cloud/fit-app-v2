@@ -29,6 +29,7 @@ import { Trophees } from './ecrans/Trophees'
 import { useHorsLigne } from './hors-ligne/enregistrer'
 import { actualiser, bientot } from './amis/cercle'
 import { entretenir, oublier, SERVEUR } from './compte/client'
+import { envoyerEnAttente } from './compte/mes-avis'
 import { LISTES } from './synchro/fiches'
 import { apresEcriture, demarrer as demarrerSynchro, maintenant } from './synchro/moteur'
 import { direPret, ouvertureFinie } from './ouverture'
@@ -78,7 +79,8 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     addEventListener('hashchange', suivre)
     const revenir = () => { if (!document.hidden && actuelles.current) void actualiser(actuelles.current).catch(() => {}) }
     document.addEventListener('visibilitychange', revenir)
-    void entretenir()
+    void entretenir().then(envoyerEnAttente)
+    addEventListener('online', envoyerEnAttente)
     let arreter = () => {}, fini = false
     charger().then((x) => {
       if (fini) return
@@ -91,7 +93,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       // les bravos reçus, et ce que je montre : sans réseau, on garde ce qu'on sait
       void actualiser(x).catch(() => {})
     }, () => { direPret(false); setProbleme('Impossible de lire tes données sur ce téléphone. Ferme l’app et rouvre-la. Rien n’a été effacé.') })
-    return () => { fini = true; arreter(); removeEventListener('hashchange', suivre); document.removeEventListener('visibilitychange', revenir) }
+    return () => { fini = true; removeEventListener('online', envoyerEnAttente); arreter(); removeEventListener('hashchange', suivre); document.removeEventListener('visibilitychange', revenir) }
   }, [])
 
   const actuelles = useRef(d)
