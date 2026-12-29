@@ -6,7 +6,7 @@
  * et ses données ne peuvent pas toucher celles de la vraie app. Seuls le nom, l'icône et le chemin changent ici.
  */
 declare const __ESSAI__: boolean | undefined
-export const identite = (essai: boolean) => (essai ? { NOM: 'fit-app essai', CHEMIN: '/' } : { NOM: 'fit-app 2', CHEMIN: '/fit-app-v2/' })
+export const identite = (essai: boolean) => (essai ? { NOM: 'Fit App essai', CHEMIN: '/' } : { NOM: 'Fit App', CHEMIN: '/fit-app-v2/' })
 export const ESSAI = typeof __ESSAI__ !== 'undefined' && __ESSAI__
 export const { NOM, CHEMIN } = identite(ESSAI)
 export const NOM_BASE = 'fit-app-v2'

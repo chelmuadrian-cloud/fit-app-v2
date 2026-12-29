@@ -54,8 +54,8 @@ describe('la version d’essai', () => {
   const conf = JSON.parse(readFileSync('essai/wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, ''))
   it('a son nom, son chemin et ses icônes ; la vraie app garde les siens', () => {
     expect(ESSAI).toBe(false)
-    expect(identite(false)).toEqual({ NOM: 'fit-app 2', CHEMIN: '/fit-app-v2/' })
-    expect(identite(true)).toEqual({ NOM: 'fit-app essai', CHEMIN: '/' })
+    expect(identite(false)).toEqual({ NOM: 'Fit App', CHEMIN: '/fit-app-v2/' })
+    expect(identite(true)).toEqual({ NOM: 'Fit App essai', CHEMIN: '/' })
     for (const x of JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8')).icons) {
       expect(existsSync(`essai/${x.src}`)).toBe(true)
       expect(readFileSync(`essai/${x.src}`).equals(readFileSync(`public/${x.src}`))).toBe(false)

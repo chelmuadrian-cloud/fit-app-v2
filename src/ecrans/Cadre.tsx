@@ -85,9 +85,9 @@ const defilement = new Map<string, number>()
  * retour : l'écran du dessus. entete : ce qui reste fixe sous la barre.
  * fixe : la page ne défile pas, c'est le cadre marqué « defile » qui défile à l'intérieur.
  */
-/** choix : le titre s'ouvre, pour passer de « Ma salle » à « Mon sport ». */
-export function Ecran({ titre, choix, retour, action, entete, pied, classe = '', fixe = false, children }: {
-  titre: string; choix?: string; retour?: string | (() => void); action?: ReactNode; entete?: ReactNode; pied?: ReactNode; classe?: string; fixe?: boolean; children: ReactNode
+/** choix : le titre s'ouvre, pour passer de « Ma salle » à « Mon sport ». logo : devant le nom de l'app. */
+export function Ecran({ titre, logo, choix, retour, action, entete, pied, classe = '', fixe = false, children }: {
+  titre: string; logo?: ReactNode; choix?: string; retour?: string | (() => void); action?: ReactNode; entete?: ReactNode; pied?: ReactNode; classe?: string; fixe?: boolean; children: ReactNode
 }) {
   const corps = useRef<HTMLDivElement>(null)
   const [sens] = useState(sensActuel)
@@ -101,7 +101,7 @@ export function Ecran({ titre, choix, retour, action, entete, pied, classe = '',
     <main className={`ecran va-${sens} ${classe} ${fixe ? 'fixe' : ''}`}>
       <header className={retour ? 'barre' : 'barre racine'}>
         {retour && <Rond n="retour" nom="Retour" onClick={() => (typeof retour === 'string' ? revenir(retour) : retour())} />}
-        <h1>{choix ? <a className="titre" href={`#/${choix}`} aria-label={`${titre}, changer`}><span>{titre}</span><Icone n="bas" /></a> : <span>{titre}</span>}<Fait /></h1>
+        <h1>{logo}{choix ? <a className="titre" href={`#/${choix}`} aria-label={`${titre}, changer`}><span>{titre}</span><Icone n="bas" /></a> : <span>{titre}</span>}<Fait /></h1>
         {action ?? (retour ? <span /> : null)}
       </header>
       {entete && <div className="entete">{entete}</div>}

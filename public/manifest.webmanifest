@@ -1,7 +1,7 @@
 {
   "id": "/fit-app-v2/",
-  "name": "fit-app 2",
-  "short_name": "fit-app 2",
+  "name": "Fit App",
+  "short_name": "Fit App",
   "description": "Crée ton programme de musculation, suis tes séances et remplis ta salle.",
   "lang": "fr",
   "start_url": "/fit-app-v2/",
@@ -13,6 +13,7 @@
   "icons": [
     { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icones/icone-masque-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icones/icone-masque-332.png", "sizes": "332x332", "type": "image/png", "purpose": "maskable" },
+    { "src": "icones/icone-ouverture-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
