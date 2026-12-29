@@ -101,6 +101,7 @@ class Corps{constructor(s){const p16=dec(C['p'+s],Int16Array),p=lisse(s,Float32A
    const qf=qa(dn,roll*.5).multiply(qf0),qhd=qa(dn,roll).multiply(qf0);
    this.set('uarm'+S,sh,qu);this.set('farm'+S,a.e,qf);if(H.flat){const fd=r.fd.clone().normalize(),kn=r.kn,pn=v().crossVectors(kn,fd).multiplyScalar(s);qhd.slerp(quat(v(.12*s,H.flat>1?-.75:-.06,1),v(0,-1,-.01),fd,pn),H.fk??1)}
    if(H.kn){/* la main s'aligne sur l'axe tenu */const k0=r.kn.clone().applyQuaternion(qhd),k1=v(...H.kn);if(k0.dot(k1)<0)k1.negate();const ang=k0.angleTo(k1),qk2=new T.Quaternion().setFromUnitVectors(k0.normalize(),k1.normalize());qhd.premultiply(new T.Quaternion().slerp(qk2,Math.min(1,1.05/Math.max(ang,.01))*(H.kf??1)))}
+   if(H.wr){/* le poignet plie : positif, vers la paume */qhd.premultiply(qa(r.kn.clone().applyQuaternion(qhd).normalize(),s*H.wr))}
    this.set('hand'+S,a.w,qhd);
    const kn=r.kn.clone().applyQuaternion(qhd),pa=a.w.clone().add(this.off('hand'+S,'f3A'+S,qhd)),q1=qa(kn,s*cu*GR.a).multiply(qhd),q2=qa(kn,s*cu*GR.b).multiply(q1),q3=qa(kn,s*cu*GR.c).multiply(q2);for(const f of'2345'){const A='f'+f+'A'+S,Bb='f'+f+'B'+S,Cc='f'+f+'C'+S,o1=a.w.clone().add(this.off('hand'+S,A,qhd)),o2=o1.clone().add(this.off(A,Bb,q1));this.set(A,o1,q1);this.set(Bb,o2,q2);this.set(Cc,o2.clone().add(this.off(Bb,Cc,q2)),q3)}
    const pt=a.w.clone().add(this.off('hand'+S,'thumb'+S,qhd));const ct=H.th??cu;this.set('thumb'+S,pt,qa(kn,s*ct*GR.t).multiply(qa(this.off('hand'+S,'f3A'+S,qhd).normalize(),s*ct*GR.t1)).multiply(qhd));

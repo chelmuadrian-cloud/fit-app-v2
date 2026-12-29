@@ -53,6 +53,8 @@ export type Exercice = {
   fixe?: [number, number]
   consigne: string
   perso?: boolean
+  /** Se choisit à la main ou comme remplacement, jamais dans le programme proposé. */
+  horsProposition?: true
   /** Une poulie avec une poignée dans chaque main : on peut compter « 2 × ». */
   poignees?: true
 }
@@ -60,7 +62,7 @@ export type Exercice = {
 const CORPS: Mat[][] = [[]]
 const estPrecision = (x: string): x is Precision => Object.hasOwn(PRECISIONS, x)
 const familles = (l: (Muscle | Precision)[]): Muscle[] => [...new Set(l.map((x) => (estPrecision(x) ? PRECISIONS[x].de : x)))]
-type Suite = Partial<Pick<Exercice, 'unite' | 'charge' | 'avance' | 'fixe' | 'gros' | 'secours' | 'cardio'>>
+type Suite = Partial<Pick<Exercice, 'unite' | 'charge' | 'avance' | 'fixe' | 'gros' | 'secours' | 'cardio' | 'poignees'>>
 const GROS: Role[] = ['genoux', 'fente', 'hanches', 'pousse', 'pousse-haut', 'tire', 'tire-haut']
 /** Dans muscles et aide, une partie s'écrit à la place de sa famille. */
 const ex = (id: string, nom: string, role: Role, vises: (Muscle | Precision)[], aident: (Muscle | Precision)[], maison: Mat[][] | null, consigne: string, x: Suite = {}): Exercice => ({
@@ -126,7 +128,52 @@ export const EXERCICES: Exercice[] = [
   ex('rameur-duree', 'Rameur à la durée', 'atelier', ['dorsaux', 'trapezes', 'cuisses'], ['biceps'], [['rameur']], 'Pousse avec les jambes, puis ouvre le buste, puis tire les bras.', { unite: 's', fixe: [300, 300], charge: false, cardio: true }),
   ex('skierg-duree', 'SkiErg à la durée', 'atelier', ['dorsaux'], ['abdos', 'triceps'], [['skierg']], 'Tire avec le buste et les abdos, puis finis avec les bras.', { unite: 's', fixe: [300, 300], charge: false, cardio: true }),
   ex('course-duree', 'Course à la durée', 'cardio', [], ['cuisses', 'mollets'], CORPS, 'Foulée courte et relâchée. Tu dois pouvoir parler.', { unite: 's', fixe: [600, 600], charge: false, cardio: true }),
+  // version 2.27 : ils se choisissent à la main ou comme remplacement, le programme proposé garde ses choix
+  ...([
+    ex('dips', 'Dips aux barres', 'pousse', ['pectoraux', 'triceps'], ['epaule-avant'], null, 'Bras tendus, puis descends jusqu’aux coudes à angle droit. Avec un lest, note son poids.', { avance: true }),
+    ex('ecartes-inclines', 'Écartés inclinés haltères', 'pousse', ['pectoraux'], ['epaule-avant'], [['halteres', 'banc']], 'Coudes à peine pliés, ouvre large sans descendre sous les épaules.', { gros: false }),
+    ex('ecartes-poulie', 'Écartés à la poulie', 'pousse', ['pectoraux'], ['epaule-avant'], [['poulie']], 'Un pas en avant, coudes souples. Ramène les mains l’une vers l’autre.', { gros: false, poignees: true }),
+    ex('curl-incline', 'Curl incliné haltères', 'biceps', ['biceps'], ['avantbras'], [['halteres', 'banc']], 'Bras à la verticale, derrière le buste. Seuls les avant-bras montent.'),
+    ex('curl-pupitre', 'Curl pupitre à la poulie', 'biceps', ['biceps'], ['avantbras'], null, 'Bras posés sur le pupitre. Descends sans tendre d’un coup.'),
+    ex('curl-marteau', 'Curl marteau', 'biceps', ['biceps', 'avantbras'], [], [['halteres']], 'Paumes face à face du début à la fin, coudes collés au corps.'),
+    ex('elevations-poulie', 'Élévations latérales à la poulie', 'epaules', ['epaule-cote'], ['trapezes'], [['poulie']], 'Une main à la fois, câble devant toi. Monte jusqu’à hauteur d’épaule.'),
+    ex('elevations-machine', 'Élévations latérales à la machine', 'epaules', ['epaule-cote'], ['trapezes'], null, 'Pousse avec les coudes, pas avec les mains. Épaules basses.'),
+    ex('oiseau-poulie', 'Oiseau à la poulie', 'epaules', ['epaule-arriere'], ['trapezes'], [['poulie']], 'Câbles croisés devant toi. Ouvre les bras à hauteur d’épaule.', { poignees: true }),
+    ex('oiseau-halteres', 'Oiseau haltères', 'epaules', ['epaule-arriere'], ['trapezes'], [['halteres']], 'Buste penché, dos plat. Ouvre les bras sur les côtés, sans élan.'),
+    ex('face-pull', 'Face pull', 'epaules', ['epaule-arriere'], ['trapezes', 'biceps'], [['poulie']], 'Tire la corde vers le visage, coudes hauts et écartés.'),
+    ex('triceps-tete', 'Extension triceps au-dessus de la tête', 'triceps', ['triceps'], ['avantbras'], [['halteres']], 'Coudes vers le haut et serrés. Descends derrière la tête, puis tends.'),
+    ex('triceps-inverse', 'Extension triceps prise inversée', 'triceps', ['triceps'], ['avantbras'], [['poulie']], 'Paumes vers le haut, coudes collés au corps. Tends complètement en bas.'),
+    ex('pull-over-poulie', 'Pull-over à la poulie', 'tire-haut', ['dorsaux'], ['triceps', 'epaule-arriere'], [['poulie']], 'Bras presque tendus. Amène la barre jusqu’aux cuisses, sans plier les coudes.', { gros: false }),
+    ex('tirage-serre', 'Tirage vertical prise serrée', 'tire-haut', ['dorsaux'], ['biceps', 'trapezes'], [['poulie']], 'Paumes face à face. Tire vers le haut de la poitrine, coudes près du corps.'),
+    ex('extension-lombaire', 'Extension lombaire au banc', 'hanches', ['lombaires'], ['fessiers', 'ischios'], null, 'Descends dos plat, puis remonte jusqu’à la ligne droite, sans te cambrer.', { gros: false }),
+    ex('shrugs-barre', 'Haussements d’épaules à la barre', 'tire', ['trapezes'], ['avantbras'], [['barre']], 'Bras tendus. Monte les épaules vers les oreilles, marque une pause, redescends.', { gros: false }),
+    ex('shrugs-halteres', 'Haussements d’épaules haltères', 'tire', ['trapezes'], ['avantbras'], [['halteres'], ['kettlebell']], 'Bras le long du corps. Monte les épaules vers les oreilles, sans les rouler.', { gros: false }),
+    ex('squat-bulgare', 'Squat bulgare', 'fente', ['cuisses', 'fessiers'], ['ischios'], [['halteres', 'banc'], ['kettlebell', 'banc']], 'Pied arrière sur le banc. Descends droit, le poids sur le pied avant.'),
+    ex('leg-extension', 'Leg extension', 'genoux', ['cuisses'], [], null, 'Dos contre le dossier. Tends les jambes, puis redescends lentement.', { gros: false }),
+    ex('leg-curl', 'Leg curl', 'hanches', ['ischios'], ['mollets'], null, 'Bassin plaqué sur le banc. Ramène les talons vers les fessiers.', { gros: false }),
+    ex('mollets-machine', 'Mollets à la machine', 'mollets', ['mollets'], [], null, 'Talons plus bas que la marche, puis monte haut. Genoux presque tendus.'),
+    ex('mollets-assis', 'Mollets assis', 'mollets', ['mollets'], [], null, 'Le coussin sur les genoux. Descends les talons, puis monte haut.'),
+    ex('curl-inverse', 'Curl inversé', 'avantbras', ['avantbras'], ['biceps'], [['barre'], ['halteres']], 'Paumes vers le bas, poignets droits, coudes collés au corps.'),
+    ex('poignets-flexion', 'Flexion des poignets', 'avantbras', ['avantbras'], [], [['halteres'], ['barre']], 'Avant-bras sur les cuisses, paumes vers le haut. Seuls les poignets bougent.'),
+    ex('poignets-extension', 'Extension des poignets', 'avantbras', ['avantbras'], [], [['halteres'], ['barre']], 'Avant-bras sur les cuisses, paumes vers le bas. Seuls les poignets bougent.'),
+    ex('crunch', 'Crunch', 'abdos', ['abdos'], [], CORPS, 'Enroule le haut du dos, le bas reste au sol. Ne tire pas sur la nuque.'),
+  ].map((e): Exercice => ({ ...e, horsProposition: true }))),
 ]
+
+/** D'autres noms, surtout anglais, pour la recherche seulement. */
+const AUTRES_NOMS: Record<string, string> = {
+  squat: 'back squats barbell', presse: 'leg press', goblet: 'goblet squats', 'squat-halteres': 'dumbbell squats', 'squat-corps': 'bodyweight squats air squats', fentes: 'lunges dumbbell', 'montees-banc': 'step ups', 'fentes-corps': 'lunges bodyweight',
+  souleve: 'deadlifts', 'souleve-roumain': 'romanian deadlifts rdl', 'hip-thrust': 'hip thrusts hip raises hip raisers glute bridge barre machine', swing: 'kettlebell swings', pont: 'glute bridge hip raises', mollets: 'calf raises standing',
+  developpe: 'bench press barbell', 'developpe-halteres': 'dumbbell bench press', 'developpe-incline': 'incline dumbbell press', pompes: 'push ups pushups', militaire: 'overhead press shoulder press military press ohp', 'militaire-elastique': 'band shoulder press overhead press', 'pompes-pike': 'pike push ups pushups',
+  'rowing-barre': 'barbell rows bent over', 'tirage-horizontal': 'seated cable rows', 'rowing-halteres': 'dumbbell rows', 'rowing-elastique': 'band rows', superman: 'back extensions', 'tirage-vertical': 'lat pulldowns pull downs wide grip', tractions: 'pull ups pullups chin ups',
+  elevations: 'lateral raises side raises dumbbell', curl: 'biceps curls dumbbell', 'curl-elastique': 'band curls', 'triceps-poulie': 'triceps pushdowns push downs cable', 'dips-banc': 'bench dips', gainage: 'planks planche', 'releve-jambes': 'hanging leg raises', farmers: 'farmers walk marche du fermier',
+  course: 'running run', corde: 'jump rope skipping', velo: 'bike cycling', rameur: 'rowing machine rower', 'fentes-sac': 'sandbag lunges', 'tapis-marche': 'treadmill walk', 'tapis-course': 'treadmill run', escalier: 'stairmaster stair climber', elliptique: 'elliptical',
+  dips: 'parallel bar dips lestes weighted', 'ecartes-inclines': 'incline dumbbell flyes flys chest', 'ecartes-poulie': 'cable flyes flys chest crossover', 'curl-incline': 'incline dumbbell curls', 'curl-pupitre': 'preacher curls cable larry scott', 'curl-marteau': 'hammer curls',
+  'elevations-poulie': 'cable lateral raises side raises', 'elevations-machine': 'machine lateral raises side raises', 'oiseau-poulie': 'cable reverse flyes flys rear delt', 'oiseau-halteres': 'dumbbell reverse flyes flys rear delt', 'face-pull': 'face pulls rear delt corde',
+  'triceps-tete': 'overhead triceps extensions french press', 'triceps-inverse': 'reverse grip triceps pushdowns push downs underhand', 'pull-over-poulie': 'straight arm pulldowns pull downs pullover', 'tirage-serre': 'close grip lat pulldowns pull downs', 'extension-lombaire': 'back extensions hyperextensions roman chair banc a lombaires',
+  'shrugs-barre': 'barbell shrugs', 'shrugs-halteres': 'dumbbell shrugs', 'squat-bulgare': 'bulgarian split squats fentes', 'leg-extension': 'leg extensions', 'leg-curl': 'lying leg curls hamstring', 'mollets-machine': 'standing calf raises machine', 'mollets-assis': 'seated calf raises',
+  'curl-inverse': 'reverse curls barbell', 'poignets-flexion': 'wrist curls', 'poignets-extension': 'reverse wrist curls wrist extensions', crunch: 'crunches sit ups',
+}
 
 /** Un exercice ajouté par la personne. */
 export type Perso = { id: string; nom: string; muscle: Muscle; precis?: Precision; materiel: Mat | 'salle' | 'corps'; unite: 'rep' | 's' }
@@ -193,10 +240,10 @@ export function travaille(e: Pick<Exercice, 'muscles' | 'aide' | 'precis' | 'pre
   if (p) return e.precis.includes(p) ? 'vise' : e.precisAide.includes(p) ? 'aide' : null
   return e.muscles.includes(m) ? 'vise' : e.aide.includes(m) ? 'aide' : null
 }
-/** 2 : le nom le dit. 1 : ses muscles le disent, même par leur nom savant. 0 : rien à voir. Accents et majuscules ne comptent pas. */
+/** 2 : le nom le dit, en français ou en anglais. 1 : ses muscles le disent, même par leur nom savant. 0 : rien à voir. Accents et majuscules ne comptent pas. */
 export function trouve(e: Exercice, cherche: string): 0 | 1 | 2 {
   const mots = sansAccent(cherche).split(/\s+/).filter(Boolean), dans = (t: string) => mots.every((m) => t.includes(m))
-  if (dans(sansAccent(e.nom))) return 2
+  if (dans(`${sansAccent(e.nom)} ${AUTRES_NOMS[e.id] ?? ''}`)) return 2
   const parties = [...e.muscles, ...e.precis]
   // un seul muscle doit répondre à tous les mots : « arrière cuisse » ne trouve pas un exercice d'arrière d'épaule et de cuisse
   return parties.some((x) => dans(`${sansAccent(estPrecision(x) ? `${MUSCLES[PRECISIONS[x].de]} ${PRECISIONS[x].nom}` : MUSCLES[x])} ${AUTRES_MOTS[x]}`)) ? 1 : 0

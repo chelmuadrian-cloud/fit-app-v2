@@ -96,8 +96,11 @@ export const DEPART: Record<string, number> = {
   squat: 0.35, presse: 0.7, goblet: 0.12, 'squat-halteres': 0.08, fentes: 0.06, souleve: 0.4, 'souleve-roumain': 0.3, 'hip-thrust': 0.4, swing: 0.12,
   developpe: 0.3, 'developpe-halteres': 0.1, 'developpe-incline': 0.09, militaire: 0.2, 'rowing-barre': 0.25, 'tirage-horizontal': 0.3, 'rowing-halteres': 0.1,
   'tirage-vertical': 0.35, elevations: 0.03, curl: 0.06, 'triceps-poulie': 0.12,
+  'ecartes-inclines': 0.05, 'ecartes-poulie': 0.05, 'curl-incline': 0.05, 'curl-pupitre': 0.12, 'curl-marteau': 0.06, 'elevations-poulie': 0.04, 'elevations-machine': 0.1, 'oiseau-poulie': 0.04, 'oiseau-halteres': 0.03, 'face-pull': 0.12,
+  'triceps-tete': 0.08, 'triceps-inverse': 0.1, 'pull-over-poulie': 0.15, 'tirage-serre': 0.35, 'shrugs-barre': 0.3, 'shrugs-halteres': 0.1, 'squat-bulgare': 0.05, 'leg-extension': 0.2, 'leg-curl': 0.15, 'mollets-machine': 0.3, 'mollets-assis': 0.2,
+  'curl-inverse': 0.1, 'poignets-flexion': 0.04, 'poignets-extension': 0.03,
 }
-const PAR_HALTERE = new Set(['squat-halteres', 'fentes', 'developpe-halteres', 'developpe-incline', 'rowing-halteres', 'elevations', 'curl'])
+const PAR_HALTERE = new Set(['squat-halteres', 'fentes', 'developpe-halteres', 'developpe-incline', 'rowing-halteres', 'elevations', 'curl', 'ecartes-inclines', 'curl-incline', 'curl-marteau', 'oiseau-halteres', 'shrugs-halteres', 'squat-bulgare', 'poignets-flexion', 'poignets-extension'])
 /** Au-delà, peser plus ne veut pas dire porter plus. */
 const CORPS_MAX = 80
 type Connu = Pick<Donnees, 'historique' | 'pesees' | 'profil'> & Partial<Pick<Donnees, 'genes'>>

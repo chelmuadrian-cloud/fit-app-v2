@@ -1,5 +1,6 @@
 import { possible, SANS_AVIS, VARIANTES, type Catalogue, type Exercice, type Muscle, MUSCLES, type Role } from './exercices'
 import { geneDe, type Gene } from './genes'
+import { leVrai } from './pret'
 import { enDouceur, type Profil } from './profil'
 import { aCharge, lireHyrox, texteKg, type Hyrox } from './hyrox'
 import { ecart, texteCote, type Cote } from './seance'
@@ -114,7 +115,7 @@ export function modeles(p: Profil): string[] {
 /** Une séance d'un modèle, avec le matériel qu'on a. vus : ce qui est déjà dans la semaine, pour varier. */
 export function composer(modele: string, p: Profil, cat: Catalogue, vus: Map<string, number> = new Map(), genes: Gene[] = []): Seance {
   // les exercices de cardio d'avant la version 0.12 (vélo, corde) restent possibles en salle, dans une séance Hyrox
-  const dispo = [...cat.values()].filter((e) => !e.perso && !(e.cardio && (e.fixe?.[0] ?? 0) >= 300) && possible(e, p) && !geneDe(e, genes)?.evite)
+  const dispo = [...cat.values()].filter((e) => !e.perso && !e.horsProposition && !(e.cardio && (e.fixe?.[0] ?? 0) >= 300) && possible(e, p) && !geneDe(e, genes)?.evite)
   const { nom, roles } = MODELES[modele]
   const s: Seance = { id: nouvelId(), nom, exercices: [] }
   for (const role of roles) {
@@ -287,8 +288,8 @@ export function lireProgramme(x: unknown, cat: Catalogue): Programme | null {
   for (const s of p.seances) {
     if (!s || !id(s.id) || typeof s.nom !== 'string' || !s.nom.trim() || !Array.isArray(s.exercices)) return null
     const exercices: Ligne[] = []
-    for (const l of s.exercices) {
-      const e = l && cat.get(l.exercice)
+    for (const brut of s.exercices) {
+      const l = brut && { ...brut, exercice: leVrai(brut.exercice) }, e = l && cat.get(l.exercice)
       if (!e || !id(l.id) || !entier(l.series, 1, LIMITES.series) || !entier(l.repos, 0, LIMITES.repos)) return null
       if (!entier(l.min, 1, LIMITES.quantite[e.unite]) || !entier(l.max, l.min, LIMITES.quantite[e.unite])) return null
       if (l.kg !== undefined && !(typeof l.kg === 'number' && l.kg > 0 && l.kg <= 1000)) return null

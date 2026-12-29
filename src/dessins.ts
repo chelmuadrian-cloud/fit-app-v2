@@ -9,7 +9,7 @@ export const DESSINS = [
   'pont', 'mollets', 'dc', 'dch', 'incl', 'pompe4', 'mil', 'mile', 'pike', 'row', 'tirh', 'rowh',
   'rowe', 'sup', 'tirv', 'trac', 'lat', 'curl', 'curle', 'tri', 'dips', 'gain4', 'jambes', 'run',
   'velo', 'corde', 'ski', 'spush', 'spull', 'burpee', 'rameur', 'farm', 'fentesac', 'wall', 'marche', 'tapis',
-  'elliptique', 'escalier',
+  'elliptique', 'escalier', 'dipb', 'ecinc', 'ecp', 'cinc', 'cpup', 'marteau', 'latp', 'latm', 'oisp', 'oish', 'facep', 'tritete', 'triinv', 'pullov', 'tirvs', 'lombe', 'shrb', 'shrh', 'bulg', 'legext', 'legcurl', 'molm', 'molass', 'curlinv', 'pflex', 'pext', 'crunch',
 ]
 const COLONNES = 10
 const LIGNES = Math.ceil(DESSINS.length / COLONNES)

@@ -6,24 +6,24 @@ import type { Catalogue, Exercice, Muscle, Precision } from './exercices'
 import type { Ligne, Programme } from './programme'
 
 /**
- * exercices : ceux qui sollicitent beaucoup la zone, validés le 28 décembre 2026. C'est une analyse des mouvements, pas un avis médical.
+ * exercices : ceux qui sollicitent beaucoup la zone, validés le 28 décembre 2026 ; les 27 de la version 2.27 suivent la même analyse. C'est une analyse des mouvements, pas un avis médical.
  * Ne jamais renommer une zone : les réponses enregistrées s'en servent.
  */
 const zone = <T extends { nom: string; cotes?: [string, string]; detail?: string }>(x: T, exercices: string) => ({ cotes: undefined, detail: undefined, ...x, exercices: new Set(exercices.split(' ')) }) as { nom: string; cotes?: [string, string]; detail?: string; exercices: Set<string> }
 const M: [string, string] = ['gauche', 'droit'], F: [string, string] = ['gauche', 'droite']
 const COURIR = 'course course-duree tapis-course escalier corde burpee-saut sled-push'
 export const ZONES = {
-  nuque: zone({ nom: 'Nuque' }, 'squat militaire militaire-elastique pompes-pike elevations superman farmers fentes-sac wall-balls'),
-  'haut-dos': zone({ nom: 'Haut du dos' }, 'rowing-barre rowing-halteres tractions superman souleve farmers fentes-sac sled-pull skierg skierg-duree rameur rameur-duree'),
-  'bas-dos': zone({ nom: 'Bas du dos' }, 'souleve souleve-roumain squat rowing-barre swing superman militaire releve-jambes burpee-saut rameur rameur-duree skierg skierg-duree sled-pull farmers fentes-sac wall-balls'),
-  epaule: zone({ nom: 'Épaule', cotes: F }, 'developpe developpe-incline pompes militaire militaire-elastique pompes-pike elevations dips-banc tractions releve-jambes skierg skierg-duree wall-balls burpee-saut squat'),
-  coude: zone({ nom: 'Coude', cotes: M }, 'curl curl-elastique triceps-poulie dips-banc pompes-pike tractions rowing-barre farmers sled-pull skierg skierg-duree'),
-  poignet: zone({ nom: 'Poignet', cotes: M, detail: 'Et la main' }, 'pompes pompes-pike dips-banc burpee-saut developpe militaire curl tractions releve-jambes souleve swing farmers sled-pull corde wall-balls'),
-  hanche: zone({ nom: 'Hanche', cotes: F }, `squat presse goblet squat-halteres squat-corps fentes fentes-corps montees-banc souleve souleve-roumain swing fentes-sac wall-balls releve-jambes rameur rameur-duree ${COURIR}`),
-  cuisse: zone({ nom: 'Cuisse', cotes: F, detail: 'Devant et derrière' }, `squat presse goblet squat-halteres squat-corps fentes fentes-corps montees-banc souleve souleve-roumain swing fentes-sac wall-balls rameur rameur-duree ${COURIR}`),
-  genou: zone({ nom: 'Genou', cotes: M }, `squat squat-halteres goblet fentes fentes-corps montees-banc fentes-sac wall-balls rameur rameur-duree ${COURIR}`),
-  mollet: zone({ nom: 'Mollet', cotes: M }, `mollets montees-banc ${COURIR}`),
-  cheville: zone({ nom: 'Cheville', cotes: F, detail: 'Et le pied' }, `mollets montees-banc fentes fentes-corps fentes-sac wall-balls ${COURIR}`),
+  nuque: zone({ nom: 'Nuque' }, 'squat militaire militaire-elastique pompes-pike elevations superman farmers fentes-sac wall-balls shrugs-barre shrugs-halteres elevations-poulie elevations-machine crunch'),
+  'haut-dos': zone({ nom: 'Haut du dos' }, 'rowing-barre rowing-halteres tractions superman souleve farmers fentes-sac sled-pull skierg skierg-duree rameur rameur-duree shrugs-barre shrugs-halteres oiseau-poulie oiseau-halteres face-pull pull-over-poulie'),
+  'bas-dos': zone({ nom: 'Bas du dos' }, 'souleve souleve-roumain squat rowing-barre swing superman militaire releve-jambes burpee-saut rameur rameur-duree skierg skierg-duree sled-pull farmers fentes-sac wall-balls extension-lombaire oiseau-halteres shrugs-barre crunch'),
+  epaule: zone({ nom: 'Épaule', cotes: F }, 'developpe developpe-incline pompes militaire militaire-elastique pompes-pike elevations dips-banc tractions releve-jambes skierg skierg-duree wall-balls burpee-saut squat dips ecartes-inclines ecartes-poulie elevations-poulie elevations-machine oiseau-poulie oiseau-halteres face-pull triceps-tete pull-over-poulie curl-incline'),
+  coude: zone({ nom: 'Coude', cotes: M }, 'curl curl-elastique triceps-poulie dips-banc pompes-pike tractions rowing-barre farmers sled-pull skierg skierg-duree dips curl-incline curl-pupitre curl-marteau curl-inverse triceps-tete triceps-inverse poignets-flexion poignets-extension'),
+  poignet: zone({ nom: 'Poignet', cotes: M, detail: 'Et la main' }, 'pompes pompes-pike dips-banc burpee-saut developpe militaire curl tractions releve-jambes souleve swing farmers sled-pull corde wall-balls dips curl-incline curl-pupitre curl-inverse triceps-inverse poignets-flexion poignets-extension'),
+  hanche: zone({ nom: 'Hanche', cotes: F }, `squat presse goblet squat-halteres squat-corps fentes fentes-corps montees-banc souleve souleve-roumain swing fentes-sac wall-balls releve-jambes rameur rameur-duree squat-bulgare extension-lombaire ${COURIR}`),
+  cuisse: zone({ nom: 'Cuisse', cotes: F, detail: 'Devant et derrière' }, `squat presse goblet squat-halteres squat-corps fentes fentes-corps montees-banc souleve souleve-roumain swing fentes-sac wall-balls rameur rameur-duree squat-bulgare leg-extension leg-curl extension-lombaire ${COURIR}`),
+  genou: zone({ nom: 'Genou', cotes: M }, `squat squat-halteres goblet fentes fentes-corps montees-banc fentes-sac wall-balls rameur rameur-duree squat-bulgare leg-extension leg-curl ${COURIR}`),
+  mollet: zone({ nom: 'Mollet', cotes: M }, `mollets montees-banc mollets-machine mollets-assis leg-curl ${COURIR}`),
+  cheville: zone({ nom: 'Cheville', cotes: F, detail: 'Et le pied' }, `mollets montees-banc fentes fentes-corps fentes-sac wall-balls mollets-machine mollets-assis squat-bulgare ${COURIR}`),
 }
 export type Zone = keyof typeof ZONES
 export type Cote = 'g' | 'd'

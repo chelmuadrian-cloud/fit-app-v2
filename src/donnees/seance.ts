@@ -1,5 +1,6 @@
 import type { Conseil } from './coach'
-import { pasPoids, type Catalogue, type Exercice } from './exercices'
+import { EXERCICES, pasPoids, type Catalogue, type Exercice } from './exercices'
+import { estPret, leVrai } from './pret'
 import type { Ligne, Seance } from './programme'
 import { lireSport, SPORT, type UnSport } from './sport'
 
@@ -389,10 +390,12 @@ export function lireSeanceFaite(x: unknown): SeanceFaite | null {
   const exercices: ExerciceFait[] = []
   for (const e of f.exercices) {
     const series = e && lireSeries(e.series)
+    // un exercice du programme d'essai de l'ancienne app : le vrai prend sa place, avec son nom
+    const vrai = e && estPret(e.exercice) ? EXERCICES.find((x) => x.id === leVrai(e.exercice)) : undefined
     // un échauffement illisible est laissé de côté, jamais la séance
     const chauffe = e?.echauffement === undefined ? null : lireSeries(e.echauffement)
     if (!series || !texte(e.exercice) || !texte(e.nom) || !unite(e.unite)) return null
-    exercices.push({ exercice: e.exercice, nom: e.nom, unite: e.unite, series, ...lireNote(e.note), ...((e.cote === 'jambe' || e.cote === 'bras' || e.cote === 'cote') && { cote: e.cote }), ...(e.deux === true && { deux: true as const }), ...(chauffe?.length && { echauffement: chauffe }) })
+    exercices.push({ exercice: vrai?.id ?? e.exercice, nom: vrai?.nom ?? e.nom, unite: e.unite, series, ...lireNote(e.note), ...((e.cote === 'jambe' || e.cote === 'bras' || e.cote === 'cote') && { cote: e.cote }), ...(e.deux === true && { deux: true as const }), ...(chauffe?.length && { echauffement: chauffe }) })
   }
   const c = f.course
   if (c !== undefined && !(c && (c.qui === 'femmes' || c.qui === 'hommes') && (c.division === 'open' || c.division === 'pro') && typeof c.maison === 'boolean')) return null

@@ -59,7 +59,7 @@ describe('la recherche', () => {
     expect(trouve(e('curl'), 'xyz')).toBe(0)
   })
   it('comprend les noms savants, sans mélanger deux muscles', () => {
-    expect(noms('deltoïde latéral')).toEqual(['elevations'])
+    expect(noms('deltoïde latéral')).toEqual(['elevations', 'elevations-poulie', 'elevations-machine'])
     expect(noms('Deltoïde antérieur')).toContain('militaire')
     expect(noms('quadriceps')).toContain('squat')
     expect(noms('grand dorsal')).toContain('tractions')
