@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { ecrireCode, nouveauCode, trouverCode } from './compte/codes'
 import { texteInvitation, texteSecours } from './compte/invitation'
@@ -67,5 +67,17 @@ describe('la version d’essai', () => {
     expect(conf.name).not.toBe(serveur)
     expect(Object.keys(conf)).not.toEqual(expect.arrayContaining(['d1_databases']))
     expect(conf).not.toHaveProperty('main')
+  })
+})
+
+describe('les mots', () => {
+  it('« Ma ville » et « personnes » partout où la personne lit : plus d’« amis »', () => {
+    const fichiers = ['src', 'serveur/src'].flatMap((d) => readdirSync(d, { recursive: true, encoding: 'utf8' }).map((f) => `${d}/${f}`))
+      // les nouveautés d'avant ne s'affichent plus
+      .filter((f) => /\.tsx?$/.test(f) && !/\.test\.ts$|nouveautes\.ts$/.test(f))
+    expect(fichiers.length).toBeGreaterThan(50)
+    const restes = fichiers.flatMap((f) => readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, ' ').split('\n')
+      .flatMap((l) => l.match(/.{0,30}(?:\b(?:mes|tes|ses|les|des|nos|vos|un|une|ton|mon|son|entre)\s+|[«>]\s?)amis?\b.{0,20}/gi) ?? []).map((l) => `${f} : ${l.trim()}`))
+    expect(restes).toEqual([])
   })
 })
