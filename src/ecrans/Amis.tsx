@@ -11,7 +11,7 @@ import type { Donnees } from '../donnees/base'
 import { catalogue } from '../donnees/exercices'
 import { dateCourte, parDate } from '../donnees/progres'
 import { SPORTS, type QuelSport } from '../donnees/sport'
-import { aller, retour } from '../navigation'
+import { aller, remplacerPar, retour } from '../navigation'
 import { Etoiles, NiveauEtoiles } from './Boutique'
 import { Bulle } from './Bulle'
 import { Carte } from './Carte'
@@ -24,13 +24,12 @@ const ICI = 'salle/amis'
 
 /** À droite du titre de l'accueil : moi, ou mes amis. Sans serveur, il n'y a pas d'amis : les étoiles prennent la place. */
 export function Vue({ ici, d }: { ici: 'moi' | 'amis'; d: Donnees }) {
-  const oui = (useConnexion()?.compte.accord ?? 1) >= ACCORD_AMIS
-  // l'accueil est affiché, plus rien ne presse : la carte se prépare, elle s'ouvrira d'un coup
+  // l'accueil est affiché, plus rien ne presse : la ville se prépare, elle s'ouvrira d'un coup
   useEffect(() => {
-    if (ici !== 'moi' || !oui) return
+    if (ici !== 'moi' || !SERVEUR) return
     const t = setTimeout(preparer, 2500)
     return () => clearTimeout(t)
-  }, [ici, oui])
+  }, [ici])
   return SERVEUR
     ? <Segments nom="Qui regarder" choix={[['moi', 'Moi'], ['amis', 'Mes amis']]} valeur={ici} choisir={(x) => (x === ici ? undefined : x === 'amis' ? aller(ICI) : retour('salle'))} />
     : <Etoiles historique={d.historique} />
@@ -45,7 +44,7 @@ export function Bravos({ d }: { d: Donnees }) {
   return qui.length ? <a className="bravos" href={`#/${ICI}`}><Icone n="bravo" /><span>{enListe(qui)} te {qui.length > 1 ? 'disent' : 'dit'} bravo</span></a> : null
 }
 
-/** Mes amis : seulement ceux qui ont dit oui, et ce qu'ils ont choisi de montrer. */
+/** La ville : moi, et mes amis qui ont dit oui, avec ce qu'ils ont choisi de montrer. Elle est ouverte à tous, même seul et sans compte. */
 export function MesAmis({ d, page, titre }: { d: Donnees; page: string[]; titre: string }) {
   const c = useConnexion(), coupe = useCoupe(), x = useCercle(), oui = !!c && (c.compte.accord ?? 1) >= ACCORD_AMIS
   const [erreur, setErreur] = useState('')
@@ -61,16 +60,17 @@ export function MesAmis({ d, page, titre }: { d: Donnees; page: string[]; titre:
   const poses = useMemo(() => { const v = maVitrine(d), gens: Quelquun[] = [...(v ? [{ id: 'moi', nom: 'Toi', vitrine: v, moi: true as const }] : []), ...amis.flatMap((a) => (a.vitrine ? [{ id: a.id, nom: a.surnom, vitrine: a.vitrine }] : []))]; return placer(gens) }, [d, amis])
   const [centre, setCentre] = useState<{ id: string; n: number } | null>(null)
   const tete = { titre, choix: 'salle/mode', action: <Vue ici="amis" d={d} /> }
-  if (!c) {
+  if (!c || !oui) {
+    // sans compte, ou avant d'avoir dit oui : la ville est là quand même, avec moi dedans. Rien ne part du téléphone.
     return (
-      <Ecran {...tete} classe="accueil" pied={<a className="principal" href="#/moi/compte/invitation">J’ai une invitation</a>}>
-        <Affiche />
-        <p className="centre">{coupe ? 'Ce téléphone a été déconnecté.' : 'Vois tes amis s’entraîner. Il faut un compte, sans e-mail.'}</p>
-        <a className="secondaire" href="#/moi/compte/secours">J’ai un code de secours</a>
-      </Ecran>
+      <>
+        <Ecran {...tete} fixe classe="avec-carte" pied={<a className="principal" href={`#/${ICI}/retrouver`}>Retrouver mes amis</a>}>
+          <Carte poses={poses} centre={null} ouvrir={() => aller('moi/personnage')} />
+        </Ecran>
+        {page[0] === 'retrouver' && (c ? <Accepter d={d} c={c} /> : <SansCompte coupe={coupe} />)}
+      </>
     )
   }
-  if (!oui) return <Accepter d={d} c={c} tete={tete} />
   return (
     <>
       <Ecran {...tete} fixe classe="avec-carte">
@@ -100,27 +100,31 @@ export function MesAmis({ d, page, titre }: { d: Donnees; page: string[]; titre:
   )
 }
 
-const Affiche = () => <div className="portrait"><img className="plein" src={`${import.meta.env.BASE_URL}3d/lieux/depart.webp`} alt="Deux amis dans la salle en plein air" /></div>
+/** On entre par l'invitation de quelqu'un : la ville reste entre amis. */
+const SansCompte = ({ coupe }: { coupe: boolean }) => (
+  <Feuille titre="Retrouver mes amis" bouton="Fermer" fermer={ICI} pied={<a className="principal" href="#/moi/compte/invitation">J’ai une invitation</a>}>
+    {coupe && <p className="attention">Ce téléphone a été déconnecté. Entre ton code de secours pour revenir.</p>}
+    <p>Ils apparaissent dans la ville, là où ils se sont entraînés. Il faut un compte : gratuit, sans adresse ni mot de passe.</p>
+    <ul className="liste"><Ligne nom="J’ai un code de secours" vers="moi/compte/secours" /></ul>
+    <p className="petit-texte">Pas d’invitation ? Un ami qui a un compte peut t’en envoyer une. Sans compte, tout le reste marche.</p>
+  </Feuille>
+)
 
 /** Ce qu'on accepte, dit en deux listes, avec le texte complet à portée. */
-function Accepter({ d, c, tete }: { d: Donnees; c: Connexion; tete: Pick<Parameters<typeof Ecran>[0], 'titre' | 'choix' | 'action'> }) {
-  const { occupe, erreur, faire } = useDemande(), [lire, setLire] = useState(false)
+function Accepter({ d, c }: { d: Donnees; c: Connexion }) {
+  const { occupe, erreur, faire } = useDemande()
   // un compte d'avant la synchronisation accepte d'abord l'ensemble, au même endroit qu'avant
   const synchro = (c.compte.accord ?? 1) >= ACCORD_SYNCHRO
   return (
-    <>
-      <Ecran {...tete} classe="accueil" pied={synchro ? <button className="principal" disabled={occupe} onClick={() => void faire(() => accepterAmis(d))}>{occupe ? 'Un instant…' : 'J’accepte'}</button> : <a className="principal" href="#/moi/compte/activer">Lire et activer</a>}>
-        <Affiche />
-        <p>Vois tes amis, et eux te voient. Seulement si vous avez dit oui tous les deux.</p>
-        <ul className="neuf">
-          <li><Icone n="fait" />Ils voient ton personnage, tes trophées et tes cinq dernières séances.</li>
-          <li className="non"><Icone n="croix" />Jamais l’endroit, les poids, tes notes, tes gênes, ton âge ni ton poids.</li>
-        </ul>
-        <ul className="liste"><Ligne nom="Tes données" onClick={() => setLire(true)} /></ul>
-        <Erreur>{erreur}</Erreur>
-      </Ecran>
-      {lire && <Feuille titre="Tes données" fermer={() => setLire(false)}><TesDonnees /></Feuille>}
-    </>
+    <Feuille titre="Retrouver mes amis" bouton="Annuler" fermer={ICI} pied={synchro ? <button className="principal" disabled={occupe} onClick={() => void faire(() => accepterAmis(d), () => remplacerPar(ICI))}>{occupe ? 'Un instant…' : 'J’accepte'}</button> : <a className="principal" href="#/moi/compte/activer">Lire et activer</a>}>
+      <p>Vois tes amis, et eux te voient. Seulement si vous avez dit oui tous les deux.</p>
+      <ul className="neuf">
+        <li><Icone n="fait" />Ils voient ton personnage, tes trophées et tes cinq dernières séances.</li>
+        <li className="non"><Icone n="croix" />Jamais l’endroit, les poids, tes notes, tes gênes, ton âge ni ton poids.</li>
+      </ul>
+      <details className="groupe repli"><summary className="ligne"><span className="nom-ligne">Tes données</span><Icone n="bas" /></summary><div><TesDonnees /></div></details>
+      <Erreur>{erreur}</Erreur>
+    </Feuille>
   )
 }
 
