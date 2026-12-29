@@ -33,6 +33,7 @@ export function Salle3D({ lire, nom, pret }: { lire: () => Etat3D; nom: string; 
   }, [])
   return (
     <div className="salle3d" ref={cadre} role="img" aria-label={`Le personnage montre : ${nom}`}>
+      {etat === 'pret' && <ul className="legende" aria-label="Couleurs des muscles"><li className="vise">Muscle visé</li><li className="aide">Aide</li><li className="stabilise">Stabilise</li></ul>}
       {etat !== 'pret' && <p>{etat === 'charge' ? 'Installation de la salle…' : 'Le personnage ne s’affiche pas sur ce téléphone. Les bips et les chiffres suffisent.'}</p>}
     </div>
   )
