@@ -1,4 +1,4 @@
-import { possible, VARIANTES, type Catalogue, type Exercice, type Muscle, MUSCLES, type Role } from './exercices'
+import { possible, SANS_AVIS, VARIANTES, type Catalogue, type Exercice, type Muscle, MUSCLES, type Role } from './exercices'
 import { geneDe, type Gene } from './genes'
 import { enDouceur, type Profil } from './profil'
 import { aCharge, lireHyrox, texteKg, type Hyrox } from './hyrox'
@@ -151,7 +151,7 @@ export function musclesOublies(prog: Programme, cat: Catalogue, p: Profil): Musc
   const faits = new Set<Muscle>()
   for (const s of prog.seances) for (const l of s.exercices) for (const m of [...(cat.get(l.exercice)?.muscles ?? []), ...(cat.get(l.exercice)?.aide ?? [])]) faits.add(m)
   const travaillables = new Set([...cat.values()].filter((e) => possible(e, p)).flatMap((e) => e.muscles))
-  return (Object.keys(MUSCLES) as Muscle[]).filter((m) => travaillables.has(m) && !faits.has(m))
+  return (Object.keys(MUSCLES) as Muscle[]).filter((m) => travaillables.has(m) && !faits.has(m) && !SANS_AVIS.includes(m))
 }
 
 /** Remplaçants : même rôle d'abord, puis même muscle principal. */

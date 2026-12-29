@@ -2,7 +2,7 @@ import { useRef, type ReactNode } from 'react'
 import { lookDe, maTenue } from '../atelier'
 import { placeDessin } from '../dessins'
 import type { Donnees } from '../donnees/base'
-import { MUSCLES, texteMaterielExercice, type Exercice } from '../donnees/exercices'
+import { nomMuscle, texteMaterielExercice, type Exercice } from '../donnees/exercices'
 import { TEMPO_APERCU, type Preferences } from '../donnees/seance'
 import { mouvement, type Etat3D } from '../scene3d'
 import { Feuille, Icone } from './Cadre'
@@ -23,7 +23,7 @@ export function Apercu({ e, d, fermer, pied, changerPreferences }: { e: Exercice
   const femme = d.profil?.personnage === 'femme', look = lookDe(maTenue(d), d.profil?.personnage ?? 'homme'), id = mouvement(e.id)
   const lire = (): Etat3D => ({ id: id!, suivant: id, perso: femme ? 'f' : 'h', phase: 'serie', t: (performance.now() - depart.current) / 1000, reste: 0, tempo: TEMPO_APERCU, look })
   const dessin = <div className="dessin-seul"><Dessin id={e.id} taille="grand" /></div>
-  const muscles = [...new Set([...e.muscles, ...e.aide])].map((m) => MUSCLES[m]), materiel = texteMaterielExercice(e)
+  const muscles = [...new Set([...e.muscles, ...e.aide])].map((m) => nomMuscle(m, [...e.precis, ...e.precisAide])), materiel = texteMaterielExercice(e)
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches
   return (
     <Feuille titre={e.nom} bouton="Fermer" fermer={fermer} pied={pied}>
