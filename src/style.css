@@ -350,12 +350,14 @@ ol.liste { list-style: none; padding: 0; margin: 0; }
 .a-confirmer button { min-height: 44px; padding: 0 13px; border: 1px solid var(--trait); border-radius: 22px; background: var(--touche); font-weight: 650; }
 .a-confirmer .oui { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); }
 .accueil .corps > .liste { flex: none; }
-.sports { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.sports button { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 68px; padding: 6px 1px; border: 1px solid var(--trait); border-radius: 15px; background: var(--carte); font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+/* deux rangées dans un cadre, à balayer de côté ; trois cases et demie se voient, la demie dit qu'il y a une suite */
+.sports { position: relative; display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, minmax(0, auto)); grid-auto-columns: calc((100% - 24px) / 3.5); gap: 8px; padding: 8px; border: 1px solid var(--trait); border-radius: 20px; background: var(--profond); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: 0 8px; scrollbar-width: none; }
+.sports::-webkit-scrollbar { display: none; }
+.sports button { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 66px; padding: 5px 2px; border: 1px solid var(--trait); border-radius: 14px; background: var(--carte); font-size: 14px; font-weight: 600; line-height: 1.15; letter-spacing: -0.015em; scroll-snap-align: start; }
 .sports .icone { width: 25px; height: 25px; stroke-width: 2; color: var(--turquoise); }
 .sports [aria-pressed='true'] { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); }
 .sports [aria-pressed='true'] .icone { color: var(--profond); }
-.compact:has(.sports) .personnages img { max-height: 22dvh; }
+.compact:has(.sports) .personnages img { max-height: 19dvh; }
 .gros-choix { display: grid; gap: 10px; }
 .gros-choix button { display: grid; grid-template-columns: 52px 1fr 18px; align-items: center; gap: 2px 13px; min-height: 82px; padding: 12px 14px; border: 1px solid var(--trait); border-radius: 18px; background: var(--carte); text-align: left; }
 .gros-choix i { grid-row: 1 / 3; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 15px; background: var(--profond); color: var(--turquoise); }
@@ -364,12 +366,17 @@ ol.liste { list-style: none; padding: 0; margin: 0; }
 .gros-choix small { grid-column: 2; align-self: start; }
 .gros-choix button > .icone { grid-column: 3; grid-row: 1 / 3; }
 .gros-choix [aria-pressed='true'] { border-color: var(--turquoise); box-shadow: inset 0 0 0 1px var(--turquoise); }
-.quel-jour { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.quel-jour > * { position: relative; display: grid; place-items: center; min-height: 46px; padding: 0 4px; border: 1px solid var(--trait); border-radius: 14px; background: var(--carte); font-size: 15px; font-weight: 600; text-align: center; }
-.quel-jour [aria-pressed='true'], .quel-jour .oui { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); }
-.quel-jour input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; color-scheme: dark; }
-.quel-jour input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; }
-.quel-jour label:focus-within { outline: 3px solid var(--turquoise); outline-offset: 2px; }
+/* tout tient sans défiler, même avec une distance ou le nom d'un « autre » sport */
+.feuille:has(.sports), .feuille:has(.sports) > .feuille-fond { max-height: 95dvh; }
+.feuille-corps:has(> .sports) { gap: 12px; padding-bottom: 14px; }
+.quand { display: grid; gap: 8px; }
+.quand h2 { margin: 0 4px; }
+.avec-date { display: grid; grid-template-columns: 1fr 46px; gap: 8px; }
+.avec-date label { position: relative; display: grid; place-items: center; border: 1px solid var(--trait); border-radius: 13px; background: var(--touche); }
+.avec-date .oui { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); }
+.avec-date input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; color-scheme: dark; }
+.avec-date input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; }
+.avec-date label:focus-within { outline: 3px solid var(--turquoise); outline-offset: 2px; }
 .barres .barre-semaine { fill: #2b8d8a; cursor: pointer; }
 .barres .choisie { fill: var(--turquoise); }
 .barres .choisi { fill: var(--encre); font-weight: 700; }
@@ -389,6 +396,9 @@ ol.liste { list-style: none; padding: 0; margin: 0; }
 .bande .rate { border-color: var(--jaune); border-style: dashed; }
 .bande [aria-current] { background: var(--jaune); border: 1px solid var(--jaune); }
 .bande [aria-current] span, .bande [aria-current] b, .bande [aria-current] .icone { color: var(--profond); }
+/* « Mon sport » : le symbole d'un jour fait ou d'aujourd'hui se fondait dans sa case */
+.bande.muette .jour.fini .icone { color: var(--profond); stroke-width: 2.2; }
+.bande.muette .jour[aria-current]:not(.fini) .icone { color: var(--encre); }
 .bande [aria-pressed='true'] { box-shadow: 0 0 0 2px var(--carte), 0 0 0 4px var(--turquoise); }
 .jours { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
 .jours button { min-height: 46px; padding: 0; border: 1px solid var(--trait); border-radius: 13px; background: var(--carte); font-size: 14px; font-weight: 600; }
@@ -759,6 +769,22 @@ section { display: grid; gap: 10px; }
   .barre.racine h1 { font-size: 22px; }
   .cible { gap: 9px; padding-inline: 10px; }
   .mini i { width: 22px; height: 22px; }
+}
+@media (max-width: 350px) {
+  .sports button { padding-inline: 0; font-size: 12.5px; letter-spacing: -0.02em; }
+}
+@media (max-height: 640px) {
+  .feuille:has(.sports) header { padding: 12px 16px 6px; }
+  .feuille-corps:has(> .sports) { gap: 6px; padding-bottom: 7px; }
+  .feuille-corps:has(> .sports) + .pied { padding-block: 7px; }
+  .feuille-corps:has(> .sports) :is(.segments button) { min-height: 34px; }
+  .feuille-corps:has(> .sports) .compteur { min-height: 46px; padding-block: 1px; }
+  .feuille-corps:has(> .sports) .nom { min-height: 42px; padding-block: 4px; }
+  .sports { gap: 6px; padding: 6px; }
+  .sports button { min-height: 44px; gap: 1px; padding-block: 1px; }
+  .sports .icone { width: 21px; height: 21px; }
+  .quand { gap: 5px; }
+  .quand .jours button { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; } }
 

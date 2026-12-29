@@ -3,7 +3,7 @@ import type { Donnees } from './donnees/base'
 import { COIFFURES, permise, type Couleur, type Tenue } from './donnees/boutique'
 import type { Profil } from './donnees/profil'
 import { parDate } from './donnees/progres'
-import type { QuelSport } from './donnees/sport'
+import { SPORTS, type LieuSport } from './donnees/sport'
 import { trophees } from './donnees/trophees'
 import { PREFIXE } from './identite'
 import { chargerScripts, mouvement } from './scene3d'
@@ -16,7 +16,7 @@ const en3d = (id: string) => EN_3D[id] ?? id
 
 /** Les décors livrés mesurent 1200 sur 1320 : tous les cadrages sont dits dans ces mesures. */
 export const DECOR = { l: 1200, h: 1320 }
-export type Lieu = 'salle' | QuelSport
+export type Lieu = 'salle' | LieuSport
 export type Ou = { lieu: Lieu; geste: string }
 export const SPORT_NOM: Record<Lieu, string> = { salle: 'à la salle', basket: 'au basket', foot: 'au foot', unihockey: 'au unihockey', course: 'à la course', velo: 'à vélo', raquettes: 'en raquettes', autre: 'dehors' }
 export type Look = { perso: 'h' | 'f'; peau: number; cheveux: string; teinte: string; haut: string; chaut: Couleur; bas: string; cbas: Couleur; pieds: string; cpieds: Couleur; acc: [string, Couleur][] }
@@ -29,12 +29,12 @@ export function lookDe(t: Tenue, personnage: Profil['personnage']): Look {
 /** Là où la personne a fait sa dernière séance, et son geste. Le dernier exercice qui a un dessin ; sinon debout. */
 export function ouEst(d: Pick<Donnees, 'historique' | 'sport'>): Ou {
   for (const f of parDate(d.historique)) {
-    if (f.sport) return { lieu: f.sport.quoi, geste: '' }
+    if (f.sport) return { lieu: SPORTS[f.sport.quoi].lieu, geste: '' }
     // les lancers contre un mur cachent la personne : on montre un autre exercice
     const m = [...f.exercices].reverse().map((e) => [e.exercice, mouvement(e.exercice)] as const).find(([, x]) => x && x !== 'wall')
     if (m) return m[0] === 'course' || m[0] === 'course-duree' ? { lieu: 'course', geste: '' } : { lieu: 'salle', geste: m[1]! }
   }
-  return d.sport.mode === 'sport' && d.sport.principal ? { lieu: d.sport.principal, geste: '' } : { lieu: 'salle', geste: 'droit' }
+  return d.sport.mode === 'sport' && d.sport.principal ? { lieu: SPORTS[d.sport.principal].lieu, geste: '' } : { lieu: 'salle', geste: 'droit' }
 }
 export const gagnesDe = (d: Pick<Donnees, 'historique' | 'buts'>) => new Set(trophees(d.historique, d.buts).filter((t) => t.le).map((t) => t.id))
 type Mien = Pick<Donnees, 'boutique' | 'historique' | 'buts'>

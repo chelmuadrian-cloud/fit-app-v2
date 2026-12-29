@@ -1,8 +1,8 @@
 import { MARQUE } from '../identite'
 import { lireDonnees, type Donnees } from './base'
 
-/** 1 : profil. 2 : programme et exercices ajoutés. 3 : séances faites. 4 : achats et habits. 5 : buts atteints. 6 : semaine type et cardio. 7 : plusieurs programmes, objectifs et pesées. 8 : programme Hyrox. 9 : courses complètes. 10 : poids choisi, âge et taille. 11 : gênes. 12 : difficulté d'une série, note d'un exercice, objectifs sans limite. 13 : poids par série, échauffement, saut de poids, par jambe ou par bras. 14 : « Mon sport ». */
-export const FORMAT = 15
+/** 1 : profil. 2 : programme et exercices ajoutés. 3 : séances faites. 4 : achats et habits. 5 : buts atteints. 6 : semaine type et cardio. 7 : plusieurs programmes, objectifs et pesées. 8 : programme Hyrox. 9 : courses complètes. 10 : poids choisi, âge et taille. 11 : gênes. 12 : difficulté d'une série, note d'un exercice, objectifs sans limite. 13 : poids par série, échauffement, saut de poids, par jambe ou par bras. 14 : « Mon sport ». 15 : la nouvelle boutique. 16 : 18 sports de plus. */
+export const FORMAT = 16
 /** Les sauvegardes qu'on sait lire, et jusqu'à quel format : celles d'ici, et celles de fit-app (version 1), qui a sa propre suite de numéros. */
 const CONNUES: Record<string, number> = { [MARQUE]: FORMAT, 'fit-app': 10 }
 export type Sauvegarde = { app: typeof MARQUE; format: number; creeLe: string } & Omit<Donnees, 'encours' | 'preferences' | 'bilan' | 'photo' | 'sauts'>
