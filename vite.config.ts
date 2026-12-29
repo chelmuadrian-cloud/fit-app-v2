@@ -26,7 +26,7 @@ function horsLigne(): Plugin {
       }
       for (const e of readdirSync('public', { recursive: true, withFileTypes: true })) {
         if (!e.isFile()) continue
-        const chemin = `${e.parentPath}/${e.name}`
+        const chemin = `${e.parentPath}/${e.name}`.replaceAll('\\', '/')
         const est3d = chemin.startsWith('public/3d/') || chemin.startsWith('public/carte/')
         // les coiffures et la carte ne se chargent que quand on s'en sert, puis restent sur le téléphone
         if (!A_LA_DEMANDE.test(chemin)) (est3d ? trois : fichiers).push(chemin.replace(/^public\//, ''))

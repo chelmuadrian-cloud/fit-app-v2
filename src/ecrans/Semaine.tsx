@@ -4,7 +4,7 @@ import { nomDOrigine, possible } from '../donnees/exercices'
 import { minutes } from '../donnees/programme'
 import { texteDate } from '../donnees/progres'
 import {
-  CARDIO_MINUTES, cardiosDe, court, datesAVenir, debutJour, dejaLe, deplacer, dernierJour, enDate, enlever, enleverCardio, etatSemaine, faitesLe, jourDe, joursDe, JOURS_SEMAINE, lireDate, lundi, mois, nomCardio, nomCase, numeroJour,
+  affichageJour, CARDIO_MINUTES, cardiosDe, court, datesAVenir, debutJour, dejaLe, deplacer, dernierJour, enDate, enlever, enleverCardio, etatSemaine, faitQuand, faitesLe, jourDe, joursDe, JOURS_SEMAINE, lireDate, lundi, mois, nomCardio, nomCase, numeroJour,
   plein, plusJours, poserCardio, prevoir, sauter, seanceCardio, semaineDe, texteJour, texteJourCourt, texteJours, texteMois, trouverPrevu, type Etat, type Prevu, type PrevuEtat, type Quoi,
 } from '../donnees/semaine'
 import { aller, remplacerPar, retour } from '../navigation'
@@ -84,14 +84,14 @@ export function BandeSemaine({ semaine, changerSemaine, choisi, toucher, jours, 
 
 /** La semaine du programme en cours : une haltère quand une séance est prévue, un cœur pour le cardio seul, une coche quand c'est fait. */
 export function Bande({ prog, cat, d, semaine, ...reste }: Pick<Contexte, 'prog' | 'cat' | 'd'> & { semaine: number; changerSemaine: (lundi: number) => void; choisi?: number; toucher: (jour: number) => void; mois?: string }) {
-  const t = Date.now(), { etats, enPlus } = semaineDe(prog, d.historique, t, semaine)
+  const t = Date.now(), { etats } = semaineDe(prog, d.historique, t, semaine)
   return <BandeSemaine {...reste} semaine={semaine} jours={JOURS_SEMAINE.map((_, i) => {
-    const j = plusJours(semaine, i), l = etats.filter((x) => x.c.t === j), plus = enPlus.filter((f) => debutJour(f.debut) === j)
-    const aFaire = l.filter((x) => x.etat !== 'fait'), fait = plus.length > 0 || aFaire.length < l.length, seances = aFaire.filter((x) => 'seance' in x.c)
+    const j = plusJours(semaine, i), { reste: aFaire, decalees, faites } = affichageJour(etats, d.historique, j)
+    const fait = faites.length > 0, seances = aFaire.filter((x) => 'seance' in x.c)
     return {
-      fini: fait && !aFaire.length, manque: semaine === lundi(t) && l.some((x) => x.etat === 'manque'), libre: !l.length && !plus.length,
-      dit: [...l.map((x) => `${nomCase(x.c, prog, cat)}${DIT[x.etat] && ` ${DIT[x.etat]}`}`), ...plus.map((f) => `${f.nom} fait`)].join(', '),
-      dessin: <Marques l={[...(fait ? [{ n: 'fait' as const, fait: true }] : []), ...(aFaire.length ? [{ n: seances.length ? 'haltere' as const : 'coeur' as const, non: aFaire.every((x) => x.etat === 'saute') }] : [])]} />,
+      fini: fait && !aFaire.length, manque: semaine === lundi(t) && aFaire.some((x) => x.etat === 'manque'), libre: !aFaire.length && !fait && !decalees.length,
+      dit: [...aFaire.map((x) => [nomCase(x.c, prog, cat), DIT[x.etat]].join(' ').trim()), ...decalees.map((x) => nomCase(x.c, prog, cat) + ' ' + faitQuand(x.f!)), ...faites.map((f) => f.nom + ' fait')].join(', '),
+      dessin: <Marques l={[...(fait ? [{ n: 'fait' as const, fait: true }] : decalees.length ? [{ n: 'calendrier' as const }] : []), ...(aFaire.length ? [{ n: seances.length ? 'haltere' as const : 'coeur' as const, non: aFaire.every((x) => x.etat === 'saute') }] : [])]} />,
     }
   })} />
 }

@@ -55,7 +55,7 @@ export function Progres(props: Props) {
             {parDate(d.historique).map((x) => <li key={x.id}><a className="ligne" href={`#/progres/seance/${x.id}`}><span className="deux-lignes"><b>{x.nom}</b><small>{dateCourte(x.debut)} · {resumeSeance(x)}</small></span><Icone n="droite" /></a></li>)}
           </ul>
         ))}
-        {vue === 'exercices' && (d.historique.length === 0 ? rien : (
+        {vue === 'exercices' && (!liste.length ? <Vide n="haltere" action={!sportif && <a className="secondaire" href="#/programme">Programme</a>}>Tes exercices apparaîtront ici après ta première séance en salle.</Vide> : (
           <ul className={`liste ${defile(liste.length)}`}>
             {liste.map((x) => <li key={x.id}><a className="ligne" href={`#/progres/exercice/${x.id}`}><Dessin id={x.id} /><span className="deux-lignes"><b>{x.nom}</b><small>{texteSeries(x.seances[x.seances.length - 1].series, x.unite, x.seances[x.seances.length - 1].deux)}</small></span><Icone n="droite" /></a></li>)}
           </ul>

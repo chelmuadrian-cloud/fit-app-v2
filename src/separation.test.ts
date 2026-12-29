@@ -75,7 +75,7 @@ describe('les données de fit-app', () => {
       ...['src', 'public/3d'].flatMap((d) => readdirSync(d, { recursive: true, encoding: 'utf8' }).map((f) => `${d}/${f}`))]
       .filter((f) => /\.(tsx?|js|html|css|webmanifest)$/.test(f) && !/\.test\.ts$|three\.min\.js$/.test(f))
     expect(fichiers.length).toBeGreaterThan(40)
-    const trouves = fichiers.flatMap((f) => readFileSync(f, 'utf8').split('\n')
+    const trouves = fichiers.flatMap((f) => readFileSync(f, 'utf8').split(/\r?\n/)
       .filter((l) => /['"`/]fit-app(?!-v2)['"`/-]/.test(l) && !permis.includes(l)).map((l) => `${f} : ${l.trim()}`))
     expect(trouves).toEqual([])
   })

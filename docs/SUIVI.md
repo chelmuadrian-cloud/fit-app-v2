@@ -1,6 +1,8 @@
 # Suivi de Fit App
 
 ## Où on en est
+
+**2.46.0** — Le calendrier distingue la date prévue du jour réel, sport compris. Progrès explique quand les premiers exercices apparaîtront. Chemins du cache hors ligne et tests compatibles Windows.
 Fit App est l'app officielle (décision du 29 décembre 2026) : tous les changements se font ici. L'ancienne, `fit-app`, ne change plus et reste en ligne le temps que chacun passe à celle-ci avec sa sauvegarde ; ne pas la supprimer sans l'accord du propriétaire. Il est encore seul sur la nouvelle : il dira quand il la partage.
 
 Lot 1, parties 1 à 6 : en ligne le 29 décembre 2026, versions 2.17.0 à 2.24.0. Lot « Sur mesure » : en ligne le même jour, versions 2.25.0 à 2.31.0, puis 2.32.0 après son premier essai. Adresse https://fit.chelmu.ch : version 2.33.0, puis 2.33.1 (icônes jaunes après un rechargement). Essai de la clé d'accès : version 2.34.0, réussi sur l'Android du propriétaire, à retirer après l'essai sur iPhone. Compte avec la clé : version 2.35.0. Lien d'invitation : version 2.36.0. Sauvegarde : version 2.37.0. Lien TWINT Pro : version 2.38.0. Case de manga dans « Soutenir l'app » : version 2.39.0. Liste « modifications à faire 3 » : accueil, version 2.40.0 ; « Programme » sur une page, version 2.41.0 ; le calendrier de « Mon sport », version 2.42.0. Une question par écran (demande du propriétaire après son essai), version 2.43.0. Renommer chaque exercice, et plus de « Copier » d'un appui long, version 2.44.0. La grande page d'un exercice, qui peut revenir dans la séance, version 2.45.0. Aucune pull request de fonction en attente. Serveur : https://fit-app-v2.fit-app-on.workers.dev. Version d'essai, en pause : https://fit-app-essai.fit-app-on.workers.dev.
