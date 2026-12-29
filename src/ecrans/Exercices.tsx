@@ -4,6 +4,7 @@ import { geneDe, menager } from '../donnees/genes'
 import { MATERIEL } from '../donnees/profil'
 import { changerSeance, equivalents, LIMITES, nouvelId, nouvelleLigne, remplacerLigne, type Ligne, type Seance } from '../donnees/programme'
 import { remplacerPar, retour } from '../navigation'
+import { Apercu, aUnApercu, VoirDessin } from './Apercu'
 import { Case, defile, Ecran, Feuille, Icone, Rond, Vide } from './Cadre'
 import { Dessin } from './Dessin'
 import { Marque } from './Genes'
@@ -19,8 +20,8 @@ const detail = (e: Exercice) => [(e.muscles[0] && MUSCLES[e.muscles[0]]) || 'Car
  * La bibliothèque d'exercices. Sans séance : on en crée une. Avec : on la complète. Avec une ligne : on la remplace.
  * On coche tout ce qu'on veut ; pour remplacer, un seul toucher suffit.
  */
-export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: boolean }) {
-  const { racine, prog, cat, profil, seance: s, ligne, exo, changer, d, changerPerso } = c
+export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: boolean; apercu?: string }) {
+  const { racine, prog, cat, profil, seance: s, ligne, exo, apercu, changer, d, changerPerso, changerPreferences } = c
   const propose = `Séance ${prog.seances.length + 1}`
   const [nom, setNom] = useState(propose)
   const [coches, setCoches] = useState<string[]>([])
@@ -66,7 +67,8 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
     retour(page)
   }
   const puce = (k: Groupe, t: string) => <button key={t} aria-pressed={muscle === k} onClick={() => setMuscle(muscle === k ? null : k)}>{t}</button>
-  const n = coches.length
+  const n = coches.length, vu = apercu && aUnApercu(apercu) ? cat.get(apercu) : undefined
+  const cocher = (id: string) => setCoches(coches.includes(id) ? coches.filter((x) => x !== id) : [...coches, id])
   return (
     <>
       <Ecran fixe titre={ligne ? 'Remplacer' : s ? 'Ajouter' : 'Nouvelle séance'} retour={base} action={<Rond n="plus" nom="Créer un exercice" vers={`${page}/exo`} />}
@@ -85,11 +87,13 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
         <ul className={`liste a-bouton ${defile(liste.length)}`}>
           {liste.map((e) => {
             const oui = coches.includes(e.id)
-            const texte = <><Dessin id={e.id} /><span className="deux-lignes"><b>{e.nom}</b><small>{detail(e)}</small><Marque t={geneDe(e, d.genes)} /></span></>
+            const voir = aUnApercu(e.id)
+            const texte = <>{!voir && <Dessin id={e.id} />}<span className="deux-lignes"><b>{e.nom}</b><small>{detail(e)}</small><Marque t={geneDe(e, d.genes)} /></span></>
             return (
               <li key={e.id}>
+                {voir && <VoirDessin e={e} vers={`${page}/apercu/${e.id}`} />}
                 {ligne ? <button className="ligne" onClick={() => prendre(e)}>{texte}</button>
-                  : <button className="ligne" role="checkbox" aria-checked={oui} disabled={!oui && n >= reste} onClick={() => setCoches(oui ? coches.filter((x) => x !== e.id) : [...coches, e.id])}>{texte}<Case oui={oui} /></button>}
+                  : <button className="ligne" role="checkbox" aria-checked={oui} disabled={!oui && n >= reste} onClick={() => cocher(e.id)}>{texte}<Case oui={oui} /></button>}
               </li>
             )
           })}
@@ -97,6 +101,10 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
         {liste.length === 0 && <Vide n="croix" action={<a className="secondaire" href={`#/${page}/exo`}><Icone n="plus" />Créer un exercice</a>}>Aucun exercice</Vide>}
         {proches && <button className="secondaire" onClick={() => setTout(true)}>Tous les exercices</button>}
       </Ecran>
+      {vu && <Apercu key={vu.id} e={vu} d={d} fermer={page} changerPreferences={changerPreferences} pied={
+        ligne ? <button className="principal" onClick={() => prendre(vu)}>Remplacer par celui-ci</button>
+          : coches.includes(vu.id) ? <button className="secondaire" onClick={() => { cocher(vu.id); retour(page) }}>Ne plus le choisir</button>
+            : <button className="principal" disabled={n >= reste} onClick={() => { cocher(vu.id); retour(page) }}>Choisir</button>} />}
       {exo && <Creer muscle={(muscle === 'cardio' ? null : muscle) ?? ancien?.muscles[0]} fermer={page} valider={ajoute} />}
     </>
   )

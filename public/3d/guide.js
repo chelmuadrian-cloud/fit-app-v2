@@ -25,7 +25,7 @@ function enPlace(B,id,u,tm){const M=MOUV[id];if(M.sol)return auSol(B,id,u,tm);if
  const a=L[i-1],b=L[i],x=(u-a.q)/(b.q-a.q),k=ea(x),pas=(f,j)=>{const c=j?b.d:b.g;return c?pied(f,b.P.foot[j],ea((x-c[0])/(c[1]-c[0])),.045):pied(f,b.P.foot[j],k)};
  return{...tronc(a.P,b.P,k),hand:a.P.hand.map((h,j)=>main(h,b.P.hand[j],k)),foot:a.P.foot.map(pas),barre:a.b&&b.b&&li(a.b,b.b,k),nuque:b.P.nuque}}
 
-let pret=null;
+let pret=null;const calme=matchMedia('(prefers-reduced-motion: reduce)').matches;
 window.Scene3D={ouvrir:()=>pret??=(async()=>{
  const S=new Fit3D.Scene(),cv=S.r.domElement;cv.style.cssText='width:100%;height:100%;display:block;background:#231c18';S.corps('h');Salle.ambiance(S);const room=Salle.salle([]);S.s.add(room);await Promise.race([Salle.logo,new Promise(r=>setTimeout(r,2500))]);
  S.s.fog=new T.Fog(new T.Color('#0b1f33').convertSRGBToLinear(),6,13);S.r.setClearColor('#0b1f33',1);S.fl.material.visible=false;S.s.children.forEach(l=>{if(l.isHemisphereLight)l.intensity=.06});
@@ -48,12 +48,13 @@ window.Scene3D={ouvrir:()=>pret??=(async()=>{
  const image=t=>{id0=requestAnimationFrame(image);if(document.hidden||t-av<30)return;const dt=(t-av)/1000;av=t;const p=cv.parentElement,e=etat?.();if(!p||!e)return;const w=p.clientWidth,h=p.clientHeight;if(!w||h<40)return;
   const c=choisir(e);habiller(e);S.corps(e.perso);S.load(c.id,e.perso);const M=MOUV[c.id],sol=M.sol?ea(c.u):0,B=S.B,tm=t/1000;S.tm=tm;B.rep=c.rep||0;
   S.M={...M,sol:M.sol&&c.u>.3,at:(ph,b,m)=>(M.sol||M.repos)&&c.u<1?enPlace(b,c.id,c.u,m):M.at(ph,b,m),cam:M.vue||li([34,.86,4.55,5,0,.78],[50,.20,4.2,15,0,1.06],sol)};
+  /* couleurs des muscles : elles s'effacent ou reviennent en douceur */const uc=Fit3D.uni.uCo,vc=e.couleurs===false?0:1;uc.value=calme||Math.abs(vc-uc.value)<.01?vc:uc.value+(vc-uc.value)*Math.min(1,dt*7);
   Fit3D.uni.uZ.value=ea(c.force);S.draw(c.ph,w,h,0,dpr,true,1);
   const f=c.f??1;if(f!=fond){fond=f;cv.style.opacity=f}
   if(dt<.5&&++nb>20){lent=lent*.93+dt*.07;if(nb%45==0&&lent>.045&&dpr>1.05){dpr=Math.max(1,dpr*.82);lent=.03}}};
  return{canvas:cv,textures:()=>S.pret(),
   /** f rend l'état de la séance à chaque image */
-  montrer(f){etat=f;S.corps(f().perso);cancelAnimationFrame(id0);id0=requestAnimationFrame(image)},
+  montrer(f){etat=f;Fit3D.uni.uCo.value=f().couleurs===false?0:1;S.corps(f().perso);cancelAnimationFrame(id0);id0=requestAnimationFrame(image)},
   arreter(){etat=null;cancelAnimationFrame(id0);cv.remove()},
  }})()};
 window.Scene3D.enPlace=enPlace;

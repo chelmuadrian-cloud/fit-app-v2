@@ -12,7 +12,11 @@ export type Etat3D = {
   tempo: number
   /** Le teint, les cheveux et les couleurs de la personne. Pendant l'exercice, elle garde une tenue près du corps : on voit les muscles qui travaillent. */
   look: Look
+  /** false : le corps sans les couleurs des muscles. */
+  couleurs?: boolean
 }
+/** Muscle visé, aide, stabilise : les mêmes couleurs sur le corps (public/3d/moteur.js) et dans la légende (style.css). Un test vérifie qu'elles sont pareilles partout. */
+export const MUSCLES_3D = ['#ee8a24', '#3e7090', '#efe6bd'] as const
 type Scene = { canvas: HTMLCanvasElement; textures: () => Promise<unknown>; montrer: (f: () => Etat3D) => void; arreter: () => void }
 type Fenetre = { Scene3D?: { ouvrir: () => Promise<Scene> }; FIT3D_BASE?: string }
 

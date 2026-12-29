@@ -4,13 +4,16 @@ import type { Ligne, Seance } from './programme'
 import { lireSport, SPORT, type UnSport } from './sport'
 
 /** Libre : on touche l'écran à la fin de la série. Guidé : tout s'enchaîne au rythme des bips. */
-export type Preferences = { mode: 'libre' | 'guide'; tempo: number }
-export const PREFERENCES: Preferences = { mode: 'libre', tempo: 3 }
+/** couleurs : montrer les muscles en couleur sur le personnage. */
+export type Preferences = { mode: 'libre' | 'guide'; tempo: number; couleurs: boolean }
+export const PREFERENCES: Preferences = { mode: 'libre', tempo: 3, couleurs: true }
 export const TEMPO = { min: 2, max: 7, pas: 0.5 }
+/** La vitesse du mouvement dans l'aperçu d'un exercice, en secondes par répétition. */
+export const TEMPO_APERCU = 3
 export function lirePreferences(x: unknown): Preferences {
   const p = x as Preferences | null | undefined
   const tempo = typeof p?.tempo === 'number' && p.tempo >= TEMPO.min && p.tempo <= TEMPO.max ? p.tempo : PREFERENCES.tempo
-  return { mode: p?.mode === 'guide' ? 'guide' : 'libre', tempo }
+  return { mode: p?.mode === 'guide' ? 'guide' : 'libre', tempo, couleurs: p?.couleurs !== false }
 }
 
 /** distance en mètres, facultative, pour le cardio à la durée. poids en kg, null si l'exercice n'en a pas ou s'il n'est pas noté. nombre : répétitions, secondes ou mètres. difficulte : facultative, de 1 à 5 étoiles. */
@@ -132,7 +135,7 @@ function echauffer(l: LigneEnCours, x: Exercice, faites: SeanceFaite[]): LigneEn
   return { ...l, chauffe: { prevues: chauffes(l.echauffement, kg, x), faites: [] } }
 }
 
-export function commencer(s: Seance, cat: Catalogue, faites: SeanceFaite[], id: string, t: number, p: Preferences = PREFERENCES, conseil: (l: Ligne) => Conseil | null = () => null): EnCours {
+export function commencer(s: Seance, cat: Catalogue, faites: SeanceFaite[], id: string, t: number, p: Pick<Preferences, 'mode' | 'tempo'> = PREFERENCES, conseil: (l: Ligne) => Conseil | null = () => null): EnCours {
   const lignes = s.exercices.map((l): LigneEnCours => {
     const e = cat.get(l.exercice)!
     return echauffer({ ...l, nom: e.nom, unite: e.unite, charge: e.charge, faites: [], passe: false, conseil: conseil(l) }, e, faites)

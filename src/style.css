@@ -192,6 +192,22 @@ input::placeholder { color: var(--doux); font-weight: 400; }
 .presente { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px; }
 .presente p { padding: 0; font-size: 15px; }
 .avec-dessin { display: flex; align-items: center; gap: 10px; }
+/* le dessin qui montre le mouvement : à part de la case à cocher, avec un petit repère « lecture » */
+.voir { position: relative; flex: none; display: grid; place-items: center; padding: 7px 6px 7px 10px; }
+.voir.grand { padding: 0; }
+.voir > i { position: absolute; right: 3px; bottom: 5px; width: 20px; height: 20px; display: grid; place-items: center; border: 1px solid var(--trait); border-radius: 50%; background: var(--profond); color: var(--encre); }
+.voir .i-jouer { width: 11px; height: 11px; margin-left: 1px; }
+.voir.grand > i { right: -2px; bottom: 0; width: 30px; height: 30px; }
+.voir.grand .i-jouer { width: 15px; height: 15px; }
+.voir + .ligne { padding-left: 6px; }
+.apercu { display: flex; height: min(46dvh, 100dvh - 376px, 380px); margin: 0 -16px; }
+.dessin-seul { position: absolute; inset: 0; display: grid; place-items: center; }
+.dessin-seul .dessin { width: auto; height: 86%; aspect-ratio: 1; }
+.fiche { display: grid; gap: 4px; margin: 0; }
+.fiche div { display: grid; grid-template-columns: 82px 1fr; gap: 8px; }
+.fiche dt { color: var(--doux); }
+.fiche dd { margin: 0; font-weight: 600; }
+.feuille .consigne { padding: 0; }
 .cible b:has(.dessin) { display: flex; align-items: center; gap: 10px; }
 .effort .milieu .dessin { width: min(150px, 20dvh); height: min(150px, 20dvh); margin-bottom: 10px; }
 
@@ -675,12 +691,27 @@ section { display: grid; gap: 10px; }
 .guide .geant { font-size: clamp(68px, 23vw, 116px); }
 .salle3d { flex: 1; min-height: 120px; position: relative; overflow: hidden; background: var(--profond); color: var(--encre); }
 .salle3d canvas { position: absolute; inset: 0; }
-/* discrète, sur le sol, là où il n'y a personne ; les mêmes couleurs que sur le corps */
-.legende { position: absolute; left: 0; right: 0; bottom: 8px; z-index: 1; width: max-content; max-width: calc(100% - 16px); margin: auto; padding: 3px 12px; display: flex; gap: 14px; border-radius: 12px; background: #0b1f3399; font-size: 13px; font-weight: 500; line-height: 1.4; animation: venir 0.6s; }
-.legende li { display: flex; align-items: center; gap: 6px; }
-.legende li::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #f0a52e; }
-.legende .aide::before { background: #3a8fd6; }
-.legende .stabilise::before { background: #a483e8; }
+.toile { position: absolute; inset: 0; }
+.cachee { visibility: hidden; }
+/* discrète, sur le sol, là où il n'y a personne. Les trois couleurs du corps (MUSCLES_3D) ; le muscle visé un peu plus grand. */
+.legende-muscles { --c1: #ee8a24; --c2: #3e7090; --c3: #efe6bd; position: absolute; left: 0; right: 0; bottom: 8px; z-index: 1; width: max-content; max-width: calc(100% - 16px); margin: auto; min-height: 28px; padding: 3px 12px; display: flex; align-items: center; border: 1px solid var(--trait); border-radius: 14px; background: #0b1f33b3; color: var(--encre); font-size: 13px; line-height: 1.4; white-space: nowrap; animation: venir 0.6s; }
+/* la zone à toucher est plus grande que ce qu'on voit */
+.legende-muscles::before { content: ''; position: absolute; inset: -9px -8px; }
+.legende-muscles > i { position: relative; flex: none; width: 13px; height: 13px; display: grid; place-items: center; transition: margin 0.36s cubic-bezier(0.5, 0, 0.2, 1); }
+.legende-muscles > i::before { content: ''; width: 9px; height: 9px; border-radius: 50%; }
+.legende-muscles .vise { z-index: 1; }
+.legende-muscles .vise::before { width: 13px; height: 13px; background: var(--c1); }
+.legende-muscles .aide::before { background: var(--c2); box-shadow: 0 0 0 1px #ffffff80; }
+.legende-muscles .stabilise::before { background: var(--c3); }
+.legende-muscles .aide, .legende-muscles .stabilise { margin-left: 13px; }
+/* la pastille réunie : les trois couleurs en parts égales */
+.legende-muscles .vise::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--c1) 33.3%, var(--c2) 0 66.6%, var(--c3) 0); opacity: 0; transform: rotate(-120deg) scale(0.7); transition: opacity 0.16s, transform 0.36s cubic-bezier(0.3, 0, 0.2, 1.4); }
+.legende-muscles > span { display: grid; grid-template-columns: 1fr; margin-left: 5px; transition: grid-template-columns 0.36s cubic-bezier(0.5, 0, 0.2, 1), margin 0.36s, opacity 0.24s; }
+.legende-muscles b { overflow: hidden; font-weight: 500; }
+.legende-muscles .seul, .reunie > span { grid-template-columns: 0fr; margin-left: 0; opacity: 0; }
+.reunie > .seul { grid-template-columns: 1fr; margin-left: 7px; opacity: 1; transition-delay: 0.14s; }
+.reunie .aide, .reunie .stabilise { margin-left: -13px; }
+.reunie .vise::after { opacity: 1; transform: none; transition-delay: 0.2s, 0.12s; }
 .salle3d p { position: absolute; inset: auto 20px 50%; text-align: center; z-index: 1; }
 .guide .consigne { flex: 1; display: grid; place-content: center; padding: 20px; text-align: center; font-size: 21px; font-weight: 600; background: var(--profond); color: var(--encre); }
 .guide .conseil { padding: 10px 20px; text-align: center; background: var(--profond); }

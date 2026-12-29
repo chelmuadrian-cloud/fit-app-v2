@@ -21,7 +21,7 @@ programme.seances[0].exercices[0].exercice = 'perso-a1'
 const ouverte = commencer(programme.seances[0], catalogue(perso), [], 'ouverte', 1000)
 const faite = (id: string, debut: number) => terminer(seriefinie(commencer(programme.seances[0], catalogue(perso), [], id, debut), [], debut + 1000), debut + 2000)!
 const sport: MonSport = { mode: 'sport', principal: 'basket', rythme: 2, plan: [{ id: 'c1', jour: 4, le: 6000, sport: { quoi: 'basket', genre: 'entrainement', minutes: 90 } }], passees: ['c1|5'] }
-const complet: Donnees = { sport, profil, programme, autres: [creerProgramme(profil, catalogue(perso))], pesees: [{ le: 3000, kg: 80 }], perso, encours: ouverte, historique: [faite('a', 1000)], preferences: { mode: 'guide', tempo: 2.5 }, bilan: 5000,
+const complet: Donnees = { sport, profil, programme, autres: [creerProgramme(profil, catalogue(perso))], pesees: [{ le: 3000, kg: 80 }], perso, encours: ouverte, historique: [faite('a', 1000)], preferences: { mode: 'guide', tempo: 2.5, couleurs: false }, bilan: 5000,
   boutique: { v: 2, achats: [{ id: 'gourde', prix: 40, le: 9000 }], tenue: { ...TENUE, peau: 5, haut: { id: 'logo', c: 'rouge' }, acc: [{ id: 'bonnet', c: 'jaune' }] } }, buts: [{ quoi: 'tractions', valeur: 10, le: 7000 }], photo: { cle: 'x', image: 'data:image/jpeg;base64,AA' }, sauts: ['a|1'], genes: [{ zone: 'genou', cote: 'g', evite: true, le: 8000 }] }
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory()
