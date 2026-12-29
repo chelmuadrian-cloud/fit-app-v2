@@ -3,9 +3,9 @@
 ## Où on en est
 Fit App est l'app officielle (décision du 29 décembre 2026) : tous les changements se font ici. L'ancienne, `fit-app`, ne change plus et reste en ligne le temps que chacun passe à celle-ci avec sa sauvegarde ; ne pas la supprimer sans l'accord du propriétaire. Il est encore seul sur la nouvelle : il dira quand il la partage.
 
-Lot 1, parties 1 à 6 : en ligne le 29 décembre 2026, versions 2.17.0 à 2.24.0. Lot « Sur mesure » : en ligne le même jour, versions 2.25.0 à 2.31.0, puis 2.32.0 après son premier essai. Adresse https://fit.chelmu.ch : version 2.33.0, puis 2.33.1 (icônes jaunes après un rechargement). Essai de la clé d'accès : version 2.34.0, réussi sur l'Android du propriétaire, à retirer après l'essai sur iPhone. Compte avec la clé : version 2.35.0. Lien d'invitation : version 2.36.0. Sauvegarde : version 2.37.0. Lien TWINT Pro : version 2.38.0. Case de manga dans « Soutenir l'app » : version 2.39.0. Liste « modifications à faire 3 » : accueil, version 2.40.0 ; « Programme » sur une page, version 2.41.0. Aucune pull request de fonction en attente. Serveur : https://fit-app-v2.fit-app-on.workers.dev. Version d'essai, en pause : https://fit-app-essai.fit-app-on.workers.dev.
+Lot 1, parties 1 à 6 : en ligne le 29 décembre 2026, versions 2.17.0 à 2.24.0. Lot « Sur mesure » : en ligne le même jour, versions 2.25.0 à 2.31.0, puis 2.32.0 après son premier essai. Adresse https://fit.chelmu.ch : version 2.33.0, puis 2.33.1 (icônes jaunes après un rechargement). Essai de la clé d'accès : version 2.34.0, réussi sur l'Android du propriétaire, à retirer après l'essai sur iPhone. Compte avec la clé : version 2.35.0. Lien d'invitation : version 2.36.0. Sauvegarde : version 2.37.0. Lien TWINT Pro : version 2.38.0. Case de manga dans « Soutenir l'app » : version 2.39.0. Liste « modifications à faire 3 » : accueil, version 2.40.0 ; « Programme » sur une page, version 2.41.0 ; le calendrier de « Mon sport », version 2.42.0. La liste 3 est finie. Aucune pull request de fonction en attente. Serveur : https://fit-app-v2.fit-app-on.workers.dev. Version d'essai, en pause : https://fit-app-essai.fit-app-on.workers.dev.
 
-Prochaine étape, avec le propriétaire : essayer la clé, un lien et l'envoi du fichier sur son Android ; la clé sur un iPhone (Safari, puis l'app installée), et retirer ensuite « Essai de la clé » ; un vrai soutien de 1 ou 2 CHF par le lien TWINT, puis effacer l'ancien numéro et les routes `/v1/soutien` du serveur (une migration). Ensuite sa liste « modifications à faire 3 » du projet, seulement quand il y aura écrit « liste terminée », un essai avec 2 ou 3 personnes, et le lot 3 (la carte).
+Prochaine étape, avec le propriétaire : essayer la clé, un lien et l'envoi du fichier sur son Android ; la clé sur un iPhone (Safari, puis l'app installée), et retirer ensuite « Essai de la clé » ; un vrai soutien de 1 ou 2 CHF par le lien TWINT (pas encore essayé). Le propriétaire dit n'avoir jamais entré son numéro dans l'app : rien à effacer, mais les routes `/v1/soutien` du serveur ne servent plus et peuvent partir un jour, avec son accord. Ensuite un essai avec 2 ou 3 personnes, et le lot 3 (la carte).
 
 À confirmer par le propriétaire sur son téléphone :
 - l'ouverture (version 2.22.0) : pas de carré autour du drapeau, et le passage de l'écran d'Android à l'animation ne se voit pas ; réinstaller l'app si l'ancienne icône reste ;
@@ -34,6 +34,7 @@ Prochaine étape, avec le propriétaire : essayer la clé, un lien et l'envoi du
 | Sur mesure | Supersets et « 2 × », muscles précis, 27 exercices, choix par muscle, planning à la date, drop set (2.25 à 2.31) | en ligne |
 | Lot 2, adresse | https://fit.chelmu.ch à la place de `github.io/fit-app-v2/` (2.33) | en ligne |
 | Lot 2 | Compte avec la clé (2.35), invitations par un lien (2.36), sauvegarde et Excel (2.37), soutien par un lien TWINT Pro (2.38), sa case de manga (2.39) | en ligne, à essayer sur téléphone |
+| Liste 3 | « Commencer » à l'accueil (2.40), « Programme » sur une page (2.41), le calendrier de « Mon sport » (2.42) | en ligne, à essayer sur téléphone |
 | Lot 3 | La nouvelle carte et ses lieux | à faire |
 
 fit-app est partagée avec les amis du propriétaire, qui donnent leurs avis par WhatsApp. Elle ne reçoit plus que ce qu'il demande (dernière version : 0.17.0). Pour reprendre une correction ici : fusionner `main` de fit-app dans une branche, puis fusionner la pull request avec un commit de fusion, pas en « squash », pour garder les deux historiques reliés.
@@ -128,7 +129,10 @@ Retours du 28 décembre 2026, 18 h 12 (version 2.9.0) :
 - Une séance de sport : le sport, la durée, le jour, la distance si on veut. Elle est gardée comme une séance (`seance: 'sport'`, champ `sport`), sans exercice. Pour un autre jour qu'aujourd'hui, aucune heure n'est inventée : midi. Tout se corrige et se supprime.
 - « Revient chaque semaine » : l'app demande « Fait » ou « Pas fait », seulement pour les sept derniers jours et jamais d'avant le jour où c'est noté.
 - Points : 10, plus 1 par 5 minutes, 30 au plus, dès 15 minutes. Une seule séance payée par jour, salle ou sport, la mieux payée. Pas de preuve ni de GPS : on se fait confiance.
-- Semaine tenue : chacun choisit son nombre de fois par semaine (1 à 7) ; il est écrit dans chaque séance (`prevu.jours`), comme pour la salle. Salle et sport s'additionnent.
+- Semaine tenue : chacun choisit son nombre de fois par semaine (1 à 7) ; il est écrit dans chaque séance (`prevu.jours`), comme pour la salle. Salle et sport s'additionnent. Changé dans la version 2.42.0, voir dessous.
+- Le calendrier (version 2.42.0, format 23) : le même que dans « Ma salle », avec les mêmes règles (`agenda.ts`). « C'est fait », « Une fois » (jusque dans un an) ou « Chaque semaine » (sans fin). Une date se déplace ou s'enlève seule, sans toucher aux autres semaines ni à ce qui est fait. Le même sport et le même genre : une fois par jour. Les rendez-vous d'avant continuent à l'identique.
+- Semaine tenue, depuis la version 2.42.0 : autant de jours à faire que de jours prévus cette semaine-là ; rien de prévu, une séance suffit. « Fois par semaine » a disparu partout. `rythme` reste écrit dans les données, parce qu'une app plus ancienne refuserait le reste sans lui.
+- Toucher un jour vide ouvre « Ajouter » avec sa date ; un jour plein ouvre ce qu'il contient. Le mois est dans « Séances », à côté de « Faites ».
 - Trophées : les séances de sport comptent dans les séances et les semaines ; quatre trophées d'heures de sport (10, 50, 100, 250 h).
 - Le sport n'entre ni dans les exercices, ni dans le bilan des 8 semaines, ni dans la proposition du jour.
 
@@ -371,6 +375,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - 29 décembre 2026 : « Soutenir l'app » en case de manga, version 2.39.0.
 - 29 décembre 2026 : liste 3, l'accueil avec « Commencer », version 2.40.0.
 - 29 décembre 2026 : liste 3, « Programme » sur une seule page, version 2.41.0.
+- 29 décembre 2026 : liste 3, le calendrier de « Mon sport », version 2.42.0, format 23.
 
 ## Idées
 - « Pause » dans « Mon sport », du … au …, pour les vacances : ce qui revient chaque semaine s'arrête puis reprend. Le propriétaire a dit « pas maintenant » le 29 décembre 2026.

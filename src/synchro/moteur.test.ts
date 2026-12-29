@@ -8,9 +8,9 @@ import serveur, { empreinte, type Env } from '../../serveur/src/comptes'
 import { nouveauCode } from '../compte/codes'
 import { appliquer, charger, enregistrer, lireCle, VIDE, type Donnees, type Ecriture } from '../donnees/base'
 import { dupliquer, LIMITES, type Ligne, type Programme } from '../donnees/programme'
-import { DATES_MAX, enDate, plusJours } from '../donnees/semaine'
+import { DATES_MAX, enDate, numeroJour, plusJours } from '../donnees/semaine'
 import { FORMAT, lireSauvegarde } from '../donnees/sauvegarde'
-import { noterSport, sportDe } from '../donnees/sport'
+import { enleverSport, journeeSport, noterSport, poserDate, poserRendezVous, sportDe } from '../donnees/sport'
 import { canon } from './fiches'
 import * as S from './stock'
 
@@ -512,6 +512,22 @@ describe('le réseau coupe', () => {
 })
 
 describe('des versions différentes de l’app', () => {
+  it('un match prévu et un vendredi enlevé arrivent sur l’autre téléphone ; une app plus ancienne attend', async () => {
+    const p = await personne()
+    await remplir(p.t); await synchro(p.t)
+    const b = await neuf(p.code); await synchro(b)
+    const jour = plusJours(temps, 40), avant = (await lire(p.t)).sport
+    let m = poserDate(poserRendezVous(avant, sportDe('basket'), [numeroJour(jour)], temps), { ...sportDe('basket'), genre: 'match' }, jour, temps)
+    m = enleverSport(m, journeeSport(m, [], jour).prevues.find((x) => !x.une)!, false, temps)
+    expect([m.dates, m.exceptions].map((x) => x?.length)).toEqual([1, 1])
+    await ecrire(p.t, { sport: m }); await synchro(p.t)
+    const fiche = (await surServeur()).find((x) => x.cle === 'reglage/sport')! as unknown as S.Recue
+    // la version d'avant ne connaît pas les dates : elle n'y touche pas
+    expect(await sur(b, () => S.recevoir(p.id, [fiche], fiche.rev, FORMAT - 1))).toMatchObject({ changees: 0, illisibles: 1 })
+    await sur(b, () => S.debloquer(p.id, FORMAT))
+    await synchro(b)
+    for (const t of [p.t, b]) expect((await lire(t)).sport).toEqual(m)
+  })
   it('un sport ajouté depuis attend la mise à jour de l’autre téléphone, sans être perdu ni abîmé', async () => {
     const p = await personne()
     await remplir(p.t); await synchro(p.t)
