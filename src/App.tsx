@@ -9,7 +9,7 @@ import { noterPesee } from './donnees/objectifs'
 import { lireProfil, type Brouillon, type Profil } from './donnees/profil'
 import { butGagne, reunirButs } from './donnees/trophees'
 import { debuter, dupliquer, nouvelId, type Ligne, type Programme as Prog, type Seance } from './donnees/programme'
-import { CARDIO, commencer, mettreEnPause, revenirEnSeance } from './donnees/seance'
+import { CARDIO, commencer, mettreEnPause, revenirEnSeance, type Preferences } from './donnees/seance'
 import { signaler } from './coche'
 import { aMontrer, derniereVue, noterVue, type Nouveaute } from './nouveautes'
 import { MesAmis } from './ecrans/Amis'
@@ -196,6 +196,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     remplacerPar('seance')
   }
 
+  const changerPreferences = (preferences: Preferences) => { enregistrer({ preferences }).catch(() => {}) }
   const lancerCourse = (h: Hyrox) => {
     void reveillerSon()
     if (!d.encours && profil) enregistrer({ encours: commencerCourse(h, profil, catalogue(d.perso), nouvelId(), Date.now()) }).catch(() => {})
@@ -265,12 +266,12 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       )}
       {alerte}
       {ecran === 'salle' && (page[0] === 'trophees' ? <Trophees d={d} /> : page[0] === 'boutique' && profil ? <Boutique d={d} page={page[1]} ecrire={ecrire} /> : page[0] === 'sport' ? <ChoisirSport d={d} ecrire={ecrire} /> : page[0] === 'amis' && (profil || connecte) && SERVEUR ? <MesAmis d={d} page={page.slice(1)} titre={sportif ? 'Mon sport' : 'Ma salle'} />
-        : <>{sportif ? <AccueilSport d={d} page={page} ecrire={ecrire} /> : <Salle d={d} />}{page[0] === 'mode' && <ChoisirMode d={d} ecrire={ecrire} />}</>)}
+        : <>{sportif ? <AccueilSport d={d} page={page} ecrire={ecrire} /> : <Salle d={d} page={page} demarrer={demarrer} changerPreferences={changerPreferences} />}{page[0] === 'mode' && <ChoisirMode d={d} ecrire={ecrire} />}</>)}
       {ecran === 'programme' && sportif && <SeancesSport d={d} page={page} ecrire={ecrire} />}
       {ecran === 'programme' && !sportif && (
         <Programme d={d} page={page} changer={changerProgramme} ajouter={ajouterProgramme} utiliser={utiliser}
           dupliquer={(p) => ajouterProgramme(dupliquer(p, `${p.nom.slice(0, 32)} (copie)`, Date.now()))} supprimer={supprimerProgramme}
-          changerPerso={(perso) => enregistrer({ perso })} renommer={(id, nom) => ecrire(renommerPerso(d, id, nom))} changerPreferences={(preferences) => { enregistrer({ preferences }).catch(() => {}) }} demarrer={demarrer} lancerCourse={lancerCourse} />
+          changerPerso={(perso) => enregistrer({ perso })} renommer={(id, nom) => ecrire(renommerPerso(d, id, nom))} changerPreferences={changerPreferences} demarrer={demarrer} lancerCourse={lancerCourse} />
       )}
       {ecran === 'progres' && <Progres d={d} page={page} ecrire={ecrire} enregistrer={enregistrer} />}
       {ecran === 'moi' && <Moi d={d} page={page} pret={pret} ecrire={ecrire} dire={(texte) => setAnnulable({ texte })} enregistrer={(x) => { setAnnulable(null); return enregistrer(x) }} effacer={effacer} />}
