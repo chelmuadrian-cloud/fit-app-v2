@@ -384,14 +384,16 @@ describe('la même chose changée sur deux téléphones', () => {
     d = await partout(b, a)
     expect(d.historique.find((x) => x.id === g.id)!.nom).toBe('Corrigée')
   })
-  it('le planning passe tel quel : dates, jours déplacés, sautés ou enlevés, supersets et « 2 × »', async () => {
-    const p = await personne(), voulu = sauvegarde(20).programme!
-    expect([voulu.dates?.length, voulu.exceptions?.length]).toEqual([3, 4])
-    await remplir(p.t, 20)
+  it('le planning passe tel quel : dates, jours déplacés, sautés ou enlevés, supersets, « 2 × » et drop sets', async () => {
+    const p = await personne(), voulu = sauvegarde(21).programme!, lignes = voulu.seances.flatMap((s) => s.exercices)
+    expect([voulu.dates?.length, voulu.exceptions?.length, lignes.some((l) => l.groupe), lignes.some((l) => l.deux), lignes.some((l) => l.drop)]).toEqual([3, 4, true, true, true])
+    expect(sauvegarde(21).historique.some((f) => f.exercices.some((e) => e.series.some((s) => s.baisses)))).toBe(true)
+    await remplir(p.t, 21)
     await synchro(p.t)
     const b = await neuf(p.code)
     await synchro(b)
     expect((await lire(b)).programme).toEqual(voulu)
+    expect(vu(await lire(b))).toBe(vu(await lire(p.t)))
     // un jour sauté ici se voit là-bas
     const saute = (await lire(b)).programme!
     await ecrire(b, { programme: { ...saute, exceptions: saute.exceptions!.slice(1) } })

@@ -707,6 +707,12 @@ section { display: grid; gap: 10px; }
 .serie { font-size: 19px; font-weight: 600; }
 .geant { font-weight: 750; font-size: clamp(72px, 25vw, 132px); line-height: 1; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .repos .geant { font-size: clamp(84px, 30vw, 156px); }
+.geant.kilos { font-size: clamp(48px, 18vw, 96px); }
+.geant.kilos small { color: inherit; font-size: 0.42em; letter-spacing: -0.02em; font-weight: 650; }
+.paliers { width: 100%; }
+.paliers .compteur { min-height: 50px; }
+.guide .paliers .compteur { min-height: 46px; }
+.guide .paliers .compteur button { width: 44px; height: 44px; }
 .nombre { display: grid; grid-template-columns: 60px 1fr 60px; gap: 8px; align-items: center; }
 .nombre button { height: 60px; border: 1px solid var(--trait); border-radius: 50%; background: var(--touche); color: var(--encre); font-size: 28px; line-height: 1; }
 .nombre button:disabled { opacity: 0.35; }
@@ -790,14 +796,20 @@ section { display: grid; gap: 10px; }
   .apres small:first-child { display: none; }
   /* un tour de superset à corriger : le nom est déjà dans le choix, le titre « Repos » se devine au chrono */
   .repos:has(.noms) h1, .guide.calme:has(.noms) h1, .correction:has(.noms) .notee small { display: none; }
+  .repos:has(.paliers) h1, .guide.calme:has(.paliers) h1, .effort:has(.kilos) .dessin { display: none; }
+  .paliers .compteur { min-height: 46px; }
+  .paliers .compteur button { width: 44px; height: 44px; }
   .repos:has(.noms) .apres b { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .repos:has(.noms) .apres p { min-width: 0; }
+  .guide.calme:has(.paliers) .conseil { display: none; }
+  .guide.calme:has(.paliers) .geant { font-size: 50px; }
   .guide.calme:has(.noms) .geant { font-size: 60px; }
   .guide.calme:has(.noms) .serie { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .correction { gap: 5px; }
   .texte-lien { min-height: 36px; }
   .temps-repos button { min-height: 50px; }
   .guide.calme .salle3d { min-height: 56px; }
+  .guide.calme:has(.paliers) .salle3d { min-height: 40px; }
   .guide.calme .commandes { gap: 6px; padding-block: 8px; }
   .guide.calme .commandes .nombre button { height: 46px; }
   .guide.calme .commandes .nombre input { min-height: 32px; font-size: 25px; }
@@ -812,6 +824,8 @@ section { display: grid; gap: 10px; }
 @media (max-width: 350px) {
   .compteur { grid-template-columns: 1fr 44px 74px 44px; }
   .compteur .fois { min-width: 42px; padding: 0 8px; }
+  .drop .compteur { grid-template-columns: 1fr 44px 80px 44px; }
+  .drop output { font-size: 15px; }
   .compteur > span { padding-right: 4px; font-size: 15px; }
   .jours button { font-size: 13px; }
   .bande, .jours { gap: 4px; }

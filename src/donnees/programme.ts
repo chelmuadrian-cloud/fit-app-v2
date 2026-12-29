@@ -18,8 +18,10 @@ import { lireDates, lireExceptions, lirePlan, proposerJours, type Case, type Exc
  */
 export type Ligne = {
   id: string; exercice: string; series: number; min: number; max: number; repos: number; kg?: number; poids?: { kg: number; le: number }
-  ecarts?: number[]; echauffement?: number; saut?: number; cote?: Cote; deux?: true; groupe?: string
+  ecarts?: number[]; echauffement?: number; saut?: number; cote?: Cote; deux?: true; groupe?: string; drop?: Drop
 }
+/** Drop set : une ou deux baisses de poids, sans repos, après la dernière série ou après chacune. Il se règle exercice par exercice, jamais pour toute la séance. */
+export type Drop = { baisses: 1 | 2; chaque?: true }
 export const SAUTS = [1, 2, 2.5, 5] as const
 export const ECHAUFFEMENTS = 3
 /** Le mot juste selon le muscle : on ne le demande pas. */
@@ -79,7 +81,7 @@ export function duree(s: Seance, cat: Catalogue): number {
     const repos = enchaine(s.exercices, i) ? 0 : l.repos
     const q = (l.min + l.max) / 2
     const effort = e?.unite === 's' ? q : e?.unite === 'm' ? q * (e.id === 'course' ? 0.33 : e.fixe && e.fixe[0] >= 100 ? 0.27 : 1.2) : q * 3.5
-    return t + l.series * effort * (l.cote ? 2 : 1) + (l.series - 1) * repos + (l.echauffement ?? 0) * 80 + INSTALLATION
+    return t + l.series * effort * (l.cote ? 2 : 1) + (l.series - 1) * repos + (l.echauffement ?? 0) * 80 + (l.drop ? (l.drop.chaque ? l.series : 1) * l.drop.baisses * (effort * (l.cote ? 2 : 1) + 10) : 0) + INSTALLATION
   }, s.exercices.length ? ECHAUFFEMENT : 0)
 }
 export const minutes = (s: Seance, cat: Catalogue) => Math.max(5, Math.round(duree(s, cat) / 60 / 5) * 5)
@@ -279,13 +281,14 @@ const entier = (x: unknown, min: number, max: number): x is number => Number.isI
 const id = (x: unknown): x is string => typeof x === 'string' && /^[a-z0-9]+$/.test(x)
 
 /** Une option illisible est laissée de côté : elle ne doit pas faire perdre le programme. */
-const lireOptions = (l: Ligne): Pick<Ligne, 'ecarts' | 'echauffement' | 'saut' | 'cote' | 'deux' | 'groupe'> => ({
+const lireOptions = (l: Ligne): Pick<Ligne, 'ecarts' | 'echauffement' | 'saut' | 'cote' | 'deux' | 'groupe' | 'drop'> => ({
   ...(Array.isArray(l.ecarts) && l.ecarts.length > 0 && l.ecarts.length <= LIMITES.series && l.ecarts.every((x) => Number.isFinite(x) && Math.abs(x) <= 1000) && { ecarts: [...l.ecarts] }),
   ...(entier(l.echauffement, 1, ECHAUFFEMENTS) && { echauffement: l.echauffement }),
   ...(SAUTS.includes(l.saut as 1) && { saut: l.saut }),
   ...((l.cote === 'jambe' || l.cote === 'bras' || l.cote === 'cote') && { cote: l.cote }),
   ...(l.deux === true && { deux: true as const }),
   ...(id(l.groupe) && { groupe: l.groupe }),
+  ...((l.drop?.baisses === 1 || l.drop?.baisses === 2) && { drop: { baisses: l.drop.baisses, ...(l.drop.chaque === true && { chaque: true as const }) } }),
 })
 
 export function lireProgramme(x: unknown, cat: Catalogue): Programme | null {
@@ -332,4 +335,4 @@ const texteCharge = (l: Ligne, kg: number) => {
   return `${l.deux ? '2\u00a0×\u00a0' : ''}${a === b ? texteKg(l.exercice, a) : `${String(a).replace('.', ',')} à ${texteKg(l.exercice, b)}`}`
 }
 /** kg : le poids que la séance proposera. */
-export const texteLigne = (l: Ligne, e: Exercice, kg: number | null = null) => `${l.series > 1 ? `${l.series}\u00a0×\u00a0` : ''}${texteQuantite(l.min, l.max, e.unite)}${l.series === 1 && e.unite === 'rep' ? '\u00a0répétitions' : ''}${l.cote ? ` ${texteCote(l.cote)}` : ''}${l.kg && (kg === null || kg === l.kg) ? ` à ${texteKg(l.exercice, l.kg)}` : kg ? `, ${texteCharge(l, kg)}` : ''}${l.repos ? `, repos\u00a0${texteRepos(l.repos)}` : ''}`
+export const texteLigne = (l: Ligne, e: Exercice, kg: number | null = null) => `${l.series > 1 ? `${l.series}\u00a0×\u00a0` : ''}${texteQuantite(l.min, l.max, e.unite)}${l.series === 1 && e.unite === 'rep' ? '\u00a0répétitions' : ''}${l.cote ? ` ${texteCote(l.cote)}` : ''}${l.kg && (kg === null || kg === l.kg) ? ` à ${texteKg(l.exercice, l.kg)}` : kg ? `, ${texteCharge(l, kg)}` : ''}${l.drop && reglable(l, e)?.charge ? ', drop set' : ''}${l.repos ? `, repos\u00a0${texteRepos(l.repos)}` : ''}`
