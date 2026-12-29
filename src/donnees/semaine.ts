@@ -146,6 +146,18 @@ export function recuperation(p: Programme, cat: Catalogue, t: number): { muscles
 /* ---- Le mois : ce qui est fait, et ce qui est prévu à partir d'aujourd'hui ---- */
 export type JourMois = { t: number; dansLeMois: boolean; faites: SeanceFaite[]; prevues: Prevu[] }
 export const faitesLe = (h: SeanceFaite[], t: number) => h.filter((f) => debutJour(f.debut) === debutJour(t)).sort((a, b) => a.debut - b.debut)
+
+/** Une séance décalée libère le créneau prévu mais ne compte qu'au jour où elle a eu lieu. */
+export function affichageJour(etats: PrevuEtat[], h: SeanceFaite[], jour: number) {
+  const prevus = etats.filter((x) => x.c.t === jour)
+  return {
+    reste: prevus.filter((x) => x.etat !== 'fait'),
+    decalees: prevus.filter((x) => x.f && debutJour(x.f.debut) !== jour),
+    faites: faitesLe(h, jour),
+  }
+}
+
+export const faitQuand = (f: SeanceFaite) => 'fait ' + JOURS_SEMAINE[numeroJour(f.debut)]
 export function mois(p: Programme | null, h: SeanceFaite[], annee: number, m: number, t: number): JourMois[] {
   let l: Prevu[] = []
   return joursDuMois(annee, m).map((x, i) => {

@@ -3,6 +3,7 @@ import { PREFIXE } from './identite'
 /** Trois lignes au plus, courtes, dites du côté de la personne. La plus récente en premier. À compléter quand une publication change quelque chose de visible. */
 export type Nouveaute = { version: string; lignes: [string, string?, string?] }
 export const NOUVEAUTES: Nouveaute[] = [
+  { version: '2.46.0', lignes: ['Ma salle affiche tes séances au jour où tu les as faites.', 'Une séance décalée reste indiquée à la date prévue.'] },
   { version: '2.45.0', lignes: ['Un exercice : tous ses réglages sur un seul écran.', 'Il peut revenir dans la séance, avec son propre poids.', 'Coche deux exercices, puis « En superset ».'] },
   { version: '2.44.0', lignes: ['Ma salle : un seul calendrier, et ta prochaine séance dessous.', 'Programme : une liste déroulante pour choisir, puis tes séances.', 'Renomme n’importe quel exercice avec le crayon.'] },
   { version: '2.43.0', lignes: ['Ma salle : un seul calendrier, et ta prochaine séance dessous.', 'Programme : une liste déroulante pour choisir, puis tes séances.'] },

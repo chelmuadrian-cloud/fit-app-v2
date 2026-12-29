@@ -6,7 +6,7 @@ import { solde } from '../donnees/boutique'
 import { catalogue } from '../donnees/exercices'
 import { minutes } from '../donnees/programme'
 import { texteNombre } from '../donnees/seance'
-import { debutJour, enDate, JOURS_SEMAINE, journee, lireDate, lundi, nomCardio, nomCase, numeroJour, plusJours, prochaine, sansJour, semaineDe, texteJour, texteJourCourt } from '../donnees/semaine'
+import { affichageJour, debutJour, enDate, faitQuand, JOURS_SEMAINE, journee, lireDate, lundi, nomCardio, nomCase, numeroJour, plusJours, prochaine, sansJour, semaineDe, texteJour, texteJourCourt } from '../donnees/semaine'
 import { trophees } from '../donnees/trophees'
 import { NOM } from '../identite'
 import { Bravos, Vue } from './Amis'
@@ -79,18 +79,19 @@ function Plan({ d }: { d: Donnees }) {
   if (!p || sansJour(p, t)) {
     return <a className="plan-vide" href={p || !d.autres.length ? '#/programme' : '#/programme/choisir'}><Icone n="calendrier" /><b>{p ? 'Choisis tes jours' : d.autres.length ? 'Choisis un programme' : 'Crée ton programme'}</b><Icone n="droite" /></a>
   }
-  const cat = catalogue(d.perso), { etats, enPlus } = semaineDe(p, d.historique, t, jour)
-  const l = etats.filter((x) => x.c.t === jour), j = jour === ce && !d.encours ? journee(p, d.historique, t) : null
+  const cat = catalogue(d.perso), { etats } = semaineDe(p, d.historique, t, jour)
+  const { reste, decalees, faites: ceJour } = affichageJour(etats, d.historique, jour), j = jour === ce && !d.encours ? journee(p, d.historique, t) : null
   // la même séance faite deux fois ne prend qu'une ligne
   const faites = new Map<string, number>()
-  for (const nom of [...l.flatMap((x) => (x.etat === 'fait' ? [nomCase(x.c, p, cat)] : [])), ...enPlus.filter((f) => debutJour(f.debut) === jour).map((f) => f.nom)]) faites.set(nom, (faites.get(nom) ?? 0) + 1)
+  for (const { nom } of ceJour) faites.set(nom, (faites.get(nom) ?? 0) + 1)
   const lignes = [
     // ce qui reste à faire d'abord : s'il y en a trop, c'est ce qu'il faut voir
-    ...l.filter((x) => x.etat !== 'fait').map(({ c, etat }) => {
+    ...reste.map(({ c, etat }) => {
       const s = 'seance' in c && p.seances.find((x) => x.id === c.seance)
       return <span key={c.id}><b>{'seance' in c ? nomCase(c, p, cat) : nomCardio(cat.get(c.cardio)?.nom ?? 'Cardio')}</b>{DIT[etat] ? <em>{DIT[etat]}</em> : <small>{s ? minutes(s, cat) : 'cardio' in c && c.minutes}{'\u00a0'}min</small>}</span>
     }),
-    ...[...faites].map(([nom, n]) => <span key={nom}><b>{nom}</b>{n > 1 && <small>{n} fois</small>}<em className="fini">fait</em></span>),
+    ...[...faites].map(([nom, n]) => <span key={`fait-${nom}`}><b>{nom}</b>{n > 1 && <small>{n} fois</small>}<em className="fini">fait</em></span>),
+    ...decalees.map(({ c, f }) => <span key={c.id}><b>{nomCase(c, p, cat)}</b><em>{faitQuand(f!)}</em></span>),
   ]
   const suivant = j?.aFaire[0], manque = !suivant && j?.manquee, apres = jour === ce && !suivant && !manque ? prochaine(p, d.historique, t) : null
   return (

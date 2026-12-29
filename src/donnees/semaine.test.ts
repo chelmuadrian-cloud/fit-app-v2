@@ -8,7 +8,7 @@ import { creerSauvegarde, FORMAT, lireSauvegarde } from './sauvegarde'
 import { SPORT_VIDE } from './sport'
 import { commencer, corriger, dureeSeance, finPrevue, lancerGuide, lireSeanceFaite, seriefinie, terminer, texteSeries, type SeanceFaite } from './seance'
 import {
-  cardiosDe, datesAVenir, DATES_MAX, dejaLe, deplacer, dernierJour, enDate, enlever, enleverCardio, etatSemaine, jourDe, joursDe, joursPrevus, journee, lireDates, lundi, mois, numeroJour, plein, plusJours, poserCardio, poserSeance, prevoir, prevusJour, prevusSemaine, prochaine,
+  affichageJour, cardiosDe, datesAVenir, DATES_MAX, dejaLe, deplacer, dernierJour, enDate, enlever, enleverCardio, etatSemaine, jourDe, joursDe, joursPrevus, journee, lireDates, lundi, mois, numeroJour, plein, plusJours, poserCardio, poserSeance, prevoir, prevusJour, prevusSemaine, prochaine,
   proposerJours, recuperation, repartir, reprendreSauts, sansJour, sauter, seanceCardio, semaineDe, texteJour, texteJours, texteMois, texteQuand, type Prevu,
 } from './semaine'
 import { trophees } from './trophees'
@@ -26,6 +26,13 @@ const cardio = (debut: number, min = 20, exercice = 'rameur-duree'): SeanceFaite
   const e = lancerGuide(commencer(seanceCardio(exercice, min, cat), cat, [], `c${debut}`, debut, { mode: 'guide', tempo: 3 }), debut)
   return terminer(seriefinie(e, [], finPrevue(e)!), finPrevue(e)! + 1000)!
 }
+
+it('montre le jour réel sans compter deux fois une séance décalée', () => {
+  const h = [faite('s1', jour(1)), faite('s1', jour(1, 15))]
+  const { etats } = semaineDe(poserSeance(p0, 's1', 0, true, jour(-1)), h, jour(1))
+  expect(affichageJour(etats, h, jour(0, 0))).toMatchObject({ faites: [], decalees: [etats[0]], reste: [] })
+  expect(affichageJour(etats, h, jour(1, 0))).toEqual({ faites: h, decalees: [], reste: [] })
+})
 
 describe('semaine type', () => {
   it('pose séances et cardio, et relit le tout', () => {

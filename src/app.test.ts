@@ -88,7 +88,7 @@ describe('installation', () => {
     expect([m.id, m.start_url, m.scope]).toEqual([CHEMIN, CHEMIN, CHEMIN])
     expect([m.name, m.short_name]).toEqual([NOM, NOM])
     // la même adresse partout : l'app, le README et le serveur, qui accepte encore l'ancienne
-    expect(readFileSync('README.md', 'utf8')).toContain(`**Adresse :** ${ADRESSE}\n`)
+    expect(readFileSync('README.md', 'utf8').replaceAll('\r\n', '\n')).toContain(`**Adresse :** ${ADRESSE}\n`)
     expect(/"ORIGINES": "([^"]+)"/.exec(readFileSync('serveur/wrangler.jsonc', 'utf8'))![1].split(',')).toEqual([ADRESSE, 'https://chelmuadrian-cloud.github.io'])
     const page = readFileSync('index.html', 'utf8')
     expect(page).toContain(`<title>${NOM}</title>`)
