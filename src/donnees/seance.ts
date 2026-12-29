@@ -85,6 +85,8 @@ export type EnCours = {
 export const MISE_EN_PLACE = 5000
 /** En mode Guidé, le temps pour se préparer avant une série qui ne suit pas un repos. */
 export const PREPARATION = 8000
+/** En mode Guidé, le temps de changer d'exercice dans un superset, en secondes. Chaque superset a le sien. */
+export const ENTRE = { depart: 15, min: 5, max: 120, pas: 5 }
 /** Au-delà, on considère que la personne était partie : le trou ne compte pas entièrement dans la durée. */
 const TROU_MAX = 15 * 60_000
 
@@ -260,7 +262,11 @@ export function finPrevue(e: EnCours): number | null {
 export const totalRepetitions = (e: EnCours) => aFaireIci(e).max * (e.lignes[e.i].cote ? 2 : 1)
 /** Répétitions terminées à cet instant, les deux côtés ensemble. */
 export const repetitions = (e: EnCours, t: number) => (e.chrono === null ? 0 : Math.max(0, Math.min(totalRepetitions(e), Math.floor((t - e.chrono) / tempoMs(e) + 0.001))))
-export const lancerGuide = (e: EnCours, t: number): EnCours => ({ ...e, chrono: t + PREPARATION })
+/** De quoi se préparer avant la série guidée. Dans un superset, d'un exercice à l'autre : le temps choisi pour changer. */
+export const preparation = (e: EnCours): number => (justeAvant(e) ? (e.lignes[e.i].entre ?? ENTRE.depart) * 1000 : PREPARATION)
+export const lancerGuide = (e: EnCours, t: number, ms = preparation(e)): EnCours => ({ ...e, chrono: t + ms })
+/** On est en train de noter la série d'avant : la suivante ne part pas tout de suite. Ne raccourcit jamais l'attente. */
+export const laisserLeTemps = (e: EnCours, t: number, ms = PREPARATION): EnCours => (automatique(e) && e.chrono !== null ? { ...e, chrono: Math.max(e.chrono, t + ms) } : e)
 
 export function seriefinie(e: EnCours, faites: SeanceFaite[], t: number): EnCours {
   const l = e.lignes[e.i]
@@ -307,6 +313,13 @@ export function seriesDuTour(e: EnCours): { i: number; k: number; serie: Serie }
   const l = e.lignes[d.i]
   if (!l.groupe) return [d]
   return e.lignes.flatMap((x, i) => (x.groupe === l.groupe && x.faites.length && x.series - x.faites.length === l.series - l.faites.length ? [{ i, k: x.faites.length - 1, serie: x.faites[x.faites.length - 1] }] : []))
+}
+/** Superset : la série qu'on vient de finir, quand l'exercice suivant du tour s'enchaîne sans repos. On note ses répétitions sans attendre la fin du tour. */
+export function justeAvant(e: EnCours): { i: number; k: number; serie: Serie } | null {
+  const l = e.lignes[e.i], d = derniereFaite(e)
+  if (e.phase !== 'serie' || e.baisse || !l.groupe || !d || d.chauffe || d.i === e.i) return null
+  const x = e.lignes[d.i]
+  return x.groupe === l.groupe && x.series - x.faites.length < l.series - l.faites.length ? { i: d.i, k: d.k, serie: d.serie } : null
 }
 /** Corrige une série, ou une de ses baisses (b : 1 ou 2). */
 export const corrigee = (s: Serie, x: Correction, b = 0): Serie => (b ? { ...s, baisses: s.baisses?.map((y, k) => (k === b - 1 ? { ...y, ...x } : y)) } : { ...s, ...x })
@@ -360,7 +373,7 @@ export function ajouterSerie(e: EnCours, faites: SeanceFaite[]): EnCours {
 export function remplacer(e: EnCours, l: Ligne, x: Exercice, faites: SeanceFaite[], conseil: Conseil | null = null): EnCours {
   const a = e.lignes[e.i]
   // pas encore échauffé : le nouvel exercice s'échauffe aussi
-  const nouvelle = echauffer({ ...l, ...(a.echauffement && enChauffe(a) && { echauffement: a.echauffement }), series: Math.max(1, a.series - a.faites.length), nom: x.nom, unite: x.unite, charge: x.charge, faites: [], passe: false, conseil, ...(a.groupe && { groupe: a.groupe, repos: a.repos }) }, x, faites)
+  const nouvelle = echauffer({ ...l, ...(a.echauffement && enChauffe(a) && { echauffement: a.echauffement }), series: Math.max(1, a.series - a.faites.length), nom: x.nom, unite: x.unite, charge: x.charge, faites: [], passe: false, conseil, ...(a.groupe && { groupe: a.groupe, repos: a.repos, ...(a.entre && { entre: a.entre }) }) }, x, faites)
   // l'ancien garde ses séries, hors du superset ; le nouveau finit les tours avec les autres
   const { groupe: _, ...seul } = a
   const garde: LigneEnCours[] = a.faites.length ? [{ ...seul, series: a.faites.length }] : []

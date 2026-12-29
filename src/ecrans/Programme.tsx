@@ -11,7 +11,7 @@ import type { Exercice } from '../donnees/exercices'
 import { comparables, meilleure, texteTemps, totalDe } from '../donnees/course'
 import { aRedemander, cleGene, geneDe, nomGene } from '../donnees/genes'
 import { texteKg, versionMaison, type Hyrox } from '../donnees/hyrox'
-import { BAISSES, chauffes, ecart, PARTS_CHAUFFE, poidsDesBaisses, TEMPO, texteCote, texteKilos, texteNombre, type Preferences } from '../donnees/seance'
+import { BAISSES, chauffes, ecart, ENTRE, PARTS_CHAUFFE, poidsDesBaisses, TEMPO, texteCote, texteKilos, texteNombre, type Preferences } from '../donnees/seance'
 import {
   CARDIO_MINUTES, cardiosDe, enDate, enleverCardio, etatSemaine, jourDe, JOURS_SEMAINE, journee, lireDate, lundi, nomCardio, nomCase, numeroJour, poserSeance, prevusSemaine, proposerJours, recuperation, sansJour, seanceCardio, texteJours, texteQuand, type Quoi,
 } from '../donnees/semaine'
@@ -328,7 +328,7 @@ function PlusSeance({ prog, seance: s, changer, racine }: Contexte & { seance: S
   )
 }
 
-type Valeurs = Pick<LigneProg, 'series' | 'min' | 'max' | 'repos'>
+type Valeurs = Pick<LigneProg, 'series' | 'min' | 'max' | 'repos' | 'entre'>
 function Reglages({ v, e, superset, changer, children }: { superset?: boolean; v: Valeurs; e?: Exercice; changer: (x: Partial<Valeurs>) => void; children?: ReactNode }) {
   const u = e?.unite ?? 'rep'
   const lim = LIMITES.quantite[u]
@@ -337,11 +337,12 @@ function Reglages({ v, e, superset, changer, children }: { superset?: boolean; v
   const t = (x: number) => texteQuantite(x, x, u)
   const bas = u === 'rep' ? 1 : 5
   return (
-    <div className="groupe">
+    <div className={`groupe ${superset ? 'six-lignes' : ''}`}>
       {children}
       <Compteur nom={superset ? 'Tours' : 'Séries'} texte={String(v.series)} valeur={v.series} min={1} max={LIMITES.series} pas={1} changer={(series) => changer({ series })} />
       <Compteur nom={`${mot}, min`} texte={t(v.min)} valeur={v.min} min={bas} max={lim} pas={pas} changer={(min) => changer({ min, max: Math.max(min, v.max) })} />
       <Compteur nom={`${mot}, max`} texte={t(v.max)} valeur={v.max} min={bas} max={lim} pas={pas} changer={(max) => changer({ max, min: Math.min(max, v.min) })} />
+      {superset && <Compteur nom="Entre les exercices" detail="en Guidé" texte={texteRepos(v.entre ?? ENTRE.depart)} valeur={v.entre ?? ENTRE.depart} min={ENTRE.min} max={ENTRE.max} pas={ENTRE.pas} changer={(entre) => changer({ entre })} />}
       <Compteur nom={superset ? 'Repos du tour' : 'Repos'} texte={texteRepos(v.repos)} valeur={v.repos} min={0} max={LIMITES.repos} pas={15} changer={(repos) => changer({ repos })} />
     </div>
   )

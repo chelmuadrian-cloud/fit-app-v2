@@ -170,6 +170,8 @@ nav a > span { max-width: 100%; padding: 0 3px; overflow: hidden; text-overflow:
 .groupe > * + a.ligne { border-top: 1px solid #2f5875; }
 .compteur { display: grid; grid-template-columns: 1fr 46px 78px 46px; align-items: center; min-height: 58px; padding: 0 10px 0 14px; }
 .compteur > span { padding-right: 8px; line-height: 1.25; }
+.six-lignes .compteur, .six-lignes .ligne { min-height: 50px; }
+.compteur > span > small { display: block; font-size: 13px; color: var(--doux); }
 .compteur button, .nombre button { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 .compteur > .avec-plus { display: flex; align-items: center; gap: 8px; padding-right: 0; }
 .compteur .fois { width: auto; min-width: 48px; height: 44px; padding: 0 10px; border-radius: 12px; font-size: 16px; font-weight: 700; white-space: nowrap; }
@@ -707,6 +709,14 @@ section { display: grid; gap: 10px; }
 .serie { font-size: 19px; font-weight: 600; }
 .geant { font-weight: 750; font-size: clamp(72px, 25vw, 132px); line-height: 1; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .repos .geant { font-size: clamp(84px, 30vw, 156px); }
+/* superset : ce qu'on vient de faire, au-dessus de ce qu'on fait maintenant */
+.juste-avant { position: relative; flex: none; overflow: visible; color: var(--encre); cursor: default; }
+.juste-avant .compteur { min-height: 54px; }
+.juste-avant .compteur > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 15px; font-weight: 600; }
+.juste-avant > .fait { position: absolute; z-index: 1; top: -7px; left: -12px; }
+.groupe.juste-avant > .fait + .compteur { border-top: 0; }
+/* avec un drop set, trois lignes : le dessin laisse sa place */
+.effort:has(.juste-avant .compteur + .compteur) .milieu .dessin { display: none; }
 .geant.kilos { font-size: clamp(48px, 18vw, 96px); }
 .geant.kilos small { color: inherit; font-size: 0.42em; letter-spacing: -0.02em; font-weight: 650; }
 .paliers { width: 100%; }
@@ -796,6 +806,11 @@ section { display: grid; gap: 10px; }
   .apres small:first-child { display: none; }
   /* un tour de superset à corriger : le nom est déjà dans le choix, le titre « Repos » se devine au chrono */
   .repos:has(.noms) h1, .guide.calme:has(.noms) h1, .correction:has(.noms) .notee small { display: none; }
+  .effort:has(.juste-avant) .milieu .dessin { display: none; }
+  /* un drop set avant l'exercice suivant : trois lignes à noter, le bouton doit rester visible */
+  .effort:has(.juste-avant .compteur + .compteur) :is(.conseil, .avant) { display: none; }
+  .effort:has(.juste-avant .compteur + .compteur) .geant { font-size: 50px; }
+  .juste-avant .compteur { min-height: 48px; }
   .repos:has(.paliers) h1, .guide.calme:has(.paliers) h1, .effort:has(.kilos) .dessin { display: none; }
   .paliers .compteur { min-height: 46px; }
   .paliers .compteur button { width: 44px; height: 44px; }
