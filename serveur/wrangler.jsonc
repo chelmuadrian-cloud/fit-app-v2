@@ -9,7 +9,8 @@
   "observability": { "enabled": false },
   // chaque nuit : ce qui est expiré s'en va
   "triggers": { "crons": ["17 3 * * *"] },
-  "vars": { "ORIGINES": "https://chelmuadrian-cloud.github.io" },
+  // l'ancienne adresse reste acceptée : une app déjà installée là-bas finit d'envoyer ses séances
+  "vars": { "ORIGINES": "https://fit.chelmu.ch,https://chelmuadrian-cloud.github.io" },
   // la base se crée avec la juridiction « eu », qui ne peut plus changer ensuite. Son identifiant n'est pas un secret.
   "d1_databases": [{ "binding": "BASE", "database_name": "fit-app-v2", "database_id": "a-remplir", "migrations_dir": "migrations" }]
 }

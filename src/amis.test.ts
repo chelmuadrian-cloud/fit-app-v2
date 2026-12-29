@@ -5,7 +5,7 @@ import { texteInvitation, texteSecours } from './compte/invitation'
 import { ESSAI, identite } from './identite'
 import { aMontrer, comparerVersions, NOUVEAUTES } from './nouveautes'
 
-const LIEN = 'https://exemple.github.io/fit-app-v2/'
+const LIEN = 'https://fit.chelmu.ch/'
 
 describe('le message d’invitation', () => {
   it('dit quoi faire, avec le lien et le code, et rien de personnel', () => {
@@ -52,9 +52,9 @@ describe('« Quoi de neuf »', () => {
 
 describe('la version d’essai', () => {
   const conf = JSON.parse(readFileSync('essai/wrangler.jsonc', 'utf8').replace(/^\s*\/\/.*$/gm, ''))
-  it('a son nom, son chemin et ses icônes ; la vraie app garde les siens', () => {
+  it('a son nom et ses icônes ; la vraie app garde les siens', () => {
     expect(ESSAI).toBe(false)
-    expect(identite(false)).toEqual({ NOM: 'Fit App', CHEMIN: '/fit-app-v2/' })
+    expect(identite(false)).toEqual({ NOM: 'Fit App', CHEMIN: '/' })
     expect(identite(true)).toEqual({ NOM: 'Fit App essai', CHEMIN: '/' })
     for (const x of JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8')).icons) {
       expect(existsSync(`essai/${x.src}`)).toBe(true)

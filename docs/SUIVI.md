@@ -3,9 +3,9 @@
 ## Où on en est
 Fit App est l'app officielle (décision du 29 décembre 2026) : tous les changements se font ici. L'ancienne, `fit-app`, ne change plus et reste en ligne le temps que chacun passe à celle-ci avec sa sauvegarde ; ne pas la supprimer sans l'accord du propriétaire. Il est encore seul sur la nouvelle : il dira quand il la partage.
 
-Lot 1, parties 1 à 6 : en ligne le 29 décembre 2026, versions 2.17.0 à 2.24.0. Lot « Sur mesure » : en ligne le même jour, versions 2.25.0 à 2.31.0, puis 2.32.0 après son premier essai. Aucune pull request de fonction en attente. Serveur : https://fit-app-v2.fit-app-on.workers.dev. Version d'essai, en pause : https://fit-app-essai.fit-app-on.workers.dev.
+Lot 1, parties 1 à 6 : en ligne le 29 décembre 2026, versions 2.17.0 à 2.24.0. Lot « Sur mesure » : en ligne le même jour, versions 2.25.0 à 2.31.0, puis 2.32.0 après son premier essai. Adresse https://fit.chelmu.ch : version 2.33.0. Aucune pull request de fonction en attente. Serveur : https://fit-app-v2.fit-app-on.workers.dev. Version d'essai, en pause : https://fit-app-essai.fit-app-on.workers.dev.
 
-Prochaine étape, avec le propriétaire : l'adresse https://fit.chelmu.ch, puis les comptes (lot 2). Ne rien commencer sans lui. Avant : une sauvegarde de sa part, la synchronisation « À jour » et son code de secours sous la main. Changer le chemin dans le code coupe l'adresse actuelle : le code et ses réglages (GitHub, Infomaniak) se font à la suite, le même jour.
+Prochaine étape, avec le propriétaire : la suite du lot 2, les comptes (clé d'accès, lien d'invitation, sauvegarde). Elle commence par un essai de la clé d'accès sur un iPhone et un Android, à la nouvelle adresse.
 
 À confirmer par le propriétaire sur son téléphone :
 - l'ouverture (version 2.22.0) : pas de carré autour du drapeau, et le passage de l'écran d'Android à l'animation ne se voit pas ; réinstaller l'app si l'ancienne icône reste ;
@@ -32,14 +32,15 @@ Prochaine étape, avec le propriétaire : l'adresse https://fit.chelmu.ch, puis 
 | H | Coach connecté : lecture seule, puis propositions à valider dans l'app | à faire |
 | Lot 1 | Touche longue, programmes, aperçu, 24 sports, « Ma ville », nom et ouverture, avis, licence (2.17 à 2.24) | en ligne |
 | Sur mesure | Supersets et « 2 × », muscles précis, 27 exercices, choix par muscle, planning à la date, drop set (2.25 à 2.31) | en ligne |
-| Lot 2 | Adresse, puis compte, invitations par un lien et sauvegarde, puis le soutien par Stripe | à faire |
+| Lot 2, adresse | https://fit.chelmu.ch à la place de `github.io/fit-app-v2/` (2.33) | en ligne |
+| Lot 2 | Compte, invitations par un lien et sauvegarde, puis le soutien par Stripe | à faire |
 | Lot 3 | La nouvelle carte et ses lieux | à faire |
 
 fit-app est partagée avec les amis du propriétaire, qui donnent leurs avis par WhatsApp. Elle ne reçoit plus que ce qu'il demande (dernière version : 0.17.0). Pour reprendre une correction ici : fusionner `main` de fit-app dans une branche, puis fusionner la pull request avec un commit de fusion, pas en « squash », pour garder les deux historiques reliés.
 
 ## Décisions de la version 2
 - L'app marche toujours hors ligne et sans compte ; compte, synchronisation et coach sont facultatifs. Cela remplace « Ni IA, ni compte, ni serveur » (28 décembre 2026).
-- Séparation (`src/identite.ts`) : base `fit-app-v2`, caches et réglages `fitv2-`, chemin `/fit-app-v2/`, nom « Fit App » (« fit-app 2 » jusqu'à la version 2.21), drapeau sur fond turquoise. Le préfixe des caches ne commence pas par `fit-app-`, car fit-app efface à chaque mise à jour les caches qui commencent ainsi.
+- Séparation (`src/identite.ts`) : base `fit-app-v2`, caches et réglages `fitv2-`, chemin `/fit-app-v2/` jusqu'à la version 2.32 puis `/` à sa propre adresse, nom « Fit App » (« fit-app 2 » jusqu'à la version 2.21), drapeau sur fond turquoise. Le préfixe des caches ne commence pas par `fit-app-`, car fit-app efface à chaque mise à jour les caches qui commencent ainsi.
 - Les caches se refont à l'ouverture s'il en manque : une autre app du domaine peut les avoir vidés. Les données, elles, n'y sont pas.
 - Sauvegardes : la v2 écrit la marque `fit-app-v2` et lit les deux, chacune avec sa suite de formats. fit-app refuse les fichiers de la v2 avec un message. Il n'y a pas de retour dans fit-app : l'étape I est supprimée (29 décembre 2026).
 - La sauvegarde ne contient pas la séance en cours, les réglages du mode Guidé, ni la date du bilan. Depuis la version 2.29.0, les jours sautés sont dans le programme, donc dans la sauvegarde.
@@ -220,6 +221,8 @@ Lot « Sur mesure » (plan validé le 29 décembre 2026) :
 - E : `Ligne.kg` est réservé à Hyrox, et `conseiller()` rend null quand il est rempli. Le poids choisi a son propre champ, `poids`, et l'ordre des valeurs proposées est noté dans « Valeurs préremplies ».
 - G et H : ne jamais donner les gênes au coach sans un accord à part.
 - Changer d'adresse, c'est une nouvelle app pour le téléphone : les données et la connexion ne suivent pas. Le passage se fait par fichier ou par la synchronisation.
+- Adresse `fit.chelmu.ch` (29 décembre 2026) : « Custom domain » dans GitHub (Settings, Pages) et un CNAME `fit` vers `chelmuadrian-cloud.github.io` chez Infomaniak. GitHub renvoie l'ancienne adresse vers la nouvelle, liens d'invitation compris. Si le site GitHub Pages est un jour arrêté, enlever aussi le CNAME : sinon, quelqu'un d'autre pourrait se servir de l'adresse.
+- L'app installée depuis l'ancienne adresse s'ouvre encore hors ligne, avec ses données, mais ne reçoit plus de mises à jour. Le serveur l'accepte encore (`ORIGINES`) : elle peut finir d'envoyer ses séances. Passage essayé en entier avec le vrai serveur local : par fichier puis « Réunir », ou par le code de secours seul, sans perte ni doublon. Seules les gênes demandent le fichier, car elles ne vont jamais sur le serveur.
 
 ## Étapes de fit-app (version 1)
 | N° | Contenu | État |
@@ -340,6 +343,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0, puis Cloudflare branché, version 2.4.0, puis étape C, version 2.5.0, puis changement de surnom, version 2.5.1, puis contrastes et écran de repos, version 2.5.2, puis page « Gênes », version 2.6.0, puis écrans sur une page, version 2.6.1, puis coche verte, avis sur les séries et objectifs sans limite, version 2.7.0, puis étape D, version 2.8.0, puis pages fixes et retours, version 2.9.0, puis étape E, version 2.10.0, puis « Mon sport », version 2.11.0, puis mon personnage et la boutique, version 2.12.0, puis les amis, version 2.13.0, puis la carte commune, version 2.14.0, puis « Soutenir l'app », version 2.15.0, puis « Mon profil » à la place de « Moi », version 2.15.1, puis une carte plus rapide, version 2.15.2, puis la ville ouverte à tous, version 2.15.3, puis la boutique à balayer et la légende des muscles, version 2.16.0.
 - 29 décembre 2026 : lot 1. Touche longue, version 2.17.0, puis programmes et Hyrox, version 2.18.0, puis aperçu et couleurs des muscles, version 2.19.0, puis 24 sports et rendez-vous, version 2.20.0, puis « Ma ville », version 2.21.0, puis nom, logo et ouverture, version 2.22.0, puis les avis, version 2.23.0, puis les licences, version 2.24.0.
 - 29 décembre 2026 : lot « Sur mesure ». Supersets, « 2 × », demi-kilo et nom, version 2.25.0, puis muscles précis, version 2.26.0, puis 27 exercices, version 2.27.0, puis choisir par muscle, version 2.28.0, puis planning à la date, version 2.29.0, puis drop set, version 2.30.0, puis la vérification finale, version 2.31.0, puis les répétitions après chaque exercice d'un superset et le temps pour en changer, version 2.32.0.
+- 29 décembre 2026 : lot 2, l'adresse https://fit.chelmu.ch, version 2.33.0.
 
 ## Idées
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.

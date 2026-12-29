@@ -3,7 +3,7 @@
 Créer son programme de musculation, suivre ses séances et ses sports, se retrouver dans la ville.
 Gratuite. Les données restent sur le téléphone. Un compte facultatif, sur invitation, les synchronise entre ses téléphones.
 
-**Adresse :** https://chelmuadrian-cloud.github.io/fit-app-v2/
+**Adresse :** https://fit.chelmu.ch
 
 Elle remplace [l’ancienne app](https://github.com/chelmuadrian-cloud/fit-app), « fit-app ». Pour reprendre ses données : dans l’ancienne, Moi, puis « Sauvegarder » ; ici, Mon profil, puis « Restaurer ».
 
