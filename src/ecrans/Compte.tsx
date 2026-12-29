@@ -288,7 +288,7 @@ function Ranges({ l, relire, page, dire }: { l: Range[]; relire: () => void; pag
           </ul>
           {sur ? <p className="attention">Impossible de revenir en arrière.</p> : (
             <>
-              <p className="petit-texte">{un.copie ? 'S’efface après 30 jours.' : un.nom ? `${un.nom} les retrouve en se connectant sur ce téléphone.` : 'Le fichier se relit avec « Restaurer », dans Mon profil.'}</p>
+              <p className="petit-texte">{un.copie ? 'S’efface après 30 jours.' : un.nom ? `${un.nom} les retrouve en se connectant sur ce téléphone.` : 'Le fichier se relit dans Mon profil, « Sauvegarde », « Restaurer ».'}</p>
               <ul className="liste"><Ligne nom="Effacer" ton="danger" onClick={() => setSur(true)} /></ul>
             </>
           )}

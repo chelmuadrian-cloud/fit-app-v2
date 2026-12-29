@@ -68,7 +68,7 @@ export function Arrivee({ code: recu, d }: { code: string; d: Donnees }) {
         <h2 className="grand"><Icone n="fait" />C’est fait</h2>
         <p className="centre">{qui ? `${qui} et toi, vous vous voyez maintenant dans la ville.` : 'Ton compte est créé.'}</p>
         {!installee() && <Installer apres={iphone} />}
-        {!d.profil && <p className="petit-texte">Tu viens de l’ancienne app ? Là-bas, « Sauvegarder ». Ici : Mon profil, « Restaurer ».</p>}
+        {!d.profil && <p className="petit-texte">Tu viens de l’ancienne app ? Là-bas, « Sauvegarder ». Ici : Mon profil, « Sauvegarde », « Restaurer ».</p>}
       </Ecran>
     )
   }

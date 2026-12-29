@@ -5,7 +5,7 @@ Gratuite. Les données restent sur le téléphone. Un compte facultatif, sur inv
 
 **Adresse :** https://fit.chelmu.ch
 
-Elle remplace [l’ancienne app](https://github.com/chelmuadrian-cloud/fit-app), « fit-app ». Pour reprendre ses données : dans l’ancienne, Moi, puis « Sauvegarder » ; ici, Mon profil, puis « Restaurer ».
+Elle remplace [l’ancienne app](https://github.com/chelmuadrian-cloud/fit-app), « fit-app ». Pour reprendre ses données : dans l’ancienne, Moi, puis « Sauvegarder » ; ici, Mon profil, « Sauvegarde », puis « Restaurer ».
 
 - iPhone : dans Safari, Partager, puis « Sur l'écran d'accueil ».
 - Android : dans Chrome, menu ⋮, puis « Ajouter à l'écran d'accueil ».

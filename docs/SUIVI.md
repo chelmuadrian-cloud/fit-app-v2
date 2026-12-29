@@ -3,9 +3,9 @@
 ## Où on en est
 Fit App est l'app officielle (décision du 29 décembre 2026) : tous les changements se font ici. L'ancienne, `fit-app`, ne change plus et reste en ligne le temps que chacun passe à celle-ci avec sa sauvegarde ; ne pas la supprimer sans l'accord du propriétaire. Il est encore seul sur la nouvelle : il dira quand il la partage.
 
-Lot 1, parties 1 à 6 : en ligne le 29 décembre 2026, versions 2.17.0 à 2.24.0. Lot « Sur mesure » : en ligne le même jour, versions 2.25.0 à 2.31.0, puis 2.32.0 après son premier essai. Adresse https://fit.chelmu.ch : version 2.33.0, puis 2.33.1 (icônes jaunes après un rechargement). Essai de la clé d'accès : version 2.34.0, réussi sur l'Android du propriétaire, à retirer après l'essai sur iPhone. Compte avec la clé : version 2.35.0. Lien d'invitation : version 2.36.0. Aucune pull request de fonction en attente. Serveur : https://fit-app-v2.fit-app-on.workers.dev. Version d'essai, en pause : https://fit-app-essai.fit-app-on.workers.dev.
+Lot 1, parties 1 à 6 : en ligne le 29 décembre 2026, versions 2.17.0 à 2.24.0. Lot « Sur mesure » : en ligne le même jour, versions 2.25.0 à 2.31.0, puis 2.32.0 après son premier essai. Adresse https://fit.chelmu.ch : version 2.33.0, puis 2.33.1 (icônes jaunes après un rechargement). Essai de la clé d'accès : version 2.34.0, réussi sur l'Android du propriétaire, à retirer après l'essai sur iPhone. Compte avec la clé : version 2.35.0. Lien d'invitation : version 2.36.0. Sauvegarde : version 2.37.0. Aucune pull request de fonction en attente. Serveur : https://fit-app-v2.fit-app-on.workers.dev. Version d'essai, en pause : https://fit-app-essai.fit-app-on.workers.dev.
 
-Prochaine étape, accord donné le 29 décembre 2026 pour la suite du lot 2, fusions et mises en ligne comprises : la sauvegarde. Reste un essai de la clé sur iPhone (Safari, puis l'app installée), et le lien TWINT Pro que le propriétaire donnera.
+Prochaine étape, avec le propriétaire : essayer la clé, un lien et l'envoi du fichier sur son Android ; la clé sur un iPhone (Safari, puis l'app installée), et retirer ensuite « Essai de la clé » ; le lien TWINT Pro qu'il donnera, à la place de son numéro. Puis un essai avec 2 ou 3 personnes, et le lot 3 (la carte), qu'il lancera.
 
 À confirmer par le propriétaire sur son téléphone :
 - l'ouverture (version 2.22.0) : pas de carré autour du drapeau, et le passage de l'écran d'Android à l'animation ne se voit pas ; réinstaller l'app si l'ancienne icône reste ;
@@ -33,7 +33,7 @@ Prochaine étape, accord donné le 29 décembre 2026 pour la suite du lot 2, fus
 | Lot 1 | Touche longue, programmes, aperçu, 24 sports, « Ma ville », nom et ouverture, avis, licence (2.17 à 2.24) | en ligne |
 | Sur mesure | Supersets et « 2 × », muscles précis, 27 exercices, choix par muscle, planning à la date, drop set (2.25 à 2.31) | en ligne |
 | Lot 2, adresse | https://fit.chelmu.ch à la place de `github.io/fit-app-v2/` (2.33) | en ligne |
-| Lot 2 | Compte avec la clé (2.35), invitations par un lien (2.36), sauvegarde, puis le soutien par un lien TWINT Pro | en cours |
+| Lot 2 | Compte avec la clé (2.35), invitations par un lien (2.36), sauvegarde et Excel (2.37) ; reste le soutien par un lien TWINT Pro | en cours |
 | Lot 3 | La nouvelle carte et ses lieux | à faire |
 
 fit-app est partagée avec les amis du propriétaire, qui donnent leurs avis par WhatsApp. Elle ne reçoit plus que ce qu'il demande (dernière version : 0.17.0). Pour reprendre une correction ici : fusionner `main` de fit-app dans une branche, puis fusionner la pull request avec un commit de fusion, pas en « squash », pour garder les deux historiques reliés.
@@ -226,6 +226,9 @@ Lot « Sur mesure » (plan validé le 29 décembre 2026) :
 - Clé d'accès (version 2.35.0) : « Me connecter » dans Compte, avec l'empreinte, le visage ou le code du téléphone. Le téléphone garde la clé et signe une question du serveur ; le serveur n'a que la partie publique, vérifie l'adresse, la personne reconnue et la signature, et efface la question avant de vérifier. Dix clés au plus par compte, dix échecs par heure et par réseau. À la création, aucune signature n'est vérifiée : le jeton du compte suffit.
 - À l'inscription, la personne choisit son surnom, puis l'app propose la clé. Le code de secours est toujours créé en même temps : si la clé est refusée, il est là ; sinon il reste « À garder » dans Compte, « Connexion », sans insister. Un nouveau code déconnecte les autres téléphones mais n'enlève pas les clés : elles s'enlèvent une par une au même endroit.
 - Code de secours (demande du propriétaire) : l'écran dit de faire une capture, avec « Fit App, code de secours » et la date dessus. Le serveur retient le jour où la personne a dit l'avoir gardé (`note_le`) ; plus tard, l'app dit de chercher dans les captures de ce jour-là. Pas d'autre avertissement.
+- Sauvegarde (version 2.37.0) : une seule ligne dans « Mon profil ». « Envoyer » ouvre le menu Partager avec un fichier à lire ; « Télécharger pour lire » (Excel) et « pour restaurer » (JSON) ; « Restaurer ». Avec un compte à jour, le panneau le dit : le fichier est un plus.
+- Fichier Excel : « Séances », « Séries », « Sport », « Programmes », « Progrès » et « À lire », qui donne les formules. Dates et kilos dans le bon format, titres fixes, filtres. Écrit par l'app, sans bibliothèque ; vérifié avec LibreOffice et openpyxl. Ni âge, ni taille, ni pesées, ni gênes : il peut partir par mail. L'échauffement n'y est pas, il ne compte nulle part.
+- Une app web ne joint pas un fichier à un mail toute seule : elle passe par le menu Partager. Android n'y accepte pas un fichier Excel depuis une app web, mais accepte un CSV : l'app l'envoie à la place et le dit. Sans menu, le fichier se télécharge.
 - Lien d'invitation (version 2.36.0, décision du propriétaire : un lien, une personne) : « Inviter » crée le lien, l'envoie par le menu Partager ou le montre en QR code. La personne voit qui l'invite, choisit son surnom, accepte « Tes données », crée son compte puis sa clé, et les deux se voient. Rien à remplir pour inviter : dans la ville, le lien en attente montre son jour. Quatorze jours, dix en attente, annulable. Un message d'avant, avec un code, marche encore : « J'ai reçu un lien » accepte un lien, un message ou un code.
 - Le code est après le # : le site ne le reçoit pas, et l'aperçu d'une messagerie n'use pas le lien. Regarder un lien ne l'use pas ; un lien mort compte comme un code faux. Le secret `CODE_ADMIN` s'ouvre au même endroit : « J'ai une invitation ».
 - La ville s'ouvre aussi à quelqu'un qui a un compte mais pas encore de profil : il voit les autres, et eux voient seulement son surnom.
@@ -359,6 +362,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - 29 décembre 2026 : essai de la clé d'accès, version 2.34.0.
 - 29 décembre 2026 : lot 2, la clé d'accès et le code de secours daté, version 2.35.0, migration 0006 du serveur.
 - 29 décembre 2026 : lot 2, le lien d'invitation, version 2.36.0.
+- 29 décembre 2026 : lot 2, la sauvegarde et le fichier Excel, version 2.37.0.
 
 ## Idées
 - Un compte sans invitation, avec un bouton pour l'ouvrir ou le fermer dans « Comptes ». Le propriétaire craint les inscriptions en masse : pas pour maintenant. Il faudrait d'abord une page qui dit qui gère les données.

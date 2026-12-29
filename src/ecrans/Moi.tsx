@@ -3,12 +3,12 @@ import type { Donnees, Ecriture } from '../donnees/base'
 import { reunir } from '../donnees/boutique'
 import { reunirPesees } from '../donnees/objectifs'
 import { ageActuel, LIEUX, NIVEAUX, OBJECTIFS, PERSONNAGES } from '../donnees/profil'
-import { creerSauvegarde, lireSauvegarde, nomFichier, type Sauvegarde } from '../donnees/sauvegarde'
+import { lireSauvegarde, type Sauvegarde as Lue } from '../donnees/sauvegarde'
 import { SPORTS } from '../donnees/sport'
 import { reunirButs } from '../donnees/trophees'
 import { SERVEUR, useConnexion, useCoupe, type Connexion } from '../compte/client'
 import { ESSAI } from '../identite'
-import { NOMBRE_QUESTIONS } from '../navigation'
+import { NOMBRE_QUESTIONS, retour } from '../navigation'
 import { donner } from '../partager'
 import { useSynchro } from '../synchro/moteur'
 import { lireTiroirs } from '../synchro/stock'
@@ -21,6 +21,7 @@ import { installee, Installer } from './Installer'
 import { MonPoids } from './Poids'
 import { UneReponse } from './Questions'
 import { BulleAvis, TonAvis } from './Retours'
+import { direFichier, fichierJson, Sauvegarde } from './Sauvegarde'
 import { LigneSoutien, Soutenir, useSoutien } from './Soutien'
 
 type Props = {
@@ -36,7 +37,7 @@ type Props = {
 export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props) {
   const p = d.profil
   const age = p && ageActuel(p, Date.now())
-  const [lue, setLue] = useState<Sauvegarde | null>(null)
+  const [lue, setLue] = useState<Lue | null>(null)
   const fichier = useRef<HTMLInputElement>(null)
   const ouvrir = async (f?: File) => {
     if (!f) return
@@ -85,8 +86,7 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
         ) : <Vide n="cible" action={<a className="principal" href="#/salle/mode">Commencer</a>}>Quelques questions pour te connaître.</Vide>}
         <ul className="liste">
           {SERVEUR && <Ligne nom="Compte" valeur={connexion ? (quoi === 'accord' ? 'À activer' : quoi === 'choix' ? 'À choisir' : connexion.compte.surnom) : coupe ? 'Déconnecté' : 'Facultatif'} vers="moi/compte" />}
-          {p && <Ligne nom="Sauvegarder" onClick={() => void donnerFichier(d).then((x) => x && dire(x))} />}
-          <Ligne nom="Restaurer" onClick={() => fichier.current?.click()} />
+          <Ligne nom="Sauvegarde" vers="moi/sauvegarde" />
           {!installee() && <Ligne nom="Installer l’app" vers="moi/installer" />}
         </ul>
         <ul className="liste">
@@ -97,26 +97,21 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
         <input ref={fichier} type="file" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde" onChange={(e) => { void ouvrir(e.target.files?.[0]); e.target.value = '' }} />
       </Ecran>
       {SERVEUR && page[0] === 'avis' && <TonAvis />}
+      {page[0] === 'sauvegarde' && !lue && <Sauvegarde d={d} dire={dire} restaurer={() => fichier.current?.click()} />}
       {page[0] === 'installer' && <Feuille titre="Installer" fermer="moi"><Installer /></Feuille>}
       {page[0] === 'soutenir' && soutien && <Soutenir s={soutien} page={page[1]} />}
       {page[0] === 'effacer' && <Effacer d={d} connexion={connexion} effacer={effacer} dire={dire} />}
       {lue && <Restaurer d={d} lue={lue} fermer={() => setLue(null)} restaurer={async () => {
         await enregistrer({ profil: lue.profil, programme: lue.programme, autres: lue.autres, pesees: reunirPesees(d.pesees, lue.pesees), perso: [...lue.perso, ...d.perso.filter((x) => !lue.perso.some((y) => y.id === x.id))], seances: lue.historique, boutique: reunir(d.boutique, lue.boutique), buts: reunirButs(d.buts, lue.buts), ...(lue.genes.length > 0 && { genes: lue.genes }), ...(lue.sport.principal && { sport: lue.sport }) }).then(() => dire('Sauvegarde restaurée.'), () => {})
         setLue(null)
+        if (page[0] === 'sauvegarde') retour('moi')
       }} />}
     </>
   )
 }
 
-async function donnerFichier(d: Donnees) {
-  const maintenant = new Date()
-  const fichier = new File([JSON.stringify(creerSauvegarde(d, maintenant), null, 2)], nomFichier(maintenant), { type: 'application/json' })
-  const r = await donner(fichier)
-  return r === 'telecharge' ? `Fichier créé : ${fichier.name}` : r && 'Sauvegarde créée.'
-}
-
 /** Ce que contient le fichier, avant de remplacer quoi que ce soit. */
-function Restaurer({ d, lue, fermer, restaurer }: { d: Donnees; lue: Sauvegarde; fermer: () => void; restaurer: () => Promise<void> }) {
+function Restaurer({ d, lue, fermer, restaurer }: { d: Donnees; lue: Lue; fermer: () => void; restaurer: () => Promise<void> }) {
   const n = lue.autres.length + (lue.programme ? 1 : 0)
   return (
     <Feuille titre="Restaurer" bouton="Annuler" fermer={fermer} pied={<button className="principal" onClick={() => void restaurer()}>{d.profil ? 'Remplacer' : 'Restaurer'}</button>}>
@@ -144,7 +139,7 @@ function Effacer({ d, connexion, effacer, dire }: { d: Donnees; connexion: Conne
       {connexion && <p className="petit-texte">Ce téléphone sera déconnecté. Ton compte et ce qui est déjà envoyé restent : pour les supprimer, va dans Compte.</p>}
       {connexion?.aNoter && !connexion.compte.cle && <a className="secondaire" href="#/moi/compte/connexion/code">Garder d’abord mon code de secours</a>}
       <p role="alert" className="erreur">{erreur}</p>
-      {d.profil && <button className="secondaire" onClick={() => void donnerFichier(d).then((x) => x && dire(x))}>Sauvegarder d’abord</button>}
+      {d.profil && <button className="secondaire" onClick={() => { const f = fichierJson(d); void donner(f).then((r) => { const m = direFichier(r, f); if (m) dire(m) }) }}>Sauvegarder d’abord</button>}
     </Feuille>
   )
 }
