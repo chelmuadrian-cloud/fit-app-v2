@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react'
-import { catalogue, depuisPerso, MUSCLES, nomMuscle, possible, PRECISIONS, precisionsDe, texteMaterielExercice, travaille, trouve, unOuDeux, type Exercice, type Muscle, type Perso, type Precision } from '../donnees/exercices'
+import { catalogue, depuisPerso, MUSCLES, nomMuscle, possible, PRECISIONS, precisionsDe, texteMaterielExercice, travaille, trouve, unOuDeux, type Exercice, type Muscle, type Cree, type Precision } from '../donnees/exercices'
 import { geneDe, menager } from '../donnees/genes'
 import { MATERIEL } from '../donnees/profil'
 import { changerSeance, equivalents, LIMITES, nouvelId, nouvelleLigne, remplacerLigne, type Ligne, type Seance } from '../donnees/programme'
@@ -65,7 +65,7 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
     changer({ ...prog, seances: [...prog.seances, { id, nom: nom.trim().slice(0, 40) || propose, exercices: lignes }] })
     remplacerPar(`${racine}/seance/${id}`)
   }
-  const ajoute = async (p: Perso, kg: Charge) => {
+  const ajoute = async (p: Cree, kg: Charge) => {
     await changerPerso([...d.perso, p])
     if (ligne) return prendre(catalogue([p]).get(p.id)!, kg)
     setCoches([...coches, p.id])
@@ -114,7 +114,7 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
         {liste.length === 0 && <Vide n="croix" action={<a className="secondaire" href={`#/${page}/exo`}><Icone n="plus" />Créer un exercice</a>}>Aucun exercice</Vide>}
         {proches && <button className="secondaire" onClick={() => setTout(true)}>Tous les exercices</button>}
       </Ecran>
-      {vu && <Apercu key={vu.id} e={vu} d={d} fermer={page} changerPreferences={changerPreferences} pied={
+      {vu && <Apercu key={vu.id} e={vu} d={d} fermer={page} changerPreferences={changerPreferences} renommer={c.renommer} pied={
         ligne ? <button className="principal" onClick={() => prendre(vu)}>Remplacer par celui-ci</button>
           : coches.includes(vu.id) ? <button className="secondaire" onClick={() => { cocher(vu.id); retour(page) }}>Ne plus le choisir</button>
             : <button className="principal" disabled={n >= reste} onClick={() => { cocher(vu.id); retour(page) }}>Choisir</button>} />}
@@ -130,8 +130,8 @@ export function ChoixPartie({ muscle, partie, changer }: { muscle: Muscle; parti
   return l.length ? <label className="ligne-choix"><span>Partie</span><select value={partie ?? ''} onChange={(e) => changer((e.target.value || undefined) as Precision | undefined)}><option value="">Sans préciser</option>{l.map((p) => <option key={p} value={p}>{PRECISIONS[p].nom}</option>)}</select></label> : null
 }
 
-function Creer({ muscle, partie, valider, fermer }: { muscle?: Muscle; partie?: Precision; valider: (p: Perso, kg: Charge) => Promise<void>; fermer: string }) {
-  const [p, setP] = useState<Omit<Perso, 'id'>>({ nom: '', muscle: muscle ?? 'pectoraux', precis: partie, materiel: 'salle', unite: 'rep' })
+function Creer({ muscle, partie, valider, fermer }: { muscle?: Muscle; partie?: Precision; valider: (p: Cree, kg: Charge) => Promise<void>; fermer: string }) {
+  const [p, setP] = useState<Omit<Cree, 'id'>>({ nom: '', muscle: muscle ?? 'pectoraux', precis: partie, materiel: 'salle', unite: 'rep' })
   const [erreur, setErreur] = useState('')
   const [kg, setKg] = useState<Ligne['poids']>()
   const [deux, setDeux] = useState<true>()
@@ -150,8 +150,8 @@ function Creer({ muscle, partie, valider, fermer }: { muscle?: Muscle; partie?: 
       <div className="groupe">
         {liste('Muscle', p.muscle, Object.entries(MUSCLES), (x) => setP({ ...p, muscle: x as Muscle, precis: undefined }))}
         <ChoixPartie muscle={p.muscle} partie={p.precis} changer={(precis) => setP({ ...p, precis })} />
-        {liste('Matériel', p.materiel, [['salle', 'Machine de salle'], ['corps', 'Aucun'], ...Object.entries(MATERIEL)], (x) => setP({ ...p, materiel: x as Perso['materiel'] }))}
-        {liste('On compte', p.unite, [['rep', 'Répétitions'], ['s', 'Secondes']], (x) => setP({ ...p, unite: x as Perso['unite'] }))}
+        {liste('Matériel', p.materiel, [['salle', 'Machine de salle'], ['corps', 'Aucun'], ...Object.entries(MATERIEL)], (x) => setP({ ...p, materiel: x as Cree['materiel'] }))}
+        {liste('On compte', p.unite, [['rep', 'Répétitions'], ['s', 'Secondes']], (x) => setP({ ...p, unite: x as Cree['unite'] }))}
         {e.charge && <PoidsPrevu e={e} valeur={kg?.kg ?? null} changer={setKg} deux={deux} changerDeux={unOuDeux(e) ? setDeux : undefined} />}
       </div>
     </Feuille>

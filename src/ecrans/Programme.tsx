@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Donnees } from '../donnees/base'
 import { poidsPropose, proposer } from '../donnees/coach'
-import { catalogue, MUSCLES, pasPoids, PRECISIONS, precisionsDe, unOuDeux, type Catalogue, type Muscle, type Perso } from '../donnees/exercices'
+import { catalogue, estCree, MUSCLES, nomDOrigine, pasPoids, PRECISIONS, precisionsDe, unOuDeux, type Catalogue, type Cree, type Muscle, type Perso } from '../donnees/exercices'
 import { LIEUX, type Profil } from '../donnees/profil'
 import {
   bouger, changerLigne, changerSeance, coteDe, creerProgramme, ECHAUFFEMENTS, enchaine, enchainer, enleverLigne, enleverSeance, lieuDe, LIMITES, minutes, musclesOublies, NOM_PROGRAMME, programmeVide,
@@ -82,7 +82,7 @@ export function Programme(props: Props) {
       <>
         <UneSeance key={seance.id} {...c} seance={seance} ordre={nom === 'seance' && b === 'ordre'} ouvert={nom === 'seance' ? lireEnlever(props.page.slice(3)) : null} />
         {nom === 'ligne' && ligne && <UneLigne key={ligne.id} {...c} seance={seance} ligne={ligne} />}
-        {nom === 'ligne' && ligne && props.page[4] === 'apercu' && aUnApercu(ligne.exercice) && <Apercu e={cat.get(ligne.exercice)!} d={d} fermer={`${c.racine}/ligne/${seance.id}/${ligne.id}`} changerPreferences={props.changerPreferences} />}
+        {nom === 'ligne' && ligne && props.page[4] === 'apercu' && aUnApercu(ligne.exercice) && <Apercu e={cat.get(ligne.exercice)!} d={d} fermer={`${c.racine}/ligne/${seance.id}/${ligne.id}`} changerPreferences={props.changerPreferences} renommer={props.renommer} />}
         {nom === 'options' && ligne && <PlusLigne key={`o${ligne.id}`} {...c} seance={seance} ligne={ligne} />}
         {nom === 'charges' && ligne && <PoidsParSerie key={`c${ligne.id}`} {...c} seance={seance} ligne={ligne} />}
         {nom === 'seance' && b === 'plus' && <PlusSeance {...c} seance={seance} />}
@@ -357,7 +357,7 @@ function UneLigne({ prog, cat, seance: s, ligne: l, changer, renommer, changerPe
   const base = `${racine}/seance/${s.id}`
   const t = Date.now(), conseil = proposer(l, e, d, t, cat), gene = geneDe(e, d.genes)
   return (
-    <Feuille titre={e.nom} fermer={base} renommer={e.perso ? (x) => renommer(e.id, x) : undefined}>
+    <Feuille titre={e.nom} fermer={base} renommer={(x) => renommer(e.id, x)} origine={nomDOrigine(e.id)}>
       <div className="presente">{aUnApercu(e.id) ? <VoirDessin e={e} taille="grand" vers={`${racine}/ligne/${s.id}/${l.id}/apercu`} /> : <Dessin id={e.id} taille="grand" />}{(conseil || e.consigne) && <p className={conseil ? 'conseil' : 'consigne'}>{!conseil && gene ? `${gene.zones}\u00a0: ${gene.evite ? 'à éviter' : 'vas-y doucement'}. ` : ''}{conseil ? conseil.texte : e.consigne}{l.kg ? ` Charge officielle\u00a0: ${texteKg(e.id, l.kg)}.` : ''}</p>}</div>
       <Reglages v={l} e={e} superset={!!l.groupe} changer={(x) => changer(changerLigne(prog, s.id, l.id, x))}>
         {e.charge && (l.ecarts
@@ -403,8 +403,8 @@ function Superset({ prog, cat, seance: s, ligne: l, changer, racine }: Contexte 
 /** Un exercice créé avant : on peut dire plus tard quelle partie il travaille. */
 function SaPartie({ e, perso, changer }: { e: Exercice; perso: Perso[]; changer: (l: Perso[]) => Promise<void> }) {
   if (!e.perso || !precisionsDe(e.muscles[0]).length) return null
-  const poser = (x: Perso, precis?: Perso['precis']): Perso => { const { precis: _, ...reste } = x; return precis ? { ...reste, precis } : reste }
-  return <div className="groupe"><ChoixPartie muscle={e.muscles[0]} partie={e.precis[0]} changer={(precis) => { changer(perso.map((x) => (x.id === e.id ? poser(x, precis) : x))).catch(() => {}) }} /></div>
+  const poser = (x: Cree, precis?: Cree['precis']): Cree => { const { precis: _, ...reste } = x; return precis ? { ...reste, precis } : reste }
+  return <div className="groupe"><ChoixPartie muscle={e.muscles[0]} partie={e.precis[0]} changer={(precis) => { changer(perso.map((x) => (x.id === e.id && estCree(x) ? poser(x, precis) : x))).catch(() => {}) }} /></div>
 }
 
 /** Ce qui est réglé, en deux mots, pour ne pas devoir ouvrir. */

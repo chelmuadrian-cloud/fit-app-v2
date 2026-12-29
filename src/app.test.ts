@@ -6,6 +6,7 @@ import { EXERCICES } from './donnees/exercices'
 import { PERSONNAGES } from './donnees/profil'
 import { A_LA_DEMANDE, ecrireServiceWorker } from './hors-ligne/modele'
 import { lireEnlever } from './ecrans/Enlever'
+import { estPermis, PERMIS } from './appui-long'
 import { MERCI } from './dessin-merci'
 import { ADRESSE, CHEMIN, NOM, SOUTIEN } from './identite'
 import { comparer, lireAdresse } from './navigation'
@@ -73,6 +74,14 @@ describe('installation', () => {
     for (const [, id] of MERCI.matchAll(/ id="([\w-]+)"/g)) expect(id).toMatch(/^merci-/)
     // cachée seulement par l'animation : « moins d'animations » la laisse entière
     expect(readFileSync('src/style.css', 'utf8').match(/stroke-dashoffset: 1\.02/g)).toHaveLength(1)
+  })
+  it('un appui long ne propose de copier que dans « Tes données » et là où l’on écrit', () => {
+    const css = readFileSync('src/style.css', 'utf8'), regles = css.split('\n').filter((l) => /user-select/.test(l) && !l.startsWith('/*'))
+    expect(regles.filter((l) => !/user-select: none/.test(l))).toEqual([expect.stringContaining(`${PERMIS}, .tes-donnees *`)])
+    expect(css).toMatch(/^body \{ user-select: none;/m)
+    const dans = (x: string) => ({ closest: (s: string) => (s.split(', ').includes(x) ? {} : null) }) as unknown as EventTarget
+    expect(['input', 'textarea', '.tes-donnees', 'a', 'button'].map((x) => estPermis(dans(x)))).toEqual([true, true, true, false, false])
+    expect(estPermis(null)).toBe(false)
   })
   it('le manifeste reste sous le chemin de l’app et ses icônes existent', () => {
     const m = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'))

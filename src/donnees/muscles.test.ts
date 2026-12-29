@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { catalogue, depuisPerso, EXERCICES, lirePerso, MUSCLES, nomMuscle, PRECISIONS, precisionsDe, SANS_AVIS, travaille, trouve, type Muscle, type Perso } from './exercices'
+import { catalogue, depuisPerso, estCree, EXERCICES, lirePerso, MUSCLES, nomMuscle, PRECISIONS, precisionsDe, SANS_AVIS, travaille, trouve, type Muscle, type Cree } from './exercices'
 import { geneDe, type Gene } from './genes'
 import { creerProgramme, musclesOublies, type Programme } from './programme'
 import type { Profil } from './profil'
@@ -8,7 +8,7 @@ import { lireSauvegarde } from './sauvegarde'
 import { recuperation } from './semaine'
 
 const cat = catalogue(), e = (id: string) => cat.get(id)!
-const perso = (x: Partial<Perso>): Perso => ({ id: 'perso-a', nom: 'À moi', muscle: 'epaules', materiel: 'salle', unite: 'rep', ...x })
+const perso = (x: Partial<Cree>): Cree => ({ id: 'perso-a', nom: 'À moi', muscle: 'epaules', materiel: 'salle', unite: 'rep', ...x })
 
 describe('familles et parties', () => {
   it('les clés d’avant ne changent pas', () => {
@@ -37,12 +37,12 @@ describe('un exercice créé', () => {
     // une partie d'un autre muscle, ou inconnue, est laissée de côté : l'exercice reste
     expect(lirePerso(perso({ precis: 'dorsaux' }))).toEqual(perso({}))
     expect(lirePerso({ ...perso({}), precis: 'nimporte' })).toEqual(perso({}))
-    expect(lirePerso(perso({ muscle: 'avantbras' }))?.muscle).toBe('avantbras')
+    expect(lirePerso(perso({ muscle: 'avantbras' }))).toMatchObject({ muscle: 'avantbras' })
     expect(travaille(depuisPerso(perso({ precis: 'epaule-cote' })), 'epaules', 'epaule-cote')).toBe('vise')
     expect(travaille(depuisPerso(perso({})), 'epaules', 'epaule-cote')).toBe(null)
   })
   it('suit les gênes de sa partie', () => {
-    const g = (zone: Gene['zone'], cote?: 'g'): Gene[] => [{ zone, ...(cote && { cote }), evite: false, le: 1 }], x = (y: Partial<Perso>) => depuisPerso(perso(y))
+    const g = (zone: Gene['zone'], cote?: 'g'): Gene[] => [{ zone, ...(cote && { cote }), evite: false, le: 1 }], x = (y: Partial<Cree>) => depuisPerso(perso(y))
     expect(geneDe(x({ muscle: 'dos' }), g('haut-dos'))).not.toBeNull()
     expect(geneDe(x({ muscle: 'dos' }), g('bas-dos'))).toBeNull()
     expect([geneDe(x({ muscle: 'dos', precis: 'lombaires' }), g('bas-dos')), geneDe(x({ muscle: 'dos', precis: 'lombaires' }), g('haut-dos'))].map(Boolean)).toEqual([true, false])
@@ -92,5 +92,5 @@ it('les anciennes sauvegardes gardent leurs exercices créés', () => {
   }
   const s = lireSauvegarde(readFileSync('src/donnees/anciennes/format-18.json', 'utf8'))
   if ('erreur' in s) throw new Error(s.erreur)
-  expect(s.sauvegarde.perso.map((p) => [p.muscle, p.precis] as [Muscle, unknown])).toContainEqual(['epaules', 'epaule-arriere'])
+  expect(s.sauvegarde.perso.filter(estCree).map((p) => [p.muscle, p.precis] as [Muscle, unknown])).toContainEqual(['epaules', 'epaule-arriere'])
 })

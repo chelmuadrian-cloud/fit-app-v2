@@ -53,6 +53,8 @@ export type Exercice = {
   fixe?: [number, number]
   consigne: string
   perso?: boolean
+  /** Le nom dans l'app, quand la personne lui en a donné un autre. La recherche trouve les deux. */
+  origine?: string
   /** Se choisit à la main ou comme remplacement, jamais dans le programme proposé. */
   horsProposition?: true
   /** Une poulie avec une poignée dans chaque main : on peut compter « 2 × ». */
@@ -176,13 +178,19 @@ const AUTRES_NOMS: Record<string, string> = {
 }
 
 /** Un exercice ajouté par la personne. */
-export type Perso = { id: string; nom: string; muscle: Muscle; precis?: Precision; materiel: Mat | 'salle' | 'corps'; unite: 'rep' | 's' }
+/** Un exercice que la personne a créé. */
+export type Cree = { id: string; nom: string; muscle: Muscle; precis?: Precision; materiel: Mat | 'salle' | 'corps'; unite: 'rep' | 's' }
+/** Un exercice de l'app auquel la personne a donné un autre nom. Tout le reste vient du catalogue. */
+export type Renomme = { id: string; nom: string }
+/** Ce que la personne a changé dans la bibliothèque. Les identifiants des deux sortes ne se croisent jamais : un exercice créé commence par « perso- ». */
+export type Perso = Cree | Renomme
+export const estCree = (p: Perso): p is Cree => 'muscle' in p
 
 const ROLE_PERSO: Record<Muscle, Role> = {
   pectoraux: 'pousse', dos: 'tire', epaules: 'epaules', biceps: 'biceps', triceps: 'triceps', abdos: 'abdos',
   fessiers: 'hanches', cuisses: 'genoux', ischios: 'hanches', mollets: 'mollets', avantbras: 'avantbras',
 }
-export const depuisPerso = (p: Perso): Exercice => ({
+export const depuisPerso = (p: Cree): Exercice => ({
   id: p.id, nom: p.nom, role: ROLE_PERSO[p.muscle], muscles: [p.muscle], aide: [], precis: p.precis ? [p.precis] : [], precisAide: [], consigne: '', perso: true,
   maison: p.materiel === 'corps' ? CORPS : p.materiel === 'salle' ? null : [[p.materiel]],
   gros: ['pectoraux', 'dos', 'cuisses', 'fessiers', 'ischios'].includes(p.muscle),
@@ -193,13 +201,15 @@ export function lirePerso(x: unknown): Perso | null {
   if (!x || typeof x !== 'object') return null
   const p = x as Record<string, unknown>
   const nom = typeof p.nom === 'string' ? p.nom.trim().slice(0, 40) : ''
-  if (typeof p.id !== 'string' || !/^perso-[a-z0-9-]+$/.test(p.id) || !nom) return null
+  if (typeof p.id !== 'string' || !nom) return null
+  if (nomDOrigine(p.id)) return { id: p.id, nom }
+  if (!/^perso-[a-z0-9-]+$/.test(p.id)) return null
   if (typeof p.muscle !== 'string' || !Object.hasOwn(MUSCLES, p.muscle)) return null
   if (typeof p.materiel !== 'string' || !(Object.hasOwn(MATERIEL, p.materiel) || p.materiel === 'salle' || p.materiel === 'corps')) return null
   if (p.unite !== 'rep' && p.unite !== 's') return null
   // une précision illisible, ou d'un autre muscle : la famille reste
   const precis = typeof p.precis === 'string' && estPrecision(p.precis) && PRECISIONS[p.precis].de === p.muscle ? { precis: p.precis } : {}
-  return { id: p.id, nom, muscle: p.muscle as Muscle, ...precis, materiel: p.materiel as Perso['materiel'], unite: p.unite }
+  return { id: p.id, nom, muscle: p.muscle as Muscle, ...precis, materiel: p.materiel as Cree['materiel'], unite: p.unite }
 }
 
 /** Peut se faire avec un poids dans chaque main : la personne dit si elle en a un ou deux. Pas pour une barre, ni pour un atelier Hyrox, qui a sa propre règle. */
@@ -209,7 +219,13 @@ export function unOuDeux(e: Pick<Exercice, 'charge' | 'maison' | 'perso' | 'role
 }
 
 export type Catalogue = Map<string, Exercice>
-export const catalogue = (perso: Perso[] = []): Catalogue => new Map([...EXERCICES, ...perso.map(depuisPerso)].map((e) => [e.id, e]))
+/** Les exercices de l'app, avec le nom que la personne leur donne, puis ceux qu'elle a créés. */
+export const catalogue = (perso: Perso[] = []): Catalogue => {
+  const noms = new Map(perso.filter((p) => !estCree(p)).map((p) => [p.id, p.nom]))
+  return new Map([...EXERCICES.map((e) => { const n = noms.get(e.id); return n && n !== e.nom ? { ...e, nom: n, origine: e.nom } : e }), ...perso.filter(estCree).map(depuisPerso)].map((e) => [e.id, e]))
+}
+/** Le nom que l'app donne à cet exercice, ou rien s'il a été créé. */
+export const nomDOrigine = (id: string): string | undefined => EXERCICES.find((e) => e.id === id)?.nom
 
 export const possible = (e: Exercice, p: Pick<Profil, 'lieu' | 'materiel'>): boolean =>
   p.lieu === 'salle' || !!e.maison?.some((liste) => liste.every((m) => p.materiel.includes(m)))
@@ -243,7 +259,7 @@ export function travaille(e: Pick<Exercice, 'muscles' | 'aide' | 'precis' | 'pre
 /** 2 : le nom le dit, en français ou en anglais. 1 : ses muscles le disent, même par leur nom savant. 0 : rien à voir. Accents et majuscules ne comptent pas. */
 export function trouve(e: Exercice, cherche: string): 0 | 1 | 2 {
   const mots = sansAccent(cherche).split(/\s+/).filter(Boolean), dans = (t: string) => mots.every((m) => t.includes(m))
-  if (dans(`${sansAccent(e.nom)} ${AUTRES_NOMS[e.id] ?? ''}`)) return 2
+  if (dans(`${sansAccent(e.nom)} ${sansAccent(e.origine ?? '')} ${AUTRES_NOMS[e.id] ?? ''}`)) return 2
   const parties = [...e.muscles, ...e.precis]
   // un seul muscle doit répondre à tous les mots : « arrière cuisse » ne trouve pas un exercice d'arrière d'épaule et de cuisse
   return parties.some((x) => dans(`${sansAccent(estPrecision(x) ? `${MUSCLES[PRECISIONS[x].de]} ${PRECISIONS[x].nom}` : MUSCLES[x])} ${AUTRES_MOTS[x]}`)) ? 1 : 0

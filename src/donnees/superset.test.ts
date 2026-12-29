@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { appliquer, lireDonnees, renommerPerso, VIDE, type Donnees } from './base'
+import { appliquer, lireDonnees, renommerExercice, VIDE, type Donnees } from './base'
 import { proposer } from './coach'
-import { catalogue, unOuDeux, type Perso } from './exercices'
+import { maVitrine } from '../amis/ma-vitrine'
+import { catalogue, lirePerso, trouve, unOuDeux, type Cree } from './exercices'
+import { profilRapide } from './profil'
 import { bouger, changerLigne, dupliquer, duree, enchainer, enleverLigne, lireProgramme, regrouper, remplacerLigne, texteLigne, toutRegler, REGLAGES, type Ligne, type Programme } from './programme'
 import { points, suivis } from './progres'
 import { creerSauvegarde, lireSauvegarde } from './sauvegarde'
@@ -10,7 +12,7 @@ import {
   aFaire, ajouterSerie, annoter, apresSerie, commencer, corriger, ENTRE, justeAvant, laisserLeTemps, lancerGuide, lireSeanceFaite, passerRepos, PREPARATION, preparation, pasFinie, passerExercice, poidsSuivant, remplacer, reposFini, sauterEchauffement, seriefinie, seriesDuTour, terminer, texteSeries, volume, volumeDe, type EnCours, type SeanceFaite,
 } from './seance'
 
-const perso: Perso = { id: 'perso-a', nom: 'Curl pupitre', muscle: 'biceps', materiel: 'salle', unite: 'rep' }
+const perso: Cree = { id: 'perso-a', nom: 'Curl pupitre', muscle: 'biceps', materiel: 'salle', unite: 'rep' }
 const cat = catalogue([perso])
 const ligne = (id: string, exercice: string, x: Partial<Ligne> = {}): Ligne => ({ id, exercice, series: 3, min: 8, max: 12, repos: 60, ...x })
 const prog = (l: Ligne[]): Programme => ({ id: 'p1', nom: 'Essai', base: '', seances: [{ id: 's1', nom: 'A', exercices: l }], plan: [] })
@@ -158,14 +160,42 @@ describe('changer le nom de son exercice', () => {
   const f: SeanceFaite = { id: 'f1', seance: 's1', nom: 'A', debut: T, fin: T + 1000, ressenti: 'dur', exercices: [{ exercice: 'perso-a', nom: 'Curl pupitre', unite: 'rep', series: [{ poids: 20, nombre: 10, le: T + 500 }] }, { exercice: 'curl', nom: 'Curl', unite: 'rep', series: [{ poids: 12, nombre: 8, le: T + 600 }] }] }
   const d: Donnees = { ...VIDE, perso: [perso], historique: [f], encours: commencer(prog([ligne('c', 'perso-a')]).seances[0], cat, [], 'x', T) }
   it('le change partout, et rien d’autre', () => {
-    const n = appliquer(d, renommerPerso(d, 'perso-a', '  Preacher curl '))
+    const n = appliquer(d, renommerExercice(d, 'perso-a', '  Preacher curl '))
     expect(n.perso).toEqual([{ ...perso, nom: 'Preacher curl' }])
     expect(n.historique).toEqual([{ ...f, exercices: [{ ...f.exercices[0], nom: 'Preacher curl' }, f.exercices[1]] }])
     expect(n.encours!.lignes[0].nom).toBe('Preacher curl')
   })
-  it('refuse un nom vide et un exercice du catalogue', () => {
-    expect(renommerPerso(d, 'perso-a', '  ')).toEqual({})
-    expect(renommerPerso(d, 'curl', 'Autre')).toEqual({})
+  it('refuse un nom vide pour un exercice créé, et un exercice inconnu', () => {
+    expect(renommerExercice(d, 'perso-a', '  ')).toEqual({})
+    expect(renommerExercice(d, 'inconnu', 'Autre')).toEqual({})
+  })
+  it('un exercice de l’app aussi : partout, et la recherche trouve les deux noms', () => {
+    const n = appliquer(d, renommerExercice(d, 'curl', ' Biceps haltères ')), c = catalogue(n.perso), e = c.get('curl')!
+    expect(n.perso).toEqual([perso, { id: 'curl', nom: 'Biceps haltères' }])
+    expect(n.historique[0].exercices.map((x) => x.nom)).toEqual(['Curl pupitre', 'Biceps haltères'])
+    // les séries, les poids et les dates n'ont pas bougé
+    expect(n.historique[0].exercices[1].series).toEqual(f.exercices[1].series)
+    expect([e.nom, e.origine]).toEqual(['Biceps haltères', 'Curl biceps'])
+    expect({ ...e, nom: 'Curl biceps', origine: undefined }).toEqual({ ...catalogue().get('curl')!, origine: undefined })
+    expect(['biceps halt', 'curl', 'dumbbell'].map((x) => trouve(e, x))).toEqual([2, 2, trouve(catalogue().get('curl')!, 'dumbbell')])
+    expect([...c.keys()]).toEqual([...catalogue([perso]).keys()])
+    // une séance commencée ensuite porte le nouveau nom
+    expect(commencer(prog([ligne('c', 'curl')]).seances[0], c, [], 'y', T).lignes[0].nom).toBe('Biceps haltères')
+    // changé encore, puis vidé : le nom de l'app revient partout
+    const deux = appliquer(n, renommerExercice(n, 'curl', 'Curl à moi'))
+    expect(deux.perso.filter((x) => x.id === 'curl')).toEqual([{ id: 'curl', nom: 'Curl à moi' }])
+    const vide = appliquer(deux, renommerExercice(deux, 'curl', ''))
+    expect([catalogue(vide.perso).get('curl'), vide.historique[0].exercices[1].nom]).toEqual([catalogue().get('curl'), 'Curl biceps'])
+    expect(renommerExercice(vide, 'curl', '')).toEqual({})
+  })
+  it('le nom donné se relit, et ne part pas chez les amis', () => {
+    const n = appliquer(d, renommerExercice(d, 'curl', 'Secret du mardi'))
+    const { encours: _, preferences: _p, bilan: _b, photo: _f, ...x } = n
+    expect(lireDonnees(JSON.parse(JSON.stringify(x)))!.perso).toEqual(n.perso)
+    expect(lirePerso({ id: 'curl', nom: '  ' })).toBeNull()
+    // un exercice de l'app ne se laisse pas remplacer : seul le nom est gardé
+    expect(lirePerso({ id: 'curl', nom: 'X', muscle: 'dos', materiel: 'corps', unite: 's' })).toEqual({ id: 'curl', nom: 'X' })
+    expect(JSON.stringify(maVitrine({ ...n, profil: profilRapide('homme') }))).not.toContain('Secret')
   })
 })
 
