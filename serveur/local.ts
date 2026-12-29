@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { getPlatformProxy } from 'wrangler'
 import type { Env } from './src/comptes'
 
-export const ORIGINE = 'https://chelmuadrian-cloud.github.io'
+export const ORIGINE = 'https://fit.chelmu.ch'
 export const TABLES = ['avis', 'communs', 'bravos', 'amities', 'vitrines', 'versions', 'fiches', 'appareils', 'acces', 'comptes', 'invitations', 'essais']
 
 export async function demarrer(CODE_ADMIN: string): Promise<{ env: Env; fermer: () => Promise<void> }> {

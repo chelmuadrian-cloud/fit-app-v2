@@ -6,7 +6,7 @@ import { EXERCICES } from './donnees/exercices'
 import { PERSONNAGES } from './donnees/profil'
 import { A_LA_DEMANDE, ecrireServiceWorker } from './hors-ligne/modele'
 import { lireEnlever } from './ecrans/Enlever'
-import { CHEMIN, NOM } from './identite'
+import { ADRESSE, CHEMIN, NOM } from './identite'
 import { comparer, lireAdresse } from './navigation'
 import { ETAPES_INSTALLATION, quelTelephone } from './telephone'
 
@@ -58,6 +58,9 @@ describe('installation', () => {
     const m = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'))
     expect([m.id, m.start_url, m.scope]).toEqual([CHEMIN, CHEMIN, CHEMIN])
     expect([m.name, m.short_name]).toEqual([NOM, NOM])
+    // la même adresse partout : l'app, le README et le serveur, qui accepte encore l'ancienne
+    expect(readFileSync('README.md', 'utf8')).toContain(`**Adresse :** ${ADRESSE}\n`)
+    expect(/"ORIGINES": "([^"]+)"/.exec(readFileSync('serveur/wrangler.jsonc', 'utf8'))![1].split(',')).toEqual([ADRESSE, 'https://chelmuadrian-cloud.github.io'])
     const page = readFileSync('index.html', 'utf8')
     expect(page).toContain(`<title>${NOM}</title>`)
     expect([...page.matchAll(/href="([^"]+)"/g)].every((x) => x[1].startsWith('%BASE_URL%'))).toBe(true)
@@ -66,7 +69,7 @@ describe('installation', () => {
 })
 
 describe('hors ligne', () => {
-  it('ne répond qu’aux adresses de l’app', () => {
+  it.each([CHEMIN, '/sous-dossier/'])('ne répond qu’aux adresses de l’app, sous %s', (CHEMIN) => {
     const ecoute: Record<string, (e: unknown) => void> = {}
     const code = ecrireServiceWorker(CHEMIN, 'v1', ['index.html', 'a.js'], { version: 'x', fichiers: ['3d/m.js'] })
     runInNewContext(code, {
@@ -81,9 +84,8 @@ describe('hors ligne', () => {
       return oui
     }
     expect(repond(`https://x.io${CHEMIN}a.js`)).toBe(true)
-    expect(repond('https://x.io/autre-app/a.js')).toBe(false)
-    expect(repond('https://x.io/autre-app/carte/a.webp')).toBe(false)
-    expect(repond('https://x.io/fit-app/a.js')).toBe(false)
+    // à la racine de sa propre adresse, tout est à elle ; sous un dossier, seulement ce dossier
+    for (const x of ['autre-app/a.js', 'autre-app/carte/a.webp', 'fit-app/a.js']) expect(repond(`https://x.io/${x}`)).toBe(CHEMIN === '/')
     expect(repond(`https://ailleurs.io${CHEMIN}a.js`)).toBe(false)
     expect(repond(`https://x.io${CHEMIN}a.js`, 'POST')).toBe(false)
     expect(code).toContain(`["${CHEMIN}","${CHEMIN}a.js"]`)
