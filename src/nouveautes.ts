@@ -3,6 +3,7 @@ import { PREFIXE } from './identite'
 /** Trois lignes au plus, courtes, dites du côté de la personne. La plus récente en premier. À compléter quand une publication change quelque chose de visible. */
 export type Nouveaute = { version: string; lignes: [string, string?, string?] }
 export const NOUVEAUTES: Nouveaute[] = [
+  { version: '2.41.0', lignes: ['Programme : tout est sur une seule page.', 'Celui que tu suis est déjà ouvert, touche un autre pour l’ouvrir.', 'Ta séance du jour se lance aussi depuis l’accueil.'] },
   { version: '2.40.0', lignes: ['Ta séance du jour se lance depuis l’accueil.', 'Le bouton « Commencer » est là seulement quand il faut.'] },
   { version: '2.39.0', lignes: ['Un costaud te dit merci dans « Soutenir l’app ».', 'C’est dans Mon profil, tout en bas, et ça reste libre.'] },
   { version: '2.38.0', lignes: ['« Soutenir l’app » ouvre TWINT d’un toucher.', 'C’est dans Mon profil, tout en bas, et ça reste libre.'] },

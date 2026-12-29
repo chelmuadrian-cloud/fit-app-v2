@@ -87,17 +87,21 @@ const defilement = new Map<string, number>()
  * retour : l'écran du dessus. entete : ce qui reste fixe sous la barre.
  * fixe : la page ne défile pas, c'est le cadre marqué « defile » qui défile à l'intérieur.
  */
-/** choix : le titre s'ouvre, pour passer de « Ma salle » à « Mon sport ». logo : devant le nom de l'app. */
-export function Ecran({ titre, logo, choix, retour, action, entete, pied, classe = '', fixe = false, children }: {
-  titre: string; logo?: ReactNode; choix?: string; retour?: string | (() => void); action?: ReactNode; entete?: ReactNode; pied?: ReactNode; classe?: string; fixe?: boolean; children: ReactNode
+/**
+ * choix : le titre s'ouvre, pour passer de « Ma salle » à « Mon sport ». logo : devant le nom de l'app.
+ * memoire : sous quel nom retenir l'endroit de la liste, quand l'adresse change sans changer d'écran.
+ */
+export function Ecran({ titre, logo, choix, memoire, retour, action, entete, pied, classe = '', fixe = false, children }: {
+  titre: string; logo?: ReactNode; choix?: string; memoire?: string; retour?: string | (() => void); action?: ReactNode; entete?: ReactNode; pied?: ReactNode; classe?: string; fixe?: boolean; children: ReactNode
 }) {
   const corps = useRef<HTMLDivElement>(null)
   const [sens] = useState(sensActuel)
-  const ici = useRef(location.hash)
+  const arrivee = useRef(location.hash), ici = memoire ?? arrivee.current
   const defileur = useCallback(() => (fixe && corps.current!.querySelector('.defile')) || corps.current!, [fixe])
   useLayoutEffect(() => {
     // en revenant, on retrouve la liste là où on l'avait laissée
-    if (sens === 'recule') defileur().scrollTop = defilement.get(ici.current) ?? 0
+    if (sens === 'recule') defileur().scrollTop = defilement.get(ici) ?? 0
+    // seulement en arrivant sur l'écran
   }, [sens, defileur])
   return (
     <main className={`ecran va-${sens} ${classe} ${fixe ? 'fixe' : ''}`}>
@@ -107,7 +111,7 @@ export function Ecran({ titre, logo, choix, retour, action, entete, pied, classe
         {action ?? (retour ? <span /> : null)}
       </header>
       {entete && <div className="entete">{entete}</div>}
-      <div className="corps" ref={corps} onScrollCapture={(e) => { if (e.target === defileur()) defilement.set(ici.current, defileur().scrollTop) }}>{children}</div>
+      <div className="corps" ref={corps} onScrollCapture={(e) => { if (e.target === defileur()) defilement.set(ici, defileur().scrollTop) }}>{children}</div>
       {pied && <footer className="pied">{pied}</footer>}
     </main>
   )

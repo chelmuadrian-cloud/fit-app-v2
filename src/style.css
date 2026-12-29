@@ -468,23 +468,29 @@ i.prevu { border-color: var(--jaune) !important; }
 .legende span { display: flex; align-items: center; gap: 6px; }
 
 /* ---- Programme ---- */
-.programmes { display: grid; gap: 12px; }
-.programmes li { display: grid; grid-template-columns: 56px 1fr; border: 1px solid var(--trait); border-radius: 18px; background: var(--carte); overflow: hidden; }
-.programmes .suivi { border-color: var(--turquoise); box-shadow: inset 0 0 0 1px var(--turquoise); }
+.programmes { display: grid; gap: 9px; align-content: start; grid-auto-rows: max-content; }
+.programmes > li { border: 1px solid var(--trait); border-radius: 18px; background: var(--carte); overflow: hidden; }
+.programmes > .suivi { border-color: var(--turquoise); box-shadow: inset 0 0 0 1px var(--turquoise); }
+.tete-prog { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; min-height: 52px; }
+.tete-prog h2 { min-width: 0; margin: 0; color: var(--encre); font-size: inherit; line-height: 1.3; }
+.tete-prog .coche { align-self: stretch; }
+.tete-prog .rond { margin-right: 8px; }
+.ouvrir { grid-column: 2 / 4; display: grid; grid-template-columns: minmax(0, 1fr) 18px; align-items: center; gap: 0 10px; min-height: 52px; padding: 4px 14px 4px 0; border: 0; line-height: 1.3; background: none; text-align: left; }
+.ouvrir > .icone { grid-column: 2; grid-row: 1 / 3; }
+.contenu-prog { display: grid; gap: 9px; grid-template-columns: minmax(0, 1fr); padding: 0 9px 9px; }
+.contenu-prog .ligne { min-height: 48px; padding-block: 4px; }
+.contenu-prog .deux-lignes { line-height: 1.24; }
+.contenu-prog .deux .secondaire { min-height: 44px; }
+.contenu-prog .liste, .contenu-prog .tuile { background: var(--fond); }
 .coche { display: grid; place-items: center; padding: 0; border: 0; background: none; }
 .coche span { width: 28px; height: 28px; display: grid; place-items: center; border: 2px solid #6f90a6; border-radius: 50%; }
 .coche[aria-checked='true'] span { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); }
 .coche .icone { width: 17px; height: 17px; stroke-width: 3.2; }
-.programmes a { display: grid; grid-template-columns: 1fr 18px; align-items: center; gap: 9px 10px; min-height: 84px; padding: 13px 14px 13px 0; }
-.programmes b { font-size: 18px; font-weight: 650; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nom-prog { display: flex; align-items: center; gap: 9px; }
+.nom-prog b { font-size: 18px; font-weight: 650; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nom-prog { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .lieu { flex: none; display: grid; color: var(--doux); }
 .lieu .icone { width: 19px; height: 19px; stroke-width: 2; }
 .nom-prog em { flex: none; padding: 1px 9px; border-radius: 10px; background: #3fd6cd2b; color: var(--turquoise); font-size: 13px; font-weight: 650; }
-.programmes a > .icone { grid-column: 2; grid-row: 1 / 3; }
-.mini { display: flex; gap: 5px; }
-.mini i { width: 25px; height: 25px; display: grid; place-items: center; border-radius: 50%; border: 1px solid #2f5875; font-style: normal; font-size: 12px; font-weight: 600; color: var(--doux); }
-.mini .oui { background: var(--touche); border-color: #5f8ea9; color: var(--encre); }
 .milieu-page { align-self: center; }
 .pile { display: grid; gap: 12px; }
 .choix { display: grid; align-content: center; gap: 2px; min-height: 68px; padding: 10px 16px; border: 1px solid var(--trait); border-radius: 16px; background: var(--carte); text-align: left; }
@@ -492,8 +498,6 @@ i.prevu { border-color: var(--jaune) !important; }
 .choix span { font-size: 15px; color: var(--doux); }
 .choix[aria-checked='true'] { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); }
 .choix[aria-checked='true'] span { color: #14354a; }
-.activer { display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 6px 16px; border: 1px dashed var(--turquoise); border-radius: 14px; background: none; color: var(--turquoise); font-weight: 650; }
-.rondin { width: 24px; height: 24px; border: 2px solid var(--turquoise); border-radius: 50%; }
 .avis { display: flex; align-items: center; gap: 7px; margin: -4px 4px; font-size: 14px; color: var(--doux); }
 .avis .icone { width: 17px; height: 17px; color: var(--jaune); }
 .manque { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border: 1px dashed var(--jaune); border-radius: 16px; }
@@ -865,13 +869,15 @@ section { display: grid; gap: 10px; }
   .compteur > span { padding-right: 4px; font-size: 15px; }
   .jours button { font-size: 13px; }
   .bande, .jours { gap: 4px; }
-  .plan .semaine-nav h2 { font-size: 15px; }
+  .semaine-nav h2 { font-size: 15px; }
+  .nom-prog em { display: none; }
+  .contenu-prog small { font-size: 13px; letter-spacing: -0.01em; }
+  .contenu-prog .ligne { padding-inline: 10px; gap: 9px; }
   .segments button { font-size: 14px; }
   .deux > .segments button { padding-inline: 3px; font-size: 14px; }
   .barre .segments button { padding: 2px 8px; font-size: 14px; }
   .barre.racine h1 { font-size: 22px; }
   .cible { gap: 9px; padding-inline: 10px; }
-  .mini i { width: 22px; height: 22px; }
 }
 @media (max-width: 350px) {
   .sports button { padding-inline: 0; font-size: 12.5px; letter-spacing: -0.02em; }
