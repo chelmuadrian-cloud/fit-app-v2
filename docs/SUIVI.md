@@ -3,9 +3,9 @@
 ## Où on en est
 Fit App est l'app officielle (décision du 29 décembre 2026) : tous les changements se font ici. L'ancienne, `fit-app`, ne change plus et reste en ligne le temps que chacun passe à celle-ci avec sa sauvegarde ; ne pas la supprimer sans l'accord du propriétaire. Il est encore seul sur la nouvelle : il dira quand il la partage.
 
-Lot 1, parties 1 à 6 : en ligne le 29 décembre 2026, versions 2.17.0 à 2.24.0. Lot « Sur mesure » : en ligne le même jour, versions 2.25.0 à 2.31.0, puis 2.32.0 après son premier essai. Adresse https://fit.chelmu.ch : version 2.33.0, puis 2.33.1 (icônes jaunes après un rechargement). Aucune pull request de fonction en attente. Serveur : https://fit-app-v2.fit-app-on.workers.dev. Version d'essai, en pause : https://fit-app-essai.fit-app-on.workers.dev.
+Lot 1, parties 1 à 6 : en ligne le 29 décembre 2026, versions 2.17.0 à 2.24.0. Lot « Sur mesure » : en ligne le même jour, versions 2.25.0 à 2.31.0, puis 2.32.0 après son premier essai. Adresse https://fit.chelmu.ch : version 2.33.0, puis 2.33.1 (icônes jaunes après un rechargement). Essai de la clé d'accès : version 2.34.0, à retirer ensuite. Aucune pull request de fonction en attente. Serveur : https://fit-app-v2.fit-app-on.workers.dev. Version d'essai, en pause : https://fit-app-essai.fit-app-on.workers.dev.
 
-Prochaine étape, avec le propriétaire : la suite du lot 2, les comptes (clé d'accès, lien d'invitation, sauvegarde). Elle commence par un essai de la clé d'accès sur un iPhone et un Android, à la nouvelle adresse.
+Prochaine étape, avec le propriétaire : son essai de la clé d'accès (Compte, « Essai de la clé »), sur son Android, puis sur un iPhone, dans Safari puis dans l'app installée. Selon le résultat, la suite du lot 2 : compte avec la clé ou avec le seul code de secours, lien d'invitation, sauvegarde.
 
 À confirmer par le propriétaire sur son téléphone :
 - l'ouverture (version 2.22.0) : pas de carré autour du drapeau, et le passage de l'écran d'Android à l'animation ne se voit pas ; réinstaller l'app si l'ancienne icône reste ;
@@ -222,6 +222,7 @@ Lot « Sur mesure » (plan validé le 29 décembre 2026) :
 - G et H : ne jamais donner les gênes au coach sans un accord à part.
 - Changer d'adresse, c'est une nouvelle app pour le téléphone : les données et la connexion ne suivent pas. Le passage se fait par fichier ou par la synchronisation.
 - Adresse `fit.chelmu.ch` (29 décembre 2026) : « Custom domain » dans GitHub (Settings, Pages) et un CNAME `fit` vers `chelmuadrian-cloud.github.io` chez Infomaniak. GitHub renvoie l'ancienne adresse vers la nouvelle, liens d'invitation compris. Si le site GitHub Pages est un jour arrêté, enlever aussi le CNAME : sinon, quelqu'un d'autre pourrait se servir de l'adresse.
+- Essai de la clé d'accès (version 2.34.0) : un panneau dans Compte, avec ou sans compte, pour savoir si le visage ou l'empreinte marche aussi dans l'app installée sur iPhone. Rien ne part et rien ne s'écrit dans les données (un test le vérifie) ; le compte ne change pas. Il montre le début du numéro de la clé : le même à la création et ensuite, c'est la même clé. Une seule personne fictive : refaire la clé remplace la précédente. À retirer après l'essai : `src/compte/essai-cle.ts` et son test, `src/ecrans/EssaiCle.tsx`, deux lignes et un panneau dans `Compte.tsx`, trois lignes à la fin de `style.css`. Les clés sont liées à `fit.chelmu.ch` : une autre adresse demanderait d'en refaire.
 - L'app installée depuis l'ancienne adresse s'ouvre encore hors ligne, avec ses données, mais ne reçoit plus de mises à jour. Le serveur l'accepte encore (`ORIGINES`) : elle peut finir d'envoyer ses séances. Passage essayé en entier avec le vrai serveur local : par fichier puis « Réunir », ou par le code de secours seul, sans perte ni doublon. Seules les gênes demandent le fichier, car elles ne vont jamais sur le serveur.
 
 ## Étapes de fit-app (version 1)
@@ -345,6 +346,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - 29 décembre 2026 : lot « Sur mesure ». Supersets, « 2 × », demi-kilo et nom, version 2.25.0, puis muscles précis, version 2.26.0, puis 27 exercices, version 2.27.0, puis choisir par muscle, version 2.28.0, puis planning à la date, version 2.29.0, puis drop set, version 2.30.0, puis la vérification finale, version 2.31.0, puis les répétitions après chaque exercice d'un superset et le temps pour en changer, version 2.32.0.
 - 29 décembre 2026 : lot 2, l'adresse https://fit.chelmu.ch, version 2.33.0.
 - 29 décembre 2026 : icônes jaunes après un rechargement, vues par le propriétaire, version 2.33.1.
+- 29 décembre 2026 : essai de la clé d'accès, version 2.34.0.
 
 ## Idées
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.
