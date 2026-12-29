@@ -4,7 +4,7 @@ import { geneDe } from './genes'
 import { enDouceur, type Profil } from './profil'
 import type { Ligne } from './programme'
 import { points, suivis, type Suivi } from './progres'
-import { derniereFois, estCardio, texteNombre, type Ressenti, type SeanceFaite, type Serie } from './seance'
+import { derniereFois, estCardio, texteKilos, texteNombre, type Ressenti, type SeanceFaite, type Serie } from './seance'
 import { estSport } from './sport'
 
 const JOUR = 86_400_000
@@ -37,7 +37,7 @@ const poidsMax = (f: Fois) => f.series.reduce<number | null>((m, s) => (s.poids 
 const sousLeBas = (f: Fois, min: number) => f.series.filter((s) => s.nombre < min).length * 2 >= f.series.length
 const alleger = (poids: number, part: number, pas: number) => Math.max(pas, Math.min(poids - pas, Math.round((poids * (1 - part)) / pas) * pas))
 
-export function conseiller(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'ecarts' | 'saut'>, e: Exercice, h: SeanceFaite[], t: number, cat?: Catalogue, profil?: Profil | null): Conseil | null {
+export function conseiller(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'ecarts' | 'saut' | 'deux'>, e: Exercice, h: SeanceFaite[], t: number, cat?: Catalogue, profil?: Profil | null): Conseil | null {
   // un atelier Hyrox garde sa charge officielle : c'est la distance qui progresse (voir hyrox.ts)
   if (l.kg) return null
   const [d, avant] = foisPrecedentes(e.id, h)
@@ -51,7 +51,7 @@ export function conseiller(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'eca
   const poids = e.charge ? reference(d, l) : null
   // cinq étoiles à chaque série : c'était déjà très dur, on n'en rajoute pas
   const limite = d.series.every((s) => s.difficulte === 5)
-  const kg = (x: number) => `${texteNombre(x)}\u00a0kg`
+  const kg = (x: number) => texteKilos(x, l.deux)
 
   if (poids !== null && poids > 0 && e.unite === 'rep') {
     const pas = l.saut ?? pasPoids(e)
@@ -113,12 +113,12 @@ export function poidsDepart(e: Exercice, d: Pick<Connu, 'pesees' | 'profil'>, t:
 /** Une gêne allège une fois de 20 %, comme après quatre semaines d'arrêt. Ensuite le poids ne monte plus tant qu'elle dure. */
 export const ALLEGER_GENE = 0.2
 /** Ce que la séance proposera, en ménageant les gênes. Le poids que la personne choisit elle-même n'est jamais changé. */
-export function proposer(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'poids' | 'ecarts' | 'saut'>, e: Exercice, d: Connu, t: number, cat?: Catalogue): Conseil | null {
+export function proposer(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'poids' | 'ecarts' | 'saut' | 'deux'>, e: Exercice, d: Connu, t: number, cat?: Catalogue): Conseil | null {
   const c = proposerSansGene(l, e, d, t, cat), g = geneDe(e, d.genes)
   if (!g) return c
   const avant = derniereFois(e.id, d.historique), dernier = (l.ecarts ? avant?.series[0] : avant?.series.at(-1))?.poids ?? null
   if (l.poids && l.poids.le > Math.max(g.le, avant?.le ?? 0)) return c
-  const kg = (x: number) => `${texteNombre(x)}\u00a0kg`, debut = `${g.zones}\u00a0: ${g.evite ? 'à éviter. Sinon, ' : ''}`
+  const kg = (x: number) => texteKilos(x, l.deux), debut = `${g.zones}\u00a0: ${g.evite ? 'à éviter. Sinon, ' : ''}`
   const nombres = Array.from({ length: Math.max(l.series, 1) }, () => l.min)
   const base = e.charge ? c?.poids ?? dernier ?? l.kg ?? null : null
   if (base !== null && base > 0) {
@@ -132,20 +132,20 @@ export function proposer(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'poids
 }
 
 /** Le poids choisi depuis la dernière fois, sinon la progression, sinon un départ prudent. */
-function proposerSansGene(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'poids' | 'ecarts' | 'saut'>, e: Exercice, d: Connu, t: number, cat?: Catalogue): Conseil | null {
+function proposerSansGene(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'poids' | 'ecarts' | 'saut' | 'deux'>, e: Exercice, d: Connu, t: number, cat?: Catalogue): Conseil | null {
   const c = conseiller(l, e, d.historique, t, cat, d.profil)
   if (!e.charge) return c
   const avant = derniereFois(e.id, d.historique)
-  const kg = (x: number) => `${texteNombre(x)}\u00a0kg`
+  const kg = (x: number) => texteKilos(x, l.deux)
   const nombres = Array.from({ length: Math.max(l.series, 1) }, () => l.min)
   if (l.poids && l.poids.le > (avant?.le ?? 0)) {
     if (c?.poids === l.poids.kg) return c
     const dernier = (l.ecarts ? avant?.series[0] : avant?.series.at(-1))?.poids
-    return { poids: l.poids.kg, nombres, texte: `Tu as choisi ${kg(l.poids.kg)}.${dernier ? ` Dernière fois\u00a0: ${kg(dernier)}.` : ''}` }
+    return { poids: l.poids.kg, nombres, texte: `Tu as choisi ${kg(l.poids.kg)}.${dernier ? ` Dernière fois\u00a0: ${texteKilos(dernier, avant?.deux)}.` : ''}` }
   }
   if (c || avant || l.kg || e.unite !== 'rep') return c
   const p = poidsDepart(e, d, t)
-  return p && { poids: p.kg, nombres, depart: true, texte: `Départ prudent\u00a0: ${kg(p.kg)}${PAR_HALTERE.has(e.id) ? ' par haltère' : e.maison?.[0]?.[0] === 'barre' ? ' avec la barre' : ''} (${p.formule}). À ajuster.` }
+  return p && { poids: p.kg, nombres, depart: true, texte: `Départ prudent\u00a0: ${kg(p.kg)}${PAR_HALTERE.has(e.id) && !l.deux ? ' par haltère' : e.maison?.[0]?.[0] === 'barre' ? ' avec la barre' : ''} (${p.formule}). À ajuster.` }
 }
 /** Le poids affiché dans le programme : exactement celui de la première série de la prochaine séance. */
 export const poidsPropose = (l: Ligne, e: Exercice, d: Connu, t: number, cat?: Catalogue): number | null =>
