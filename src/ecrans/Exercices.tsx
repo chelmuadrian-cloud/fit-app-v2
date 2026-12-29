@@ -1,15 +1,17 @@
 import { Fragment, useState } from 'react'
 import { catalogue, depuisPerso, MUSCLES, nomMuscle, possible, PRECISIONS, precisionsDe, texteMaterielExercice, travaille, trouve, unOuDeux, type Exercice, type Muscle, type Cree, type Precision } from '../donnees/exercices'
+import { revenant } from '../donnees/coach'
 import { geneDe, menager } from '../donnees/genes'
 import { MATERIEL } from '../donnees/profil'
-import { changerSeance, equivalents, LIMITES, nouvelId, nouvelleLigne, remplacerLigne, type Ligne, type Seance } from '../donnees/programme'
+import { ajouterLignes, equivalents, joindre, LIMITES, nouvelId, nouvelleLigne, remplacerLigne, type Ligne, type Seance } from '../donnees/programme'
 import { remplacerPar, retour } from '../navigation'
 import { Apercu, aUnApercu, VoirDessin } from './Apercu'
-import { Case, defile, Ecran, Feuille, Icone, Rond, Vide } from './Cadre'
+import { Case, defile, Ecran, Feuille, Icone, Rond, Segments, Vide } from './Cadre'
 import { Dessin } from './Dessin'
 import { Marque } from './Genes'
 import { ParMuscle } from './ParMuscle'
-import { Nom, PoidsPrevu, type Contexte } from './Programme'
+import { Nom, type Contexte } from './Programme'
+import { PoidsPrevu } from './UnExercice'
 
 /** Le poids donné en créant un exercice, et s'il y en a un dans chaque main. */
 type Charge = Pick<Ligne, 'poids' | 'deux'>
@@ -17,11 +19,11 @@ type Groupe = Muscle | 'cardio' | null
 const detail = (e: Exercice) => [(e.muscles[0] && nomMuscle(e.muscles[0], e.precis)) || 'Cardio', texteMaterielExercice(e)].filter(Boolean).join(' · ')
 
 /**
- * La bibliothèque d'exercices. Sans séance : on en crée une. Avec : on la complète. Avec une ligne : on la remplace.
- * On coche tout ce qu'on veut ; pour remplacer, un seul toucher suffit.
+ * La bibliothèque d'exercices. Sans séance : on en crée une. Avec : on la complète, à la suite ou en superset. ligne : celle qu'on remplace. avec : celle qu'on enchaîne avec d'autres.
+ * On coche tout ce qu'on veut ; pour remplacer, un seul toucher suffit. Un exercice peut revenir dans la même séance.
  */
-export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: boolean; apercu?: string; corps: boolean }) {
-  const { racine, prog, cat, profil, seance: s, ligne, exo, apercu, corps, changer, d, changerPerso, changerPreferences } = c
+export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; avec?: Ligne; exo: boolean; apercu?: string; corps: boolean }) {
+  const { racine, prog, cat, profil, seance: s, ligne, avec, exo, apercu, corps, changer, d, changerPerso, changerPreferences } = c
   const propose = `Séance ${prog.seances.length + 1}`
   const [nom, setNom] = useState(propose)
   const [coches, setCoches] = useState<string[]>([])
@@ -32,37 +34,51 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
   const setMuscle = (m: Groupe) => { choisirMuscle(m); setPartie(null) }
   const [cherche, setCherche] = useState('')
   const [tout, setTout] = useState(false)
-  const base = s ? `${racine}/seance/${s.id}` : 'programme'
-  const page = `${racine}/${ligne ? `remplacer/${s!.id}/${ligne.id}` : s ? `ajouter/${s.id}` : 'creer'}`
+  /** Deux ou trois exercices cochés : l'un après l'autre, ou enchaînés. */
+  const [mode, setMode] = useState<'suite' | 'superset'>('suite')
+  /** Un exercice déjà dans la séance, à enchaîner : on le prend là où il est, ou on en met un autre. */
+  const [place, setPlace] = useState<'ici' | 'autre'>('ici')
+  const base = avec ? `${racine}/ligne/${s!.id}/${avec.id}` : s ? `${racine}/seance/${s.id}` : 'programme'
+  const page = `${racine}/${avec ? `superset/${s!.id}/${avec.id}` : ligne ? `remplacer/${s!.id}/${ligne.id}` : s ? `ajouter/${s.id}` : 'creer'}`
   const ancien = ligne && cat.get(ligne.exercice)!
 
   const mots = cherche.trim()
   const proches = !!ancien && !muscle && !mots && !tout
-  const deja = new Set(s?.exercices.map((l) => l.exercice))
-  const reste = LIMITES.exercices - (s?.exercices.length ?? 0)
+  const groupe = !avec ? [] : avec.groupe ? s!.exercices.filter((l) => l.groupe === avec.groupe) : [avec]
+  // les autres exercices de la séance : ils restent dans la liste, avec un mot pour le dire
+  const ailleurs = (s?.exercices ?? []).filter((l) => l !== ligne && !groupe.includes(l)), fois = (id: string) => ailleurs.filter((l) => l.exercice === id).length
+  const exclus = new Set([...groupe, ...(ligne ? [ligne] : [])].map((l) => l.exercice))
+  const reste = avec ? LIMITES.superset - groupe.length : LIMITES.exercices - (s?.exercices.length ?? 0)
   const trouves = (l: Exercice[]) => (mots ? [2, 1].flatMap((r) => l.filter((e) => trouve(e, mots) === r)) : l)
   const tous = menager(trouves((proches ? equivalents(ancien, cat, profil) : [...cat.values()].filter((e) => tout || coches.includes(e.id) || possible(e, profil)))
-    .filter((e) => !deja.has(e.id))), d.genes)
+    .filter((e) => !exclus.has(e.id))), d.genes)
   // un muscle choisi : ceux qui le visent d'abord, puis ceux où il aide
-  const groupes: [string, Exercice[]][] = !muscle ? [['', tous]]
+  const groupes: [string, Exercice[]][] = !muscle ? (avec && !mots && ailleurs.length ? [['Dans ta séance', tous.filter((e) => fois(e.id))], ['Les autres', tous.filter((e) => !fois(e.id))]] : [['', tous]])
     : muscle === 'cardio' ? [['', tous.filter((e) => e.role === 'cardio' || e.role === 'atelier')]]
       : ([['Vise ce muscle', 'vise'], ['L’aide', 'aide']] as const).map(([t, q]) => [t, tous.filter((e) => travaille(e, muscle, partie ?? undefined) === q)])
   const liste = groupes.flatMap(([, l]) => l)
 
+  const neuve = (e: Exercice, p?: Charge): Ligne => ({ ...nouvelleLigne(e, profil), ...revenant(e, s?.exercices.filter((l) => l !== ligne) ?? [], d, Date.now(), cat), ...p })
   const prendre = (e: Exercice, p?: Charge) => {
     // même genre d'exercice : on garde les réglages choisis
     const garde = ancien!.unite === e.unite && ancien!.gros === e.gros && !ancien!.fixe && !e.fixe && ancien!.charge === e.charge
-    changer(remplacerLigne(prog, s!.id, ligne!.id, { ...(garde ? { exercice: e.id, ...(ligne!.echauffement && { echauffement: ligne!.echauffement }) } : { ...nouvelleLigne(e, profil), id: ligne!.id }), ...p }), `${ancien!.nom} remplacé.`)
+    changer(remplacerLigne(prog, s!.id, ligne!.id, { ...(garde ? { exercice: e.id, ...(ligne!.echauffement && { echauffement: ligne!.echauffement }), ...revenant(e, ailleurs, d, Date.now(), cat), ...p } : { ...neuve(e, p), id: ligne!.id }) }), `${ancien!.nom} remplacé.`)
     retour(base)
   }
   const garder = () => {
-    const lignes = coches.map((id): Ligne => ({ ...nouvelleLigne(cat.get(id)!, profil), ...poids[id] }))
+    if (avec) {
+      const venus = coches.map((id) => (place === 'ici' && ailleurs.find((l) => l.exercice === id)) || neuve(cat.get(id)!, poids[id]))
+      changer(joindre(prog, s!.id, avec.id, venus.map((l) => (ailleurs.includes(l) ? l.id : l))))
+      return remplacerPar(`${racine}/ligne/${s!.id}/${venus[0].id}`)
+    }
+    const lignes = coches.map((id) => neuve(cat.get(id)!, poids[id])), ensemble = enchainable && mode === 'superset'
     if (s) {
-      changer(changerSeance(prog, s.id, (y) => ({ ...y, exercices: [...y.exercices, ...lignes] })))
-      return retour(base)
+      changer(ajouterLignes(prog, s.id, lignes, ensemble))
+      // un seul exercice, ou un superset : on le règle tout de suite
+      return lignes.length === 1 || ensemble ? remplacerPar(`${racine}/ligne/${s.id}/${lignes[0].id}`) : retour(base)
     }
     const id = nouvelId()
-    changer({ ...prog, seances: [...prog.seances, { id, nom: nom.trim().slice(0, 40) || propose, exercices: lignes }] })
+    changer(ajouterLignes({ ...prog, seances: [...prog.seances, { id, nom: nom.trim().slice(0, 40) || propose, exercices: [] }] }, id, lignes, ensemble))
     remplacerPar(`${racine}/seance/${id}`)
   }
   const ajoute = async (p: Cree, kg: Charge) => {
@@ -74,11 +90,11 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
     setCherche('')
     retour(page)
   }
-  const n = coches.length, vu = apercu && aUnApercu(apercu) ? cat.get(apercu) : undefined
+  const n = coches.length, enchainable = !ligne && !avec && n > 1 && n <= LIMITES.superset, deplacables = avec ? coches.filter(fois) : [], vu = apercu && aUnApercu(apercu) ? cat.get(apercu) : undefined
   const cocher = (id: string) => setCoches(coches.includes(id) ? coches.filter((x) => x !== id) : [...coches, id])
   return (
     <>
-      <Ecran fixe titre={ligne ? 'Remplacer' : s ? 'Ajouter' : 'Nouvelle séance'} retour={base} action={<Rond n="plus" nom="Créer un exercice" vers={`${page}/exo`} />}
+      <Ecran fixe titre={avec ? 'Superset avec…' : ligne ? 'Remplacer' : s ? 'Ajouter' : 'Nouvelle séance'} retour={base} action={<Rond n="plus" nom="Créer un exercice" vers={`${page}/exo`} />}
         entete={
           <>
             {!s && <Nom valeur={nom} changer={setNom} />}
@@ -96,12 +112,18 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
             )}
           </>
         }
-        pied={!ligne && <button className="principal" disabled={!n} onClick={garder}>{n === 0 ? 'Choisis des exercices' : `${s ? 'Ajouter' : 'Créer'} · ${n} exercice${n > 1 ? 's' : ''}`}</button>}>
+        pied={!ligne && (
+          <div className="pied-choix">
+            {enchainable && <Segments nom="Comment les ajouter" valeur={mode} choix={[['suite', 'À la suite'], ['superset', 'En superset']]} choisir={setMode} />}
+            {deplacables.length > 0 && <><p>{deplacables.length > 1 ? 'Ils sont déjà dans ta séance.' : `${cat.get(deplacables[0])!.nom} est déjà dans ta séance.`}</p><Segments nom="Déjà dans la séance" valeur={place} choix={[['ici', deplacables.length > 1 ? 'Les déplacer ici' : 'Le déplacer ici'], ['autre', deplacables.length > 1 ? 'En mettre d’autres' : 'En mettre un autre']]} choisir={setPlace} /></>}
+            <button className="principal" disabled={!n} onClick={garder}>{n === 0 ? (avec ? 'Choisis un exercice' : 'Choisis des exercices') : avec ? 'Enchaîner' : enchainable && mode === 'superset' ? `${s ? 'Ajouter' : 'Créer'} ce superset` : `${s ? 'Ajouter' : 'Créer'} · ${n} exercice${n > 1 ? 's' : ''}`}</button>
+          </div>
+        )}>
         <ul className={`liste a-bouton ${defile(liste.length)}`}>
           {groupes.map(([titre, l]) => l.length > 0 && <Fragment key={titre}>{titre && <li className="titre-liste"><h2>{titre}</h2></li>}{l.map((e) => {
             const oui = coches.includes(e.id)
             const voir = aUnApercu(e.id)
-            const texte = <>{!voir && <Dessin id={e.id} />}<span className="deux-lignes"><b>{e.nom}</b><small>{detail(e)}</small><Marque t={geneDe(e, d.genes)} /></span></>
+            const texte = <>{!voir && <Dessin id={e.id} />}<span className="deux-lignes"><b>{e.nom}</b><small>{!fois(e.id) ? detail(e) : `Déjà dans ta séance${fois(e.id) > 1 ? `, ${fois(e.id)} fois` : ''}`}</small><Marque t={geneDe(e, d.genes)} /></span></>
             return (
               <li key={e.id}>
                 {voir && <VoirDessin e={e} vers={`${page}/apercu/${e.id}`} />}

@@ -20,7 +20,10 @@ function voir(f: SeanceFaite, c: Choix): SeanceVue[] {
   const quand = c.jours ? { jour: jourDe(f.debut) } : {}
   // un autre sport garde son nom pour soi
   if (f.sport) return c.sports ? [{ cle: cleDe(f.id), ...quand, quoi: f.sport.quoi, genre: f.sport.genre, minutes: f.sport.minutes, ...(f.sport.metres && { metres: f.sport.metres }) }] : []
-  const exos = f.exercices.filter((e) => e.series.length).map((e): [string, number] => [e.exercice.startsWith('perso') ? 'perso' : e.exercice, e.series.length])
+  // un exercice qui revient dans la séance ne compte qu'une fois, avec toutes ses séries. Ceux de la personne restent « perso », chacun le sien
+  const vus = new Map<string, number>()
+  for (const e of f.exercices) if (e.series.length) vus.set(e.exercice, (vus.get(e.exercice) ?? 0) + e.series.length)
+  const exos = [...vus].map(([id, k]): [string, number] => [id.startsWith('perso') ? 'perso' : id, k])
   return [{ cle: cleDe(f.id), ...quand, ...(c.jours && { moment: moment(f.fin) }), quoi: 'salle', ...(c.exercices && { exos }) }]
 }
 /** choix : ce que la personne accepte de montrer. */

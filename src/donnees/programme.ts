@@ -15,11 +15,12 @@ import { lireDates, lireExceptions, lirePlan, proposerJours, type Case, type Exc
  * cote : les répétitions se comptent par jambe, par bras ou par côté.
  * deux : le poids est celui d'un haltère, et on en prend deux (2 × 15 kg).
  * groupe : les lignes voisines qui ont le même forment un superset, voir regrouper().
+ * place : l'exercice revient dans la même séance (squat au début, puis dans un superset à la fin). Cette place-ci a sa propre mémoire : son poids et sa progression ne touchent pas l'autre. Absent : la mémoire commune, celle de l'exercice partout ailleurs. Gardé dans une copie du programme.
  * entre : en Guidé, les secondes pour passer d'un exercice à l'autre du superset (ENTRE.depart si absent). Commun au groupe, comme les séries et le repos.
  */
 export type Ligne = {
   id: string; exercice: string; series: number; min: number; max: number; repos: number; kg?: number; poids?: { kg: number; le: number }
-  ecarts?: number[]; echauffement?: number; saut?: number; cote?: Cote; deux?: true; groupe?: string; drop?: Drop; entre?: number
+  ecarts?: number[]; echauffement?: number; saut?: number; cote?: Cote; deux?: true; groupe?: string; drop?: Drop; entre?: number; place?: string
 }
 /** Drop set : une ou deux baisses de poids, sans repos, après la dernière série ou après chacune. Il se règle exercice par exercice, jamais pour toute la séance. */
 export type Drop = { baisses: 1 | 2; chaque?: true }
@@ -211,6 +212,22 @@ export const enchainer = (p: Programme, seance: string, depart: string, ids: str
     const reste = (de: Ligne[]) => de.filter((x) => !pris.includes(x))
     return { ...s, exercices: [...reste(l.slice(0, premier)), ...unis, ...reste(l.slice(premier))] }
   })
+/** Un superset ajouté d'un coup : deux tours pour finir vite. À changer comme on veut. */
+export const SUPERSET = { series: 2, repos: 60 }
+/** Ajoute des exercices à la fin, à la suite ou en superset (2 ou 3). */
+export const ajouterLignes = (p: Programme, seance: string, l: Ligne[], ensemble = false): Programme => {
+  const groupe = ensemble && l.length > 1 && l.length <= LIMITES.superset ? nouvelId() : undefined
+  return changerSeance(p, seance, (s) => ({ ...s, exercices: [...s.exercices, ...l.map((x) => (groupe ? { ...x, ...SUPERSET, groupe } : x))] }))
+}
+/** Enchaîne d'autres exercices après celui d'où l'on part, à sa place : ceux de la séance y sont déplacés (leur identifiant), les nouveaux ajoutés. Ils prennent ses séries et son repos. */
+export const joindre = (p: Programme, seance: string, depart: string, venus: (string | Ligne)[]): Programme =>
+  changerSeance(p, seance, (s) => {
+    const base = s.exercices.find((l) => l.id === depart)
+    if (!base || !venus.length) return s
+    const la = base.groupe ? s.exercices.filter((l) => l.groupe === base.groupe) : [base], groupe = base.groupe ?? nouvelId()
+    const unis = [...la, ...venus.flatMap((v) => (typeof v !== 'string' ? [v] : s.exercices.filter((l) => l.id === v && !la.includes(l))))].slice(0, LIMITES.superset)
+    return { ...s, exercices: s.exercices.flatMap((l) => (l === la[0] ? unis.map((x) => ({ ...commeLui(x, base), groupe })) : unis.includes(l) ? [] : [l])) }
+  })
 /** Monte (−1) ou descend (+1) un exercice. Un superset ne se casse pas : au bord, il bouge en entier, et on passe d'un coup par-dessus celui d'à côté. */
 export function bouger(l: Ligne[], i: number, sens: 1 | -1): Ligne[] {
   const bloc = (k: number): [number, number] => {
@@ -229,7 +246,7 @@ export function bouger(l: Ligne[], i: number, sens: 1 | -1): Ligne[] {
 export const remplacerLigne = (p: Programme, seance: string, ligne: string, x: Partial<Ligne>): Programme =>
   changerSeance(p, seance, (s) => ({ ...s, exercices: s.exercices.map((l) => {
     if (l.id !== ligne) return l
-    const { kg: _k, poids: _p, ecarts: _e, echauffement: _c, saut: _s, cote: _t, deux: _d, drop: _b, ...reste } = l
+    const { kg: _k, poids: _p, ecarts: _e, echauffement: _c, saut: _s, cote: _t, deux: _d, drop: _b, place: _m, ...reste } = l
     return { ...reste, ...x, ...(l.groupe && { series: l.series, repos: l.repos }) }
   }) }))
 export const changerLigne = (p: Programme, seance: string, ligne: string, x: Partial<Ligne>): Programme =>
@@ -284,13 +301,14 @@ const entier = (x: unknown, min: number, max: number): x is number => Number.isI
 const id = (x: unknown): x is string => typeof x === 'string' && /^[a-z0-9]+$/.test(x)
 
 /** Une option illisible est laissée de côté : elle ne doit pas faire perdre le programme. */
-const lireOptions = (l: Ligne): Pick<Ligne, 'ecarts' | 'echauffement' | 'saut' | 'cote' | 'deux' | 'groupe' | 'drop' | 'entre'> => ({
+const lireOptions = (l: Ligne): Pick<Ligne, 'ecarts' | 'echauffement' | 'saut' | 'cote' | 'deux' | 'groupe' | 'drop' | 'entre' | 'place'> => ({
   ...(Array.isArray(l.ecarts) && l.ecarts.length > 0 && l.ecarts.length <= LIMITES.series && l.ecarts.every((x) => Number.isFinite(x) && Math.abs(x) <= 1000) && { ecarts: [...l.ecarts] }),
   ...(entier(l.echauffement, 1, ECHAUFFEMENTS) && { echauffement: l.echauffement }),
   ...(SAUTS.includes(l.saut as 1) && { saut: l.saut }),
   ...((l.cote === 'jambe' || l.cote === 'bras' || l.cote === 'cote') && { cote: l.cote }),
   ...(l.deux === true && { deux: true as const }),
   ...(id(l.groupe) && { groupe: l.groupe, ...(entier(l.entre, ENTRE.min, ENTRE.max) && { entre: l.entre }) }),
+  ...(id(l.place) && { place: l.place }),
   ...((l.drop?.baisses === 1 || l.drop?.baisses === 2) && { drop: { baisses: l.drop.baisses, ...(l.drop.chaque === true && { chaque: true as const }) } }),
 })
 

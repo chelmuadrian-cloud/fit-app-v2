@@ -1,31 +1,25 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Donnees } from '../donnees/base'
-import { poidsPropose, proposer } from '../donnees/coach'
-import { catalogue, estCree, MUSCLES, nomDOrigine, pasPoids, PRECISIONS, precisionsDe, unOuDeux, type Catalogue, type Cree, type Muscle, type Perso } from '../donnees/exercices'
+import { poidsPropose } from '../donnees/coach'
+import { catalogue, MUSCLES, type Catalogue, type Muscle, type Perso } from '../donnees/exercices'
 import { LIEUX, type Profil } from '../donnees/profil'
-import {
-  bouger, changerLigne, changerSeance, coteDe, creerProgramme, ECHAUFFEMENTS, enchaine, enchainer, enleverLigne, enleverSeance, lieuDe, LIMITES, minutes, musclesOublies, NOM_PROGRAMME, programmeVide,
-  reglable, REGLAGES, SAUTS, texteLigne, texteQuantite, texteRepos, toutRegler, type Ligne as LigneProg, type Programme as Prog, type Seance,
-} from '../donnees/programme'
-import type { Exercice } from '../donnees/exercices'
+import { bouger, changerSeance, creerProgramme, enchaine, enleverLigne, enleverSeance, lieuDe, LIMITES, minutes, musclesOublies, NOM_PROGRAMME, programmeVide, REGLAGES, texteLigne, texteRepos, toutRegler, type Ligne as LigneProg, type Programme as Prog, type Seance } from '../donnees/programme'
 import { comparables, meilleure, texteTemps, totalDe } from '../donnees/course'
 import { aRedemander, cleGene, geneDe, nomGene } from '../donnees/genes'
-import { texteKg, versionMaison, type Hyrox } from '../donnees/hyrox'
-import { BAISSES, chauffes, ecart, ENTRE, PARTS_CHAUFFE, poidsDesBaisses, TEMPO, texteCote, texteKilos, texteNombre, type Preferences } from '../donnees/seance'
-import {
-  CARDIO_MINUTES, cardiosDe, court, datesAVenir, enleverCardio, joursDe, nomCardio, nomCase, poserSeance, proposerJours, recuperation, sansJour, seanceCardio, texteJourCourt, texteQuand, type Quoi,
-} from '../donnees/semaine'
+import { versionMaison, type Hyrox } from '../donnees/hyrox'
+import { TEMPO, texteNombre, type Preferences } from '../donnees/seance'
+import { CARDIO_MINUTES, cardiosDe, court, datesAVenir, enleverCardio, joursDe, nomCardio, nomCase, poserSeance, proposerJours, recuperation, sansJour, seanceCardio, texteJourCourt, texteQuand, type Quoi } from '../donnees/semaine'
 import { remplacerPar, retour } from '../navigation'
-import { Case, defile, Compteur, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
-import { Apercu, aUnApercu, VoirDessin } from './Apercu'
+import { defile, Compteur, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
+import { Apercu, aUnApercu } from './Apercu'
 import { LancerCourse } from './CourseHyrox'
 import { Dessin } from './Dessin'
-import { Nombre, PAS_KG } from './Seance'
 import { Enlever, LigneEnlevable, lireEnlever, type AEnlever } from './Enlever'
-import { ChoixPartie, Exercices } from './Exercices'
+import { Exercices } from './Exercices'
 import { Marque } from './Genes'
 import { EtatCourse, MaCourse, NouvelHyrox } from './Hyrox'
 import { ChaqueSemaine, ChoisirCardio, majuscule, UnCardio } from './Semaine'
+import { UnExercice } from './UnExercice'
 
 export type Props = {
   d: Donnees
@@ -73,20 +67,25 @@ export function Programme(props: Props) {
   if (nom === 'creer' && prog.seances.length < LIMITES.seances) return <Exercices {...c} exo={exo} corps={corps} apercu={apercu} />
   if (nom === 'ajouter' && seance) return <Exercices {...c} seance={seance} exo={exo} corps={corps} apercu={apercu} />
   if (nom === 'remplacer' && seance && ligne) return <Exercices {...c} seance={seance} ligne={ligne} exo={exo} corps={corps} apercu={apercu} />
-  if (nom === 'superset' && seance && ligne) return <Superset key={ligne.id} {...c} seance={seance} ligne={ligne} />
+  if (nom === 'superset' && seance && ligne) return <Exercices {...c} seance={seance} avec={ligne} exo={exo} corps={corps} apercu={apercu} />
+  // un exercice, avec tous ses réglages ; d'un exercice à l'autre d'un superset, c'est la même page
+  if (nom === 'ligne' && seance && ligne) {
+    return (
+      <>
+        <UnExercice key={ligne.groupe ?? ligne.id} {...c} seance={seance} ligne={ligne} />
+        {props.page[4] === 'apercu' && aUnApercu(ligne.exercice) && <Apercu e={cat.get(ligne.exercice)!} d={d} fermer={`${c.racine}/ligne/${seance.id}/${ligne.id}`} changerPreferences={props.changerPreferences} renommer={props.renommer} />}
+      </>
+    )
+  }
   if (nom === 'reglages') return <ToutRegler {...c} />
   // une séance, et ses panneaux par-dessus
-  if ((nom === 'seance' || nom === 'ligne' || nom === 'options' || nom === 'charges') && seance) {
+  if (nom === 'seance' && seance) {
     const base = `${c.racine}/seance/${seance.id}`
     return (
       <>
-        <UneSeance key={seance.id} {...c} seance={seance} ordre={nom === 'seance' && b === 'ordre'} ouvert={nom === 'seance' ? lireEnlever(props.page.slice(3)) : null} />
-        {nom === 'ligne' && ligne && <UneLigne key={ligne.id} {...c} seance={seance} ligne={ligne} />}
-        {nom === 'ligne' && ligne && props.page[4] === 'apercu' && aUnApercu(ligne.exercice) && <Apercu e={cat.get(ligne.exercice)!} d={d} fermer={`${c.racine}/ligne/${seance.id}/${ligne.id}`} changerPreferences={props.changerPreferences} renommer={props.renommer} />}
-        {nom === 'options' && ligne && <PlusLigne key={`o${ligne.id}`} {...c} seance={seance} ligne={ligne} />}
-        {nom === 'charges' && ligne && <PoidsParSerie key={`c${ligne.id}`} {...c} seance={seance} ligne={ligne} />}
-        {nom === 'seance' && b === 'plus' && <PlusSeance {...c} seance={seance} />}
-        {nom === 'seance' && b === 'lancer' && <Lancer {...c} seance={seance} fermer={base} />}
+        <UneSeance key={seance.id} {...c} seance={seance} ordre={b === 'ordre'} ouvert={lireEnlever(props.page.slice(3))} />
+        {b === 'plus' && <PlusSeance {...c} seance={seance} />}
+        {b === 'lancer' && <Lancer {...c} seance={seance} fermer={base} />}
       </>
     )
   }
@@ -300,9 +299,10 @@ function UneSeance({ prog, cat, seance: s, changer, d, racine, ordre, ouvert }: 
       <ul className={`liste ${defile(n)} ${ordre ? 'a-bouton' : ''} ${n > 5 ? 'serree' : ''}`}>
         {s.exercices.map((l, i) => {
           const e = cat.get(l.exercice)!
-          // un superset : une barre à gauche relie ses exercices, et le repos n'est écrit que sur le dernier
+          // un superset : une barre à gauche relie ses exercices, et son titre dit les tours et le repos
           const suit = enchaine(s.exercices, i), premier = !!l.groupe && s.exercices[i - 1]?.groupe !== l.groupe, lie = l.groupe ? `lie${suit ? ' suit' : ''}` : ''
-          const texte = <><Dessin id={e.id} /><span className="deux-lignes"><b>{e.nom}{n > 5 && <Marque t={geneDe(e, d.genes)} court />}</b><small>{premier && <em className="superset">Superset · </em>}{texteLigne(suit ? { ...l, repos: 0 } : l, e, poidsPropose(l, e, d, t, cat))}</small>{n <= 5 && <Marque t={geneDe(e, d.genes)} />}</span></>
+          const tete = premier && `Superset · ${l.series} tour${l.series > 1 ? 's' : ''}${l.repos ? ` · repos ${texteRepos(l.repos)}` : ''}`
+          const texte = <><Dessin id={e.id} /><span className="deux-lignes"><b>{e.nom}{n > 5 && <Marque t={geneDe(e, d.genes)} court />}</b><small>{ordre && premier && <em className="superset">Superset · </em>}{texteLigne(l.groupe ? { ...l, repos: 0 } : l, e, poidsPropose(l, e, d, t, cat))}</small>{n <= 5 && <Marque t={geneDe(e, d.genes)} />}</span></>
           if (ordre) {
             return (
               <li key={l.id} className={lie}>
@@ -312,7 +312,7 @@ function UneSeance({ prog, cat, seance: s, changer, d, racine, ordre, ouvert }: 
               </li>
             )
           }
-          return <LigneEnlevable key={l.id} id={l.id} nom={e.nom} base={base} ouvert={ouvert} classe={lie}><a className="ligne" href={`#/${racine}/ligne/${s.id}/${l.id}`}>{texte}<Icone n="droite" /></a></LigneEnlevable>
+          return <LigneEnlevable key={l.id} id={l.id} nom={e.nom} base={base} ouvert={ouvert} classe={lie}>{tete && <p className="superset">{tete}</p>}<a className="ligne" href={`#/${racine}/ligne/${s.id}/${l.id}`}>{texte}<Icone n="droite" /></a></LigneEnlevable>
         })}
       </ul>
       <Enlever ouvert={ouvert} base={base} nom={visee && nomVise} enlever={() => { if (visee) changer(enleverLigne(prog, s.id, visee.id), `${nomVise} enlevé.`); retour(base) }} />
@@ -332,152 +332,17 @@ function PlusSeance({ prog, seance: s, changer, racine }: Contexte & { seance: S
   )
 }
 
-type Valeurs = Pick<LigneProg, 'series' | 'min' | 'max' | 'repos' | 'entre'>
-function Reglages({ v, e, superset, changer, children }: { superset?: boolean; v: Valeurs; e?: Exercice; changer: (x: Partial<Valeurs>) => void; children?: ReactNode }) {
-  const u = e?.unite ?? 'rep'
-  const lim = LIMITES.quantite[u]
-  const pas = u === 'rep' ? 1 : u === 's' ? (v.max >= 120 ? 30 : 5) : v.max >= 200 ? 50 : 5
-  const mot = u === 'rep' ? 'Répétitions' : u === 's' ? 'Durée' : 'Distance'
-  const t = (x: number) => texteQuantite(x, x, u)
-  const bas = u === 'rep' ? 1 : 5
+type Valeurs = Pick<LigneProg, 'series' | 'min' | 'max' | 'repos'>
+function Reglages({ v, changer }: { v: Valeurs; changer: (x: Partial<Valeurs>) => void }) {
+  const lim = LIMITES.quantite.rep
   return (
-    <div className={`groupe ${superset ? 'six-lignes' : ''}`}>
-      {children}
-      <Compteur nom={superset ? 'Tours' : 'Séries'} texte={String(v.series)} valeur={v.series} min={1} max={LIMITES.series} pas={1} changer={(series) => changer({ series })} />
-      <Compteur nom={`${mot}, min`} texte={t(v.min)} valeur={v.min} min={bas} max={lim} pas={pas} changer={(min) => changer({ min, max: Math.max(min, v.max) })} />
-      <Compteur nom={`${mot}, max`} texte={t(v.max)} valeur={v.max} min={bas} max={lim} pas={pas} changer={(max) => changer({ max, min: Math.min(max, v.min) })} />
-      {superset && <Compteur nom="Entre les exercices" detail="en Guidé" texte={texteRepos(v.entre ?? ENTRE.depart)} valeur={v.entre ?? ENTRE.depart} min={ENTRE.min} max={ENTRE.max} pas={ENTRE.pas} changer={(entre) => changer({ entre })} />}
-      <Compteur nom={superset ? 'Repos du tour' : 'Repos'} texte={texteRepos(v.repos)} valeur={v.repos} min={0} max={LIMITES.repos} pas={15} changer={(repos) => changer({ repos })} />
+    <div className="groupe">
+      <Compteur nom="Séries" texte={String(v.series)} valeur={v.series} min={1} max={LIMITES.series} pas={1} changer={(series) => changer({ series })} />
+      <Compteur nom="Répétitions, min" texte={String(v.min)} valeur={v.min} min={1} max={lim} pas={1} changer={(min) => changer({ min, max: Math.max(min, v.max) })} />
+      <Compteur nom="Répétitions, max" texte={String(v.max)} valeur={v.max} min={1} max={lim} pas={1} changer={(max) => changer({ max, min: Math.min(max, v.min) })} />
+      <Compteur nom="Repos" texte={texteRepos(v.repos)} valeur={v.repos} min={0} max={LIMITES.repos} pas={15} changer={(repos) => changer({ repos })} />
     </div>
   )
-}
-
-function UneLigne({ prog, cat, seance: s, ligne: l, changer, renommer, changerPerso, d, racine }: Contexte & { seance: Seance; ligne: LigneProg }) {
-  const e = cat.get(l.exercice)!
-  const base = `${racine}/seance/${s.id}`
-  const t = Date.now(), conseil = proposer(l, e, d, t, cat), gene = geneDe(e, d.genes)
-  return (
-    <Feuille titre={e.nom} fermer={base} renommer={(x) => renommer(e.id, x)} origine={nomDOrigine(e.id)}>
-      <div className="presente">{aUnApercu(e.id) ? <VoirDessin e={e} taille="grand" vers={`${racine}/ligne/${s.id}/${l.id}/apercu`} /> : <Dessin id={e.id} taille="grand" />}{(conseil || e.consigne) && <p className={conseil ? 'conseil' : 'consigne'}>{!conseil && gene ? `${gene.zones}\u00a0: ${gene.evite ? 'à éviter' : 'vas-y doucement'}. ` : ''}{conseil ? conseil.texte : e.consigne}{l.kg ? ` Charge officielle\u00a0: ${texteKg(e.id, l.kg)}.` : ''}</p>}</div>
-      <Reglages v={l} e={e} superset={!!l.groupe} changer={(x) => changer(changerLigne(prog, s.id, l.id, x))}>
-        {e.charge && (l.ecarts
-          ? <a className="ligne" href={`#/${racine}/charges/${s.id}/${l.id}`}><span>Poids</span><em>{texteCharge(l, poidsPropose(l, e, d, t, cat))}</em><Icone n="droite" /></a>
-          : <PoidsPrevu e={e} valeur={poidsPropose(l, e, d, t, cat)} changer={(poids) => changer(changerLigne(prog, s.id, l.id, { poids }))} deux={l.deux} changerDeux={unOuDeux(e) && !l.kg ? (deux) => changer(changerLigne(prog, s.id, l.id, { deux })) : undefined} />)}
-      </Reglages>
-      {!reglable(l, e) && <SaPartie e={e} perso={d.perso} changer={changerPerso} />}
-      {reglable(l, e) && <ul className="liste"><Ligne nom="Options" valeur={texteOptions(l, e)} vers={`${racine}/options/${s.id}/${l.id}`} /></ul>}
-      <div className="outils">
-        {s.exercices.length > 1 && <a className={`secondaire ${l.groupe ? 'oui' : ''}`} href={`#/${racine}/superset/${s.id}/${l.id}`}><Icone n="lien" />Superset</a>}
-        <a className="secondaire" href={`#/${racine}/remplacer/${s.id}/${l.id}`}><Icone n="echange" />Remplacer</a>
-        <button className="secondaire danger" onClick={() => { changer(enleverLigne(prog, s.id, l.id), `${e.nom} enlevé.`); retour(base) }}><Icone n="poubelle" />Enlever</button>
-      </div>
-    </Feuille>
-  )
-}
-
-/** On part d'un exercice et on coche ceux qui s'enchaînent avec lui. Le même écran sert à les séparer. */
-function Superset({ prog, cat, seance: s, ligne: l, changer, racine }: Contexte & { seance: Seance; ligne: LigneProg }) {
-  const avant = l.groupe ? s.exercices.filter((x) => x.groupe === l.groupe && x.id !== l.id).map((x) => x.id) : []
-  const [ids, setIds] = useState(avant)
-  const base = `${racine}/seance/${s.id}`, n = ids.length + 1, plein = n >= LIMITES.superset
-  return (
-    <Ecran fixe titre="Superset" retour={`${racine}/ligne/${s.id}/${l.id}`}
-      pied={<button className="principal" disabled={n < 2 && !avant.length} onClick={() => { changer(enchainer(prog, s.id, l.id, ids)); retour(base) }}>{n > 1 ? `Enchaîner ${n} exercices` : avant.length ? 'Séparer les exercices' : 'Choisis un exercice'}</button>}>
-      <p className="petit-texte">2 ou 3 exercices à la suite, puis le repos.</p>
-      <ul className={`liste a-bouton ${defile(s.exercices.length)}`}>
-        {s.exercices.map((x) => {
-          const e = cat.get(x.exercice)!, ici = x.id === l.id, oui = ici || ids.includes(x.id)
-          return (
-            <li key={x.id}>
-              <button className="ligne" role="checkbox" aria-checked={oui} disabled={!oui && plein} aria-disabled={ici} onClick={() => !ici && setIds(oui ? ids.filter((y) => y !== x.id) : [...ids, x.id])}>
-                <Dessin id={e.id} /><span className="deux-lignes"><b>{e.nom}</b>{!oui && x.groupe && <small>Déjà dans un superset</small>}</span><Case oui={oui} />
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-    </Ecran>
-  )
-}
-
-/** Un exercice créé avant : on peut dire plus tard quelle partie il travaille. */
-function SaPartie({ e, perso, changer }: { e: Exercice; perso: Perso[]; changer: (l: Perso[]) => Promise<void> }) {
-  if (!e.perso || !precisionsDe(e.muscles[0]).length) return null
-  const poser = (x: Cree, precis?: Cree['precis']): Cree => { const { precis: _, ...reste } = x; return precis ? { ...reste, precis } : reste }
-  return <div className="groupe"><ChoixPartie muscle={e.muscles[0]} partie={e.precis[0]} changer={(precis) => { changer(perso.map((x) => (x.id === e.id && estCree(x) ? poser(x, precis) : x))).catch(() => {}) }} /></div>
-}
-
-/** Ce qui est réglé, en deux mots, pour ne pas devoir ouvrir. */
-const texteOptions = (l: LigneProg, e: Exercice) => [e.perso && e.precis[0] && PRECISIONS[e.precis[0]].nom.toLowerCase(), l.echauffement && 'échauffement', l.drop && 'drop set', l.cote && texteCote(l.cote)].filter(Boolean).join(', ')
-
-/** Un choix à cocher, sur une ligne. */
-const Cocher = ({ nom, oui, basculer }: { nom: string; oui: boolean; basculer: () => void }) => <button type="button" className="ligne" role="switch" aria-checked={oui} onClick={basculer}><span className="nom-ligne">{nom}</span><Case oui={oui} /></button>
-
-/** Les réglages facultatifs d'un exercice : tant qu'on n'y touche pas, rien ne change. */
-function PlusLigne({ prog, cat, seance: s, ligne: l, changer, changerPerso, d, racine }: Contexte & { seance: Seance; ligne: LigneProg }) {
-  const e = cat.get(l.exercice)!, r = reglable(l, e), poser = (x: Partial<LigneProg>) => changer(changerLigne(prog, s.id, l.id, x))
-  const kg = poidsPropose(l, e, d, Date.now(), cat), n = l.echauffement ?? 0, pas = l.saut ?? pasPoids(e), cote = coteDe(e)
-  if (!r) return null
-  const chauffe = chauffes(n, kg, e), b = l.drop?.baisses ?? 0
-  // la baisse part du poids de la dernière série, qui peut avoir le sien
-  const depart = kg === null ? null : Math.max(0, arrondi(kg + ecart(l, l.series - 1)))
-  return (
-    <Feuille titre={e.nom} fermer={`${racine}/ligne/${s.id}/${l.id}`}>
-      <SaPartie e={e} perso={d.perso} changer={changerPerso} />
-      {r.charge && (
-        <>
-          <div className="groupe"><Compteur nom="Échauffement" texte={n ? String(n) : 'Aucun'} valeur={n} min={0} max={ECHAUFFEMENTS} pas={1} changer={(x) => poser({ echauffement: x || undefined })} /></div>
-          {n > 0 && <p className="petit-texte">{kg === null ? 'La moitié du poids du jour, puis plus lourd.' : `${chauffe.map((c) => `${texteKilos(c.poids!, l.deux)}\u00a0×\u00a0${c.nombre}`).join(', puis ')} (${PARTS_CHAUFFE.slice(0, n).map((x) => `${x.part * 100}\u00a0%`).join(', ')} du poids).`} Repos d’une minute au plus. Ne compte pas dans tes résultats.</p>}
-          <div className="groupe drop">
-            <Compteur nom="Drop set" texte={b ? `${b} baisse${b > 1 ? 's' : ''}` : 'Aucun'} valeur={b} min={0} max={BAISSES} pas={1} changer={(x) => poser({ drop: x ? { ...l.drop, baisses: x as 1 | 2 } : undefined })} />
-          </div>
-          {b > 0 && l.series > 1 && <Segments nom="Quand baisser" valeur={l.drop?.chaque ? 'chaque' : 'derniere'} choix={[['derniere', 'Dernière série'], ['chaque', 'Chaque série']]} choisir={(x) => poser({ drop: { baisses: b as 1 | 2, ...(x === 'chaque' && { chaque: true as const }) } })} />}
-          {b > 0 && <p className="petit-texte">{depart ? `${[depart, ...poidsDesBaisses(depart, b)].map((x) => texteKilos(x, l.deux)).join(', puis ')}, sans repos` : 'Plus léger, sans repos'}{'\u00a0: 20\u00a0% de moins à chaque baisse, au demi-kilo.'}</p>}
-          <h3>Quand tu progresses</h3>
-          <Segments nom="Saut de poids" valeur={String(pas)} choix={SAUTS.map((x) => [String(x), `+${texteNombre(x)}\u00a0kg`] as const)} choisir={(x) => poser({ saut: Number(x) === pasPoids(e) ? undefined : Number(x) })} />
-        </>
-      )}
-      <div className="groupe">
-        <Cocher nom={`Compter ${texteCote(cote)}`} oui={!!l.cote} basculer={() => poser({ cote: l.cote ? undefined : cote })} />
-        {r.charge && <a className="ligne" href={`#/${racine}/charges/${s.id}/${l.id}`}><span>Un poids par série</span><em>{l.ecarts ? texteCharge(l, kg) : 'Non'}</em><Icone n="droite" /></a>}
-      </div>
-    </Feuille>
-  )
-}
-
-/** 20, 22, 24 kg */
-const texteCharge = (l: LigneProg, kg: number | null) => (kg === null ? 'À choisir' : `${l.deux ? '2\u00a0×\u00a0' : ''}${Array.from({ length: l.series }, (_, k) => texteNombre(Math.max(0, kg + ecart(l, k)))).join(', ')}\u00a0kg`)
-
-/** Une série après l'autre. La première suit la progression, les autres gardent leur écart avec elle. */
-function PoidsParSerie({ prog, cat, seance: s, ligne: l, changer, d, racine }: Contexte & { seance: Seance; ligne: LigneProg }) {
-  const e = cat.get(l.exercice)!, r = reglable(l, e), poser = (x: Partial<LigneProg>) => changer(changerLigne(prog, s.id, l.id, x))
-  const kg = poidsPropose(l, e, d, Date.now(), cat), n = Array.from({ length: l.series }, (_, k) => k)
-  if (!r?.charge) return null
-  const regler = (k: number, v: number | null) => {
-    if (v === null) return
-    // la première change : les autres gardent leur poids, donc leur écart change
-    if (k === 0 || kg === null) return poser({ poids: { kg: v, le: Date.now() }, ecarts: n.map((i) => (kg === null || i === 0 ? 0 : arrondi(kg + ecart(l, i) - v))) })
-    poser({ ecarts: n.map((i) => (i === k ? arrondi(v - kg) : ecart(l, i))) })
-  }
-  return (
-    <Feuille titre="Poids par série" fermer={`${racine}/options/${s.id}/${l.id}`}>
-      <div className="groupe"><Cocher nom="Un poids par série" oui={!!l.ecarts} basculer={() => poser({ ecarts: l.ecarts ? undefined : n.map(() => 0) })} /></div>
-      {l.ecarts && (
-        <>
-          <div className="groupe">{n.map((k) => <Nombre key={k} rang nom={`Série ${k + 1}`} unite="kg" valeur={kg === null ? null : Math.max(0, arrondi(kg + ecart(l, k)))} pas={PAS_KG} max={1000} depart={5} changer={(v) => regler(k, v)} />)}</div>
-          <p className="petit-texte">Quand tu progresses, toutes les séries montent ensemble.</p>
-        </>
-      )}
-    </Feuille>
-  )
-}
-const arrondi = (x: number) => Math.round(x * 100) / 100
-
-/** Un seul poids, ou un dans chaque main. */
-const Fois = ({ deux, changer }: { deux?: boolean; changer: (x: true | undefined) => void }) => <button type="button" className="fois" aria-pressed={!!deux} aria-label="Un poids dans chaque main" onClick={() => changer(deux ? undefined : true)}>{deux ? 2 : 1}&nbsp;×</button>
-/** Le poids de la prochaine séance. Vidé, l'app propose à nouveau le sien. */
-export function PoidsPrevu({ e, valeur, changer, deux, changerDeux }: { e: Pick<Exercice, 'maison'>; valeur: number | null; changer: (x: LigneProg['poids']) => void; deux?: boolean; changerDeux?: (x: true | undefined) => void }) {
-  return <Nombre rang plus={changerDeux && <Fois deux={deux} changer={changerDeux} />} nom="Poids" unite="kg" valeur={valeur} pas={PAS_KG} max={1000} vide depart={e.maison?.[0]?.[0] === 'barre' ? 20 : 5} changer={(kg) => changer(kg ? { kg, le: Date.now() } : undefined)} />
 }
 
 function ToutRegler({ prog, cat, profil, changer }: Contexte) {

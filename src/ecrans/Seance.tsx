@@ -54,9 +54,10 @@ export function useEcranAllume(actif: boolean) {
 /**
  * Un nombre qu'on change avec − et +, ou qu'on écrit en le touchant.
  * rang : sur une ligne, comme les autres réglages. depart : ce que donne le premier + quand il n'y a rien. plus : à côté du nom.
+ * court : ce qui se lit à la place du nom, quand la place manque.
  * Un poids avance par demi-kilo ; en gardant le doigt dessus, de kilo en kilo. deux : c'est celui d'un haltère, et il y en a deux.
  */
-export function Nombre({ nom, unite, valeur, pas, min = 0, max, vide, rang, depart, deux, plus, changer }: { deux?: boolean; plus?: ReactNode; nom: string; unite: string; valeur: number | null; pas: number; min?: number; max: number; vide?: boolean; rang?: boolean; depart?: number; changer: (n: number | null) => void }) {
+export function Nombre({ nom, unite, valeur, pas, min = 0, max, vide, rang, court, depart, deux, plus, changer }: { deux?: boolean; plus?: ReactNode; nom: string; court?: string; unite: string; valeur: number | null; pas: number; min?: number; max: number; vide?: boolean; rang?: boolean; depart?: number; changer: (n: number | null) => void }) {
   const [texte, setTexte] = useState<string | null>(null)
   const bas = min || (vide ? 0 : 1)
   const poser = (x: number) => changer(Math.round(Math.max(bas, Math.min(max, x)) * 100) / 100)
@@ -99,7 +100,7 @@ export function Nombre({ nom, unite, valeur, pas, min = 0, max, vide, rang, depa
   }
   return (
     <div className={rang ? 'compteur' : 'nombre'} role="group" aria-label={nom}>
-      {rang && <span className={plus ? 'avec-plus' : ''}>{nom}{plus}</span>}
+      {rang && <span className={plus ? 'avec-plus' : ''}>{court ?? nom}{plus}</span>}
       <button aria-label={`${nom} : moins`} disabled={(valeur ?? 0) <= bas} {...bouton(-1)}>−</button>
       <label>
         <input inputMode="decimal" enterKeyHint="done" autoComplete="off" aria-label={nom} placeholder="—"
@@ -489,7 +490,7 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
     ))
   }
 
-  const avant = derniereFois(l.exercice, d.historique)
+  const avant = derniereFois(l.exercice, d.historique, l.place)
   const chrono = l.unite === 's' && e.chrono !== null ? Math.floor((t - e.chrono) / 1000) : null
   const invite = l.unite === 'm' ? 'Distance finie' : l.unite !== 's' ? 'Série finie' : e.chrono === null ? 'Démarrer' : chrono! < 0 ? 'En place…' : 'Arrêter'
   const rappel = l.faites.length > 0 ? ['Aujourd’hui', texteSeries(l.faites, l.unite, l.deux)] : avant ? ['Dernière fois', texteSeries(avant.series, l.unite, avant.deux)] : null
