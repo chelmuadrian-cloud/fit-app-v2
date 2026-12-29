@@ -74,25 +74,25 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
   return (
     <>
       <Ecran titre="Mon profil" classe="accueil compact" action={<BulleAvis />}>
-        {p ? (
-          <>
-            <MoiEnImage d={d} />
+        {p ? <MoiEnImage d={d} /> : <Vide n="cible" action={<a className="principal" href="#/salle/mode">Commencer</a>}>Quelques questions pour te connaître.</Vide>}
+        <div className="cadre-profil defile">
+          {p && (
             <ul className="liste">
               <Ligne nom="Mon personnage" valeur={PERSONNAGES[p.personnage]} vers="moi/personnage" />
               <Ligne nom="Mon entraînement" valeur={sportif ? SPORTS[d.sport.principal ?? 'basket'].nom : OBJECTIFS[p.objectif].nom} vers="moi/profil" />
             </ul>
-          </>
-        ) : <Vide n="cible" action={<a className="principal" href="#/salle/mode">Commencer</a>}>Quelques questions pour te connaître.</Vide>}
-        <ul className="liste">
-          {SERVEUR && <Ligne nom="Compte" valeur={connexion ? (quoi === 'accord' ? 'À activer' : quoi === 'choix' ? 'À choisir' : connexion.compte.surnom) : coupe ? 'Déconnecté' : 'Facultatif'} vers="moi/compte" />}
-          <Ligne nom="Sauvegarde" vers="moi/sauvegarde" />
-          {!installee() && <Ligne nom="Installer l’app" vers="moi/installer" />}
-        </ul>
-        <ul className="liste">
-          <li><span className="ligne"><span>Version</span><em>{__VERSION__}{ESSAI ? ' · essai' : ''}{pret ? ' · hors ligne' : ''}</em></span></li>
-          {(p || d.historique.length > 0) && <Ligne nom="Tout effacer" ton="danger" vers="moi/effacer" />}
-        </ul>
-        <LigneSoutien />
+          )}
+          <ul className="liste">
+            {SERVEUR && <Ligne nom="Compte" valeur={connexion ? (quoi === 'accord' ? 'À activer' : quoi === 'choix' ? 'À choisir' : connexion.compte.surnom) : coupe ? 'Déconnecté' : 'Facultatif'} vers="moi/compte" />}
+            <Ligne nom="Sauvegarde" vers="moi/sauvegarde" />
+            {!installee() && <Ligne nom="Installer l’app" vers="moi/installer" />}
+          </ul>
+          <ul className="liste">
+            <li><span className="ligne"><span>Version</span><em>{__VERSION__}{ESSAI ? ' · essai' : ''}{pret ? ' · hors ligne' : ''}</em></span></li>
+            {(p || d.historique.length > 0) && <Ligne nom="Tout effacer" ton="danger" vers="moi/effacer" />}
+          </ul>
+          <LigneSoutien />
+        </div>
         <input ref={fichier} type="file" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde" onChange={(e) => { void ouvrir(e.target.files?.[0]); e.target.value = '' }} />
       </Ecran>
       {SERVEUR && page[0] === 'avis' && <TonAvis />}

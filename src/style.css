@@ -1084,3 +1084,69 @@ textarea.code { display: block; resize: none; padding: 11px 14px; line-height: 1
 /* l'essai de la clé d'accès, à retirer ensuite */
 .essais .icone { color: var(--vert); stroke-width: 3; }
 .essais .rate .icone { color: var(--alerte); }
+
+/* Les écrans restent en place. Seul le contenu de chaque cadre peut défiler. */
+.barre .segments button, .segments button { min-height: 44px; }
+.accueil:has(.plan) .portrait { min-height: 88px; }
+.fixe .corps > .records.defile { min-height: 60px; }
+@media (max-height: 610px) {
+  .accueil:has(+ .en-cours) .tuile { padding: 3px 10px; min-height: 46px; }
+  .accueil:has(+ .en-cours) .barre { padding-block: calc(4px + var(--haut)) 4px; }
+  .accueil:has(.plan-sport):has(+ .en-cours) .corps .portrait { min-height: 54px; }
+  .accueil:has(.plan-sport):has(+ .en-cours) .portrait .modifier { top: 4px; }
+  .fixe .corps > .records.defile { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; min-height: 76px; }
+  .fixe:has(.records) .entete { padding-block: 6px; }
+  .fixe:has(.records) .a-courbe { padding-block: 7px; }
+  .fixe:has(.records) .graphique figcaption b { font-size: 23px; }
+  .records.defile li { flex: 0 0 70%; scroll-snap-align: start; padding: 6px 10px; }
+}
+.magasin .barre { grid-template-columns: minmax(44px, 1fr) auto minmax(44px, 1fr); }
+.magasin .points { justify-self: end; }
+.seances-sport .corps { gap: 9px; padding-block: 9px; }
+.seances-sport.fixe .corps > .liste { min-height: 56px; flex: 0 1 auto; overflow-y: auto; overscroll-behavior: contain; }
+.seances-sport.fixe .corps > .liste.defile { flex: 1 1 0; }
+.seances-sport .avec-lien a { display: flex; align-items: center; min-height: 44px; }
+.seances-sport .avec-lien a::after { inset: 0; }
+.page-genes .corps-dos { flex: 1 1 auto; }
+.accueil .corps > .installer, .cadre-profil, .reglages-perso, .question .materiel, .mesures-depart {
+  flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; grid-auto-rows: max-content; gap: 10px;
+}
+.accueil .corps > .portrait:has(+ .cadre-profil) { flex-basis: 96px; }
+.accueil .corps > .portrait:has(+ .reglages-perso) { flex-basis: 132px; }
+.reglages-perso { padding: 4px; margin: -4px; }
+.reglages-perso .nuancier { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 2px; }
+.reglages-perso .nuancier.cinq { grid-template-columns: repeat(5, 1fr); }
+.reglages-perso .nuancier button { justify-self: center; width: 100%; }
+.mon-programme.fixe .corps > .defile { min-height: 60px; }
+.question .corps { display: flex; flex-direction: column; }
+.question .corps > :not(.materiel, .mesures-depart) { flex: none; }
+.mesures-depart summary { display: flex; align-items: center; gap: 10px; min-height: 48px; color: var(--turquoise); font-weight: 600; cursor: pointer; }
+.mesures-depart summary::before { content: '+'; font-size: 22px; }
+.mesures-depart[open] summary::before { content: '−'; }
+.mesures-depart summary::-webkit-details-marker { display: none; }
+.mesures-depart .petit-texte { margin-top: 8px; }
+.choix-exercices.fixe .corps > .liste { min-height: 58px; flex: 0 1 auto; overflow-y: auto; }
+.choix-exercices .entete { grid-template-columns: minmax(0, 1fr); }
+.choix-exercices .entete, .choix-exercices .pied-choix { gap: 6px; }
+@media (max-height: 705px) {
+  .choix-exercices :is(.corps, .entete, .pied) { padding-block: 6px; }
+  .question .personnages img { max-height: 25dvh; object-fit: contain; }
+  .accueil:has(.plan):has(+ .en-cours) .portrait { min-height: 62px; }
+  .accueil:has(+ .en-cours) :is(.corps, .pied) { padding-block: 6px; gap: 6px; }
+  .accueil:has(+ .en-cours) .pied .principal { min-height: 46px; }
+  .en-cours { padding-block: 4px; }
+  .fixe .corps:has(.a-courbe) { gap: 7px; padding-block: 8px; }
+  .fixe .corps:has(.a-courbe) > .defile { min-height: 72px; }
+}
+@media (max-width: 370px) {
+  .plan-bas:has(> .principal) .plan-quoi b { white-space: normal; overflow-wrap: anywhere; line-height: 1.1; font-size: 15px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .plan-bas:has(> .principal) .plan-quoi:has(> span + span) b { -webkit-line-clamp: 1; }
+  .segments button { font-size: 14px; padding-inline: 4px; }
+  .barre .segments button { padding-inline: 8px; }
+}
+@media (max-height: 520px) {
+  .choix-exercices:has(input:focus) .entete .puces { display: none; }
+  .choix-exercices:has(input:focus) .pied { display: none; }
+  .question .corps:has(input:focus) .personnages { display: none; }
+}
