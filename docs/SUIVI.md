@@ -3,7 +3,7 @@
 ## Où on en est
 Fit App est l'app officielle (décision du 29 décembre 2026) : tous les changements se font ici. L'ancienne, `fit-app`, ne change plus et reste en ligne le temps que chacun passe à celle-ci avec sa sauvegarde ; ne pas la supprimer sans l'accord du propriétaire. Il est encore seul sur la nouvelle : il dira quand il la partage.
 
-Lot 1, parties 1 à 6 : en ligne le 29 décembre 2026, versions 2.17.0 à 2.24.0. Lot « Sur mesure » : en ligne le même jour, versions 2.25.0 à 2.31.0, puis 2.32.0 après son premier essai. Adresse https://fit.chelmu.ch : version 2.33.0, puis 2.33.1 (icônes jaunes après un rechargement). Essai de la clé d'accès : version 2.34.0, réussi sur l'Android du propriétaire, à retirer après l'essai sur iPhone. Compte avec la clé : version 2.35.0. Lien d'invitation : version 2.36.0. Sauvegarde : version 2.37.0. Lien TWINT Pro : version 2.38.0. Aucune pull request de fonction en attente. Serveur : https://fit-app-v2.fit-app-on.workers.dev. Version d'essai, en pause : https://fit-app-essai.fit-app-on.workers.dev.
+Lot 1, parties 1 à 6 : en ligne le 29 décembre 2026, versions 2.17.0 à 2.24.0. Lot « Sur mesure » : en ligne le même jour, versions 2.25.0 à 2.31.0, puis 2.32.0 après son premier essai. Adresse https://fit.chelmu.ch : version 2.33.0, puis 2.33.1 (icônes jaunes après un rechargement). Essai de la clé d'accès : version 2.34.0, réussi sur l'Android du propriétaire, à retirer après l'essai sur iPhone. Compte avec la clé : version 2.35.0. Lien d'invitation : version 2.36.0. Sauvegarde : version 2.37.0. Lien TWINT Pro : version 2.38.0. Case de manga dans « Soutenir l'app » : version 2.39.0. Aucune pull request de fonction en attente. Serveur : https://fit-app-v2.fit-app-on.workers.dev. Version d'essai, en pause : https://fit-app-essai.fit-app-on.workers.dev.
 
 Prochaine étape, avec le propriétaire : essayer la clé, un lien et l'envoi du fichier sur son Android ; la clé sur un iPhone (Safari, puis l'app installée), et retirer ensuite « Essai de la clé » ; un vrai soutien de 1 ou 2 CHF par le lien TWINT, puis effacer l'ancien numéro et les routes `/v1/soutien` du serveur (une migration). Ensuite sa liste « modifications à faire 3 » du projet, seulement quand il y aura écrit « liste terminée », un essai avec 2 ou 3 personnes, et le lot 3 (la carte).
 
@@ -33,7 +33,7 @@ Prochaine étape, avec le propriétaire : essayer la clé, un lien et l'envoi du
 | Lot 1 | Touche longue, programmes, aperçu, 24 sports, « Ma ville », nom et ouverture, avis, licence (2.17 à 2.24) | en ligne |
 | Sur mesure | Supersets et « 2 × », muscles précis, 27 exercices, choix par muscle, planning à la date, drop set (2.25 à 2.31) | en ligne |
 | Lot 2, adresse | https://fit.chelmu.ch à la place de `github.io/fit-app-v2/` (2.33) | en ligne |
-| Lot 2 | Compte avec la clé (2.35), invitations par un lien (2.36), sauvegarde et Excel (2.37), soutien par un lien TWINT Pro (2.38) | en ligne, à essayer sur téléphone |
+| Lot 2 | Compte avec la clé (2.35), invitations par un lien (2.36), sauvegarde et Excel (2.37), soutien par un lien TWINT Pro (2.38), sa case de manga (2.39) | en ligne, à essayer sur téléphone |
 | Lot 3 | La nouvelle carte et ses lieux | à faire |
 
 fit-app est partagée avec les amis du propriétaire, qui donnent leurs avis par WhatsApp. Elle ne reçoit plus que ce qu'il demande (dernière version : 0.17.0). Pour reprendre une correction ici : fusionner `main` de fit-app dans une branche, puis fusionner la pull request avec un commit de fusion, pas en « squash », pour garder les deux historiques reliés.
@@ -144,7 +144,9 @@ Mon personnage et la boutique (version 2.12.0, format 15) :
 - « Mon profil » : l'image, puis « Mon personnage » et « Mon entraînement » (but, niveau, lieu, jours, durée, corps).
 
 Soutenir l'app (version 2.15.0, migration 0004 du serveur) :
-- Depuis la version 2.38.0 : un lien de paiement TWINT Pro à la place du numéro, dans `SOUTIEN` (`src/identite.ts`). Le propriétaire a accepté qu'il soit public : il sert seulement à lui donner. Tout le monde le voit, même sans compte. Pas de Stripe. Le changer demande une mise à jour. Le serveur garde encore l'ancien numéro pour une app pas mise à jour ; à effacer après son essai. Ce qui suit décrit l'ancien système.
+- Depuis la version 2.38.0 : un lien de paiement TWINT Pro à la place du numéro, dans `SOUTIEN` (`src/identite.ts`). Le propriétaire a accepté qu'il soit public : il sert seulement à lui donner. Tout le monde le voit, même sans compte. Pas de Stripe. Le changer demande une mise à jour. Le serveur garde encore l'ancien numéro pour une app pas mise à jour ; à effacer après son essai.
+- Depuis la version 2.39.0 : une case de manga, choisie par le propriétaire parmi trois (le costaud). Son texte : « Merci d'utiliser Fit App ! », « Tu souhaites faire un don ? », « C'est libre, et tu n'auras pas plus de points. » On dit donc « don ». Il signe « A.C. », à sa demande : ces deux lettres sont publiques. C'est la seule fenêtre qui ne ressemble pas aux autres, exprès. À l'ouverture, la mascotte saute une fois et la signature s'écrit ; rien ne bouge ensuite, et rien ne bouge du tout si le téléphone demande moins d'animations.
+- Ce qui suit décrit l'ancien système.
 - Tout en bas de « Mon profil ». L'administrateur écrit son numéro TWINT dans l'app (Mon profil, « Soutenir l'app ») et peut le retirer ; il est gardé sur le serveur, jamais dans le dépôt. Seules les personnes qui ont un compte le voient ; sans numéro, la ligne n'apparaît pas pour elles.
 - Le panneau : un merci, le numéro à copier, trois étapes. Un don est libre, ne donne rien dans la boutique, et l'app ne sait pas qui donne.
 - À revoir si l'app sort du cercle d'amis : TWINT privé interdit l'usage commercial.
@@ -365,6 +367,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - 29 décembre 2026 : lot 2, le lien d'invitation, version 2.36.0.
 - 29 décembre 2026 : lot 2, la sauvegarde et le fichier Excel, version 2.37.0.
 - 29 décembre 2026 : lot 2, « Soutenir l'app » par le lien TWINT Pro, version 2.38.0.
+- 29 décembre 2026 : « Soutenir l'app » en case de manga, version 2.39.0.
 
 ## Idées
 - Un compte sans invitation, avec un bouton pour l'ouvrir ou le fermer dans « Comptes ». Le propriétaire craint les inscriptions en masse : pas pour maintenant. Il faudrait d'abord une page qui dit qui gère les données.
