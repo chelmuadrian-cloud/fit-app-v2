@@ -190,6 +190,8 @@ Lot « Sur mesure » (plan validé le 29 décembre 2026) :
 - − et + changent un poids de 0,5 kg ; doigt maintenu, kilo par kilo. Le saut de poids de la progression ne change pas.
 - Nom d'un exercice créé : le crayon à côté de son titre. Il change aussi dans les séances faites et la séance en cours ; les courbes suivent l'identifiant.
 - `src/donnees/anciennes/fit-app-0.18.json` : une sauvegarde fictive de l'ancienne app avec supersets et « 2 × », faite avec son code. Son format reste 10.
+- Muscles (version 2.26.0, format 18) : une famille (`MUSCLES`), puis une partie facultative pour le dos et les épaules (`PRECISIONS`). « Avant-bras » est une nouvelle famille. Dans le catalogue, une partie s'écrit à la place de sa famille. Un exercice créé avec « Épaules » reste tel quel ; sa partie se dit plus tard dans ses options.
+- La recherche comprend le nom, le muscle et son nom savant, sans accents ni majuscules ; le nom passe d'abord. Les avis de la semaine restent par famille, sans les avant-bras.
 
 À savoir pour la suite :
 - E : `Ligne.kg` est réservé à Hyrox, et `conseiller()` rend null quand il est rempli. Le poids choisi a son propre champ, `poids`, et l'ordre des valeurs proposées est noté dans « Valeurs préremplies ».

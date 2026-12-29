@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import type { Donnees, Ecriture } from '../donnees/base'
-import { catalogue, MUSCLES, type Exercice } from '../donnees/exercices'
+import { catalogue, nomMuscle, type Exercice } from '../donnees/exercices'
 import { lookDe, maTenue } from '../atelier'
 import { gains, REFUS } from '../donnees/boutique'
 import { nouveaux, type ButAtteint } from '../donnees/trophees'
@@ -297,7 +297,7 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
                 const m = Date.now(), z = nouvelleLigne(y, d.profil!)
                 changer(remplacer({ ...reprendre(e, m), chrono: null }, z, y, d.historique, proposer(z, y, d, m, cat)))
                 retour('seance')
-              }}><Dessin id={y.id} /><span className="deux-lignes"><b>{y.nom}</b><small>{y.muscles.map((m) => MUSCLES[m]).join(', ') || 'Cardio'}</small><Marque t={geneDe(y, d.genes)} /></span></button>
+              }}><Dessin id={y.id} /><span className="deux-lignes"><b>{y.nom}</b><small>{y.muscles.map((m) => nomMuscle(m, y.precis)).join(', ') || 'Cardio'}</small><Marque t={geneDe(y, d.genes)} /></span></button>
             </li>
           ))}
         </ul>

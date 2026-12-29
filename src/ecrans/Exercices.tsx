@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { catalogue, depuisPerso, MUSCLES, possible, texteMaterielExercice, unOuDeux, type Exercice, type Muscle, type Perso } from '../donnees/exercices'
+import { catalogue, depuisPerso, MUSCLES, nomMuscle, possible, PRECISIONS, precisionsDe, texteMaterielExercice, travaille, trouve, unOuDeux, type Exercice, type Muscle, type Perso, type Precision } from '../donnees/exercices'
 import { geneDe, menager } from '../donnees/genes'
 import { MATERIEL } from '../donnees/profil'
 import { changerSeance, equivalents, LIMITES, nouvelId, nouvelleLigne, remplacerLigne, type Ligne, type Seance } from '../donnees/programme'
@@ -13,10 +13,9 @@ import { Nom, PoidsPrevu, type Contexte } from './Programme'
 /** Le poids donné en créant un exercice, et s'il y en a un dans chaque main. */
 type Charge = Pick<Ligne, 'poids' | 'deux'>
 type Groupe = Muscle | 'cardio' | null
-const sansAccent = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-const correspond = (e: Exercice, muscle: Groupe, mots: string) =>
-  (!muscle || (muscle === 'cardio' ? e.role === 'cardio' || e.role === 'atelier' : e.muscles.includes(muscle))) && (!mots || sansAccent(e.nom).includes(mots))
-const detail = (e: Exercice) => [(e.muscles[0] && MUSCLES[e.muscles[0]]) || 'Cardio', texteMaterielExercice(e)].filter(Boolean).join(' · ')
+const correspond = (e: Exercice, muscle: Groupe, partie: Precision | null) =>
+  !muscle || (muscle === 'cardio' ? e.role === 'cardio' || e.role === 'atelier' : travaille(e, muscle, partie ?? undefined) === 'vise')
+const detail = (e: Exercice) => [(e.muscles[0] && nomMuscle(e.muscles[0], e.precis)) || 'Cardio', texteMaterielExercice(e)].filter(Boolean).join(' · ')
 
 /**
  * La bibliothèque d'exercices. Sans séance : on en crée une. Avec : on la complète. Avec une ligne : on la remplace.
@@ -29,19 +28,22 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
   const [coches, setCoches] = useState<string[]>([])
   /** Les poids donnés en créant un exercice, jusqu'à ce qu'il entre dans la séance. */
   const [poids, setPoids] = useState<Record<string, Charge>>({})
-  const [muscle, setMuscle] = useState<Groupe>(null)
+  const [muscle, choisirMuscle] = useState<Groupe>(null)
+  const [partie, setPartie] = useState<Precision | null>(null)
+  const setMuscle = (m: Groupe) => { choisirMuscle(m); setPartie(null) }
   const [cherche, setCherche] = useState('')
   const [tout, setTout] = useState(false)
   const base = s ? `${racine}/seance/${s.id}` : racine
   const page = `${racine}/${ligne ? `remplacer/${s!.id}/${ligne.id}` : s ? `ajouter/${s.id}` : 'creer'}`
   const ancien = ligne && cat.get(ligne.exercice)!
 
-  const mots = sansAccent(cherche.trim())
+  const mots = cherche.trim()
   const proches = !!ancien && !muscle && !mots && !tout
   const deja = new Set(s?.exercices.map((l) => l.exercice))
   const reste = LIMITES.exercices - (s?.exercices.length ?? 0)
-  const liste = menager((proches ? equivalents(ancien, cat, profil) : [...cat.values()].filter((e) => tout || coches.includes(e.id) || possible(e, profil)))
-    .filter((e) => !deja.has(e.id) && correspond(e, muscle, mots)), d.genes)
+  const trouves = (l: Exercice[]) => (mots ? [2, 1].flatMap((r) => l.filter((e) => trouve(e, mots) === r)) : l)
+  const liste = menager(trouves((proches ? equivalents(ancien, cat, profil) : [...cat.values()].filter((e) => tout || coches.includes(e.id) || possible(e, profil)))
+    .filter((e) => !deja.has(e.id) && correspond(e, muscle, partie))), d.genes)
 
   const prendre = (e: Exercice, p?: Charge) => {
     // même genre d'exercice : on garde les réglages choisis
@@ -80,7 +82,7 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
             <input type="search" placeholder="Chercher" aria-label="Chercher un exercice" value={cherche} enterKeyHint="search" onChange={(e) => setCherche(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
             <div className="puces" role="group" aria-label="Filtrer">
               {profil.lieu === 'maison' && <button aria-pressed={!tout} onClick={() => setTout(!tout)}>Mon matériel</button>}
-              {(Object.keys(MUSCLES) as Muscle[]).map((m) => puce(m, MUSCLES[m]))}
+              {(Object.keys(MUSCLES) as Muscle[]).flatMap((m) => [puce(m, MUSCLES[m]), ...(muscle === m ? precisionsDe(m) : []).map((p) => <button key={p} className="partie" aria-pressed={partie === p} onClick={() => setPartie(partie === p ? null : p)}>{PRECISIONS[p].nom}</button>)])}
               {puce('cardio', 'Cardio')}
             </div>
           </>
@@ -107,13 +109,19 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
         ligne ? <button className="principal" onClick={() => prendre(vu)}>Remplacer par celui-ci</button>
           : coches.includes(vu.id) ? <button className="secondaire" onClick={() => { cocher(vu.id); retour(page) }}>Ne plus le choisir</button>
             : <button className="principal" disabled={n >= reste} onClick={() => { cocher(vu.id); retour(page) }}>Choisir</button>} />}
-      {exo && <Creer muscle={(muscle === 'cardio' ? null : muscle) ?? ancien?.muscles[0]} fermer={page} valider={ajoute} />}
+      {exo && <Creer partie={partie ?? undefined} muscle={(muscle === 'cardio' ? null : muscle) ?? ancien?.muscles[0]} fermer={page} valider={ajoute} />}
     </>
   )
 }
 
-function Creer({ muscle, valider, fermer }: { muscle?: Muscle; valider: (p: Perso, kg: Charge) => Promise<void>; fermer: string }) {
-  const [p, setP] = useState<Omit<Perso, 'id'>>({ nom: '', muscle: muscle ?? 'pectoraux', materiel: 'salle', unite: 'rep' })
+/** Le muscle, puis la partie si la famille en a : on peut rester sur la famille. */
+export function ChoixPartie({ muscle, partie, changer }: { muscle: Muscle; partie?: Precision; changer: (x?: Precision) => void }) {
+  const l = precisionsDe(muscle)
+  return l.length ? <label className="ligne-choix"><span>Partie</span><select value={partie ?? ''} onChange={(e) => changer((e.target.value || undefined) as Precision | undefined)}><option value="">Sans préciser</option>{l.map((p) => <option key={p} value={p}>{PRECISIONS[p].nom}</option>)}</select></label> : null
+}
+
+function Creer({ muscle, partie, valider, fermer }: { muscle?: Muscle; partie?: Precision; valider: (p: Perso, kg: Charge) => Promise<void>; fermer: string }) {
+  const [p, setP] = useState<Omit<Perso, 'id'>>({ nom: '', muscle: muscle ?? 'pectoraux', precis: partie, materiel: 'salle', unite: 'rep' })
   const [erreur, setErreur] = useState('')
   const [kg, setKg] = useState<Ligne['poids']>()
   const [deux, setDeux] = useState<true>()
@@ -130,7 +138,8 @@ function Creer({ muscle, valider, fermer }: { muscle?: Muscle; valider: (p: Pers
       <input className="nom" placeholder="Nom" aria-label="Nom de l’exercice" value={p.nom} maxLength={40} autoComplete="off" enterKeyHint="done" aria-invalid={!!erreur} aria-describedby="err-nom" onChange={(e) => { setErreur(''); setP({ ...p, nom: e.target.value }) }} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
       <p id="err-nom" role="alert" className="erreur">{erreur}</p>
       <div className="groupe">
-        {liste('Muscle', p.muscle, Object.entries(MUSCLES), (x) => setP({ ...p, muscle: x as Muscle }))}
+        {liste('Muscle', p.muscle, Object.entries(MUSCLES), (x) => setP({ ...p, muscle: x as Muscle, precis: undefined }))}
+        <ChoixPartie muscle={p.muscle} partie={p.precis} changer={(precis) => setP({ ...p, precis })} />
         {liste('Matériel', p.materiel, [['salle', 'Machine de salle'], ['corps', 'Aucun'], ...Object.entries(MATERIEL)], (x) => setP({ ...p, materiel: x as Perso['materiel'] }))}
         {liste('On compte', p.unite, [['rep', 'Répétitions'], ['s', 'Secondes']], (x) => setP({ ...p, unite: x as Perso['unite'] }))}
         {e.charge && <PoidsPrevu e={e} valeur={kg?.kg ?? null} changer={setKg} deux={deux} changerDeux={unOuDeux(e) ? setDeux : undefined} />}

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { Donnees } from '../donnees/base'
 import { poidsPropose, proposer } from '../donnees/coach'
-import { catalogue, MUSCLES, pasPoids, unOuDeux, type Catalogue, type Muscle, type Perso } from '../donnees/exercices'
+import { catalogue, MUSCLES, pasPoids, PRECISIONS, precisionsDe, unOuDeux, type Catalogue, type Muscle, type Perso } from '../donnees/exercices'
 import { LIEUX, type Profil } from '../donnees/profil'
 import {
   bouger, changerLigne, changerSeance, coteDe, creerProgramme, ECHAUFFEMENTS, enchaine, enchainer, enleverLigne, enleverSeance, lieuDe, LIMITES, minutes, musclesOublies, NOM_PROGRAMME, programmeVide,
@@ -22,7 +22,7 @@ import { LancerCourse } from './CourseHyrox'
 import { Dessin } from './Dessin'
 import { Nombre, PAS_KG } from './Seance'
 import { Enlever, LigneEnlevable, lireEnlever, type AEnlever } from './Enlever'
-import { Exercices } from './Exercices'
+import { ChoixPartie, Exercices } from './Exercices'
 import { Marque } from './Genes'
 import { EtatCourse, MaCourse, NouvelHyrox } from './Hyrox'
 import { Bande, CeJour, ChoisirCardio, Jours, LeMois, lettre, UnCardio } from './Semaine'
@@ -346,7 +346,7 @@ function Reglages({ v, e, superset, changer, children }: { superset?: boolean; v
   )
 }
 
-function UneLigne({ prog, cat, seance: s, ligne: l, changer, renommer, d, racine }: Contexte & { seance: Seance; ligne: LigneProg }) {
+function UneLigne({ prog, cat, seance: s, ligne: l, changer, renommer, changerPerso, d, racine }: Contexte & { seance: Seance; ligne: LigneProg }) {
   const e = cat.get(l.exercice)!
   const base = `${racine}/seance/${s.id}`
   const t = Date.now(), conseil = proposer(l, e, d, t, cat), gene = geneDe(e, d.genes)
@@ -358,7 +358,8 @@ function UneLigne({ prog, cat, seance: s, ligne: l, changer, renommer, d, racine
           ? <a className="ligne" href={`#/${racine}/charges/${s.id}/${l.id}`}><span>Poids</span><em>{texteCharge(l, poidsPropose(l, e, d, t, cat))}</em><Icone n="droite" /></a>
           : <PoidsPrevu e={e} valeur={poidsPropose(l, e, d, t, cat)} changer={(poids) => changer(changerLigne(prog, s.id, l.id, { poids }))} deux={l.deux} changerDeux={unOuDeux(e) && !l.kg ? (deux) => changer(changerLigne(prog, s.id, l.id, { deux })) : undefined} />)}
       </Reglages>
-      {reglable(l, e) && <ul className="liste"><Ligne nom="Options" valeur={texteOptions(l)} vers={`${racine}/options/${s.id}/${l.id}`} /></ul>}
+      {!reglable(l, e) && <SaPartie e={e} perso={d.perso} changer={changerPerso} />}
+      {reglable(l, e) && <ul className="liste"><Ligne nom="Options" valeur={texteOptions(l, e)} vers={`${racine}/options/${s.id}/${l.id}`} /></ul>}
       <div className="outils">
         {s.exercices.length > 1 && <a className={`secondaire ${l.groupe ? 'oui' : ''}`} href={`#/${racine}/superset/${s.id}/${l.id}`}><Icone n="lien" />Superset</a>}
         <a className="secondaire" href={`#/${racine}/remplacer/${s.id}/${l.id}`}><Icone n="echange" />Remplacer</a>
@@ -393,20 +394,28 @@ function Superset({ prog, cat, seance: s, ligne: l, changer, racine }: Contexte 
   )
 }
 
+/** Un exercice créé avant : on peut dire plus tard quelle partie il travaille. */
+function SaPartie({ e, perso, changer }: { e: Exercice; perso: Perso[]; changer: (l: Perso[]) => Promise<void> }) {
+  if (!e.perso || !precisionsDe(e.muscles[0]).length) return null
+  const poser = (x: Perso, precis?: Perso['precis']): Perso => { const { precis: _, ...reste } = x; return precis ? { ...reste, precis } : reste }
+  return <div className="groupe"><ChoixPartie muscle={e.muscles[0]} partie={e.precis[0]} changer={(precis) => { changer(perso.map((x) => (x.id === e.id ? poser(x, precis) : x))).catch(() => {}) }} /></div>
+}
+
 /** Ce qui est réglé, en deux mots, pour ne pas devoir ouvrir. */
-const texteOptions = (l: LigneProg) => [l.echauffement && 'échauffement', l.cote && texteCote(l.cote)].filter(Boolean).join(', ')
+const texteOptions = (l: LigneProg, e: Exercice) => [e.perso && e.precis[0] && PRECISIONS[e.precis[0]].nom.toLowerCase(), l.echauffement && 'échauffement', l.cote && texteCote(l.cote)].filter(Boolean).join(', ')
 
 /** Un choix à cocher, sur une ligne. */
 const Cocher = ({ nom, oui, basculer }: { nom: string; oui: boolean; basculer: () => void }) => <button type="button" className="ligne" role="switch" aria-checked={oui} onClick={basculer}><span className="nom-ligne">{nom}</span><Case oui={oui} /></button>
 
 /** Les réglages facultatifs d'un exercice : tant qu'on n'y touche pas, rien ne change. */
-function PlusLigne({ prog, cat, seance: s, ligne: l, changer, d, racine }: Contexte & { seance: Seance; ligne: LigneProg }) {
+function PlusLigne({ prog, cat, seance: s, ligne: l, changer, changerPerso, d, racine }: Contexte & { seance: Seance; ligne: LigneProg }) {
   const e = cat.get(l.exercice)!, r = reglable(l, e), poser = (x: Partial<LigneProg>) => changer(changerLigne(prog, s.id, l.id, x))
   const kg = poidsPropose(l, e, d, Date.now(), cat), n = l.echauffement ?? 0, pas = l.saut ?? pasPoids(e), cote = coteDe(e)
   if (!r) return null
   const chauffe = chauffes(n, kg, e)
   return (
     <Feuille titre={e.nom} fermer={`${racine}/ligne/${s.id}/${l.id}`}>
+      <SaPartie e={e} perso={d.perso} changer={changerPerso} />
       {r.charge && (
         <>
           <div className="groupe"><Compteur nom="Échauffement" texte={n ? String(n) : 'Aucun'} valeur={n} min={0} max={ECHAUFFEMENTS} pas={1} changer={(x) => poser({ echauffement: x || undefined })} /></div>

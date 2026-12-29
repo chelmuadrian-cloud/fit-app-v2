@@ -1,4 +1,4 @@
-import { MUSCLES, type Catalogue, type Muscle } from './exercices'
+import { MUSCLES, SANS_AVIS, type Catalogue, type Muscle } from './exercices'
 import type { Profil } from './profil'
 import { nouvelId, type Programme, type Seance } from './programme'
 import { CARDIO, estCardio, type SeanceFaite } from './seance'
@@ -126,7 +126,7 @@ export function recuperation(p: Programme, cat: Catalogue): { muscles: Muscle[];
   })
   return {
     // les abdos supportent bien d'être travaillés souvent ; dimanche est suivi de lundi
-    muscles: (Object.keys(MUSCLES) as Muscle[]).filter((m) => m !== 'abdos' && parJour.some((s, j) => s.has(m) && parJour[(j + 1) % 7].has(m))),
+    muscles: (Object.keys(MUSCLES) as Muscle[]).filter((m) => m !== 'abdos' && !SANS_AVIS.includes(m) && parJour.some((s, j) => s.has(m) && parJour[(j + 1) % 7].has(m))),
     sansRepos: parJour.every((_, j) => contenu(p, j).length > 0),
   }
 }
