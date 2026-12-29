@@ -24,7 +24,7 @@ export function Salle({ d }: { d: Donnees }) {
     return (
       <Ecran titre={NOM} logo={<Drapeau />} classe="accueil" pied={<a className="principal" href="#/salle/mode">Commencer</a>}>
         <div className="portrait"><img className="plein" src={`${import.meta.env.BASE_URL}3d/lieux/depart.webp`} alt="Deux personnages dans la salle en plein air" /></div>
-        {SERVEUR && <a className="secondaire" href="#/moi/compte">J’ai un code</a>}
+        {SERVEUR && <a className="secondaire" href="#/moi/compte">J’ai un compte ou un code</a>}
         {!installee() && <Installer />}
       </Ecran>
     )

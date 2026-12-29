@@ -1,7 +1,8 @@
 import { texteMinutes } from '../donnees/sport'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { entrerAvecCle, preparer, saitFaire } from '../compte/cle'
 import {
-  annulerInvitation, codeNote, connecter, exporterCompte, inscrire, lireAmis, lireAnciennes, MESSAGES, nouveauSecours, oublier, raison, retirerAmi, secoursAmi, useConnexion, useCoupe, type Amis, type Ancienne, type Connexion,
+  annulerInvitation, connecter, exporterCompte, inscrire, lireAmis, lireAnciennes, MESSAGES, oublier, raison, retirerAmi, secoursAmi, useConnexion, useCoupe, type Amis, type Ancienne, type Connexion,
 } from '../compte/client'
 import { ACCORD_SYNCHRO, ecrireCode, lireCode, LONGUEUR, nettoyer, nouveauCode, SURNOM_MAX, trouverCode, type Genre } from '../compte/codes'
 import { adresse, texteInvitation, texteSecours } from '../compte/invitation'
@@ -11,13 +12,14 @@ import { dateCourte } from '../donnees/progres'
 import type { Programme } from '../donnees/programme'
 import { creerSauvegarde } from '../donnees/sauvegarde'
 import type { SeanceFaite } from '../donnees/seance'
-import { MARQUE } from '../identite'
+import { MARQUE, NOM } from '../identite'
 import { remplacerPar, retour } from '../navigation'
 import { donner, envoyerTexte } from '../partager'
 import { canon, enFiches, genreDe, lireFiche } from '../synchro/fiches'
 import { activer, changerCorps, changerSurnom, choisir, maintenant, remettre, supprimerCompte, toutLire, useSynchro, type Etat } from '../synchro/moteur'
 import { effacerTiroir, lireTiroir, lireTiroirs, type Range } from '../synchro/stock'
 import { Case, Ecran, Feuille, Icone, Ligne, Vide } from './Cadre'
+import { ICI_CLES, MesCles } from './Cles'
 import { EssaiCle } from './EssaiCle'
 import { LesAvis, LigneAvis } from './Retours'
 
@@ -49,15 +51,15 @@ export function Compte({ d, page, dire }: { d: Donnees; page: string[]; dire: (t
   if (c?.compte.admin && page[0] === 'amis') return <EcranAmis page={page.slice(1)} />
   if (c?.compte.admin && page[0] === 'avis') return <LesAvis page={page.slice(1)} dire={dire} />
   if (c && page[0] === 'recuperer') return <Recuperer c={c} d={d} page={page.slice(1)} dire={dire} />
+  if (c && page[0] === 'connexion') return <MesCles c={c} page={page.slice(1)} />
   if (page[0] === 'range') return <Ranges l={ranges.l} relire={ranges.relire} page={page.slice(1)} dire={dire} />
   return (
     <>
-      <Ecran titre="Compte" retour="moi" classe="compact">{c ? <Connecte c={c} etat={etat} ranges={ranges.l.length} /> : <Dehors ranges={ranges.l.length} />}</Ecran>
+      <Ecran titre="Compte" retour="moi" classe="compact" pied={!c && saitFaire() && <EntrerAvecCle />}>{c ? <Connecte c={c} etat={etat} ranges={ranges.l.length} /> : <Dehors ranges={ranges.l.length} />}</Ecran>
       {page[0] === 'donnees' && <Feuille titre="Tes données" fermer={ICI}><TesDonnees /></Feuille>}
-      {page[0] === 'cle' && <EssaiCle fermer={ICI} />}
-      {!c && page[0] === 'invitation' && <Entrer key="i" genre="invitation" titre="Mon invitation" bouton="Créer mon compte" envoyer={async (x) => { await inscrire(x); void maintenant() }} />}
+      {page[0] === 'essai' && <EssaiCle fermer={ICI} />}
+      {!c && page[0] === 'invitation' && <Entrer key="i" genre="invitation" titre="Mon invitation" bouton="Créer mon compte" envoyer={async (x, surnom) => { await inscrire(x, surnom); void maintenant() }} />}
       {!c && page[0] === 'secours' && <Entrer key="s" genre="secours" titre="Mon code de secours" bouton="Me connecter" envoyer={async (x) => { await connecter(x); void maintenant() }} />}
-      {c && page[0] === 'code' && <MonCode c={c} />}
       {c && page[0] === 'quitter' && <Quitter c={c} />}
       {c && page[0] === 'supprimer' && <Supprimer c={c} />}
       {c && page[0] === 'activer' && <Activer c={c} />}
@@ -68,10 +70,18 @@ export function Compte({ d, page, dire }: { d: Donnees; page: string[]; dire: (t
   )
 }
 
+/** Le téléphone propose la clé tout de suite : la question du serveur est demandée d'avance. */
+function EntrerAvecCle() {
+  const { occupe, erreur, faire } = useDemande()
+  useEffect(() => { void preparer().catch(() => {}) }, [])
+  return <><Erreur>{erreur}</Erreur><button type="button" className="principal" disabled={occupe} onClick={() => void faire(async () => { await entrerAvecCle(); void maintenant() })}>{occupe ? 'Un instant…' : 'Me connecter'}</button></>
+}
+
 const Dehors = ({ ranges }: { ranges: number }) => (
   <>
-    {useCoupe() ? <p className="attention">Ce téléphone a été déconnecté. Entre ton code de secours pour revenir. Tes séances sont toujours là.</p>
+    {useCoupe() ? <p className="attention">Ce téléphone a été déconnecté. Reconnecte-toi pour revenir. Tes séances sont toujours là.</p>
       : <p className="petit-texte">Facultatif : l’app marche pareil sans compte. Tes séances restent sur ce téléphone.</p>}
+    {saitFaire() && <p className="petit-texte">Déjà un compte avec une clé ? « Me connecter » : ton empreinte, ton visage ou le code du téléphone.</p>}
     <ul className="liste">
       <Ligne nom="J’ai une invitation" vers={`${ICI}/invitation`} />
       <Ligne nom="J’ai un code de secours" vers={`${ICI}/secours`} />
@@ -79,7 +89,7 @@ const Dehors = ({ ranges }: { ranges: number }) => (
     <ul className="liste">
       {ranges > 0 && <Ligne nom="Rangé sur ce téléphone" valeur={String(ranges)} vers={`${ICI}/range`} />}
       <Ligne nom="Tes données" vers={`${ICI}/donnees`} />
-      <Ligne nom="Essai de la clé" vers={`${ICI}/cle`} />
+      <Ligne nom="Essai de la clé" vers={`${ICI}/essai`} />
     </ul>
   </>
 )
@@ -100,7 +110,7 @@ function Connecte({ c, etat, ranges }: { c: Connexion; etat: Etat; ranges: numbe
       {etat.quoi === 'choix' && <><p className="attention">Ce téléphone a déjà des données. Rien ne part avant ta réponse.</p><a className="principal" href={`#/${ICI}/choix`}>Choisir</a></>}
       <ul className="liste">
         <Ligne nom="Surnom" valeur={c.compte.surnom} vers={`${ICI}/surnom`} />
-        <Ligne nom="Code de secours" valeur={c.aNoter ? 'À noter' : c.aEnvoyer ? 'À confirmer' : undefined} vers={`${ICI}/code`} />
+        <Ligne nom="Connexion" valeur={c.aEnvoyer ? 'Code à confirmer' : c.compte.cle ? 'Avec ta clé' : c.aNoter ? 'Code à garder' : 'Avec ton code'} vers={ICI_CLES} />
         {c.compte.admin && <Ligne nom="Comptes" vers={`${ICI}/amis`} />}
         {c.compte.admin && <LigneAvis />}
       </ul>
@@ -116,7 +126,7 @@ function Connecte({ c, etat, ranges }: { c: Connexion; etat: Etat; ranges: numbe
       </ul>
       <ul className="liste">
         <Ligne nom="Tes données" vers={`${ICI}/donnees`} />
-        <Ligne nom="Essai de la clé" vers={`${ICI}/cle`} />
+        <Ligne nom="Essai de la clé" vers={`${ICI}/essai`} />
         <Ligne nom="Exporter mon compte" onClick={() => { if (!occupe) void faire(exporter) }} />
       </ul>
       <ul className="liste">
@@ -323,18 +333,21 @@ export function CodeAffiche({ code }: { code: string }) {
   )
 }
 
-function Entrer({ genre, titre, bouton, envoyer }: { genre: Genre; titre: string; bouton: string; envoyer: (code: string) => Promise<void> }) {
+function Entrer({ genre, titre, bouton, envoyer }: { genre: Genre; titre: string; bouton: string; envoyer: (code: string, surnom: string) => Promise<void> }) {
   const [texte, setTexte] = useState('')
-  const [accord, setAccord] = useState(genre === 'secours')
+  const [surnom, setSurnom] = useState('')
+  const [accord, setAccord] = useState(false)
   const { occupe, erreur, faire } = useDemande()
-  const code = lireCode(texte, genre)
+  const code = lireCode(texte, genre), pret = !!code && (genre === 'secours' || (accord && !!surnom.trim()))
   return (
     <Feuille titre={titre} bouton="Annuler" fermer={ICI} pied={(
-      <button className="principal" disabled={!code || !accord || occupe} onClick={() => void faire(() => envoyer(code!), () => (genre === 'invitation' ? remplacerPar(`${ICI}/code`) : retour(ICI)))}>{occupe ? 'Un instant…' : bouton}</button>
+      <button className="principal" disabled={!pret || occupe} onClick={() => void faire(() => envoyer(code!, surnom.trim()), () => (genre === 'invitation' ? remplacerPar(`${ICI_CLES}/${saitFaire() ? 'cle' : 'code'}`) : retour(ICI)))}>{occupe ? 'Un instant…' : bouton}</button>
     )}>
       <ChampCode genre={genre} valeur={texte} changer={setTexte} />
+      {genre === 'secours' && <p className="petit-texte">Cherche « {NOM} » dans tes captures d’écran.</p>}
       {genre === 'invitation' && (
         <>
+          <ChampSurnom valeur={surnom} changer={setSurnom} />
           <details className="groupe repli"><summary className="ligne"><span className="nom-ligne">Tes données</span><Icone n="bas" /></summary><div><TesDonnees /></div></details>
           <button type="button" role="checkbox" aria-checked={accord} className="ligne accord" onClick={() => setAccord(!accord)}><Case oui={accord} /><span className="nom-ligne">J’ai lu « Tes données » et je suis d’accord</span></button>
         </>
@@ -344,36 +357,14 @@ function Entrer({ genre, titre, bouton, envoyer }: { genre: Genre; titre: string
   )
 }
 
-/** Le code à noter, ou de quoi en refaire un. */
-function MonCode({ c }: { c: Connexion }) {
-  const { occupe, erreur, faire } = useDemande()
-  if (c.aNoter) {
-    return (
-      <Feuille titre="Ton code de secours" bouton="Fermer" fermer={ICI} pied={<button className="principal" disabled={occupe} onClick={() => void faire(codeNote, () => retour(ICI))}>C’est noté</button>}>
-        <CodeAffiche code={c.aNoter} />
-        <p className="attention">Garde-le ailleurs que sur ce téléphone. Il ne s’affichera plus.</p>
-        <p className="petit-texte">Il te connecte sur un autre téléphone. Qui a ce code a ton compte.</p>
-      </Feuille>
-    )
-  }
-  return (
-    <Feuille titre="Code de secours" bouton="Fermer" fermer={ICI} pied={<button className="principal" disabled={occupe} onClick={() => void faire(nouveauSecours)}>{occupe ? 'Un instant…' : c.aEnvoyer ? 'Réessayer' : 'Faire un nouveau code'}</button>}>
-      {c.aEnvoyer
-        ? <p className="attention">Ton nouveau code n’est pas encore confirmé. Réessaie avec du réseau.</p>
-        : <p>L’ancien ne marchera plus, et tes autres téléphones seront déconnectés.</p>}
-      <Erreur>{erreur}</Erreur>
-    </Feuille>
-  )
-}
-
-/** Sans le code de secours, on ne revient pas : s'il n'est pas noté, on le montre d'abord. */
+/** Sans clé ni code de secours, on ne revient pas : si le code n'est pas gardé, on le montre d'abord. */
 function Quitter({ c }: { c: Connexion }) {
   const { occupe, erreur, faire } = useDemande()
   return (
-    <Feuille titre="Me déconnecter ?" bouton="Annuler" fermer={ICI} pied={c.aNoter
-      ? <button className="principal" onClick={() => remplacerPar(`${ICI}/code`)}>Noter mon code d’abord</button>
+    <Feuille titre="Me déconnecter ?" bouton="Annuler" fermer={ICI} pied={c.aNoter && !c.compte.cle
+      ? <button className="principal" onClick={() => remplacerPar(`${ICI_CLES}/code`)}>Garder mon code d’abord</button>
       : <button className="principal rouge" disabled={occupe} onClick={() => void faire(oublier, () => { void maintenant(); retour(ICI) })}>Me déconnecter</button>}>
-      <p className="attention">Il te faudra ton code de secours pour revenir.</p>
+      <p className="attention">{c.compte.cle ? 'Ta clé ou ton code de secours te fera revenir.' : 'Il te faudra ton code de secours pour revenir.'}</p>
       <p className="petit-texte">Tes séances restent sur ce téléphone.</p>
       <Erreur>{erreur}</Erreur>
     </Feuille>
@@ -396,11 +387,11 @@ export function TesDonnees() {
   const p = (titre: string, texte: ReactNode) => <div><h3>{titre}</h3><p>{texte}</p></div>
   return (
     <div className="tes-donnees">
-      {p('Ce qui est gardé', 'Tes séances avec tes notes, programmes, exercices créés, réponses du profil, achats et trophées. Ton surnom, que tu peux changer, les personnes de ta ville, tes bravos, les avis que tu envoies, tes dates de création et d’accord, tes téléphones connectés. De tes codes, seulement une empreinte illisible. Ni e-mail, ni nom.')}
+      {p('Ce qui est gardé', 'Tes séances avec tes notes, programmes, exercices créés, réponses du profil, achats et trophées. Ton surnom, que tu peux changer, les personnes de ta ville, tes bravos, les avis que tu envoies, tes dates de création et d’accord, tes téléphones connectés. De tes codes, seulement une empreinte illisible. De ta clé, seulement la partie publique, qui ne permet pas d’entrer, et le jour où elle a servi. Ni e-mail, ni nom.')}
       {p('Ta ville', 'Seulement si vous avez dit oui tous les deux. Les personnes de ta ville voient ton surnom, ton personnage, tes trophées (ceux de force aussi) et tes cinq dernières séances : le jour, les exercices et le nombre de séries, ou le sport et sa durée. Jamais l’endroit, les poids d’une séance, tes notes, tes gênes, ton âge ni ton poids. Tu choisis ce que tu montres. Tu peux te cacher ou retirer quelqu’un à tout moment.')}
       {p('Âge, taille et poids', 'Ils restent sur ton téléphone, sauf si tu choisis de les envoyer. Tes gênes et douleurs, elles, ne partent jamais.')}
       {p('Tes avis', 'Seulement quand tu touches « Envoyer » : ton texte, ton choix, ton surnom, la date et la version de l’app. La personne qui gère l’app les lit. Elle peut en copier le texte, sans ton surnom, dans un outil d’intelligence artificielle pour regrouper les demandes. Ils restent jusqu’à ce qu’elle les supprime, ou que tu supprimes ton compte.')}
-      {p('Après un code faux', 'Une empreinte de ton adresse internet, effacée sous deux jours.')}
+      {p('Après un code ou une clé refusés', 'Une empreinte de ton adresse internet, effacée sous deux jours.')}
       {p('Où', 'Chez Cloudflare. La base est dans l’Union européenne ; les demandes passent par leur réseau, qui est mondial.')}
       {p('Pourquoi', 'Retrouver tes séances sur tous tes téléphones, et les personnes que tu connais. Ni publicité, ni statistiques, rien n’est vendu.')}
       {p('Qui peut voir', 'Toi. Les personnes de ta ville, seulement ce qui est écrit plus haut. La personne qui gère l’app : l’app lui montre ton surnom, ton nombre de téléphones et tes avis, mais elle peut techniquement lire toute la base, donc tes séances.')}
