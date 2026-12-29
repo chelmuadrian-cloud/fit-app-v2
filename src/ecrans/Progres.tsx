@@ -3,10 +3,10 @@ import type { Donnees, Ecriture } from '../donnees/base'
 import { bilan, bilanDu } from '../donnees/coach'
 import { catalogue } from '../donnees/exercices'
 import {
-  annoterSeance, corrigerSerie, dateCourte, enleverSerie, FORMULES, mesures, nomMesure, parDate, points, records, resumeSeance, suivis, texteDate, texteMesure, type Mesure, type Suivi,
+  annoterSeance, corrigerSerie, enleverPalier, dateCourte, enleverSerie, FORMULES, mesures, nomMesure, parDate, points, records, resumeSeance, suivis, texteDate, texteMesure, type Mesure, type Suivi,
 } from '../donnees/progres'
 import { resteAViser } from '../donnees/objectifs'
-import { estCardio, texteCote, texteNombre, texteSeries, type ExerciceFait, type SeanceFaite } from '../donnees/seance'
+import { estCardio, paliers, texteCote, texteNombre, texteSeries, type ExerciceFait, type SeanceFaite } from '../donnees/seance'
 import { joursPrevus } from '../donnees/semaine'
 import { remplacerPar, retour } from '../navigation'
 import { ChoixDifficulte, Etoiles, FeuilleNote } from './Avis'
@@ -125,25 +125,29 @@ function SesSeries({ f, i }: { f: SeanceFaite; i: number }) {
 }
 
 function UneSerie({ d, f, i, k, ecrire }: Props & { f: SeanceFaite; i: number; k: number }) {
-  const e = f.exercices[i], s = e.series[k], seance = `progres/seance/${f.id}`, base = estCardio(f) ? seance : `${seance}/exo/${i}`
+  // un drop set : on choisit d'abord le palier
+  const [vise, setB] = useState(0)
+  const e = f.exercices[i], serie = e.series[k], tous = paliers(serie), b = Math.min(vise, tous.length - 1), s = { ...tous[b], distance: serie.distance, difficulte: serie.difficulte }, seance = `progres/seance/${f.id}`, base = estCardio(f) ? seance : `${seance}/exo/${i}`
   const charge = s.poids !== null || (catalogue(d.perso).get(e.exercice)?.charge ?? true)
   return (
     <Feuille titre={estCardio(f) ? e.nom : `${e.nom}, série ${k + 1}`} fermer={base}>
       {estCardio(f) ? <MinutesEtKm secondes={s.nombre} metres={s.distance} changer={(x) => ecrire({ seances: [corrigerSerie(f, i, k, x)] })} /> : (
         <>
-          {charge && <Nombre nom="Poids" unite="kg" deux={e.deux} valeur={s.poids} pas={PAS_KG} max={1000} vide changer={(poids) => ecrire({ seances: [corrigerSerie(f, i, k, { poids })] })} />}
-          <Nombre nom="Nombre" unite={UNITES[e.unite] + parCote(e)} valeur={s.nombre} pas={pasNombre(e.unite, s.nombre)} max={10_000} changer={(nombre) => nombre !== null && ecrire({ seances: [corrigerSerie(f, i, k, { nombre })] })} />
+          {tous.length > 1 && <Segments nom="Palier" valeur={String(b)} choix={tous.map((_, x) => [String(x), x ? `Baisse${tous.length > 2 ? ` ${x}` : ''}` : 'Série'] as const)} choisir={(x) => setB(Number(x))} />}
+          {charge && <Nombre key={`p${b}`} nom="Poids" unite="kg" deux={e.deux} valeur={s.poids} pas={PAS_KG} max={1000} vide changer={(poids) => ecrire({ seances: [corrigerSerie(f, i, k, { poids }, b)] })} />}
+          <Nombre key={`n${b}`} nom="Nombre" unite={UNITES[e.unite] + parCote(e)} valeur={s.nombre} pas={pasNombre(e.unite, s.nombre)} max={10_000} changer={(nombre) => nombre !== null && ecrire({ seances: [corrigerSerie(f, i, k, { nombre }, b)] })} />
         </>
       )}
-      <ChoixDifficulte n={s.difficulte} changer={(difficulte) => ecrire({ seances: [corrigerSerie(f, i, k, { difficulte })] })} />
+      {!b && <ChoixDifficulte n={s.difficulte} changer={(difficulte) => ecrire({ seances: [corrigerSerie(f, i, k, { difficulte })] })} />}
       {estCardio(f) && <SaNote f={f} i={i} />}
       <button className="secondaire danger" onClick={() => {
+        if (b) { ecrire({ seances: [enleverPalier(f, i, k, b)] }, { texte: 'Baisse enlevée.', refaire: { seances: [f] } }); return retour(seance) }
         const x = enleverSerie(f, i, k)
         if (x) ecrire({ seances: [x] }, { texte: 'Série enlevée.', refaire: { seances: [f] } })
         else ecrire({ supprimer: [f.id] }, { texte: 'Séance supprimée.', refaire: { seances: [f] } })
-        // c'était sa seule série : l'exercice n'est plus là
-        retour(!x ? 'progres/seances' : e.series.length > 1 ? base : seance)
-      }}><Icone n="poubelle" />Enlever</button>
+        // sur l'écran, sans panneau par-dessus : le bouton « Annuler » doit se voir
+        retour(x ? seance : 'progres/seances')
+      }}><Icone n="poubelle" />{b ? 'Enlever la baisse' : tous.length > 1 ? 'Enlever la série' : 'Enlever'}</button>
     </Feuille>
   )
 }

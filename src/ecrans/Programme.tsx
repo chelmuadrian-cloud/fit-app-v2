@@ -11,7 +11,7 @@ import type { Exercice } from '../donnees/exercices'
 import { comparables, meilleure, texteTemps, totalDe } from '../donnees/course'
 import { aRedemander, cleGene, geneDe, nomGene } from '../donnees/genes'
 import { texteKg, versionMaison, type Hyrox } from '../donnees/hyrox'
-import { chauffes, ecart, PARTS_CHAUFFE, TEMPO, texteCote, texteKilos, texteNombre, type Preferences } from '../donnees/seance'
+import { BAISSES, chauffes, ecart, PARTS_CHAUFFE, poidsDesBaisses, TEMPO, texteCote, texteKilos, texteNombre, type Preferences } from '../donnees/seance'
 import {
   CARDIO_MINUTES, cardiosDe, enDate, enleverCardio, etatSemaine, jourDe, JOURS_SEMAINE, journee, lireDate, lundi, nomCardio, nomCase, numeroJour, poserSeance, prevusSemaine, proposerJours, recuperation, sansJour, seanceCardio, texteJours, texteQuand, type Quoi,
 } from '../donnees/semaine'
@@ -403,7 +403,7 @@ function SaPartie({ e, perso, changer }: { e: Exercice; perso: Perso[]; changer:
 }
 
 /** Ce qui est réglé, en deux mots, pour ne pas devoir ouvrir. */
-const texteOptions = (l: LigneProg, e: Exercice) => [e.perso && e.precis[0] && PRECISIONS[e.precis[0]].nom.toLowerCase(), l.echauffement && 'échauffement', l.cote && texteCote(l.cote)].filter(Boolean).join(', ')
+const texteOptions = (l: LigneProg, e: Exercice) => [e.perso && e.precis[0] && PRECISIONS[e.precis[0]].nom.toLowerCase(), l.echauffement && 'échauffement', l.drop && 'drop set', l.cote && texteCote(l.cote)].filter(Boolean).join(', ')
 
 /** Un choix à cocher, sur une ligne. */
 const Cocher = ({ nom, oui, basculer }: { nom: string; oui: boolean; basculer: () => void }) => <button type="button" className="ligne" role="switch" aria-checked={oui} onClick={basculer}><span className="nom-ligne">{nom}</span><Case oui={oui} /></button>
@@ -413,7 +413,9 @@ function PlusLigne({ prog, cat, seance: s, ligne: l, changer, changerPerso, d, r
   const e = cat.get(l.exercice)!, r = reglable(l, e), poser = (x: Partial<LigneProg>) => changer(changerLigne(prog, s.id, l.id, x))
   const kg = poidsPropose(l, e, d, Date.now(), cat), n = l.echauffement ?? 0, pas = l.saut ?? pasPoids(e), cote = coteDe(e)
   if (!r) return null
-  const chauffe = chauffes(n, kg, e)
+  const chauffe = chauffes(n, kg, e), b = l.drop?.baisses ?? 0
+  // la baisse part du poids de la dernière série, qui peut avoir le sien
+  const depart = kg === null ? null : Math.max(0, arrondi(kg + ecart(l, l.series - 1)))
   return (
     <Feuille titre={e.nom} fermer={`${racine}/ligne/${s.id}/${l.id}`}>
       <SaPartie e={e} perso={d.perso} changer={changerPerso} />
@@ -421,6 +423,11 @@ function PlusLigne({ prog, cat, seance: s, ligne: l, changer, changerPerso, d, r
         <>
           <div className="groupe"><Compteur nom="Échauffement" texte={n ? String(n) : 'Aucun'} valeur={n} min={0} max={ECHAUFFEMENTS} pas={1} changer={(x) => poser({ echauffement: x || undefined })} /></div>
           {n > 0 && <p className="petit-texte">{kg === null ? 'La moitié du poids du jour, puis plus lourd.' : `${chauffe.map((c) => `${texteKilos(c.poids!, l.deux)}\u00a0×\u00a0${c.nombre}`).join(', puis ')} (${PARTS_CHAUFFE.slice(0, n).map((x) => `${x.part * 100}\u00a0%`).join(', ')} du poids).`} Repos d’une minute au plus. Ne compte pas dans tes résultats.</p>}
+          <div className="groupe drop">
+            <Compteur nom="Drop set" texte={b ? `${b} baisse${b > 1 ? 's' : ''}` : 'Aucun'} valeur={b} min={0} max={BAISSES} pas={1} changer={(x) => poser({ drop: x ? { ...l.drop, baisses: x as 1 | 2 } : undefined })} />
+          </div>
+          {b > 0 && l.series > 1 && <Segments nom="Quand baisser" valeur={l.drop?.chaque ? 'chaque' : 'derniere'} choix={[['derniere', 'Dernière série'], ['chaque', 'Chaque série']]} choisir={(x) => poser({ drop: { baisses: b as 1 | 2, ...(x === 'chaque' && { chaque: true as const }) } })} />}
+          {b > 0 && <p className="petit-texte">{depart ? `${[depart, ...poidsDesBaisses(depart, b)].map((x) => texteKilos(x, l.deux)).join(', puis ')}, sans repos` : 'Plus léger, sans repos'}{'\u00a0: 20\u00a0% de moins à chaque baisse, au demi-kilo.'}</p>}
           <h3>Quand tu progresses</h3>
           <Segments nom="Saut de poids" valeur={String(pas)} choix={SAUTS.map((x) => [String(x), `+${texteNombre(x)}\u00a0kg`] as const)} choisir={(x) => poser({ saut: Number(x) === pasPoids(e) ? undefined : Number(x) })} />
         </>

@@ -1,7 +1,7 @@
 import { BUTS, type But } from './profil'
 import { complete, texteTemps, totalDe } from './course'
 import { nomGenre, texteMinutes } from './sport'
-import { dureeSeance, estCardio, texteSeries, nombreSeries, texteDuree, texteDistance, texteKilos, texteNombre, texteSecondes, volume, volumeDe, avecNote, type Correction, type ExerciceFait, type SeanceFaite, type Serie } from './seance'
+import { dureeSeance, estCardio, texteSeries, nombreSeries, texteDuree, texteDistance, texteKilos, texteNombre, texteSecondes, volume, volumeDe, avecNote, corrigee, sansBaisse, type Correction, type ExerciceFait, type SeanceFaite, type Serie } from './seance'
 
 /** Force estimée sur une répétition (formule d'Epley) : poids × (1 + répétitions ÷ 30). Pour une répétition, c'est le poids lui-même. */
 export const forceEstimee = (poids: number, repetitions: number) => (repetitions <= 1 ? poids : poids * (1 + repetitions / 30))
@@ -10,8 +10,8 @@ export type Mesure = 'poids' | 'volume' | 'force' | 'nombre' | 'total'
 export type Point = { le: number; seance: string; valeur: number }
 /** volume et total comptent les deux côtés ; series garde ce qui a été noté, par côté. */
 type Resume = { le: number; seance: string; series: Serie[]; volume: number; total: number; deux?: true }
-/** cotes : au moins une fois compté par jambe, par bras ou par côté. deux : au moins une fois avec deux haltères. */
-export type Suivi = { id: string; nom: string; unite: ExerciceFait['unite']; charge: boolean; cotes?: true; deux?: true; seances: Resume[] }
+/** cotes : au moins une fois compté par jambe, par bras ou par côté. deux : au moins une fois avec deux haltères. baisses : au moins un drop set. */
+export type Suivi = { id: string; nom: string; unite: ExerciceFait['unite']; charge: boolean; cotes?: true; deux?: true; baisses?: true; seances: Resume[] }
 
 export const parDate = (h: SeanceFaite[]) => [...h].sort((a, b) => b.debut - a.debut)
 
@@ -27,6 +27,7 @@ export function suivis(h: SeanceFaite[]): Suivi[] {
       if (e.series.some((s) => (s.poids ?? 0) > 0)) r.get(e.exercice)!.charge = true
       if (e.cote) r.get(e.exercice)!.cotes = true
       if (e.deux) r.get(e.exercice)!.deux = true
+      if (e.series.some((s) => s.baisses)) r.get(e.exercice)!.baisses = true
     }
     for (const [id, v] of vus) if (v.series.length) r.get(id)!.seances.unshift({ le: f.debut, seance: f.id, ...v })
   }
@@ -38,7 +39,7 @@ export const nomMesure = (m: Mesure, s: Suivi) =>
   ({ poids: 'Poids', volume: 'Volume', force: 'Force estimée', nombre: s.unite === 's' ? 'Plus long' : s.unite === 'm' ? 'Plus loin' : 'Répétitions', total: 'Total' })[m]
 export const FORMULES: Record<Mesure, (s: Suivi) => string> = {
   poids: (s) => `Le poids le plus lourd de chaque séance${s.deux ? ', pour un seul haltère' : ''}.`,
-  volume: (s) => `Volume = poids noté × répétitions${s.deux ? ' × 2 haltères' : ''}, additionné sur la séance${s.cotes ? ', les deux côtés compris' : ''}.`,
+  volume: (s) => `Volume = poids noté × répétitions${s.deux ? ' × 2 haltères' : ''}, additionné sur la séance${s.cotes ? ', les deux côtés compris' : ''}${s.baisses ? ', drop sets compris' : ''}.`,
   force: () => 'Force estimée sur une répétition = poids × (1 + répétitions ÷ 30). Moins précis au-delà de 12 répétitions.',
   nombre: () => 'La meilleure série de chaque séance.',
   total: (s) => `Toutes les séries de la séance additionnées${s.cotes ? ', les deux côtés compris' : ''}.`,
@@ -100,9 +101,12 @@ export function avancement(b: But, h: SeanceFaite[]): { atteint: number; part: n
 }
 
 /* ---- Corrections : chaque fonction rend une nouvelle séance ---- */
-export const corrigerSerie = (f: SeanceFaite, i: number, k: number, x: Correction): SeanceFaite => ({
-  ...f, exercices: f.exercices.map((e, a) => (a === i ? { ...e, series: e.series.map((s, b) => (b === k ? { ...s, ...x } : s)) } : e)),
+const changerSerie = (f: SeanceFaite, i: number, k: number, faire: (s: Serie) => Serie): SeanceFaite => ({
+  ...f, exercices: f.exercices.map((e, a) => (a === i ? { ...e, series: e.series.map((s, b) => (b === k ? faire(s) : s)) } : e)),
 })
+/** b : une baisse de son drop set, 1 ou 2. */
+export const corrigerSerie = (f: SeanceFaite, i: number, k: number, x: Correction, b = 0) => changerSerie(f, i, k, (s) => corrigee(s, x, b))
+export const enleverPalier = (f: SeanceFaite, i: number, k: number, b: number) => changerSerie(f, i, k, (s) => sansBaisse(s, b))
 export const annoterSeance = (f: SeanceFaite, i: number, texte: string): SeanceFaite => ({ ...f, exercices: f.exercices.map((e, a) => (a === i ? avecNote(e, texte) : e)) })
 /** null si c'était la dernière série de la séance : il faut alors supprimer la séance. */
 export function enleverSerie(f: SeanceFaite, i: number, k: number): SeanceFaite | null {

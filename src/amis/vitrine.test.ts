@@ -28,7 +28,7 @@ describe('ce que je montre à mes amis', () => {
   it('ne dit rien du planning', () => {
     const avec = { ...programme!, dates: [{ id: 'secretdate', date: '2031-05-06', le: 1, seance: programme!.seances[0].id }], exceptions: [{ c: programme!.plan[0].id, semaine: '2031-05-05', vers: '2031-05-08' }] }
     expect(maVitrine({ ...D, programme: avec })).toEqual(v)
-    expect(texte).not.toMatch(/"(plan|dates|exceptions|programme|semaine)"/)
+    expect(texte).not.toMatch(/"(plan|dates|exceptions|programme|semaine|baisses|drop|groupe|deux)"/)
   })
   it('suit chaque choix', () => {
     const sans = (x: Partial<typeof CHOIX>) => maVitrine(D, { ...CHOIX, ...x })!

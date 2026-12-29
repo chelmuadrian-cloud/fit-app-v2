@@ -18,7 +18,12 @@ export function lirePreferences(x: unknown): Preferences {
 }
 
 /** distance en mètres, facultative, pour le cardio à la durée. poids en kg, null si l'exercice n'en a pas ou s'il n'est pas noté. nombre : répétitions, secondes ou mètres. difficulte : facultative, de 1 à 5 étoiles. */
-export type Serie = { poids: number | null; nombre: number; le: number; distance?: number; difficulte?: Difficulte }
+export type Serie = { poids: number | null; nombre: number; le: number; distance?: number; difficulte?: Difficulte; baisses?: Baisse[] }
+/** Un drop set : juste après la série, plus léger et sans repos. La série reste ce qui compte pour les records, la force et la progression ; le volume prend tout. */
+export type Baisse = { poids: number | null; nombre: number; le: number }
+/** Chaque palier d'une série : elle-même, puis ses baisses. */
+export const paliers = (s: Serie): Baisse[] => [s, ...(s.baisses ?? [])]
+const finDe = (s: Serie) => s.baisses?.at(-1)?.le ?? s.le
 export type Difficulte = 1 | 2 | 3 | 4 | 5
 export const DIFFICULTES: Record<Difficulte, string> = { 1: 'Très facile', 2: 'Facile', 3: 'Juste', 4: 'Dur', 5: 'Très dur' }
 /** Compté par jambe, par bras ou par côté : le volume prend les deux. */
@@ -65,6 +70,8 @@ export type EnCours = {
   /** Départ du chronomètre pour un exercice en secondes ; peut être dans le futur (mise en place). */
   chrono: number | null
   pause: number | null
+  /** Drop set : la baisse en cours, 1 ou 2. La série, elle, est déjà notée. */
+  baisse?: number
   /** Valeurs affichées pour la série à faire. */
   poids: number | null
   nombre: number
@@ -114,7 +121,7 @@ export function aFaire(l: LigneEnCours): { chauffe: boolean; k: number; n: numbe
   return { chauffe: true, k, n: l.chauffe!.prevues.length, min: c.nombre, max: c.nombre }
 }
 
-function preremplir(e: EnCours, faites: SeanceFaite[]): EnCours {
+function preremplir({ baisse: _, ...e }: EnCours, faites: SeanceFaite[]): EnCours {
   const l = e.lignes[e.i]
   if (enChauffe(l)) return { ...e, ...l.chauffe!.prevues[l.chauffe!.faites.length] }
   const avant = derniereFois(l.exercice, faites)?.series
@@ -166,9 +173,37 @@ function suivant(e: EnCours): number {
   }
   return -1
 }
+/* ---- Drop set ---- */
+export const BAISSES = 2
+/** 20 % de moins, au demi-kilo le plus proche, et toujours plus léger que le palier d'avant. */
+export const plusLeger = (kg: number) => (kg <= 0.5 ? kg : Math.min(kg - 0.5, Math.round(kg * 1.6) / 2))
+/** Tous les poids d'un drop set qui part de kg. */
+export const poidsDesBaisses = (kg: number, n: number): number[] => Array.from({ length: n }).reduce<number[]>((l) => [...l, plusLeger(l.at(-1) ?? kg)], [])
+/** Combien de baisses suivent la série k (à partir de 0). */
+const baissesDues = (l: LigneEnCours, k: number) => (l.drop && l.charge && l.unite === 'rep' && !l.kg && (l.drop.chaque || k >= l.series - 1) ? l.drop.baisses : 0)
+/** On garde la même série : seul le poids change, tout de suite. Guidé : le temps de le changer, puis les bips repartent. */
+function versBaisse(e: EnCours, faites: SeanceFaite[], t: number): EnCours {
+  const l = e.lignes[e.i], k = l.faites.length - 1, s = l.faites[k], b = s.baisses?.length ?? 0, avant = paliers(s)[b].poids
+  const dernier = derniereFois(l.exercice, faites)?.series, meme = dernier?.[Math.min(k, dernier.length - 1)]?.baisses?.[b]
+  return { ...e, phase: 'serie', finRepos: 0, baisse: b + 1, poids: avant === null ? null : plusLeger(avant), nombre: meme?.nombre ?? l.min, chrono: automatique(e) ? t + PREPARATION : null }
+}
+/** La baisse ne se fait pas : la série est finie telle quelle, et la suite vient. */
+export function passerBaisse(e: EnCours, faites: SeanceFaite[], t: number): EnCours {
+  if (!e.baisse) return e
+  const repos = venir({ e, chauffe: false })?.repos ?? 0
+  return versSuivant(e, faites, repos > 0 ? 'repos' : 'serie', t, repos)
+}
+/** Ce qu'il y a à faire maintenant ; pendant une baisse, on est toujours dans la série qu'on vient de noter. */
+export const aFaireIci = (e: EnCours): ReturnType<typeof aFaire> => {
+  const l = e.lignes[e.i]
+  return e.baisse ? { chauffe: false, k: l.faites.length - 1, n: l.series, min: l.min, max: l.max } : aFaire(l)
+}
+
 /** Une fois la série en cours finie : qui vient, et après combien de repos. null : tout est fait. */
 export function apresSerie(e: EnCours): { i: number; repos: number } | null {
-  return venir(noter(e, { poids: null, nombre: 1, le: 0 }))
+  const l = e.lignes[e.i]
+  if (!enChauffe(l) && (e.baisse ?? 0) < baissesDues(l, l.faites.length - (e.baisse ? 1 : 0))) return { i: e.i, repos: 0 }
+  return venir(e.baisse ? { e, chauffe: false } : noter(e, { poids: null, nombre: 1, le: 0 }))
 }
 /** La série de e.i vient d'être notée. chauffe : c'était de l'échauffement. */
 function venir({ e, chauffe }: { e: EnCours; chauffe: boolean }): { i: number; repos: number } | null {
@@ -207,7 +242,7 @@ export function derniereFaite(e: EnCours): { i: number; k: number; n: number; se
 
 function versSuivant(e: EnCours, faites: SeanceFaite[], phase: 'serie' | 'repos', t: number, repos = 0): EnCours {
   const i = suivant(e)
-  if (i < 0) return { ...e, phase: 'bilan', chrono: null }
+  if (i < 0) { const { baisse: _, ...x } = e; return { ...x, phase: 'bilan', chrono: null } }
   const r = preremplir({ ...e, i, phase, chrono: null, finRepos: phase === 'repos' ? t + repos * 1000 : 0 }, faites)
   return r
 }
@@ -222,7 +257,7 @@ export function finPrevue(e: EnCours): number | null {
   return e.chrono + (l.unite === 's' ? l.max * 1000 : totalRepetitions(e) * tempoMs(e))
 }
 /** Une série guidée fait les deux côtés, l'un après l'autre ou en alternant. */
-export const totalRepetitions = (e: EnCours) => aFaire(e.lignes[e.i]).max * (e.lignes[e.i].cote ? 2 : 1)
+export const totalRepetitions = (e: EnCours) => aFaireIci(e).max * (e.lignes[e.i].cote ? 2 : 1)
 /** Répétitions terminées à cet instant, les deux côtés ensemble. */
 export const repetitions = (e: EnCours, t: number) => (e.chrono === null ? 0 : Math.max(0, Math.min(totalRepetitions(e), Math.floor((t - e.chrono) / tempoMs(e) + 0.001))))
 export const lancerGuide = (e: EnCours, t: number): EnCours => ({ ...e, chrono: t + PREPARATION })
@@ -232,7 +267,11 @@ export function seriefinie(e: EnCours, faites: SeanceFaite[], t: number): EnCour
   const nombre = e.chrono === null || l.unite === 'm' ? e.nombre
     : l.unite === 's' ? Math.max(1, Math.round((t - e.chrono) / 1000))
     : automatique(e) ? Math.max(1, Math.floor(repetitions(e, t) / (l.cote ? 2 : 1))) : e.nombre
-  const x = noter(e, { poids: e.poids, nombre, le: t }), repos = venir(x)?.repos ?? 0
+  const fait = { poids: e.poids, nombre, le: t }, dernier = l.faites.length - 1
+  const x = e.baisse ? { e: maj(e, e.i, { faites: l.faites.map((s, k) => (k === dernier ? { ...s, baisses: [...(s.baisses ?? []), fait] } : s)) }), chauffe: false } : noter(e, fait)
+  const z = x.e.lignes[e.i], s = z.faites.at(-1)
+  if (!x.chauffe && s && (s.baisses?.length ?? 0) < baissesDues(z, z.faites.length - 1)) return versBaisse(x.e, faites, t)
+  const repos = venir(x)?.repos ?? 0
   return versSuivant(x.e, faites, repos > 0 ? 'repos' : 'serie', t, repos)
 }
 
@@ -269,10 +308,17 @@ export function seriesDuTour(e: EnCours): { i: number; k: number; serie: Serie }
   if (!l.groupe) return [d]
   return e.lignes.flatMap((x, i) => (x.groupe === l.groupe && x.faites.length && x.series - x.faites.length === l.series - l.faites.length ? [{ i, k: x.faites.length - 1, serie: x.faites[x.faites.length - 1] }] : []))
 }
-/** d : la série à corriger, la dernière notée si on ne dit rien. */
-export const corriger = (e: EnCours, x: Correction, d: { i: number; k: number } | null = derniereNotee(e)): EnCours => {
+/** Corrige une série, ou une de ses baisses (b : 1 ou 2). */
+export const corrigee = (s: Serie, x: Correction, b = 0): Serie => (b ? { ...s, baisses: s.baisses?.map((y, k) => (k === b - 1 ? { ...y, ...x } : y)) } : { ...s, ...x })
+/** Enlève une baisse ; la série et l'autre baisse restent. */
+export const sansBaisse = ({ baisses = [], ...s }: Serie, b: number): Serie => { const l = baisses.filter((_, k) => k !== b - 1); return { ...s, ...(l.length && { baisses: l }) } }
+export const enleverBaisse = (e: EnCours, d: { i: number; k: number }, b: number): EnCours => maj(e, d.i, { faites: e.lignes[d.i].faites.map((s, k) => (k === d.k ? sansBaisse(s, b) : s)) })
+/** d : la série à corriger, la dernière notée si on ne dit rien. b : une de ses baisses. */
+export const corriger = (e: EnCours, x: Correction, d: { i: number; k: number } | null = derniereNotee(e), b = 0): EnCours => {
   if (!d) return e
-  const r = maj(e, d.i, { faites: e.lignes[d.i].faites.map((s, k) => (k === d.k ? { ...s, ...x } : s)) })
+  const r = maj(e, d.i, { faites: e.lignes[d.i].faites.map((s, k) => (k === d.k ? corrigee(s, x, b) : s)) })
+  // une baisse ne change rien à la série suivante
+  if (b) return r
   // la série suivante du même exercice reprend le poids corrigé
   return x.poids !== undefined && r.phase !== 'bilan' && r.i === d.i ? { ...r, poids: decale(r.lignes[d.i], d.k, x.poids) } : r
 }
@@ -285,6 +331,9 @@ export function pasFinie(e: EnCours): EnCours {
   const d = derniereFaite(e)
   if (!d) return e
   const c = e.lignes[d.i].chauffe
+  // la dernière baisse seulement : le reste de la série est bien fait
+  const n = d.serie.baisses?.length, b = d.serie.baisses?.at(-1)
+  if (n && b) return { ...enleverBaisse(e, d, n), i: d.i, phase: 'serie', finRepos: 0, chrono: null, baisse: n, poids: b.poids, nombre: b.nombre }
   if (d.chauffe) return { ...maj(e, d.i, { chauffe: { ...c!, faites: c!.faites.slice(0, d.k) } }), i: d.i, phase: 'serie', finRepos: 0, chrono: null, poids: d.serie.poids, nombre: d.serie.nombre }
   return {
     ...maj(e, d.i, { faites: e.lignes[d.i].faites.filter((_, k) => k !== d.k) }),
@@ -346,7 +395,7 @@ export const faitesEnCours = (e: EnCours) => e.lignes.reduce((n, l) => n + l.fai
 export function terminer(e: EnCours, t: number, jours?: number): SeanceFaite | null {
   const exercices = e.lignes.filter((l) => l.faites.length).map((l) => ({ exercice: l.exercice, nom: l.nom, unite: l.unite, series: l.faites, ...lireNote(l.note), ...(l.chauffe?.faites.length && { echauffement: l.chauffe.faites }), ...(l.cote && { cote: l.cote }), ...(l.deux && { deux: true as const }) }))
   if (!exercices.length) return null
-  const derniere = derniereNotee(e)!.serie.le
+  const derniere = finDe(derniereNotee(e)!.serie)
   // séance laissée ouverte : la fin est celle de la dernière série
   return { id: e.id, seance: e.seance, nom: e.nom, debut: e.debut, fin: t - derniere > TROU_MAX ? derniere : t, ressenti: null, exercices, ...(jours && { prevu: { series: e.lignes.reduce((n, l) => n + l.series, 0), jours } }) }
 }
@@ -358,12 +407,12 @@ export function dureeSeance(f: SeanceFaite): number {
   if (f.sport) return f.sport.minutes * 60_000
   // une seule longue série : sa durée est déjà connue
   if (estCardio(f)) return f.exercices.reduce((n, e) => n + e.series.reduce((x, s) => x + s.nombre * 1000, 0), 0)
-  const t = [f.debut, ...f.exercices.flatMap((e) => [...(e.echauffement ?? []), ...e.series].map((s) => s.le)).sort((a, b) => a - b), f.fin]
+  const t = [f.debut, ...f.exercices.flatMap((e) => [...(e.echauffement ?? []), ...e.series.flatMap(paliers)].map((s) => s.le)).sort((a, b) => a - b), f.fin]
   return t.slice(1).reduce((d, x, i) => d + Math.min(TROU_MAX, Math.max(0, x - t[i])), 0)
 }
 
-/** Volume = somme de (poids noté × répétitions), les deux côtés et les deux haltères compris. Compté par bras, chaque bras porte le sien : on ne double qu'une fois. */
-export const volumeDe = (e: Pick<ExerciceFait, 'unite' | 'series' | 'cote' | 'deux'>): number => (e.unite === 'rep' ? e.series.reduce((x, s) => x + (s.poids ?? 0) * s.nombre, 0) * (e.cote ? 2 : 1) * (e.deux && e.cote !== 'bras' ? 2 : 1) : 0)
+/** Volume = somme de (poids noté × répétitions), les baisses, les deux côtés et les deux haltères compris. Compté par bras, chaque bras porte le sien : on ne double qu'une fois. */
+export const volumeDe = (e: Pick<ExerciceFait, 'unite' | 'series' | 'cote' | 'deux'>): number => (e.unite === 'rep' ? e.series.flatMap(paliers).reduce((x, s) => x + (s.poids ?? 0) * s.nombre, 0) * (e.cote ? 2 : 1) * (e.deux && e.cote !== 'bras' ? 2 : 1) : 0)
 export const volume = (f: { exercices: ExerciceFait[] }): number => f.exercices.reduce((v, e) => v + volumeDe(e), 0)
 
 /* ---- Relecture ---- */
@@ -371,13 +420,18 @@ const nombre = (x: unknown, min: number, max: number): x is number => typeof x =
 const texte = (x: unknown): x is string => typeof x === 'string' && x.length > 0 && x.length < 200
 const POIDS_MAX = 1000
 
+/** Une baisse illisible est laissée de côté, jamais la série. */
+const lireBaisses = (x: unknown): { baisses?: Baisse[] } => {
+  const l = (Array.isArray(x) ? x : []).flatMap((b): Baisse[] => (b && (b.poids === null || nombre(b.poids, 0, POIDS_MAX)) && nombre(b.nombre, 0, 100_000) && nombre(b.le, 1, 1e14) ? [{ poids: b.poids, nombre: b.nombre, le: b.le }] : [])).slice(0, BAISSES)
+  return l.length ? { baisses: l } : {}
+}
 function lireSeries(x: unknown): Serie[] | null {
   if (!Array.isArray(x)) return null
   const r: Serie[] = []
   for (const s of x) {
     if (!s || !(s.poids === null || nombre(s.poids, 0, POIDS_MAX)) || !nombre(s.nombre, 0, 100_000) || !nombre(s.le, 1, 1e14)) return null
     if (s.distance !== undefined && !nombre(s.distance, 1, 1_000_000)) return null
-    r.push({ poids: s.poids, nombre: s.nombre, le: s.le, ...(s.distance !== undefined && { distance: s.distance }), ...(Number.isInteger(s.difficulte) && s.difficulte in DIFFICULTES && { difficulte: s.difficulte }) })
+    r.push({ poids: s.poids, nombre: s.nombre, le: s.le, ...(s.distance !== undefined && { distance: s.distance }), ...(Number.isInteger(s.difficulte) && s.difficulte in DIFFICULTES && { difficulte: s.difficulte }), ...lireBaisses(s.baisses) })
   }
   return r
 }
@@ -414,16 +468,17 @@ export const texteDistance = (m: number) => `${texteNombre(m / 1000)}\u00a0km`
 const U = { rep: '', s: '\u00a0s', m: '\u00a0m' }
 /** 22,5 kg, ou 2 × 22,5 kg quand on en prend un dans chaque main. */
 export const texteKilos = (kg: number, deux?: boolean) => `${deux ? '2\u00a0×\u00a0' : ''}${texteNombre(kg)}\u00a0kg`
-/** 60 kg × 10, 10, 8, avec deux haltères 2 × 15 kg × 10 — ou une entrée par poids s'il a changé. */
+/** 60 kg × 10, 10, 8, avec deux haltères 2 × 15 kg × 10 — ou une entrée par poids s'il a changé. Un drop set : 20 kg × 10, puis 16 kg × 8. */
 export function texteSeries(series: Serie[], u: Exercice['unite'], deux?: boolean): string {
   if (u === 's' && series.some((s) => s.nombre >= 120 || s.distance)) return series.map((s) => texteSecondes(s.nombre) + (s.distance ? `, ${texteDistance(s.distance)}` : '')).join(', ')
-  const g: { poids: number | null; n: number[] }[] = []
+  const kilos = (p: number | null) => (p !== null ? `${texteKilos(p, deux)}\u00a0×\u00a0` : '')
+  const g: { poids: number | null; n: number[]; fin: string }[] = []
   for (const s of series) {
-    const d = g[g.length - 1]
-    if (d && d.poids === s.poids) d.n.push(s.nombre)
-    else g.push({ poids: s.poids, n: [s.nombre] })
+    const d = g[g.length - 1], fin = (s.baisses ?? []).map((b) => `, puis ${kilos(b.poids)}${texteNombre(b.nombre)}`).join('')
+    if (d && d.poids === s.poids && !d.fin) { d.n.push(s.nombre); d.fin = fin }
+    else g.push({ poids: s.poids, n: [s.nombre], fin })
   }
-  return g.map((x) => `${x.poids !== null ? `${texteKilos(x.poids, deux)}\u00a0×\u00a0` : ''}${x.n.map(texteNombre).join(', ')}${U[u]}`).join(' puis ')
+  return g.map((x) => `${kilos(x.poids)}${x.n.map(texteNombre).join(', ')}${U[u]}${x.fin}`).map((x, i, l) => (i ? `${l[i - 1].includes(', puis ') ? '\u00a0; ' : ' puis '}${x}` : x)).join('')
 }
 export function texteDuree(ms: number): string {
   const m = Math.max(1, Math.round(ms / 60_000))
