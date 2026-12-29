@@ -20,5 +20,14 @@ npm run build    # version à publier, dans dist/
 ```
 
 Le suivi du projet est dans [docs/SUIVI.md](docs/SUIVI.md).
-Police : Inter ; Instrument Sans pour l'enseigne de la salle (licences SIL OFL).
-La salle en 3D est dans `public/3d` : three.js r128 (licence MIT), corps et coiffures MakeHuman (CC0), habits, accessoires, décors et mouvements faits pour fit-app.
+
+## Licences
+
+| Quoi | Licence |
+| --- | --- |
+| Le code | [MIT](LICENSE), « Outils numériques, chelmu.ch » |
+| La carte, les dessins et les images | [CC BY 4.0](LICENCE-IMAGES.md) : à reprendre librement, en citant « Outils numériques, chelmu.ch » |
+| Le logo, l'enseigne et le nom « chelmu.ch » | réservés |
+| three.js r128 (`public/3d/three.min.js`) | MIT, Three.js Authors |
+| Corps, visages, cheveux et chaussures en 3D | CC0, MakeHuman |
+| Polices Inter, et Instrument Sans pour l'enseigne | SIL OFL 1.1 |
