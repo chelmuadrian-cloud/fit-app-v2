@@ -23,7 +23,7 @@ export function morceau(c: Cadrage, l: number, h: number): [number, number, numb
 }
 
 /** Une personne dans son décor. Le décor est livré avec l'app ; la personne se dessine une fois, puis l'image est gardée. */
-export function Portrait({ ou, look, materiel, cadrage = CADRAGES.corps, dos, nom, children }: { ou: Ou; look: Look; materiel: string[]; cadrage?: Cadrage; dos?: boolean; nom: string; children?: ReactNode }) {
+export function Portrait({ ou, look, materiel, cadrage = CADRAGES.corps, dos, apres, nom, children }: { ou: Ou; look: Look; materiel: string[]; cadrage?: Cadrage; dos?: boolean; apres?: boolean; nom: string; children?: ReactNode }) {
   const boite = useRef<HTMLDivElement>(null)
   const [taille, setTaille] = useState<[number, number] | null>(null)
   useEffect(() => {
@@ -47,7 +47,7 @@ export function Portrait({ ou, look, materiel, cadrage = CADRAGES.corps, dos, no
     // plusieurs choix à la suite ne donnent qu'une image
     const t = setTimeout(() => {
       setEtat('attend')
-      dessiner(demande, () => encore.current === cle)
+      dessiner(demande, () => encore.current === cle, apres)
         .then((url) => { if (url && encore.current === cle) { setImage({ cle, url, rect: r }); setEtat('') } })
         .catch((e) => { console.warn('fit-app : portrait impossible', e); if (encore.current === cle) setEtat('erreur') })
     }, 60)

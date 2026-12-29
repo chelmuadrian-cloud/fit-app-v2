@@ -1,64 +1,113 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { devant, MACHINES, MONDE, projeter, rectDe, teteDe, type Pose } from '../amis/carte'
-import { dejaLaPlace, dessinerPlace } from '../atelier'
+import { demander, ecouterImages, FINS, image, lire, MACHINES_VIDES, manque, morceaux, MOYENS, PX_VILLE, quitter, utiles, VILLE, type Image } from '../amis/images-carte'
+import planche from '../amis/planche.json'
+import { dessinerPlace, type SurCarte } from '../atelier'
 import { Bulle } from './Bulle'
 import { Icone } from './Cadre'
 
-const BASE = `${import.meta.env.BASE_URL}carte/`
-/** Les morceaux fins : la carte deux fois plus précise, chargée seulement là où l'on regarde de près. */
-const MORCEAU = { l: 437.5, h: 409, nx: 8, ny: 10 }
 /** Sous cette taille, on ne lit plus les noms : une initiale suffit. */
 const LOIN = 0.2
+const MAXI = 0.85
 const TIGE = 33
 type Vue = { s: number; x: number; y: number }
-const enPlace = (q: { left: number; top: number; width: number; height: number }) => ({ left: q.left, top: q.top, width: q.width, height: q.height })
-const boite = ([left, top, width, height]: [number, number, number, number]) => enPlace({ left, top, width, height })
 const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+/** Au-delà de trois points par point, l'œil ne voit plus la différence, le téléphone si. */
+const densite = () => Math.min(3, devicePixelRatio || 1)
+const PIECES = planche as unknown as Record<string, [number, number, number, number, number, number, number, number]>
 
-/** Une personne vue d'en haut, à sa machine ou à sa place. La machine vide reste jusqu'à ce que l'image soit prête. */
-function Personne({ q }: { q: Pose }) {
-  const rect = rectDe(q.place), demande = { geste: q.geste, look: q.look, place: q.place, rect }, cle = JSON.stringify(demande)
-  const [url, setUrl] = useState(() => dejaLaPlace(demande))
-  useEffect(() => {
-    let la = true
-    const deja = dejaLaPlace(demande)
-    setUrl(deja)
-    if (!deja) dessinerPlace(demande, () => la).then((u) => { if (la && u) setUrl(u) }, (e) => console.warn('fit-app : personne impossible à dessiner', e))
-    return () => { la = false }
-  }, [cle])
-  if (url) return <img className="quelquun" src={url} alt="" draggable={false} style={{ ...boite(rect), zIndex: devant(q.place) }} />
-  return q.machine ? <Machine id={q.place.id} /> : null
-}
-const Machine = ({ id }: { id: string }) => { const q = MACHINES.find((x) => x.id === id)!; return <img src={`${BASE}${id}.webp`} alt="" draggable={false} style={{ ...boite(rectDe(q)), zIndex: devant(q) }} /> }
+/** Les personnes déjà dessinées, prêtes à poser. Gardées tant que l'app est ouverte. */
+const dessinees = new Map<string, { image: Image; le: number }>()
+const cleDe = (d: SurCarte) => JSON.stringify([d.geste, d.look, d.place, d.k])
+const demandeDe = (q: Pose, k: number): SurCarte => ({ geste: q.geste, look: q.look, place: q.place, rect: rectDe(q.place), k })
+/** Le temps que met quelqu'un à apparaître. */
+const VENUE = 260
 
 /** centre : la personne à montrer ; n change à chaque demande, même pour la même personne. */
 export function Carte({ poses, centre, ouvrir }: { poses: Pose[]; centre: { id: string; n: number } | null; ouvrir: (q: Pose) => void }) {
-  const scene = useRef<HTMLDivElement>(null), monde = useRef<HTMLDivElement>(null), bulles = useRef(new Map<string, HTMLElement>())
-  const vue = useRef<Vue>({ s: 0, x: 0, y: 0 }), anim = useRef(0), repos = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const [etat, setEtat] = useState<'attend' | 'la' | 'non'>('attend')
+  const scene = useRef<HTMLDivElement>(null), toile = useRef<HTMLCanvasElement>(null), bulles = useRef(new Map<string, HTMLElement>()), mesures = useRef(new Map<string, [number, number]>())
+  const vue = useRef<Vue>({ s: 0, x: 0, y: 0 }), anim = useRef(0), image1 = useRef(0), repos = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const [etat, setEtat] = useState<'attend' | 'la' | 'non'>(() => (image(VILLE) ? 'la' : 'attend'))
   const [toute, setToute] = useState(false)
-  const [fins, setFins] = useState<string[]>([])
+  /** De près, les personnes se redessinent deux fois plus finement. */
+  const [pres, setPres] = useState(false)
+  /** On est arrivé : dessiner quelqu'un prend tout le téléphone, et ferait sauter la descente. */
+  const arrivee = useRef<{ p: Promise<void>; ok: () => void }>(undefined as never)
+  if (!arrivee.current) { let ok = () => {}; arrivee.current = { p: new Promise<void>((r) => { ok = r }), ok } }
+  const loin = useRef(false), arrive = useRef(false)
   const tetes = useMemo(() => poses.map((q) => ({ q, ...teteDe(q.place, q.geste) })), [poses])
-  const libres = MACHINES.filter((x) => !poses.some((q) => q.place.id === x.id))
+  // du plus loin au plus près de nous ; les guirlandes passent devant tout le monde
+  const rangs = useMemo(() => [...MACHINES.filter((x) => !poses.some((q) => q.place.id === x.id)).map((x) => ({ id: x.id, q: null as Pose | null, z: devant(x) })), ...poses.map((q) => ({ id: q.place.id, q: q as Pose | null, z: devant(q.place) }))].sort((a, b) => a.z - b.z), [poses])
 
   const mini = () => { const b = scene.current!; return Math.max(b.clientWidth / MONDE.l, Math.min(b.clientHeight / MONDE.h, 1)) }
-  const MAXI = 0.85
   const borner = (v: Vue): Vue => {
     const b = scene.current!, s = Math.min(MAXI, Math.max(mini(), v.s)), un = (p: number, long: number, cadre: number) => (long <= cadre ? (cadre - long) / 2 : Math.min(0, Math.max(cadre - long, p)))
     return { s, x: un(v.x, MONDE.l * s, b.clientWidth), y: un(v.y, MONDE.h * s, b.clientHeight) }
   }
-  const peindre = useCallback((v: Vue) => {
+  /** La vue qui montre un point à la hauteur « ou » du cadre. */
+  const viser = (s2: number, x: number, y: number, ou: number): Vue => { const b = scene.current!, s = Math.min(MAXI, Math.max(mini(), s2)); return borner({ s, x: b.clientWidth / 2 - x * s, y: b.clientHeight * ou - y * s }) }
+  /** La salle entière, ou moi si je suis ailleurs. */
+  const chezMoi = (): Vue => {
+    const moi = tetes.find((t) => t.q.moi), c = projeter(9, 0, 8), k = scene.current!.clientWidth / 1500
+    return moi && Math.hypot(moi.x - c.x, moi.y - c.y) > 700 ? viser(k * 1.25, moi.x, moi.y + 60, 0.55) : viser(k, c.x + 20, c.y - 20, 0.52)
+  }
+  /** Ce que montre l'écran, en points de la carte. */
+  const cadre = (v: Vue) => { const b = scene.current!; return [-v.x / v.s, -v.y / v.s, b.clientWidth / v.s, b.clientHeight / v.s] as const }
+  /**
+   * Dessine ce qui se voit, et rien d'autre. D'abord la vue d'ensemble, toujours entière, puis par-dessus les morceaux plus fins déjà arrivés :
+   * on peut zoomer et dézoomer sans attendre, l'image s'affine au lieu de se trouer.
+   */
+  const dessiner = useCallback(() => {
+    image1.current = 0
+    const c = toile.current, b = scene.current, v = vue.current, D = densite()
+    if (!c || !b?.clientWidth || !v.s) return
+    const l = Math.round(b.clientWidth * D), h = Math.round(b.clientHeight * D)
+    if (c.width !== l || c.height !== h) { c.width = l; c.height = h }
+    const g = c.getContext('2d', { alpha: false })!, q = v.s * D, ox = v.x * D, oy = v.y * D, t = performance.now()
+    let encore = false
+    // les bords tombent sur des points entiers : aucune couture entre deux morceaux
+    const poser = (i: Image, x: number, y: number, w: number, H: number) => { const a = Math.round(ox + x * q), e = Math.round(oy + y * q); g.drawImage(i, a, e, Math.round(ox + (x + w) * q) - a, Math.round(oy + (y + H) * q) - e) }
+    g.imageSmoothingQuality = 'medium'
+    const ville = image(VILLE)
+    if (ville) poser(ville, 0, 0, MONDE.l, MONDE.h)
+    else { g.fillStyle = '#6f9f58'; g.fillRect(0, 0, l, h) }
+    const [cx, cy, cl, ch] = cadre(v)
+    for (const [grille, oui] of [[MOYENS, q > PX_VILLE * 1.05], [FINS, q > MOYENS.px * 1.05]] as const) if (oui) for (const [n, x, y, w, H] of morceaux(grille, cx, cy, cl, ch)) { const i = image(n); if (i) poser(i, x, y, w, H) }
+    const pieces = image(MACHINES_VIDES), piece = (id: string) => { const p = pieces && PIECES[id]; if (p) g.drawImage(pieces, p[0], p[1], p[2], p[3], ox + p[4] * q, oy + p[5] * q, p[6] * q, p[7] * q) }
+    for (const { id, q: qui } of rangs) {
+      const fait = qui && (q > 1.15 && dessinees.get(cleDe(demandeDe(qui, 2))) || dessinees.get(cleDe(demandeDe(qui, 1))) || dessinees.get(cleDe(demandeDe(qui, 2)))), a = fait ? Math.min(1, (t - fait.le) / VENUE) : 0
+      // la machine vide reste jusqu'à ce que la personne soit là
+      if (a < 1) piece(id)
+      if (!qui || !fait) continue
+      const [x, y, w, H] = rectDe(qui.place)
+      if (x > cx + cl || y > cy + ch || x + w < cx || y + H < cy) continue
+      g.globalAlpha = a
+      g.drawImage(fait.image, ox + x * q, oy + y * q, w * q, H * q)
+      g.globalAlpha = 1
+      if (a < 1) encore = true
+    }
+    piece('guirlandes')
+    if (encore) image1.current = requestAnimationFrame(dessiner)
+  }, [rangs])
+  /** Une seule image par rafraîchissement, même si plusieurs choses changent. */
+  const redessiner = useCallback(() => { if (!image1.current) image1.current = requestAnimationFrame(dessiner) }, [dessiner])
+  const charger = useCallback((v: Vue) => { const [x, y, l, h] = cadre(v); demander(utiles(v.s * densite(), x, y, l, h)) }, [])
+  /** but : là où l'on va, pour ne charger que ce qui servira. */
+  const peindre = useCallback((v: Vue, but?: Vue) => {
     const b = scene.current
     if (!b?.clientWidth) return
     vue.current = v = borner(v)
-    monde.current!.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.s})`
-    b.classList.toggle('loin', v.s < LOIN)
+    redessiner()
+    if (b.classList.toggle('loin', v.s < LOIN) !== loin.current) { loin.current = !loin.current; mesures.current.clear() }
     // un nom caché par un autre monte d'un cran, au bout de sa tige
     const pris: { x: number; y: number; l: number; h: number; el: HTMLElement; plus: number }[] = [], crans = v.s < LOIN ? 2 : 5
     for (const t of [...tetes].sort((a, c) => Number(!!c.q.moi) - Number(!!a.q.moi) || c.y - a.y)) {
       const el = bulles.current.get(t.q.id)
       if (!el) continue
-      const l = (el.offsetWidth || 40) + 5, h = (el.offsetHeight || 30) + 4, x = t.x * v.s, y = t.y * v.s
+      // mesurée une fois : la mesurer à chaque image ferait ramer
+      let m = mesures.current.get(t.q.id)
+      if (!m) mesures.current.set(t.q.id, m = [(el.offsetWidth || 40) + 5, (el.offsetHeight || 30) + 4])
+      const [l, h] = m, x = t.x * v.s, y = t.y * v.s
       const gene = (k: number) => pris.find((r) => Math.abs(r.x - x) < (r.l + l) / 2 && Math.abs(r.y - (y - k * TIGE)) < (r.h + h) / 2)
       let k = 0
       while (k < crans && gene(k)) k++
@@ -72,29 +121,23 @@ export function Carte({ poses, centre, ouvrir }: { poses: Pose[]; centre: { id: 
       el.style.zIndex = String(500 - k)
     }
     for (const r of pris) if (r.plus) r.el.dataset.plus = `+${r.plus}`; else delete r.el.dataset.plus
+    // avant de descendre, on prépare déjà l'endroit où l'on va
+    charger(but ?? (arrive.current ? v : chezMoi()))
     clearTimeout(repos.current)
     repos.current = setTimeout(() => {
       setToute(vue.current.s <= mini() * 1.04)
-      const w = vue.current, fin = w.s * Math.min(3, devicePixelRatio || 1) > 0.9, l: string[] = []
-      if (fin) for (let j = Math.max(0, Math.floor(-w.y / w.s / MORCEAU.h)); j < MORCEAU.ny && j * MORCEAU.h * w.s + w.y < b.clientHeight; j++) for (let i = Math.max(0, Math.floor(-w.x / w.s / MORCEAU.l)); i < MORCEAU.nx && i * MORCEAU.l * w.s + w.x < b.clientWidth; i++) l.push(`${i}-${j}`)
-      // les derniers vus restent un moment : revenir en arrière ne clignote pas
-      setFins((a) => { const n = fin ? [...a.filter((x) => !l.includes(x)), ...l].slice(-28) : []; return n.join() === a.join() ? a : n })
+      setPres(vue.current.s * densite() > 1.15)
     }, 140)
-  }, [tetes])
-  /** Glisse jusqu'à un point de la carte, posé à la hauteur « ou » du cadre. */
-  const aller = useCallback((s2: number, x: number, y: number, ou = 0.55, duree = 460) => {
+  }, [tetes, redessiner, charger])
+  /** Glisse jusqu'à une autre vue. */
+  const aller = useCallback((but: Vue, duree = 460) => {
     cancelAnimationFrame(anim.current)
-    const b = scene.current!, d = vue.current, s = Math.min(MAXI, Math.max(mini(), s2)), but = borner({ s, x: b.clientWidth / 2 - x * s, y: b.clientHeight * ou - y * s })
+    const d = vue.current
     if (!d.s || calme()) return peindre(but)
-    const t0 = performance.now(), pas = (t: number) => { const k = Math.min(1, (t - t0) / duree), u = 1 - (1 - k) ** 3; peindre({ s: d.s + (but.s - d.s) * u, x: d.x + (but.x - d.x) * u, y: d.y + (but.y - d.y) * u }); if (k < 1) anim.current = requestAnimationFrame(pas) }
+    const t0 = performance.now(), pas = (t: number) => { const k = Math.min(1, (t - t0) / duree), u = 1 - (1 - k) ** 3; peindre({ s: d.s + (but.s - d.s) * u, x: d.x + (but.x - d.x) * u, y: d.y + (but.y - d.y) * u }, but); if (k < 1) anim.current = requestAnimationFrame(pas) }
     anim.current = requestAnimationFrame(pas)
   }, [peindre])
-  const versSalle = useCallback((duree?: number) => {
-    // la salle entière, ou moi si je suis ailleurs
-    const moi = tetes.find((t) => t.q.moi), b = scene.current!, c = projeter(9, 0, 8), k = b.clientWidth / 1500
-    if (moi && Math.hypot(moi.x - c.x, moi.y - c.y) > 700) aller(k * 1.25, moi.x, moi.y + 60, 0.55, duree)
-    else aller(k, c.x + 20, c.y - 20, 0.52, duree)
-  }, [tetes, aller])
+  const versSalle = useCallback((duree?: number) => aller(chezMoi(), duree), [aller])
 
   useEffect(() => {
     // d'abord toute la ville, puis on descend vers la salle
@@ -104,18 +147,32 @@ export function Carte({ poses, centre, ouvrir }: { poses: Pose[]; centre: { id: 
     voir()
     return () => o.disconnect()
   }, [peindre])
-  const arrive = useRef(false)
   useEffect(() => {
     if (etat !== 'la' || arrive.current) return
     const t = setTimeout(() => { arrive.current = true; versSalle(1100) }, 350)
     return () => clearTimeout(t)
   }, [etat, versSalle])
+  // la file des dessins ne reste jamais bloquée : ni si la carte tarde, ni si l'on s'en va
+  useEffect(() => { const { ok } = arrivee.current, t = setTimeout(ok, etat === 'la' ? 1500 : etat === 'non' ? 0 : 5000); return () => clearTimeout(t) }, [etat])
+  useEffect(() => () => arrivee.current.ok(), [])
   // les noms arrivent après la carte : ils prennent leur place dès qu'ils sont là
-  useLayoutEffect(() => { if (vue.current.s) peindre(vue.current) }, [etat, poses, peindre])
-  useEffect(() => () => { cancelAnimationFrame(anim.current); clearTimeout(repos.current) }, [])
+  useLayoutEffect(() => { mesures.current.clear(); if (vue.current.s) peindre(vue.current) }, [etat, poses, peindre])
+  useEffect(() => ecouterImages(() => { setEtat(image(VILLE) ? 'la' : manque(VILLE) ? 'non' : 'attend'); redessiner() }), [redessiner])
+  // chacun, avec sa tenue : d'abord à la taille de la salle, puis plus fin si l'on s'approche
+  useEffect(() => {
+    let la = true
+    for (const q of poses) for (const k of pres ? [1, 2] : [1]) {
+      const d = demandeDe(q, k), cle = cleDe(d)
+      if (dessinees.has(cle)) continue
+      dessinerPlace(d, () => la, arrivee.current.p).then(async (u) => { if (u && !dessinees.has(cle)) { const i = await lire(u); dessinees.set(cle, { image: i, le: k > 1 ? 0 : performance.now() }) } if (la) redessiner() })
+        .catch((e) => console.warn('fit-app : personne impossible à dessiner', e))
+    }
+    return () => { la = false }
+  }, [poses, pres, redessiner])
+  useEffect(() => () => { cancelAnimationFrame(anim.current); cancelAnimationFrame(image1.current); clearTimeout(repos.current); quitter() }, [])
   useEffect(() => {
     const t = centre && tetes.find((x) => x.q.id === centre.id)
-    if (t) aller(Math.max(0.5, vue.current.s), t.x, t.y + 60, 0.5)
+    if (t) aller(viser(Math.max(0.5, vue.current.s), t.x, t.y + 60, 0.5))
   }, [centre])
 
   /* ---- Les doigts ---- */
@@ -160,15 +217,7 @@ export function Carte({ poses, centre, ouvrir }: { poses: Pose[]; centre: { id: 
 
   return (
     <div className="scene" ref={scene} onPointerDown={poser} onPointerMove={bouger} onPointerUp={lever} onPointerCancel={lever} onClick={toucher}>
-      <div className="monde" ref={monde} style={{ width: MONDE.l, height: MONDE.h }}>
-        <img src={`${BASE}carte.webp`} width={MONDE.l} height={MONDE.h} draggable={false} onLoad={() => setEtat('la')} onError={() => setEtat('non')} alt="Une carte vue de haut, à Fribourg : la salle en plein air, le basket, le foot, le unihockey, la piste de course, la route à vélo et la montagne enneigée." />
-        {fins.map((k) => { const [i, j] = k.split('-').map(Number); return <img key={k} src={`${BASE}${k}.webp`} alt="" draggable={false} style={enPlace({ left: i * MORCEAU.l, top: j * MORCEAU.h, width: MORCEAU.l, height: MORCEAU.h })} onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} /> })}
-        {etat === 'la' && <>
-          {libres.map((x) => <Machine key={x.id} id={x.id} />)}
-          {poses.map((q) => <Personne key={q.id} q={q} />)}
-          <img src={`${BASE}guirlandes.webp`} alt="" draggable={false} style={{ left: 1250, top: 1850, width: 950, height: 850, zIndex: 1400 }} />
-        </>}
-      </div>
+      <canvas ref={toile} role="img" aria-label="Une carte vue de haut, à Fribourg : la salle en plein air, le basket, le foot, le unihockey, la piste de course, la route à vélo et la montagne enneigée." />
       {etat === 'la' && poses.map((q) => (
         <button type="button" key={q.id} className={`qui ${q.moi ? 'toi' : ''}`} ref={(el) => { if (el) bulles.current.set(q.id, el); else bulles.current.delete(q.id) }} aria-label={q.moi ? 'Moi' : `Voir ${q.nom}`} onClick={() => { if (!glisse.current) ouvrir(q) }}>
           <Bulle nom={q.nom} b={q.vitrine.bulle} moi={q.moi} />
@@ -176,7 +225,7 @@ export function Carte({ poses, centre, ouvrir }: { poses: Pose[]; centre: { id: 
       ))}
       {etat === 'attend' && <i className="attend" aria-hidden="true" />}
       {etat === 'non' && <p className="petit-texte" role="status">La carte n’est pas encore sur ce téléphone. Ouvre-la une fois avec du réseau.</p>}
-      {etat === 'la' && <button type="button" className="rond tout-voir" aria-label={toute ? 'Voir la salle' : 'Voir toute la carte'} onClick={() => (toute ? versSalle(700) : aller(0, MONDE.l / 2, MONDE.h / 2, 0.5))}><Icone n={toute ? 'loupe' : 'plein'} /></button>}
+      {etat === 'la' && <button type="button" className="rond tout-voir" aria-label={toute ? 'Voir la salle' : 'Voir toute la carte'} onClick={() => (toute ? versSalle(700) : aller(viser(0, MONDE.l / 2, MONDE.h / 2, 0.5)))}><Icone n={toute ? 'loupe' : 'plein'} /></button>}
     </div>
   )
 }

@@ -1,7 +1,7 @@
 """Dessine les décors livrés avec l'app (public/3d/lieux) et la carte (public/carte).
    python3 rendre.py lieux [nom,nom] | carte | machines | assembler ; PASSAGES=24 par défaut. Il faut Playwright et Pillow.
-   La carte : « carte » dessine les 20 morceaux (une heure), « machines » les machines vides, « assembler » écrit les images de l'app."""
-import base64, http.server, io, os, subprocess, sys, threading, time
+   La carte : « carte » dessine les 20 morceaux (une heure), « machines » les machines vides, « assembler » écrit les images de l'app et src/amis/planche.json."""
+import base64, http.server, io, json, os, subprocess, sys, threading, time
 from PIL import Image
 from playwright.sync_api import sync_playwright
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); N = int(os.environ.get('PASSAGES', 24)); BRUT = os.environ.get('BRUT', '/tmp/brut'); os.makedirs(BRUT, exist_ok=True)
@@ -19,22 +19,43 @@ def places():
     js = "import('vite').then(async v => { const r = await v.build({ configFile: false, logLevel: 'error', build: { write: false, minify: false, lib: { entry: 'src/amis/carte.ts', name: 'Carte', formats: ['iife'] } } }); process.stdout.write([r].flat()[0].output[0].code) })"
     return subprocess.run(['node', '-e', js], cwd=R, capture_output=True, text=True, check=True).stdout
 def assembler():
+    """Trois finesses de la même carte : une vue d'ensemble livrée avec l'app, 20 morceaux moyens, 80 morceaux fins ; et une planche avec les machines vides et les guirlandes."""
     S = R + '/public/carte/'; os.makedirs(S, exist_ok=True); im = Image.new('RGB', (7000, 8180))
+    for f in os.listdir(S): os.remove(S + f)
     for y in range(5):
         for x in range(4): im.paste(Image.open(f'{BRUT}/carte-{x}-{y}.png'), (x * 1750, y * 1636))
-    im.resize((2400, 2804), Image.LANCZOS).save(S + 'carte.webp', quality=76, method=6)
+    moyen = im.resize((2400, 2805), Image.LANCZOS)
+    for y in range(5):
+        for x in range(4): moyen.crop((x * 600, y * 561, x * 600 + 600, y * 561 + 561)).save(f'{S}m-{x}-{y}.webp', quality=74, method=6)
     for y in range(10):
-        for x in range(8): im.crop((x * 875, y * 818, x * 875 + 875, y * 818 + 818)).save(f'{S}{x}-{y}.webp', quality=74, method=6)
-    Image.open(f'{BRUT}/carte-devant.png').save(S + 'guirlandes.webp', quality=80, method=6)
-    print(sum(os.path.getsize(S + f) for f in os.listdir(S)) // 1024, 'Ko')
+        for x in range(8): im.crop((x * 875, y * 818, x * 875 + 875, y * 818 + 818)).save(f'{S}f-{x}-{y}.webp', quality=74, method=6)
+    # chaque machine est coupée au plus juste, puis rangée sur une seule planche ; les mesures sont en points de la carte
+    pieces = [(i, Image.open(f'{BRUT}/machine-{i}.png').convert('RGBA'), r[:2], 2) for i, r in json.load(open(f'{BRUT}/machines.json'))]
+    g = Image.open(f'{BRUT}/carte-devant.png').convert('RGBA'); pieces.append(('guirlandes', g.resize((1425, 1275), Image.LANCZOS), [1250, 1850], 1.5))
+    # les ombres presque invisibles ne servent qu'à alourdir
+    for _, p, _, _ in pieces: p.putalpha(p.getchannel('A').point(lambda v: 0 if v < 9 else v))
+    plan, L, x, y, h = {}, 1500, 0, 0, 0; planche = Image.new('RGBA', (L, 3000)); ville = im.convert('RGBA')
+    for i, p, (cx, cy), k in sorted(pieces, key=lambda a: a[0] == 'guirlandes'):
+        ville.alpha_composite(p if k == 2 else g, (round(cx * 2), round(cy * 2)))
+    for i, p, (cx, cy), k in sorted(pieces, key=lambda a: -a[1].getchannel('A').getbbox()[3] + a[1].getchannel('A').getbbox()[1]):
+        a, b, c, d = p.getchannel('A').getbbox(); q = p.crop((a, b, c, d))
+        if x + q.width > L: x, y, h = 0, y + h + 4, 0
+        planche.paste(q, (x, y)); plan[i] = [x, y, q.width, q.height, round(cx + a / k, 2), round(cy + b / k, 2), round(q.width / k, 2), round(q.height / k, 2)]; x += q.width + 4; h = max(h, q.height)
+    planche.crop((0, 0, L, y + h)).save(S + 'machines.webp', quality=82, method=6); print('planche', L, y + h)
+    open(R + '/src/amis/planche.json', 'w').write('{\n' + ',\n'.join(f'  "{k}": {json.dumps(v)}' for k, v in sorted(plan.items())) + '\n}\n')
+    # vue de loin, les machines font partie de l'image
+    ville.convert('RGB').resize((1200, 1402), Image.LANCZOS).save(R + '/public/3d/ville.webp', quality=66, method=6)
+    print(sum(os.path.getsize(S + f) for f in os.listdir(S)) // 1024, 'Ko à la demande,', os.path.getsize(R + '/public/3d/ville.webp') // 1024, 'Ko avec l\'app')
 if __name__ == '__main__':
     quoi = sys.argv[1]
     if quoi == 'assembler': assembler(); sys.exit()
     g = ouvrir(quoi != 'machines'); t = time.time()
     if quoi == 'machines':
         g.evaluate(places() + ';window.Carte = Carte')
-        for i in g.evaluate('Carte.MACHINES.map(q => q.id)'):
-            u = g.evaluate("async i => { const q = Carte.MACHINES.find(q => q.id === i), A = await Atelier.ouvrir(); return (await A.place({ ...q, vide: true, rect: Carte.rectDe(q), k: 2, n: 24 })).toDataURL() }", i); image(u).save(f'{R}/public/carte/{i}.webp', quality=82, method=6); print(i, flush=True)
+        l = g.evaluate('Carte.MACHINES.map(q => [q.id, Carte.rectDe(q), Carte.devant(q)])')
+        for i, r, z in l:
+            u = g.evaluate("async i => { const q = Carte.MACHINES.find(q => q.id === i), A = await Atelier.ouvrir(); return (await A.place({ ...q, vide: true, rect: Carte.rectDe(q), k: 2, n: 24 })).toDataURL() }", i); image(u).save(f'{BRUT}/machine-{i}.png'); print(i, flush=True)
+        json.dump([[i, r] for i, r, z in sorted(l, key=lambda a: a[2])], open(f'{BRUT}/machines.json', 'w'))
     if quoi == 'lieux':
         L = g.evaluate('Atelier.LIEUX'); os.makedirs(R + '/public/3d/lieux', exist_ok=True)
         for nom in (sys.argv[2].split(',') if len(sys.argv) > 2 else L):
