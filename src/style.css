@@ -1,7 +1,7 @@
 @font-face { font-family: 'Inter'; font-style: normal; font-display: swap; font-weight: 100 900; src: url('@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2') format('woff2'); }
 :root {
   color-scheme: dark;
-  --fond: #11283e; --profond: #0b1f33; --carte: #183a56; --touche: #23506f; --trait: #5786a6; --encre: #f4fbfa; --doux: #bfd1de; --turquoise: #3fd6cd; --jaune: #ffd21f; --alerte: #ffb4a8; --vert: #3ddc84;
+  --fond: #11283e; --profond: #0b1f33; --carte: #183a56; --touche: #23506f; --trait: #5786a6; --encre: #f4fbfa; --doux: #bfd1de; --turquoise: #3fd6cd; --jaune: #ffd21f; --alerte: #ffb4a8; --vert: #3ddc84; --rouge: #c2362c; --bord-rouge: #ff9a8f;
   --police: 'Inter', system-ui, sans-serif;
   --bas: env(safe-area-inset-bottom, 0px); --haut: env(safe-area-inset-top, 0px);
 }
@@ -101,7 +101,7 @@ nav a > span { max-width: 100%; padding: 0 3px; overflow: hidden; text-overflow:
 .principal:disabled { background: var(--carte); color: var(--doux); cursor: default; }
 .principal:active { filter: brightness(0.92); }
 .principal > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rouge { background: #c2362c; color: #fff; }
+.rouge { background: var(--rouge); color: #fff; }
 .secondaire { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-height: 50px; padding: 6px 14px; border: 1px solid var(--trait); border-radius: 14px; background: var(--touche); font-weight: 600; }
 .secondaire .icone { width: 19px; height: 19px; }
 .secondaire:disabled { opacity: 0.4; }
@@ -123,6 +123,19 @@ nav a > span { max-width: 100%; padding: 0 3px; overflow: hidden; text-overflow:
 .ligne { flex: 1; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 7px 14px; border: 0; background: none; text-align: left; }
 .compact .ligne { min-height: 46px; }
 .compact .compteur { min-height: 54px; }
+/* enlever par une touche longue : la ligne glisse, un carré rouge prend la place libre */
+.enlevable { position: relative; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.enlevable > :not(.enleve) { transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.ouverte > :not(.enleve) { transform: translateX(58px); }
+.enleve { position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: 64px; display: grid; place-items: center; padding: 0; border: 0; background: none; animation: venir 0.18s; }
+.enleve i { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--bord-rouge); border-radius: 13px; background: var(--rouge); color: #fff; }
+.enleve .icone { stroke-width: 2.8; }
+.fenetre { width: min(330px, calc(100vw - 32px)); margin: auto; padding: 0; border: 1px solid var(--trait); border-radius: 22px; background: var(--fond); color: var(--encre); }
+.fenetre[open] { animation: venir 0.16s; }
+.fenetre::backdrop { background: #04101cb3; animation: venir 0.16s; }
+.fenetre > div { display: grid; gap: 18px; padding: 20px 16px 16px; }
+.fenetre h2 { margin: 0; color: var(--encre); font-size: 19px; font-weight: 700; line-height: 1.3; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+.fenetre .rouge { border-color: var(--bord-rouge); background: var(--rouge); color: #fff; }
 /* beaucoup d'exercices : des lignes plus basses, pour tout voir d'un coup */
 .serree .ligne { min-height: 46px; padding-block: 4px; gap: 10px; }
 .serree .dessin:not(.petit) { width: 40px; height: 40px; }

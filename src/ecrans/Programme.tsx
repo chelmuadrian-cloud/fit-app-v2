@@ -13,13 +13,14 @@ import { aRedemander, cleGene, geneDe, nomGene } from '../donnees/genes'
 import { texteKg, versionMaison, type Hyrox } from '../donnees/hyrox'
 import { chauffes, ecart, PARTS_CHAUFFE, TEMPO, texteCote, texteNombre, type Preferences } from '../donnees/seance'
 import {
-  CARDIO_MINUTES, contenu, etatSemaine, joursDe, JOURS_SEMAINE, journee, nomCardio, nomCase, poserSeance, proposerJours, recuperation, seanceCardio, texteJours, type Case as CaseSemaine,
+  CARDIO_MINUTES, contenu, etatSemaine, joursDe, JOURS_SEMAINE, journee, nomCardio, nomCase, poserCardio, poserSeance, proposerJours, recuperation, seanceCardio, texteJours, type Case as CaseSemaine,
 } from '../donnees/semaine'
 import { aller, remplacerPar, retour } from '../navigation'
 import { Case, defile, Compteur, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
 import { LancerCourse } from './CourseHyrox'
 import { Dessin } from './Dessin'
 import { Nombre } from './Seance'
+import { Enlever, LigneEnlevable, lireEnlever, type AEnlever } from './Enlever'
 import { Exercices } from './Exercices'
 import { Marque } from './Genes'
 import { EtatCourse, MaCourse, NouvelHyrox } from './Hyrox'
@@ -53,7 +54,7 @@ export function Programme(props: Props) {
   const tous = tousLesProgrammes(d)
   const prog = tous.find((p) => p.id === ou)
   if (ou === 'nouveau' && nom === 'hyrox' && tous.length < LIMITES.programmes) return <NouvelHyrox profil={profil} cat={cat} genes={d.genes} nomVoulu={nomVoulu} noms={tous.map((p) => p.nom)} ajouter={props.ajouter} />
-  if (!prog) return <><Liste {...props} profil={profil} cat={cat} surHyrox={setNomVoulu} />{ou === 'nouveau' && tous.length > 0 && <Feuille titre="Nouveau programme" bouton="Annuler" fermer="programme"><Nouveau {...props} profil={profil} cat={cat} surHyrox={setNomVoulu} /></Feuille>}</>
+  if (!prog) return <><Liste {...props} profil={profil} cat={cat} surHyrox={setNomVoulu} ouvert={lireEnlever(props.page)} />{ou === 'nouveau' && tous.length > 0 && <Feuille titre="Nouveau programme" bouton="Annuler" fermer="programme"><Nouveau {...props} profil={profil} cat={cat} surHyrox={setNomVoulu} /></Feuille>}</>
   const c: Contexte = { ...props, profil, prog, cat, racine: `programme/${prog.id}` }
   const seance = prog.seances.find((s) => s.id === a)
   const ligne = seance?.exercices.find((l) => l.id === b)
@@ -71,7 +72,7 @@ export function Programme(props: Props) {
     const base = `${c.racine}/seance/${seance.id}`
     return (
       <>
-        <UneSeance key={seance.id} {...c} seance={seance} ordre={nom === 'seance' && b === 'ordre'} />
+        <UneSeance key={seance.id} {...c} seance={seance} ordre={nom === 'seance' && b === 'ordre'} ouvert={nom === 'seance' ? lireEnlever(props.page.slice(3)) : null} />
         {nom === 'ligne' && ligne && <UneLigne key={ligne.id} {...c} seance={seance} ligne={ligne} />}
         {nom === 'options' && ligne && <PlusLigne key={`o${ligne.id}`} {...c} seance={seance} ligne={ligne} />}
         {nom === 'charges' && ligne && <PoidsParSerie key={`c${ligne.id}`} {...c} seance={seance} ligne={ligne} />}
@@ -83,7 +84,7 @@ export function Programme(props: Props) {
   // le programme, et ses panneaux
   return (
     <>
-      <UnProgramme key={prog.id} {...c} />
+      <UnProgramme key={prog.id} {...c} ouvert={lireEnlever(props.page.slice(1))} />
       {nom === 'jour' && /^[0-6]$/.test(a ?? '') && <CeJour {...c} jour={Number(a)} />}
       {nom === 'cardio' && cardio && <UnCardio key={a} {...c} exercice={a} />}
       {nom === 'ajout' && <ChoisirCardio {...c} jour={/^[0-6]$/.test(a ?? '') ? Number(a) : undefined} />}
@@ -101,17 +102,18 @@ export const tousLesProgrammes = (d: Donnees): Prog[] => {
   return [...(d.programme ? [d.programme] : []), ...d.autres].sort((a, b) => (rang(a) < rang(b) ? -1 : 1))
 }
 
-function Liste(c: Props & { profil: Profil; cat: Catalogue; surHyrox: (nom: string) => void }) {
-  const { d, utiliser } = c
+function Liste({ ouvert, ...c }: Props & { profil: Profil; cat: Catalogue; surHyrox: (nom: string) => void; ouvert: AEnlever }) {
+  const { d, utiliser, supprimer } = c
   const l = tousLesProgrammes(d)
   if (!l.length) return <Ecran titre="Programme"><div className="milieu-page"><Nouveau {...c} /></div></Ecran>
+  const vise = ouvert && l.find((p) => p.id === ouvert.id)
   return (
     <Ecran titre="Programme" action={l.length < LIMITES.programmes ? <Rond n="plus" nom="Nouveau programme" vers="programme/nouveau" ton="fort" /> : undefined}>
       <ul className="programmes" role="radiogroup" aria-label="Programme suivi">
         {l.map((p) => {
           const oui = p.id === d.programme?.id
           return (
-            <li key={p.id} className={oui ? 'suivi' : ''}>
+            <LigneEnlevable key={p.id} id={p.id} nom={p.nom} base="programme" ouvert={ouvert} classe={oui ? 'suivi' : ''}>
               <button role="radio" aria-checked={oui} aria-label={`Suivre ${p.nom}`} className="coche" onClick={() => !oui && utiliser(p.id)}><span>{oui && <Icone n="fait" />}</span></button>
               <a href={`#/programme/${p.id}`}>
                 <span className="nom-prog"><b>{p.nom}</b>{oui && <em>Suivi</em>}</span>
@@ -120,10 +122,11 @@ function Liste(c: Props & { profil: Profil; cat: Catalogue; surHyrox: (nom: stri
                 </span>
                 <Icone n="droite" />
               </a>
-            </li>
+            </LigneEnlevable>
           )
         })}
       </ul>
+      <Enlever ouvert={ouvert} base="programme" nom={vise?.nom} enlever={() => vise && supprimer(vise)} />
     </Ecran>
   )
 }
@@ -159,8 +162,8 @@ function NomGarde({ nom, garder }: { nom: string; garder: (x: string) => void })
   }} />
 }
 
-function UnProgramme(c: Contexte) {
-  const { prog, cat, d, racine, profil, utiliser, sauter } = c
+function UnProgramme({ ouvert, ...c }: Contexte & { ouvert: AEnlever }) {
+  const { prog, cat, d, racine, profil, utiliser, sauter, changer } = c
   const suivi = d.programme?.id === prog.id, t = Date.now()
   const etats = suivi ? etatSemaine(prog, d.historique, d.sauts, t) : []
   const j = suivi && !d.encours ? journee(prog, d.historique, d.sauts, t) : null
@@ -172,14 +175,22 @@ function UnProgramme(c: Contexte) {
     return l.includes('aujourdhui') ? 'ce' : l.length > 0 && l.every((e) => e === 'fait' || e === 'passe') && l.includes('fait') ? 'fini' : ''
   }
   const rang = (cle: string, badge: ReactNode, nom: string, jours: number[], detail: string, vers: string, gene = 0) => (
-    <li key={cle}>
+    <LigneEnlevable key={cle} id={cle} nom={nom} base={racine} ouvert={ouvert}>
       <a className="ligne" href={`#/${racine}/${vers}`}>
         {badge ? <span className={`badge ${etatDe(cle)}`} aria-hidden="true">{etatDe(cle) === 'fini' ? <Icone n="fait" /> : badge}</span> : <Dessin id={cle} taille="petit" />}
         <span className="deux-lignes"><b>{nom}</b><small>{[detail, jours.length ? texteJours(jours) : ''].filter(Boolean).join(' · ')}{gene > 0 && <span className="marque"> · <Icone n="info" />{gene} à ménager</span>}</small></span>
         <Icone n="droite" />
       </a>
-    </li>
+    </LigneEnlevable>
   )
+  const nomDuCardio = (x: string) => nomCase(prog.plan.find((y) => 'cardio' in y && y.cardio === x)!, prog, cat)
+  // les mêmes effets, et les mêmes mots, que « Supprimer » dans une séance ou « Enlever » dans un cardio
+  const seanceVisee = prog.seances.find((s) => s.id === ouvert?.id), cardioVise = cardios.find((x) => x === ouvert?.id)
+  const enlever = () => {
+    if (seanceVisee) changer(enleverSeance(prog, seanceVisee.id), `« ${seanceVisee.nom} » supprimée.`)
+    else if (cardioVise) changer(poserCardio(prog, cardioVise, 0, [], t), `${nomCardio(cat.get(cardioVise)!.nom)} enlevé.`)
+    retour(racine)
+  }
   return (
     <Ecran titre={prog.nom} retour="programme" classe="compact" action={<Rond n="points" nom="Options du programme" vers={`${racine}/plus`} />}
       pied={ce && <a className="principal" href={`#/${racine}/lancer/${id(ce)}`}><Icone n="jouer" /><span>{nomCase(ce, prog, cat)}</span></a>}>
@@ -198,10 +209,11 @@ function UnProgramme(c: Contexte) {
       {(prog.seances.length > 0 || cardios.length > 0) && (
         <ul className={`liste ${prog.seances.length + cardios.length > 3 ? 'serree' : ''}`}>
           {prog.seances.map((s) => rang(s.id, lettre(prog, s.id), s.nom, joursDe(prog, { seance: s.id }), s.exercices.length ? `${minutes(s, cat)}\u00a0min` : 'Vide', `seance/${s.id}`, s.exercices.filter((l) => geneDe(cat.get(l.exercice)!, d.genes)).length))}
-          {cardios.map((x) => rang(x, null, nomCase(prog.plan.find((y) => 'cardio' in y && y.cardio === x)!, prog, cat), joursDe(prog, { cardio: x }), '', `cardio/${x}`))}
+          {cardios.map((x) => rang(x, null, nomDuCardio(x), joursDe(prog, { cardio: x }), '', `cardio/${x}`))}
           {prog.hyrox && <CourseComplete {...c} />}
         </ul>
       )}
+      <Enlever ouvert={ouvert} base={racine} nom={seanceVisee?.nom ?? (cardioVise && nomDuCardio(cardioVise))} enlever={enlever} />
       <div className="deux">
         {prog.seances.length < LIMITES.seances && <a className="secondaire" href={`#/${racine}/creer`}><Icone n="plus" />Séance</a>}
         <a className="secondaire" href={`#/${racine}/ajout`}><Icone n="plus" />Cardio</a>
@@ -264,10 +276,11 @@ function Lancer({ d, prog, cat, seance: s, cardio, fermer, demarrer, changerPref
   )
 }
 
-function UneSeance({ prog, cat, seance: s, changer, d, racine, ordre }: Contexte & { seance: Seance; ordre: boolean }) {
+function UneSeance({ prog, cat, seance: s, changer, d, racine, ordre, ouvert }: Contexte & { seance: Seance; ordre: boolean; ouvert: AEnlever }) {
   const base = `${racine}/seance/${s.id}`
   const n = s.exercices.length
   const jours = joursDe(prog, { seance: s.id }), t = Date.now()
+  const visee = s.exercices.find((l) => l.id === ouvert?.id), nomVise = visee && cat.get(visee.exercice)!.nom
   const bouger = (i: number, v: number) => changer(changerSeance(prog, s.id, (y) => ({ ...y, exercices: deplacer(y.exercices, i, v) })))
   return (
     <Ecran fixe titre={s.nom} retour={ordre ? base : racine} classe="compact"
@@ -279,19 +292,19 @@ function UneSeance({ prog, cat, seance: s, changer, d, racine, ordre }: Contexte
         {s.exercices.map((l, i) => {
           const e = cat.get(l.exercice)!
           const texte = <><Dessin id={e.id} /><span className="deux-lignes"><b>{e.nom}{n > 5 && <Marque t={geneDe(e, d.genes)} court />}</b><small>{texteLigne(l, e, poidsPropose(l, e, d, t, cat))}</small>{n <= 5 && <Marque t={geneDe(e, d.genes)} />}</span></>
-          return (
-            <li key={l.id}>
-              {ordre ? (
-                <>
-                  <span className="ligne">{texte}</span>
-                  <button className="rond" aria-label={`Monter ${e.nom}`} disabled={i === 0} onClick={() => bouger(i, i - 1)}><Icone n="haut" /></button>
-                  <button className="rond" aria-label={`Descendre ${e.nom}`} disabled={i === n - 1} onClick={() => bouger(i, i + 1)}><Icone n="bas" /></button>
-                </>
-              ) : <a className="ligne" href={`#/${racine}/ligne/${s.id}/${l.id}`}>{texte}<Icone n="droite" /></a>}
-            </li>
-          )
+          if (ordre) {
+            return (
+              <li key={l.id}>
+                <span className="ligne">{texte}</span>
+                <button className="rond" aria-label={`Monter ${e.nom}`} disabled={i === 0} onClick={() => bouger(i, i - 1)}><Icone n="haut" /></button>
+                <button className="rond" aria-label={`Descendre ${e.nom}`} disabled={i === n - 1} onClick={() => bouger(i, i + 1)}><Icone n="bas" /></button>
+              </li>
+            )
+          }
+          return <LigneEnlevable key={l.id} id={l.id} nom={e.nom} base={base} ouvert={ouvert}><a className="ligne" href={`#/${racine}/ligne/${s.id}/${l.id}`}>{texte}<Icone n="droite" /></a></LigneEnlevable>
         })}
       </ul>
+      <Enlever ouvert={ouvert} base={base} nom={visee && nomVise} enlever={() => { if (visee) changer(enleverLigne(prog, s.id, visee.id), `${nomVise} enlevé.`); retour(base) }} />
       {!ordre && n < LIMITES.exercices && <a className="secondaire" href={`#/${racine}/ajouter/${s.id}`}><Icone n="plus" />Exercices</a>}
     </Ecran>
   )
