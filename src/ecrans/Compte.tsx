@@ -152,7 +152,7 @@ function Surnom({ c }: { c: Connexion }) {
   return (
     <Feuille titre="Surnom" bouton="Annuler" fermer={ICI} pied={<button className="principal" disabled={!x || x === c.compte.surnom || occupe} onClick={() => void faire(() => changerSurnom(c.compte.id, x), () => retour(ICI))}>{occupe ? 'Un instant…' : 'Changer'}</button>}>
       <ChampSurnom valeur={surnom} changer={setSurnom} />
-      <p className="petit-texte">Tes amis le voient aussi.</p>
+      <p className="petit-texte">Les personnes de ta ville le voient aussi.</p>
       <Erreur>{erreur}</Erreur>
     </Feuille>
   )
@@ -388,13 +388,13 @@ export function TesDonnees() {
   const p = (titre: string, texte: ReactNode) => <div><h3>{titre}</h3><p>{texte}</p></div>
   return (
     <div className="tes-donnees">
-      {p('Ce qui est gardé', 'Tes séances avec tes notes, programmes, exercices créés, réponses du profil, achats et trophées. Ton surnom, que tu peux changer, tes amis, tes bravos, tes dates de création et d’accord, tes téléphones connectés. De tes codes, seulement une empreinte illisible. Ni e-mail, ni nom.')}
-      {p('Tes amis', 'Seulement si vous avez dit oui tous les deux. Ils voient ton surnom, ton personnage, tes trophées (ceux de force aussi) et tes cinq dernières séances : le jour, les exercices et le nombre de séries, ou le sport et sa durée. Jamais l’endroit, les poids d’une séance, tes notes, tes gênes, ton âge ni ton poids. Tu choisis ce que tu montres. Tu peux te cacher ou retirer quelqu’un à tout moment.')}
+      {p('Ce qui est gardé', 'Tes séances avec tes notes, programmes, exercices créés, réponses du profil, achats et trophées. Ton surnom, que tu peux changer, les personnes de ta ville, tes bravos, tes dates de création et d’accord, tes téléphones connectés. De tes codes, seulement une empreinte illisible. Ni e-mail, ni nom.')}
+      {p('Ta ville', 'Seulement si vous avez dit oui tous les deux. Les personnes de ta ville voient ton surnom, ton personnage, tes trophées (ceux de force aussi) et tes cinq dernières séances : le jour, les exercices et le nombre de séries, ou le sport et sa durée. Jamais l’endroit, les poids d’une séance, tes notes, tes gênes, ton âge ni ton poids. Tu choisis ce que tu montres. Tu peux te cacher ou retirer quelqu’un à tout moment.')}
       {p('Âge, taille et poids', 'Ils restent sur ton téléphone, sauf si tu choisis de les envoyer. Tes gênes et douleurs, elles, ne partent jamais.')}
       {p('Après un code faux', 'Une empreinte de ton adresse internet, effacée sous deux jours.')}
       {p('Où', 'Chez Cloudflare. La base est dans l’Union européenne ; les demandes passent par leur réseau, qui est mondial.')}
-      {p('Pourquoi', 'Retrouver tes séances sur tous tes téléphones, et tes amis. Ni publicité, ni statistiques, rien n’est vendu.')}
-      {p('Qui peut voir', 'Toi. Tes amis, seulement ce qui est écrit plus haut. La personne qui gère l’app : l’app lui montre ton surnom et ton nombre de téléphones, mais elle peut techniquement lire toute la base, donc tes séances.')}
+      {p('Pourquoi', 'Retrouver tes séances sur tous tes téléphones, et les personnes que tu connais. Ni publicité, ni statistiques, rien n’est vendu.')}
+      {p('Qui peut voir', 'Toi. Les personnes de ta ville, seulement ce qui est écrit plus haut. La personne qui gère l’app : l’app lui montre ton surnom et ton nombre de téléphones, mais elle peut techniquement lire toute la base, donc tes séances.')}
       {p('Ce que tu supprimes', 'Une séance ou un programme supprimé ou remplacé reste récupérable 30 jours, puis s’efface. Un bravo s’efface après deux mois.')}
       {p('Partir', 'Dans Compte, tu peux exporter ou supprimer à tout moment. Tout part aussitôt, sauf l’historique technique de la base, gardé 7 jours.')}
     </div>
@@ -413,7 +413,7 @@ function EcranAmis({ page }: { page: string[] }) {
     <>
       <Ecran titre="Comptes" retour={ICI} classe="compact">
         <Erreur>{erreur}</Erreur>
-        {l && !l.comptes.length && !l.invitations.length && <Vide n="partager" action={<a className="secondaire" href="#/salle/amis">Mes amis</a>}>Personne pour l’instant. On invite depuis « Mes amis ».</Vide>}
+        {l && !l.comptes.length && !l.invitations.length && <Vide n="partager" action={<a className="secondaire" href="#/salle/amis">Ma ville</a>}>Personne pour l’instant. On invite depuis « Ma ville ».</Vide>}
         {!!l?.comptes.length && <ul className="liste">{l.comptes.map((x) => <Ligne key={x.id} nom={x.surnom} valeur={x.appareils ? `${x.appareils} téléphone${x.appareils > 1 ? 's' : ''}` : 'Déconnecté'} vers={`${racine}/${x.id}`} />)}</ul>}
         {!!l?.invitations.length && <><h2>Invitations en attente</h2><ul className="liste">{l.invitations.map((x) => <Ligne key={x.id} nom={x.surnom} valeur={`Jusqu’au ${dateCourte(x.expireLe)}`} vers={`${racine}/${x.id}`} />)}</ul></>}
       </Ecran>
@@ -440,9 +440,9 @@ export function Inviter({ fermer, fini, creer, children }: { fermer: string; fin
     )
   }
   return (
-    <Feuille titre="Inviter" bouton="Annuler" fermer={fermer} pied={<button className="principal" disabled={!surnom.trim() || occupe} onClick={() => void faire(() => creer(surnom.trim(), code.current), () => { setFait(true); fini() })}>{occupe ? 'Un instant…' : 'Créer le code'}</button>}>
+    <Feuille titre="Inviter une personne" bouton="Annuler" fermer={fermer} pied={<button className="principal" disabled={!surnom.trim() || occupe} onClick={() => void faire(() => creer(surnom.trim(), code.current), () => { setFait(true); fini() })}>{occupe ? 'Un instant…' : 'Créer le code'}</button>}>
       <ChampSurnom valeur={surnom} changer={setSurnom} />
-      <p className="petit-texte">Pour le reconnaître. Un prénom ou un surnom suffit.</p>
+      <p className="petit-texte">Pour la reconnaître. Un prénom ou un surnom suffit.</p>
       {children}
       <Erreur>{erreur}</Erreur>
     </Feuille>
