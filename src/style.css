@@ -569,6 +569,15 @@ a.manque { grid-template-columns: 1fr auto; min-height: 58px; padding-right: 12p
 
 /* ---- Soutenir l'app ---- */
 .i-merci { color: var(--jaune); }
+/* la seule fenêtre qui ne ressemble pas aux autres : une case de manga. Tout est visible sans animation ; le mouvement ne joue qu'à l'ouverture */
+.case-merci { display: block; width: 100%; max-width: 420px; justify-self: center; font-family: 'Inter Variable', Inter, sans-serif; user-select: none; -webkit-user-select: none; }
+.case-merci .mascotte { transform-box: fill-box; transform-origin: 50% 100%; animation: hop 0.62s 0.26s cubic-bezier(0.3, 0, 0.3, 1) both; }
+.case-merci mask path { stroke-dasharray: 1.02 1.02; animation: signer 0.2s linear both; }
+@keyframes hop { 0%, 100% { transform: none; } 16% { transform: scale(1.05, 0.93); } 46% { transform: translateY(-17px) scale(0.97, 1.04); } 74% { transform: scale(1.04, 0.95); } 88% { transform: scale(0.99, 1.01); } }
+@keyframes signer { from { stroke-dashoffset: 1.02; } to { stroke-dashoffset: 0; } }
+.don { display: grid; gap: 2px; }
+.don p { margin: 0; color: var(--doux); text-wrap: pretty; }
+.don p:first-child { font-size: 19px; font-weight: 700; color: var(--encre); }
 
 /* ---- La carte commune ---- */
 .avec-carte .corps { position: relative; padding: 0; gap: 0; overflow: hidden; }

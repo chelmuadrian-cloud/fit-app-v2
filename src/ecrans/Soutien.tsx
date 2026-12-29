@@ -1,3 +1,4 @@
+import { MERCI, TAILLE_MERCI } from '../dessin-merci'
 import { SOUTIEN } from '../identite'
 import { Feuille, Icone, Ligne } from './Cadre'
 
@@ -7,7 +8,10 @@ export const LigneSoutien = () => <ul className="liste"><Ligne nom="Soutenir l�
 /** Le lien ouvre TWINT sur le téléphone, ou un code à scanner sur un ordinateur. La personne y voit à qui elle donne, et choisit. */
 export const Soutenir = () => (
   <Feuille titre="Soutenir l’app" bouton="Fermer" fermer="moi" pied={<a className="principal" href={SOUTIEN} target="_blank" rel="noopener noreferrer">Ouvrir TWINT</a>}>
-    <p className="centre">Merci d’utiliser l’app. Si tu veux aider à la faire vivre, un petit geste suffit.</p>
-    <p className="centre petit-texte">C’est libre, et rien ne change dans l’app.</p>
+    <svg className="case-merci" viewBox={TAILLE_MERCI} role="img" aria-label="Merci d’utiliser Fit App ! Signé A.C." dangerouslySetInnerHTML={{ __html: MERCI }} />
+    <div className="don">
+      <p>Tu souhaites faire un don ?</p>
+      <p>C’est libre, et tu n’auras pas plus de points.</p>
+    </div>
   </Feuille>
 )

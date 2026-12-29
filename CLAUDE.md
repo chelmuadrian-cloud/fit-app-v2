@@ -43,6 +43,7 @@ Lire `docs/SUIVI.md` au début de chaque séance, dire en 3 lignes où on en est
 - « Par muscle » (`src/ecrans/ParMuscle.tsx`, `src/toucher-muscle.ts`) : le corps et le contour des muscles se refont avec `python3 outils/dessins/muscles.py`. Une nouvelle famille ou partie s'ajoute dans `REGIONS`.
 - Avis sur l'app : `src/compte/avis.ts` (ce qui part, partagé avec le serveur), `src/compte/mes-avis.ts` (file d'attente du téléphone), `src/ecrans/Retours.tsx` ; côté serveur `serveur/src/avis.ts`. Seul l'administrateur les lit. À ne pas confondre avec l'avis sur une série (`src/ecrans/Avis.tsx`).
 - Gênes et douleurs (`src/donnees/genes.ts`) : données de santé, jamais dans `LISTES` ni sur le serveur. Un nouvel exercice du catalogue s'ajoute aussi aux zones qu'il sollicite. L'image du corps et la place des zones (`src/corps.ts`) se refont avec `python3 outils/dessins/corps.py`.
+- « Soutenir l'app » : la seule fenêtre à part, une case de manga voulue par le propriétaire. Le dessin (`src/dessin-merci.ts`) se refait avec `python3 outils/dessins/merci.py`, le mouvement est dans `style.css`. Les mains restent des poings fermés : aucun doigt levé.
 - Essai local : dans `serveur/`, `npx wrangler d1 migrations apply fit-app-v2 --local`, puis `npx wrangler dev --var ORIGINES:http://localhost:5173 --var CODE_ADMIN:` suivi de 16 signes ; et `VITE_SERVEUR=http://localhost:8787 npm run dev`.
 
 ## Interface

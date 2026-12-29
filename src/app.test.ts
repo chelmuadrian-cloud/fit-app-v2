@@ -6,6 +6,7 @@ import { EXERCICES } from './donnees/exercices'
 import { PERSONNAGES } from './donnees/profil'
 import { A_LA_DEMANDE, ecrireServiceWorker } from './hors-ligne/modele'
 import { lireEnlever } from './ecrans/Enlever'
+import { MERCI } from './dessin-merci'
 import { ADRESSE, CHEMIN, NOM, SOUTIEN } from './identite'
 import { comparer, lireAdresse } from './navigation'
 import { ETAPES_INSTALLATION, quelTelephone } from './telephone'
@@ -61,6 +62,17 @@ describe('installation', () => {
     const ecran = readFileSync('src/ecrans/Soutien.tsx', 'utf8')
     expect(ecran).toContain('rel="noopener noreferrer"')
     expect(ecran + SOUTIEN).not.toMatch(/07[5-9][ \d]{7,}/)
+    // le don ne donne rien, et la fenêtre le dit
+    expect(ecran).toContain('C’est libre, et tu n’auras pas plus de points.')
+  })
+  it('la case de manga ne va rien chercher ailleurs, et la signature se voit même sans animation', () => {
+    expect(MERCI).not.toMatch(/https?:|<script|<image|href|\son\w+=/)
+    expect(MERCI.match(/<mask /g)).toHaveLength(7)
+    // chaque morceau appelé existe, et rien d'autre dans l'app ne porte son nom
+    for (const [, id] of MERCI.matchAll(/url\(#([\w-]+)\)/g)) expect(MERCI).toContain(`id="${id}"`)
+    for (const [, id] of MERCI.matchAll(/ id="([\w-]+)"/g)) expect(id).toMatch(/^merci-/)
+    // cachée seulement par l'animation : « moins d'animations » la laisse entière
+    expect(readFileSync('src/style.css', 'utf8').match(/stroke-dashoffset: 1\.02/g)).toHaveLength(1)
   })
   it('le manifeste reste sous le chemin de l’app et ses icônes existent', () => {
     const m = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'))
