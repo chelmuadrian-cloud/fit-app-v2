@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { accepterAmis, actualiser, annulerInvitation, changerChoix, dejaBravo, direBravo, inviterAmi, rejoindre, retirerAmi, useCercle, type Ami, type Cercle } from '../amis/cercle'
+import { accepterAmis, actualiser, annulerInvitation, changerChoix, dejaBravo, direBravo, retirerAmi, useCercle, type Ami, type Cercle } from '../amis/cercle'
 import { placer, type Quelquun } from '../amis/carte'
 import { preparer } from '../amis/images-carte'
 import { cleDe, lookVu, maVitrine, ouVoir, quandVu, quoiVu, REPOS, reposDe, trophesDe } from '../amis/ma-vitrine'
 import type { Choix, SeanceVue } from '../amis/vitrine'
 import { SPORT_NOM } from '../atelier'
 import { MESSAGES, raison, SERVEUR, useConnexion, useCoupe, type Connexion } from '../compte/client'
-import { ACCORD_AMIS, ACCORD_SYNCHRO, ecrireCode, lireCode } from '../compte/codes'
+import { ACCORD_AMIS, ACCORD_SYNCHRO } from '../compte/codes'
 import type { Donnees } from '../donnees/base'
 import { catalogue } from '../donnees/exercices'
 import { dateCourte, parDate } from '../donnees/progres'
@@ -16,7 +16,8 @@ import { Etoiles, NiveauEtoiles } from './Boutique'
 import { Bulle } from './Bulle'
 import { Carte } from './Carte'
 import { Case, Ecran, Feuille, Icone, Ligne, Segments, Vide } from './Cadre'
-import { ChampCode, Erreur, Inviter, TesDonnees, useDemande } from './Compte'
+import { Erreur, nomInvitation, TesDonnees, useDemande } from './Compte'
+import { Inviter, LienRecu } from './Inviter'
 import { CADRAGES, Portrait } from './Portrait'
 import { Medaille } from './Trophees'
 
@@ -80,19 +81,12 @@ export function MesAmis({ d, page, titre }: { d: Donnees; page: string[]; titre:
         <ul className="rangee">
           <li><a href={`#/${ICI}/inviter`}><span className="visage plus"><Icone n="plus" /></span><b>Inviter</b></a></li>
           {amis.map((a) => <li key={a.id}>{poses.some((q) => q.id === a.id) ? <button type="button" onClick={() => setCentre({ id: a.id, n: Date.now() })}><Visage a={a} /><b>{a.surnom}</b><small>{court(a)}</small></button> : <a href={`#/${ICI}/ami/${a.id}`}><Visage a={a} /><b>{a.surnom}</b><small>{court(a)}</small></a>}</li>)}
-          {cercle?.invitations.map((x) => <li key={x.id}><a href={`#/${ICI}/attente/${x.id}`}><span className="visage vide-visage" aria-hidden="true">{x.surnom.slice(0, 1).toUpperCase()}</span><b>{x.surnom}</b><small>Invité</small></a></li>)}
+          {cercle?.invitations.map((x) => <li key={x.id}><a href={`#/${ICI}/attente/${x.id}`}><span className="visage vide-visage" aria-hidden="true">{x.surnom === 'Invité' ? '?' : x.surnom.slice(0, 1).toUpperCase()}</span><b>{x.surnom === 'Invité' ? 'En attente' : x.surnom}</b><small>{x.surnom === 'Invité' ? dateCourte(x.expireLe - 14 * 86_400_000).slice(0, -3) : 'Invité'}</small></a></li>)}
           {cercle && !cercle.amis.length && !cercle.invitations.length && <li className="mot">Vous vous verrez ici dès que la personne aura dit oui.</li>}
         </ul>
       </Ecran>
-      {page[0] === 'inviter' && (
-        <Inviter fermer={ICI} fini={() => {}} creer={inviterAmi}>
-          <ul className="liste">
-            {c.compte.surnom === 'Moi' && <Ligne nom="On te verra sous le nom « Moi »" valeur="Changer" vers="moi/compte/surnom" />}
-            <Ligne nom="J’ai reçu un code" vers={`${ICI}/code`} />
-          </ul>
-        </Inviter>
-      )}
-      {page[0] === 'code' && <Rejoindre />}
+      {page[0] === 'inviter' && <Inviter fermer={ICI} moi={c.compte.surnom === 'Moi'} />}
+      {page[0] === 'code' && <LienRecu fermer={ICI} />}
       {cercle && page[0] === 'montrer' && <Montrer d={d} x={cercle} surnom={c.compte.surnom} />}
       {cercle && ami && <Profil key={ami.id} a={ami} x={cercle} d={d} />}
       {attente && <Attente i={attente} />}
@@ -191,23 +185,9 @@ const enNoms = (l: string[]) => (l.length > 2 ? `${l.slice(0, 2).join(', ')}, +$
 function Attente({ i }: { i: Cercle['invitations'][number] }) {
   const { occupe, erreur, faire } = useDemande()
   return (
-    <Feuille titre={i.surnom} bouton="Fermer" fermer={ICI} pied={<button className="principal rouge" disabled={occupe} onClick={() => void faire(() => annulerInvitation(i.id), () => retour(ICI))}>Annuler l’invitation</button>}>
-      <p>Son code marche jusqu’au {dateCourte(i.expireLe)}.</p>
+    <Feuille titre={nomInvitation(i)} bouton="Fermer" fermer={ICI} pied={<button className="principal rouge" disabled={occupe} onClick={() => void faire(() => annulerInvitation(i.id), () => retour(ICI))}>Annuler l’invitation</button>}>
+      <p>Le lien marche jusqu’au {dateCourte(i.expireLe)}, ou jusqu’à ce que quelqu’un s’en serve.</p>
       <p className="petit-texte">Il n’est plus affiché. Perdu ? Annule, puis invite à nouveau.</p>
-      <Erreur>{erreur}</Erreur>
-    </Feuille>
-  )
-}
-
-/** J'ai déjà un compte et un ami m'a envoyé un code : le taper, c'est dire oui. */
-function Rejoindre() {
-  const [texte, setTexte] = useState(''), [ami, setAmi] = useState('')
-  const { occupe, erreur, faire } = useDemande(), code = lireCode(texte, 'invitation')
-  if (ami) return <Feuille titre="C’est fait" fermer={ICI}><Vide n="amis">{ami} et toi, vous vous voyez maintenant.</Vide></Feuille>
-  return (
-    <Feuille titre="J’ai un code" bouton="Annuler" fermer={ICI} pied={<button className="principal" disabled={!code || occupe} onClick={() => void faire(async () => setAmi((await rejoindre(code!)).surnom))}>{occupe ? 'Un instant…' : 'Dire oui'}</button>}>
-      <ChampCode genre="invitation" valeur={texte} changer={setTexte} />
-      <p className="petit-texte">Colle le message reçu en entier, ou tape le code{texte ? '' : `, comme ${ecrireCode('ABCD1234EFGH5678')}`}.</p>
       <Erreur>{erreur}</Erreur>
     </Feuille>
   )

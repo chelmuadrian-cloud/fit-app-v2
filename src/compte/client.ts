@@ -133,6 +133,8 @@ async function avecCompte<T = object>(methode: string, chemin: string, corps?: o
 }
 
 /* ---- Entrer ---- */
+/** Qui a envoyé ce lien. Le regarder ne l'use pas. null : personne, c'est le tout premier compte. */
+export const lireInvitation = async (invitation: string) => (await appeler<{ de: { id: string; surnom: string } | null }>('POST', '/v1/invitation', { invitation })).de
 /** Le code de secours est fabriqué ici et gardé avant l'envoi : si la réponse se perd, la même invitation retrouve le compte déjà créé. */
 export const inscrire = (invitation: string, surnom?: string): Promise<void> => seul(async () => {
   const avant = (await lireCle(ATTENTE)) as { invitation: string; secours: string } | undefined
@@ -243,7 +245,7 @@ export type CercleRecu = { amis: { id: string; surnom: string; depuis: number; v
 export const lireCercle = (pour: string) => avecCompte<CercleRecu>('GET', '/v1/cercle', undefined, pour)
 export const montrerVitrine = (pour: string, vitrine: object) => avecCompte('POST', '/v1/cercle/vitrine', { compte: pour, vitrine }, pour)
 export const cacherVitrine = (pour: string) => avecCompte('DELETE', '/v1/cercle/vitrine', undefined, pour)
-export const inviterAmi = (surnom: string, invitation: string, pour: string) => avecCompte('POST', '/v1/cercle/invitations', { surnom, invitation }, pour)
+export const inviterAmi = (invitation: string, pour: string) => avecCompte<{ expireLe: number }>('POST', '/v1/cercle/invitations', { invitation }, pour)
 export const annulerMonInvitation = (id: string, pour: string) => avecCompte('DELETE', `/v1/cercle/invitations/${id}`, undefined, pour)
 export const rejoindreAmi = (invitation: string, pour: string) => avecCompte<{ ami: { id: string; surnom: string } }>('POST', '/v1/cercle/rejoindre', { invitation }, pour)
 export const retirerMonAmi = (id: string, pour: string) => avecCompte('DELETE', `/v1/cercle/amis/${id}`, undefined, pour)

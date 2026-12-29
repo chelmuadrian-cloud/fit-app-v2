@@ -3,7 +3,7 @@
  * Il ne crée, ne renvoie et ne garde aucun code en clair : l'app les fabrique, il n'en garde que l'empreinte.
  */
 import { ACCORD_AMIS, ACCORD_SYNCHRO, lireCode, SURNOM_MAX, type Genre } from '../../src/compte/codes.ts'
-import { annulerMonInvitation, bravo, cacher, effacerCercle, inviterAmi, lier, lireCercle, montrer as montrerVitrine, nettoyerCercle, rejoindre, retirer } from './cercle.ts'
+import { annulerMonInvitation, bravo, cacher, effacerCercle, inviterAmi, lier, lireCercle, lireInvitation, montrer as montrerVitrine, nettoyerCercle, rejoindre, retirer } from './cercle.ts'
 import { compterAvis, effacerAvis, envoyerAvis, lireLesAvis, marquerLus, mesAvis, supprimerAvis, traiterAvis } from './avis.ts'
 import { ajouterCle, connexionCle, effacerCles, enleverCle, lireCles, mesCles, nettoyerDefis, noterSecours, poserDefi } from './cles.ts'
 import { enleverSoutien, lireSoutien, poserSoutien } from './soutien.ts'
@@ -271,6 +271,7 @@ async function retirerAmi(c: Contexte) {
 export type Route = { methode: 'GET' | 'POST' | 'DELETE'; chemin: string; qui: 'tous' | 'compte' | 'admin'; faire: (c: Contexte) => Promise<object>; synchro?: true; cercle?: true; max?: number }
 export const ROUTES: Route[] = [
   { methode: 'GET', chemin: '/v1/etat', qui: 'tous', faire: async () => ({ ok: true }) },
+  { methode: 'POST', chemin: '/v1/invitation', qui: 'tous', faire: lireInvitation },
   { methode: 'POST', chemin: '/v1/inscription', qui: 'tous', faire: inscription },
   { methode: 'POST', chemin: '/v1/connexion', qui: 'tous', faire: connexion },
   { methode: 'POST', chemin: '/v1/connexion/defi', qui: 'tous', faire: poserDefi },

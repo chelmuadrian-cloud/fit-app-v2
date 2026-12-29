@@ -3,9 +3,9 @@
 ## Où on en est
 Fit App est l'app officielle (décision du 29 décembre 2026) : tous les changements se font ici. L'ancienne, `fit-app`, ne change plus et reste en ligne le temps que chacun passe à celle-ci avec sa sauvegarde ; ne pas la supprimer sans l'accord du propriétaire. Il est encore seul sur la nouvelle : il dira quand il la partage.
 
-Lot 1, parties 1 à 6 : en ligne le 29 décembre 2026, versions 2.17.0 à 2.24.0. Lot « Sur mesure » : en ligne le même jour, versions 2.25.0 à 2.31.0, puis 2.32.0 après son premier essai. Adresse https://fit.chelmu.ch : version 2.33.0, puis 2.33.1 (icônes jaunes après un rechargement). Essai de la clé d'accès : version 2.34.0, réussi sur l'Android du propriétaire, à retirer après l'essai sur iPhone. Compte avec la clé : version 2.35.0. Aucune pull request de fonction en attente. Serveur : https://fit-app-v2.fit-app-on.workers.dev. Version d'essai, en pause : https://fit-app-essai.fit-app-on.workers.dev.
+Lot 1, parties 1 à 6 : en ligne le 29 décembre 2026, versions 2.17.0 à 2.24.0. Lot « Sur mesure » : en ligne le même jour, versions 2.25.0 à 2.31.0, puis 2.32.0 après son premier essai. Adresse https://fit.chelmu.ch : version 2.33.0, puis 2.33.1 (icônes jaunes après un rechargement). Essai de la clé d'accès : version 2.34.0, réussi sur l'Android du propriétaire, à retirer après l'essai sur iPhone. Compte avec la clé : version 2.35.0. Lien d'invitation : version 2.36.0. Aucune pull request de fonction en attente. Serveur : https://fit-app-v2.fit-app-on.workers.dev. Version d'essai, en pause : https://fit-app-essai.fit-app-on.workers.dev.
 
-Prochaine étape, accord donné le 29 décembre 2026 pour la suite du lot 2, fusions et mises en ligne comprises : le lien d'invitation, puis la sauvegarde. Reste un essai de la clé sur iPhone (Safari, puis l'app installée), et le lien TWINT Pro que le propriétaire donnera.
+Prochaine étape, accord donné le 29 décembre 2026 pour la suite du lot 2, fusions et mises en ligne comprises : la sauvegarde. Reste un essai de la clé sur iPhone (Safari, puis l'app installée), et le lien TWINT Pro que le propriétaire donnera.
 
 À confirmer par le propriétaire sur son téléphone :
 - l'ouverture (version 2.22.0) : pas de carré autour du drapeau, et le passage de l'écran d'Android à l'animation ne se voit pas ; réinstaller l'app si l'ancienne icône reste ;
@@ -33,7 +33,7 @@ Prochaine étape, accord donné le 29 décembre 2026 pour la suite du lot 2, fus
 | Lot 1 | Touche longue, programmes, aperçu, 24 sports, « Ma ville », nom et ouverture, avis, licence (2.17 à 2.24) | en ligne |
 | Sur mesure | Supersets et « 2 × », muscles précis, 27 exercices, choix par muscle, planning à la date, drop set (2.25 à 2.31) | en ligne |
 | Lot 2, adresse | https://fit.chelmu.ch à la place de `github.io/fit-app-v2/` (2.33) | en ligne |
-| Lot 2 | Compte avec la clé (2.35), invitations par un lien, sauvegarde, puis le soutien par un lien TWINT Pro | en cours |
+| Lot 2 | Compte avec la clé (2.35), invitations par un lien (2.36), sauvegarde, puis le soutien par un lien TWINT Pro | en cours |
 | Lot 3 | La nouvelle carte et ses lieux | à faire |
 
 fit-app est partagée avec les amis du propriétaire, qui donnent leurs avis par WhatsApp. Elle ne reçoit plus que ce qu'il demande (dernière version : 0.17.0). Pour reprendre une correction ici : fusionner `main` de fit-app dans une branche, puis fusionner la pull request avec un commit de fusion, pas en « squash », pour garder les deux historiques reliés.
@@ -100,7 +100,7 @@ Avis après une série (demande du 28 décembre 2026, version 2.7.0, format 12) 
 - Objectifs : autant qu'on veut, un par exercice (24 possibles), une ligne chacun. Les conseils (« pas dans ton programme », étape plus proche) sont dans le panneau de l'objectif. « Me peser » est dans la page Poids. Une app d'avant le format 12 attend sa mise à jour, sans rien écraser.
 
 Étape D, règles validées le 28 décembre 2026 :
-- Inviter : un bouton « Partager » qui envoie les étapes, le lien et le code par WhatsApp ou une autre app (`src/compte/invitation.ts`). Le message collé en entier dans l'app suffit : elle y retrouve le code. Le code n'est pas dans le lien : sur iPhone, l'app installée n'a pas les données de Safari, il faut donc l'installer avant d'entrer le code. Le même bouton envoie un nouveau code de secours.
+- (Jusqu'à la version 2.35.) Inviter : un bouton « Partager » qui envoie les étapes, le lien et le code par WhatsApp ou une autre app (`src/compte/invitation.ts`). Le message collé en entier dans l'app suffit : elle y retrouve le code. Le code n'est pas dans le lien : sur iPhone, l'app installée n'a pas les données de Safari, il faut donc l'installer avant d'entrer le code. Le même bouton envoie un nouveau code de secours.
 - L'accueil propose « J'ai un code », qui mène aux deux sortes de codes.
 - « Quoi de neuf » : une carte de 3 lignes au plus, montrée une fois après une mise à jour, dans Ma salle, jamais pendant une séance ni à quelqu'un qui découvre l'app.
 - Les avis arrivaient par WhatsApp ; depuis la version 2.23.0, ils s'écrivent dans l'app (voir « Lot 1 »).
@@ -226,6 +226,11 @@ Lot « Sur mesure » (plan validé le 29 décembre 2026) :
 - Clé d'accès (version 2.35.0) : « Me connecter » dans Compte, avec l'empreinte, le visage ou le code du téléphone. Le téléphone garde la clé et signe une question du serveur ; le serveur n'a que la partie publique, vérifie l'adresse, la personne reconnue et la signature, et efface la question avant de vérifier. Dix clés au plus par compte, dix échecs par heure et par réseau. À la création, aucune signature n'est vérifiée : le jeton du compte suffit.
 - À l'inscription, la personne choisit son surnom, puis l'app propose la clé. Le code de secours est toujours créé en même temps : si la clé est refusée, il est là ; sinon il reste « À garder » dans Compte, « Connexion », sans insister. Un nouveau code déconnecte les autres téléphones mais n'enlève pas les clés : elles s'enlèvent une par une au même endroit.
 - Code de secours (demande du propriétaire) : l'écran dit de faire une capture, avec « Fit App, code de secours » et la date dessus. Le serveur retient le jour où la personne a dit l'avoir gardé (`note_le`) ; plus tard, l'app dit de chercher dans les captures de ce jour-là. Pas d'autre avertissement.
+- Lien d'invitation (version 2.36.0, décision du propriétaire : un lien, une personne) : « Inviter » crée le lien, l'envoie par le menu Partager ou le montre en QR code. La personne voit qui l'invite, choisit son surnom, accepte « Tes données », crée son compte puis sa clé, et les deux se voient. Rien à remplir pour inviter : dans la ville, le lien en attente montre son jour. Quatorze jours, dix en attente, annulable. Un message d'avant, avec un code, marche encore : « J'ai reçu un lien » accepte un lien, un message ou un code.
+- Le code est après le # : le site ne le reçoit pas, et l'aperçu d'une messagerie n'use pas le lien. Regarder un lien ne l'use pas ; un lien mort compte comme un code faux. Le secret `CODE_ADMIN` s'ouvre au même endroit : « J'ai une invitation ».
+- La ville s'ouvre aussi à quelqu'un qui a un compte mais pas encore de profil : il voit les autres, et eux voient seulement son surnom.
+- L'app demande aux moteurs de recherche de ne pas l'afficher (`noindex`) : on la trouve par son adresse ou par un lien.
+- iPhone : le lien s'ouvre dans Safari, qui ne partage rien avec l'app installée. Après l'inscription, la page dit d'installer l'app puis de toucher « Me connecter ». Si l'app est déjà installée : « J'ai déjà un compte » dit où coller le lien.
 - « Tes données » parle de la clé ; `ACCORD` reste à 3 : elle ne part que si la personne la crée.
 - Essai de la clé d'accès (version 2.34.0) : un panneau dans Compte, avec ou sans compte, pour savoir si le visage ou l'empreinte marche aussi dans l'app installée sur iPhone. Rien ne part et rien ne s'écrit dans les données (un test le vérifie) ; le compte ne change pas. Il montre le début du numéro de la clé : le même à la création et ensuite, c'est la même clé. Une seule personne fictive : refaire la clé remplace la précédente. À retirer après l'essai : `src/compte/essai-cle.ts` et son test, `src/ecrans/EssaiCle.tsx`, deux lignes et un panneau dans `Compte.tsx` (`moi/compte/essai`), trois lignes à la fin de `style.css`. Les clés sont liées à `fit.chelmu.ch` : une autre adresse demanderait d'en refaire.
 - L'app installée depuis l'ancienne adresse s'ouvre encore hors ligne, avec ses données, mais ne reçoit plus de mises à jour. Le serveur l'accepte encore (`ORIGINES`) : elle peut finir d'envoyer ses séances. Passage essayé en entier avec le vrai serveur local : par fichier puis « Réunir », ou par le code de secours seul, sans perte ni doublon. Seules les gênes demandent le fichier, car elles ne vont jamais sur le serveur.
@@ -353,6 +358,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - 29 décembre 2026 : icônes jaunes après un rechargement, vues par le propriétaire, version 2.33.1.
 - 29 décembre 2026 : essai de la clé d'accès, version 2.34.0.
 - 29 décembre 2026 : lot 2, la clé d'accès et le code de secours daté, version 2.35.0, migration 0006 du serveur.
+- 29 décembre 2026 : lot 2, le lien d'invitation, version 2.36.0.
 
 ## Idées
 - Un compte sans invitation, avec un bouton pour l'ouvrir ou le fermer dans « Comptes ». Le propriétaire craint les inscriptions en masse : pas pour maintenant. Il faudrait d'abord une page qui dit qui gère les données.

@@ -1,18 +1,35 @@
+import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { ecrireCode, nouveauCode, trouverCode } from './compte/codes'
-import { texteInvitation, texteSecours } from './compte/invitation'
+import { ecrireCode, lireCode, nouveauCode, trouverCode } from './compte/codes'
+import { lienInvitation, texteInvitation, texteSecours } from './compte/invitation'
 import { ESSAI, identite } from './identite'
+import { lireAdresse } from './navigation'
 import { aMontrer, comparerVersions, NOUVEAUTES } from './nouveautes'
+import { COTE, qr } from './qr'
 
 const LIEN = 'https://fit.chelmu.ch/'
 
 describe('le message d’invitation', () => {
-  it('dit quoi faire, avec le lien et le code, et rien de personnel', () => {
+  it('tient en deux phrases : le lien, et pour qui il est', () => {
     const code = nouveauCode('invitation'), t = texteInvitation(code, LIEN)
-    expect(t.split('\n')).toEqual(expect.arrayContaining([LIEN, ecrireCode(code)]))
-    for (const x of ['Safari', 'Chrome', '« J’ai un compte ou un code »', '« J’ai une invitation »', 'une seule fois', '« Restaurer »']) expect(t).toContain(x)
-    expect(t.length).toBeLessThan(900)
+    expect(t).toContain(`${LIEN}#/rejoindre/${ecrireCode(code).toLowerCase()}`)
+    expect(t).toMatch(/une seule fois, pendant 14 jours/)
+    expect(t.length).toBeLessThan(200)
+    // le code reste après le # : le site ne le reçoit pas
+    const u = new URL(lienInvitation(code, LIEN))
+    expect(u.pathname + u.search).toBe('/')
+    expect(lireAdresse(u.hash)).toEqual({ rejoindre: ecrireCode(code).toLowerCase() })
+    expect(lireCode((lireAdresse(u.hash) as { rejoindre: string }).rejoindre, 'invitation')).toBe(code)
+    for (const faux of ['#/rejoindre', '#/rejoindre/', '#/rejoindre/a b', `#/rejoindre/${'a'.repeat(41)}`]) expect(lireAdresse(faux)).not.toHaveProperty('rejoindre')
+  })
+  it('le lien se scanne : un QR code complet, et rien si le texte est trop long', () => {
+    // dessin vérifié une fois avec deux lecteurs (ZXing et OpenCV) ; ici, il ne doit plus bouger
+    const g = qr('https://fit.chelmu.ch/#/rejoindre/0123-4567-89ab-cdef')!
+    expect([g.length, g[0].length]).toEqual([COTE, COTE])
+    expect(createHash('sha256').update(g.map((l) => l.map(Number).join('')).join('\n')).digest('hex').slice(0, 16)).toBe('9f0cf418799ab967')
+    expect(qr('x'.repeat(62))).not.toBeNull()
+    expect(qr('x'.repeat(63))).toBeNull()
   })
   it('collé en entier, l’app y retrouve le code, et seulement ce genre de code', () => {
     for (let i = 0; i < 200; i++) {
