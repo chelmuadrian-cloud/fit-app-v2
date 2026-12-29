@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { catalogue, depuisPerso, MUSCLES, nomMuscle, possible, PRECISIONS, precisionsDe, texteMaterielExercice, travaille, trouve, unOuDeux, type Exercice, type Muscle, type Perso, type Precision } from '../donnees/exercices'
 import { geneDe, menager } from '../donnees/genes'
 import { MATERIEL } from '../donnees/profil'
@@ -8,21 +8,20 @@ import { Apercu, aUnApercu, VoirDessin } from './Apercu'
 import { Case, defile, Ecran, Feuille, Icone, Rond, Vide } from './Cadre'
 import { Dessin } from './Dessin'
 import { Marque } from './Genes'
+import { ParMuscle } from './ParMuscle'
 import { Nom, PoidsPrevu, type Contexte } from './Programme'
 
 /** Le poids donné en créant un exercice, et s'il y en a un dans chaque main. */
 type Charge = Pick<Ligne, 'poids' | 'deux'>
 type Groupe = Muscle | 'cardio' | null
-const correspond = (e: Exercice, muscle: Groupe, partie: Precision | null) =>
-  !muscle || (muscle === 'cardio' ? e.role === 'cardio' || e.role === 'atelier' : travaille(e, muscle, partie ?? undefined) === 'vise')
 const detail = (e: Exercice) => [(e.muscles[0] && nomMuscle(e.muscles[0], e.precis)) || 'Cardio', texteMaterielExercice(e)].filter(Boolean).join(' · ')
 
 /**
  * La bibliothèque d'exercices. Sans séance : on en crée une. Avec : on la complète. Avec une ligne : on la remplace.
  * On coche tout ce qu'on veut ; pour remplacer, un seul toucher suffit.
  */
-export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: boolean; apercu?: string }) {
-  const { racine, prog, cat, profil, seance: s, ligne, exo, apercu, changer, d, changerPerso, changerPreferences } = c
+export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: boolean; apercu?: string; corps: boolean }) {
+  const { racine, prog, cat, profil, seance: s, ligne, exo, apercu, corps, changer, d, changerPerso, changerPreferences } = c
   const propose = `Séance ${prog.seances.length + 1}`
   const [nom, setNom] = useState(propose)
   const [coches, setCoches] = useState<string[]>([])
@@ -42,8 +41,13 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
   const deja = new Set(s?.exercices.map((l) => l.exercice))
   const reste = LIMITES.exercices - (s?.exercices.length ?? 0)
   const trouves = (l: Exercice[]) => (mots ? [2, 1].flatMap((r) => l.filter((e) => trouve(e, mots) === r)) : l)
-  const liste = menager(trouves((proches ? equivalents(ancien, cat, profil) : [...cat.values()].filter((e) => tout || coches.includes(e.id) || possible(e, profil)))
-    .filter((e) => !deja.has(e.id) && correspond(e, muscle, partie))), d.genes)
+  const tous = menager(trouves((proches ? equivalents(ancien, cat, profil) : [...cat.values()].filter((e) => tout || coches.includes(e.id) || possible(e, profil)))
+    .filter((e) => !deja.has(e.id))), d.genes)
+  // un muscle choisi : ceux qui le visent d'abord, puis ceux où il aide
+  const groupes: [string, Exercice[]][] = !muscle ? [['', tous]]
+    : muscle === 'cardio' ? [['', tous.filter((e) => e.role === 'cardio' || e.role === 'atelier')]]
+      : ([['Vise ce muscle', 'vise'], ['L’aide', 'aide']] as const).map(([t, q]) => [t, tous.filter((e) => travaille(e, muscle, partie ?? undefined) === q)])
+  const liste = groupes.flatMap(([, l]) => l)
 
   const prendre = (e: Exercice, p?: Charge) => {
     // même genre d'exercice : on garde les réglages choisis
@@ -70,7 +74,6 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
     setCherche('')
     retour(page)
   }
-  const puce = (k: Groupe, t: string) => <button key={t} aria-pressed={muscle === k} onClick={() => setMuscle(muscle === k ? null : k)}>{t}</button>
   const n = coches.length, vu = apercu && aUnApercu(apercu) ? cat.get(apercu) : undefined
   const cocher = (id: string) => setCoches(coches.includes(id) ? coches.filter((x) => x !== id) : [...coches, id])
   return (
@@ -82,14 +85,20 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
             <input type="search" placeholder="Chercher" aria-label="Chercher un exercice" value={cherche} enterKeyHint="search" onChange={(e) => setCherche(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
             <div className="puces" role="group" aria-label="Filtrer">
               {profil.lieu === 'maison' && <button aria-pressed={!tout} onClick={() => setTout(!tout)}>Mon matériel</button>}
-              {(Object.keys(MUSCLES) as Muscle[]).flatMap((m) => [puce(m, MUSCLES[m]), ...(muscle === m ? precisionsDe(m) : []).map((p) => <button key={p} className="partie" aria-pressed={partie === p} onClick={() => setPartie(partie === p ? null : p)}>{PRECISIONS[p].nom}</button>)])}
-              {puce('cardio', 'Cardio')}
+              <a className="puce" href={`#/${page}/muscle`}><Icone n="corps" />Par muscle</a>
+              <button aria-pressed={muscle === 'cardio'} onClick={() => setMuscle(muscle === 'cardio' ? null : 'cardio')}>Cardio</button>
             </div>
+            {muscle && muscle !== 'cardio' && (
+              <div className="puces choix-muscle" role="group" aria-label="Muscle choisi">
+                <button className="choisi" aria-label={`${MUSCLES[muscle]}, enlever ce choix`} onClick={() => setMuscle(null)}>{MUSCLES[muscle]}<Icone n="croix" /></button>
+                {precisionsDe(muscle).map((p) => <button key={p} className="partie" aria-pressed={partie === p} onClick={() => setPartie(partie === p ? null : p)}>{PRECISIONS[p].nom}</button>)}
+              </div>
+            )}
           </>
         }
         pied={!ligne && <button className="principal" disabled={!n} onClick={garder}>{n === 0 ? 'Choisis des exercices' : `${s ? 'Ajouter' : 'Créer'} · ${n} exercice${n > 1 ? 's' : ''}`}</button>}>
         <ul className={`liste a-bouton ${defile(liste.length)}`}>
-          {liste.map((e) => {
+          {groupes.map(([titre, l]) => l.length > 0 && <Fragment key={titre}>{titre && <li className="titre-liste"><h2>{titre}</h2></li>}{l.map((e) => {
             const oui = coches.includes(e.id)
             const voir = aUnApercu(e.id)
             const texte = <>{!voir && <Dessin id={e.id} />}<span className="deux-lignes"><b>{e.nom}</b><small>{detail(e)}</small><Marque t={geneDe(e, d.genes)} /></span></>
@@ -100,7 +109,7 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
                   : <button className="ligne" role="checkbox" aria-checked={oui} disabled={!oui && n >= reste} onClick={() => cocher(e.id)}>{texte}<Case oui={oui} /></button>}
               </li>
             )
-          })}
+          })}</Fragment>)}
         </ul>
         {liste.length === 0 && <Vide n="croix" action={<a className="secondaire" href={`#/${page}/exo`}><Icone n="plus" />Créer un exercice</a>}>Aucun exercice</Vide>}
         {proches && <button className="secondaire" onClick={() => setTout(true)}>Tous les exercices</button>}
@@ -109,6 +118,7 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
         ligne ? <button className="principal" onClick={() => prendre(vu)}>Remplacer par celui-ci</button>
           : coches.includes(vu.id) ? <button className="secondaire" onClick={() => { cocher(vu.id); retour(page) }}>Ne plus le choisir</button>
             : <button className="principal" disabled={n >= reste} onClick={() => { cocher(vu.id); retour(page) }}>Choisir</button>} />}
+      {corps && <ParMuscle personnage={profil.personnage} muscle={muscle === 'cardio' ? null : muscle} partie={partie} fermer={page} choisir={(m) => { setMuscle(m); retour(page) }} />}
       {exo && <Creer partie={partie ?? undefined} muscle={(muscle === 'cardio' ? null : muscle) ?? ancien?.muscles[0]} fermer={page} valider={ajoute} />}
     </>
   )
