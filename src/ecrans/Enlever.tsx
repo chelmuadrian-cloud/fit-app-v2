@@ -17,7 +17,7 @@ export type AEnlever = { id: string; sur: boolean } | null
 export const lireEnlever = (page: (string | undefined)[]): AEnlever => (page[0] === 'enlever' && page[1] ? { id: page[1], sur: page[2] === 'oui' } : null)
 
 /** Une ligne de liste. base : l'écran où l'on est. ouvert : ce que dit l'adresse. */
-export function LigneEnlevable({ id, nom, base, ouvert, classe = '', children }: { id: string; nom: string; base: string; ouvert: AEnlever; classe?: string; children: ReactNode }) {
+export function LigneEnlevable({ id, nom, base, ouvert, classe = '', en: Element = 'li', children }: { id: string; nom: string; base: string; ouvert: AEnlever; classe?: string; en?: 'li' | 'div'; children: ReactNode }) {
   const appui = useRef<{ x: number; y: number; t: ReturnType<typeof setTimeout> } | null>(null)
   /** Le geste a ouvert la ligne : relâcher ne doit rien ouvrir d'autre. */
   const avaler = useRef(false)
@@ -32,13 +32,13 @@ export function LigneEnlevable({ id, nom, base, ouvert, classe = '', children }:
   }
   const bouger = (e: PointerEvent) => { const a = appui.current; if (a && Math.hypot(e.clientX - a.x, e.clientY - a.y) > APPUI.bouge) lacher() }
   return (
-    <li className={`enlevable ${classe} ${ouverte ? 'ouverte' : ''}`} onPointerDown={poser} onPointerMove={bouger} onPointerUp={lacher} onPointerCancel={lacher}
+    <Element className={`enlevable ${classe} ${ouverte ? 'ouverte' : ''}`} onPointerDown={poser} onPointerMove={bouger} onPointerUp={lacher} onPointerCancel={lacher}
       onContextMenu={(e) => { if ((e.nativeEvent as unknown as { pointerType?: string }).pointerType !== 'mouse') e.preventDefault() }}
       onDragStart={(e) => e.preventDefault()}
       onClickCapture={(e) => { if (!avaler.current) return; avaler.current = false; e.preventDefault(); e.stopPropagation() }}>
       {children}
       {ouverte && <button type="button" className="enleve" aria-label={`Enlever ${nom}`} onClick={() => remplacerPar(`${base}/enlever/${id}/oui`)}><i><Icone n="croix" /></i></button>}
-    </li>
+    </Element>
   )
 }
 

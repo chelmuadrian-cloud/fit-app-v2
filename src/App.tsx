@@ -179,9 +179,9 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     const autres = [...(d.programme && d.programme.id !== id ? [d.programme] : []), ...d.autres.filter((x) => x.id !== id)]
     poser({ programme: debuter(p, Date.now()), autres })
   }
-  const supprimerProgramme = (p: Prog) => {
+  const supprimerProgramme = (p: Prog, ou = 'programme') => {
     poser(d.programme?.id === p.id ? { programme: null } : { autres: d.autres.filter((x) => x.id !== p.id) }, `« ${p.nom} » supprimé.`)
-    retour('programme')
+    retour(ou)
   }
 
   const demarrer = (s: Seance) => {
