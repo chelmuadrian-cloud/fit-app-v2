@@ -41,14 +41,14 @@ function horsLigne(): Plugin {
   }
 }
 
-/** La version d'essai se reconnaît d'un coup d'œil sur l'écran d'accueil, et n'apparaît pas dans les moteurs de recherche. */
+/** La version d'essai se reconnaît d'un coup d'œil sur l'écran d'accueil. */
 function habillerEssai(): Plugin {
   let sortie = ''
   return {
     name: 'essai',
     apply: 'build',
     configResolved: (c) => { sortie = c.build.outDir },
-    transformIndexHtml: (page) => page.replaceAll(identite(false).NOM, NOM).replace('</title>', '</title>\n    <meta name="robots" content="noindex" />'),
+    transformIndexHtml: (page) => page.replaceAll(identite(false).NOM, NOM),
     closeBundle() {
       const fichier = `${sortie}/manifest.webmanifest`, m = JSON.parse(readFileSync(fichier, 'utf8'))
       writeFileSync(fichier, JSON.stringify({ ...m, id: CHEMIN, name: NOM, short_name: NOM, start_url: CHEMIN, scope: CHEMIN }, null, 2))

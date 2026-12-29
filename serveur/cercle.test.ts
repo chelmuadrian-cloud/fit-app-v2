@@ -65,6 +65,31 @@ describe('devenir amis', () => {
     expect((await demander(lea, 'DELETE', `/v1/cercle/amis/${moi.id}`)).statut).toBe(200)
     expect([await noms(moi), await noms(lea), (await cercle(lea)).recus]).toEqual([[], [], []])
   })
+  it('un lien dit qui invite, sans s’user ; il sert une fois, puis ne dit plus rien', async () => {
+    const moi = await entrer(ADMIN), lea = await entrer(await inviter(moi, 'Léa'))
+    const invitation = nouveauCode('invitation'), voir = (x: string = invitation) => demander(null, 'POST', '/v1/invitation', { invitation: x })
+    // plus de surnom à donner : la personne choisira le sien
+    expect((await demander(lea, 'POST', '/v1/cercle/invitations', { invitation })).statut).toBe(200)
+    expect((await cercle(lea)).invitations.map((x: { surnom: string }) => x.surnom)).toEqual(['Invité'])
+    for (let i = 0; i < 12; i++) expect(await voir()).toEqual({ statut: 200, x: { de: { id: lea.id, surnom: 'Léa' } } })
+    // deux personnes ouvrent le même lien en même temps : une seule entre
+    const deux = await Promise.all(['Sam', 'Zoé'].map((surnom) => demander(null, 'POST', '/v1/inscription', { invitation, secours: nouveauCode('secours'), accord: 3, surnom })))
+    expect(deux.map((r) => r.statut).sort()).toEqual([200, 403])
+    expect((await cercle(lea)).amis).toHaveLength(2)
+    expect(await voir()).toEqual({ statut: 403, x: { erreur: 'code-inconnu' } })
+    // annulé ou expiré : pareil
+    const b = await inviter(lea, 'B'), [x] = (await cercle(lea)).invitations
+    await demander(lea, 'DELETE', `/v1/cercle/invitations/${x.id}`)
+    expect((await voir(b)).statut).toBe(403)
+    const c = await inviter(lea, 'C'); temps += DUREES.invitation
+    expect((await voir(c)).statut).toBe(403)
+    for (const faux of ['', 'ABCD', 5]) expect((await voir(faux as string)).statut).toBe(400)
+  })
+  it('le code de l’administrateur ouvre le tout premier compte, puis ne dit plus rien', async () => {
+    expect(await demander(null, 'POST', '/v1/invitation', { invitation: ADMIN })).toEqual({ statut: 200, x: { de: null } })
+    await entrer(ADMIN)
+    expect((await demander(null, 'POST', '/v1/invitation', { invitation: ADMIN })).statut).toBe(403)
+  })
   it('ses invitations seulement, dix au plus', async () => {
     const moi = await entrer(ADMIN), lea = await entrer(await inviter(moi, 'Léa'))
     for (let i = 0; i < LIMITES.invitations; i++) await inviter(lea, `Ami ${i}`)

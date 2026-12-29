@@ -68,7 +68,7 @@ export const bientot = (lire: () => Donnees | null, ms = 6000) => {
 /* ---- Ce que la personne décide ---- */
 export const accepterAmis = async (d: Donnees) => { const c = await C.lireConnexion(); if (c) await C.accepter(c.compte.id); await actualiser(d) }
 export const changerChoix = (d: Donnees, choix: Choix, cache: boolean) => seul(async () => { if (actuel) { await garder({ ...actuel, choix, cache }); await publier(d, actuel) } })
-export const inviterAmi = (surnom: string, invitation: string) => seul(async () => { if (!actuel) return; await C.inviterAmi(surnom, invitation, actuel.compte); await relireAmis(actuel.compte) })
+export const inviterAmi = (invitation: string) => seul(async () => { if (!actuel) throw new C.Echec('deconnecte'); const r = await C.inviterAmi(invitation, actuel.compte); await relireAmis(actuel.compte).catch(() => {}); return r.expireLe })
 export const annulerInvitation = (id: string) => seul(async () => { if (!actuel) return; await C.annulerMonInvitation(id, actuel.compte); await garder({ ...actuel, invitations: actuel.invitations.filter((i) => i.id !== id) }) })
 export const rejoindre = (invitation: string) => seul(async () => { if (!actuel) throw new C.Echec('deconnecte'); const r = await C.rejoindreAmi(invitation, actuel.compte); await relireAmis(actuel.compte).catch(() => {}); return r.ami })
 export const retirerAmi = (id: string) => seul(async () => { if (!actuel) return; await C.retirerMonAmi(id, actuel.compte); await garder({ ...actuel, amis: actuel.amis.filter((a) => a.id !== id), recus: actuel.recus.filter((b) => b.de !== id) }) })

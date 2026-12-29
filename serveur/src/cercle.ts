@@ -2,7 +2,7 @@
  * Les amis : inviter, accepter, se voir, dire bravo.
  * On ne voit que la vitrine d'un ami accepté, jamais ses fiches. Sans le nouvel accord, on ne voit personne et personne ne nous voit.
  */
-import { ACCORD_AMIS } from '../../src/compte/codes.ts'
+import { ACCORD_AMIS, lireCode } from '../../src/compte/codes.ts'
 import { lireVitrine, VITRINE_MAX } from '../../src/amis/vitrine.ts'
 import { code, DUREES, empreinte, essayer, lireSurnom, Refus, type Base, type Contexte } from './comptes.ts'
 
@@ -40,8 +40,10 @@ export async function cacher({ base, qui }: Contexte) {
   return {}
 }
 
+/** Le nom d'une invitation envoyée par un lien : la personne choisira le sien. Une app d'avant demandait un surnom ici. */
+export const SANS_NOM = 'Invité'
 export async function inviterAmi({ base, t, qui, corps }: Contexte) {
-  const surnom = lireSurnom(corps.surnom), e = await empreinte('invitation', code(corps.invitation, 'invitation'))
+  const surnom = corps.surnom === undefined ? SANS_NOM : lireSurnom(corps.surnom), e = await empreinte('invitation', code(corps.invitation, 'invitation'))
   const n = await base.prepare('SELECT (SELECT COUNT(*) FROM invitations WHERE par = ?1 AND expire_le > ?2 AND empreinte <> ?3) AS i, (SELECT COUNT(*) FROM amities WHERE a = ?1) AS a, (SELECT COUNT(*) FROM comptes) AS c').bind(qui.compte, t, e).first<{ i: number; a: number; c: number }>()
   if (n!.i >= LIMITES.invitations || n!.a >= LIMITES.amis || n!.c >= LIMITES.comptes) throw new Refus(409, 'complet')
   // la même demande envoyée deux fois ne fait qu'une invitation
@@ -51,6 +53,17 @@ export async function inviterAmi({ base, t, qui, corps }: Contexte) {
 export async function annulerMonInvitation({ base, qui, cible }: Contexte) {
   await base.prepare('DELETE FROM invitations WHERE id = ? AND par = ?').bind(cible, qui.compte).run()
   return {}
+}
+
+/** Qui m'invite ? Seulement pour qui a le code, et tant qu'il marche. Regarder ne l'use pas. de : null pour le tout premier compte, celui de l'administrateur. */
+export async function lireInvitation(c: Contexte) {
+  const e = await empreinte('invitation', code(c.corps.invitation, 'invitation'))
+  const admin = lireCode(c.env.CODE_ADMIN, 'invitation'), premier = !!admin && (await empreinte('invitation', admin)) === e
+  return essayer(c, async () => {
+    if (premier) return (await c.base.prepare('SELECT 1 AS oui FROM comptes WHERE admin = 1').first()) ? null : { de: null }
+    const i = await c.base.prepare('SELECT p.id, p.surnom FROM invitations i JOIN comptes p ON p.id = i.par WHERE i.empreinte = ? AND i.expire_le > ?').bind(e, c.t).first<{ id: string; surnom: string }>()
+    return i && { de: i }
+  })
 }
 
 /** L'invitation devient une amitié, dans les deux sens. À placer avant son effacement. qui : le compte qui accepte. */

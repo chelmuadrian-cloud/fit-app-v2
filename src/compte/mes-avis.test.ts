@@ -58,7 +58,7 @@ it('ne part jamais sous un autre compte, ni dans une sauvegarde', async () => {
   await C.inscrire(ADMIN)
   const moi = (await C.lireConnexion())!.compte.id, code = nouveauCode('invitation')
   await C.accepter(moi)
-  await C.inviterAmi('Léa', code, moi)
+  await C.inviterAmi(code, moi)
   panne = 'aller'
   await A.donnerAvis('autre', 'à moi')
   expect(JSON.stringify(creerSauvegarde(await charger()))).not.toContain('à moi')

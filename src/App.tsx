@@ -13,6 +13,7 @@ import { CARDIO, commencer, mettreEnPause, revenirEnSeance } from './donnees/sea
 import { signaler } from './coche'
 import { aMontrer, derniereVue, noterVue, type Nouveaute } from './nouveautes'
 import { MesAmis } from './ecrans/Amis'
+import { Arrivee } from './ecrans/Arrivee'
 import { Boutique } from './ecrans/Boutique'
 import { Feuille, Icone, TRACES } from './ecrans/Cadre'
 import { Personnage } from './ecrans/Dessin'
@@ -27,7 +28,7 @@ import { FinSeance, SeanceEnCours } from './ecrans/Seance'
 import { Trophees } from './ecrans/Trophees'
 import { useHorsLigne } from './hors-ligne/enregistrer'
 import { actualiser, bientot } from './amis/cercle'
-import { entretenir, oublier, SERVEUR } from './compte/client'
+import { entretenir, oublier, SERVEUR, useConnexion } from './compte/client'
 import { envoyerEnAttente } from './compte/mes-avis'
 import { LISTES } from './synchro/fiches'
 import { apresEcriture, demarrer as demarrerSynchro, maintenant } from './synchro/moteur'
@@ -67,6 +68,8 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
   const [neuf, setNeuf] = useState<Nouveaute | null>(null)
   const brouillon = useRef<Brouillon>({})
   const { pret, nouvelle } = useHorsLigne()
+  /** Quelqu'un qui vient d'accepter une invitation voit la ville, même avant de répondre aux questions. */
+  const connecte = !!useConnexion()
 
   useEffect(() => {
     const suivre = () => {
@@ -206,6 +209,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     if (f?.course) return <FinCourse f={f} historique={d.historique} buts={d.buts} enregistrer={enregistrer} />
     if (f) return <FinSeance f={f} historique={d.historique} buts={d.buts} enregistrer={enregistrer} />
   }
+  if ('rejoindre' in lieu) return <Arrivee key={lieu.rejoindre} code={lieu.rejoindre} d={d} />
   const alerte = probleme && <p role="alert" className="erreur bandeau">{probleme}</p>
   if ('questions' in lieu && (!profil || profil.rapide)) {
     // quelqu'un qui faisait du sport ouvre « Ma salle » : ce qu'il a déjà dit est repris
@@ -260,7 +264,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
         </div>
       )}
       {alerte}
-      {ecran === 'salle' && (page[0] === 'trophees' ? <Trophees d={d} /> : page[0] === 'boutique' && profil ? <Boutique d={d} page={page[1]} ecrire={ecrire} /> : page[0] === 'sport' ? <ChoisirSport d={d} ecrire={ecrire} /> : page[0] === 'amis' && profil && SERVEUR ? <MesAmis d={d} page={page.slice(1)} titre={sportif ? 'Mon sport' : 'Ma salle'} />
+      {ecran === 'salle' && (page[0] === 'trophees' ? <Trophees d={d} /> : page[0] === 'boutique' && profil ? <Boutique d={d} page={page[1]} ecrire={ecrire} /> : page[0] === 'sport' ? <ChoisirSport d={d} ecrire={ecrire} /> : page[0] === 'amis' && (profil || connecte) && SERVEUR ? <MesAmis d={d} page={page.slice(1)} titre={sportif ? 'Mon sport' : 'Ma salle'} />
         : <>{sportif ? <AccueilSport d={d} page={page} ecrire={ecrire} /> : <Salle d={d} />}{page[0] === 'mode' && <ChoisirMode d={d} ecrire={ecrire} />}</>)}
       {ecran === 'programme' && sportif && <SeancesSport d={d} page={page} ecrire={ecrire} />}
       {ecran === 'programme' && !sportif && (

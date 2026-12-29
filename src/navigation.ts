@@ -8,7 +8,7 @@ export const ECRANS = [
 export type Ecran = (typeof ECRANS)[number]['id']
 
 /** page : ce qui est ouvert dans l'écran, panneaux compris. questions : le parcours du début. */
-export type Lieu = { ecran: Ecran; page: string[] } | { seance: 'encours' | 'remplacer' | 'note' | 'plus' } | { fin: string } | { questions: number }
+export type Lieu = { ecran: Ecran; page: string[] } | { seance: 'encours' | 'remplacer' | 'note' | 'plus' } | { fin: string } | { questions: number } | { rejoindre: string }
 
 export const NOMBRE_QUESTIONS = 6
 
@@ -25,6 +25,9 @@ export function lireAdresse(hash: string): Lieu {
   if (hash === '#/seance/plus') return { seance: 'plus' }
   const f = /^#\/seance\/fin\/([a-z0-9]+)$/.exec(hash)
   if (f) return { fin: f[1] }
+  // un lien d'invitation : le code reste après le #, il ne part jamais vers le site
+  const r = /^#\/rejoindre\/([0-9A-Za-z-]{1,40})$/.exec(hash)
+  if (r) return { rejoindre: r[1] }
   const m = /^#\/([a-z]+)((?:\/[a-z0-9-]+)*)$/.exec(hash)
   const ecran = ECRANS.find((e) => e.id === m?.[1])?.id
   return ecran ? { ecran, page: m![2].split('/').slice(1) } : { ecran: 'salle', page: [] }

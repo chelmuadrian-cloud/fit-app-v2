@@ -2,10 +2,10 @@ import { texteMinutes } from '../donnees/sport'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { entrerAvecCle, preparer, saitFaire } from '../compte/cle'
 import {
-  annulerInvitation, connecter, exporterCompte, inscrire, lireAmis, lireAnciennes, MESSAGES, oublier, raison, retirerAmi, secoursAmi, useConnexion, useCoupe, type Amis, type Ancienne, type Connexion,
+  annulerInvitation, connecter, exporterCompte, lireAmis, lireAnciennes, MESSAGES, oublier, raison, retirerAmi, secoursAmi, useConnexion, useCoupe, type Amis, type Ancienne, type Connexion,
 } from '../compte/client'
 import { ACCORD_SYNCHRO, ecrireCode, lireCode, LONGUEUR, nettoyer, nouveauCode, SURNOM_MAX, trouverCode, type Genre } from '../compte/codes'
-import { adresse, texteInvitation, texteSecours } from '../compte/invitation'
+import { texteSecours } from '../compte/invitation'
 import { oublierAvis } from '../compte/mes-avis'
 import type { Donnees } from '../donnees/base'
 import { dateCourte } from '../donnees/progres'
@@ -21,6 +21,7 @@ import { effacerTiroir, lireTiroir, lireTiroirs, type Range } from '../synchro/s
 import { Case, Ecran, Feuille, Icone, Ligne, Vide } from './Cadre'
 import { ICI_CLES, MesCles } from './Cles'
 import { EssaiCle } from './EssaiCle'
+import { LienRecu } from './Inviter'
 import { LesAvis, LigneAvis } from './Retours'
 
 const ICI = 'moi/compte'
@@ -58,8 +59,8 @@ export function Compte({ d, page, dire }: { d: Donnees; page: string[]; dire: (t
       <Ecran titre="Compte" retour="moi" classe="compact" pied={!c && saitFaire() && <EntrerAvecCle />}>{c ? <Connecte c={c} etat={etat} ranges={ranges.l.length} /> : <Dehors ranges={ranges.l.length} />}</Ecran>
       {page[0] === 'donnees' && <Feuille titre="Tes données" fermer={ICI}><TesDonnees /></Feuille>}
       {page[0] === 'essai' && <EssaiCle fermer={ICI} />}
-      {!c && page[0] === 'invitation' && <Entrer key="i" genre="invitation" titre="Mon invitation" bouton="Créer mon compte" envoyer={async (x, surnom) => { await inscrire(x, surnom); void maintenant() }} />}
-      {!c && page[0] === 'secours' && <Entrer key="s" genre="secours" titre="Mon code de secours" bouton="Me connecter" envoyer={async (x) => { await connecter(x); void maintenant() }} />}
+      {!c && page[0] === 'invitation' && <LienRecu fermer={ICI} />}
+      {!c && page[0] === 'secours' && <Secours />}
       {c && page[0] === 'quitter' && <Quitter c={c} />}
       {c && page[0] === 'supprimer' && <Supprimer c={c} />}
       {c && page[0] === 'activer' && <Activer c={c} />}
@@ -146,8 +147,8 @@ async function toutExporter(id: string) {
   return { compte, ...reste, fiches: clair(fiches), anciennes: clair(anciennes) }
 }
 
-export const ChampSurnom = ({ valeur, changer }: { valeur: string; changer: (x: string) => void }) => (
-  <input className="nom" placeholder="Surnom" aria-label="Surnom" value={valeur} maxLength={SURNOM_MAX} autoComplete="off" enterKeyHint="done" onChange={(e) => changer(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+export const ChampSurnom = ({ valeur, changer, nom = 'Surnom' }: { valeur: string; changer: (x: string) => void; nom?: string }) => (
+  <input className="nom" placeholder={nom} aria-label={nom} value={valeur} maxLength={SURNOM_MAX} autoComplete="off" enterKeyHint="done" onChange={(e) => changer(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
 )
 
 /* ---- La synchronisation ---- */
@@ -316,9 +317,9 @@ export function ChampCode({ genre, valeur, changer }: { genre: Genre; valeur: st
   )
 }
 /** Tout le message d'un coup : ce qu'il faut faire, le lien et le code. */
-export function Envoyer({ texte }: { texte: string }) {
+export function Envoyer({ texte, nom = 'Partager' }: { texte: string; nom?: string }) {
   const [copie, setCopie] = useState(false)
-  return <button className="principal" onClick={() => void envoyerTexte(texte).then((x) => setCopie(x === 'copie'))}><Icone n={copie ? 'fait' : 'partager'} />{copie ? 'Message copié' : 'Partager'}</button>
+  return <button className="principal" onClick={() => void envoyerTexte(texte).then((x) => setCopie(x === 'copie'))}><Icone n={copie ? 'fait' : 'partager'} />{copie ? 'Message copié' : nom}</button>
 }
 
 /** Un code en grand, par groupes de quatre. */
@@ -333,29 +334,25 @@ export function CodeAffiche({ code }: { code: string }) {
   )
 }
 
-function Entrer({ genre, titre, bouton, envoyer }: { genre: Genre; titre: string; bouton: string; envoyer: (code: string, surnom: string) => Promise<void> }) {
-  const [texte, setTexte] = useState('')
-  const [surnom, setSurnom] = useState('')
-  const [accord, setAccord] = useState(false)
+function Secours() {
+  const [texte, setTexte] = useState(''), code = lireCode(texte, 'secours')
   const { occupe, erreur, faire } = useDemande()
-  const code = lireCode(texte, genre), pret = !!code && (genre === 'secours' || (accord && !!surnom.trim()))
   return (
-    <Feuille titre={titre} bouton="Annuler" fermer={ICI} pied={(
-      <button className="principal" disabled={!pret || occupe} onClick={() => void faire(() => envoyer(code!, surnom.trim()), () => (genre === 'invitation' ? remplacerPar(`${ICI_CLES}/${saitFaire() ? 'cle' : 'code'}`) : retour(ICI)))}>{occupe ? 'Un instant…' : bouton}</button>
-    )}>
-      <ChampCode genre={genre} valeur={texte} changer={setTexte} />
-      {genre === 'secours' && <p className="petit-texte">Cherche « {NOM} » dans tes captures d’écran.</p>}
-      {genre === 'invitation' && (
-        <>
-          <ChampSurnom valeur={surnom} changer={setSurnom} />
-          <details className="groupe repli"><summary className="ligne"><span className="nom-ligne">Tes données</span><Icone n="bas" /></summary><div><TesDonnees /></div></details>
-          <button type="button" role="checkbox" aria-checked={accord} className="ligne accord" onClick={() => setAccord(!accord)}><Case oui={accord} /><span className="nom-ligne">J’ai lu « Tes données » et je suis d’accord</span></button>
-        </>
-      )}
+    <Feuille titre="Mon code de secours" bouton="Annuler" fermer={ICI} pied={<button className="principal" disabled={!code || occupe} onClick={() => void faire(async () => { await connecter(code!); void maintenant() }, () => retour(ICI))}>{occupe ? 'Un instant…' : 'Me connecter'}</button>}>
+      <ChampCode genre="secours" valeur={texte} changer={setTexte} />
+      <p className="petit-texte">Cherche « {NOM} » dans tes captures d’écran.</p>
       <Erreur>{erreur}</Erreur>
     </Feuille>
   )
 }
+
+/** Le texte à portée, puis la case. */
+export const Accord = ({ oui, changer }: { oui: boolean; changer: (x: boolean) => void }) => (
+  <>
+    <details className="groupe repli"><summary className="ligne"><span className="nom-ligne">Tes données</span><Icone n="bas" /></summary><div><TesDonnees /></div></details>
+    <button type="button" role="checkbox" aria-checked={oui} className="ligne accord" onClick={() => changer(!oui)}><Case oui={oui} /><span className="nom-ligne">J’ai lu « Tes données » et je suis d’accord</span></button>
+  </>
+)
 
 /** Sans clé ni code de secours, on ne revient pas : si le code n'est pas gardé, on le montre d'abord. */
 function Quitter({ c }: { c: Connexion }) {
@@ -401,6 +398,9 @@ export function TesDonnees() {
   )
 }
 
+/** Un lien n'a pas de nom : on le reconnaît au jour où il est parti. Une invitation d'avant garde le sien. */
+export const nomInvitation = (x: { surnom: string; expireLe: number }) => (x.surnom === 'Invité' ? `Lien du ${dateCourte(x.expireLe - 14 * 86_400_000)}` : x.surnom)
+
 /* ---- Les comptes, pour la personne qui gère l'app ---- */
 function EcranAmis({ page }: { page: string[] }) {
   const { erreur, faire } = useDemande()
@@ -415,37 +415,11 @@ function EcranAmis({ page }: { page: string[] }) {
         <Erreur>{erreur}</Erreur>
         {l && !l.comptes.length && !l.invitations.length && <Vide n="partager" action={<a className="secondaire" href="#/salle/amis">Ma ville</a>}>Personne pour l’instant. On invite depuis « Ma ville ».</Vide>}
         {!!l?.comptes.length && <ul className="liste">{l.comptes.map((x) => <Ligne key={x.id} nom={x.surnom} valeur={x.appareils ? `${x.appareils} téléphone${x.appareils > 1 ? 's' : ''}` : 'Déconnecté'} vers={`${racine}/${x.id}`} />)}</ul>}
-        {!!l?.invitations.length && <><h2>Invitations en attente</h2><ul className="liste">{l.invitations.map((x) => <Ligne key={x.id} nom={x.surnom} valeur={`Jusqu’au ${dateCourte(x.expireLe)}`} vers={`${racine}/${x.id}`} />)}</ul></>}
+        {!!l?.invitations.length && <><h2>Invitations en attente</h2><ul className="liste">{l.invitations.map((x) => <Ligne key={x.id} nom={nomInvitation(x)} valeur={`Jusqu’au ${dateCourte(x.expireLe)}`} vers={`${racine}/${x.id}`} />)}</ul></>}
       </Ecran>
       {compte && <UnAmi key={compte.id} x={compte} fermer={racine} fini={() => void relire()} />}
       {invitation && <UneInvitation key={invitation.id} x={invitation} fermer={racine} fini={() => void relire()} />}
     </>
-  )
-}
-
-/** creer : range le code sur le serveur. */
-export function Inviter({ fermer, fini, creer, children }: { fermer: string; fini: () => void; creer: (surnom: string, code: string) => Promise<unknown>; children?: ReactNode }) {
-  const [surnom, setSurnom] = useState('')
-  const [fait, setFait] = useState(false)
-  // le même code repart si la réponse s'est perdue
-  const code = useRef(nouveauCode('invitation'))
-  const { occupe, erreur, faire } = useDemande()
-  if (fait) {
-    return (
-      <Feuille titre={`Pour ${surnom.trim()}`} fermer={fermer} pied={<Envoyer texte={texteInvitation(code.current, adresse())} />}>
-        <CodeAffiche code={code.current} />
-        <p className="attention">Ce code ne s’affichera plus. Il sert une fois, pendant 14 jours.</p>
-        <p className="petit-texte">« Partager » envoie le lien, les étapes et le code, par WhatsApp par exemple.</p>
-      </Feuille>
-    )
-  }
-  return (
-    <Feuille titre="Inviter une personne" bouton="Annuler" fermer={fermer} pied={<button className="principal" disabled={!surnom.trim() || occupe} onClick={() => void faire(() => creer(surnom.trim(), code.current), () => { setFait(true); fini() })}>{occupe ? 'Un instant…' : 'Créer le code'}</button>}>
-      <ChampSurnom valeur={surnom} changer={setSurnom} />
-      <p className="petit-texte">Pour la reconnaître. Un prénom ou un surnom suffit.</p>
-      {children}
-      <Erreur>{erreur}</Erreur>
-    </Feuille>
   )
 }
 
@@ -481,8 +455,8 @@ function UnAmi({ x, fermer, fini }: { x: Amis['comptes'][number]; fermer: string
 function UneInvitation({ x, fermer, fini }: { x: Amis['invitations'][number]; fermer: string; fini: () => void }) {
   const { occupe, erreur, faire } = useDemande()
   return (
-    <Feuille titre={x.surnom} bouton="Fermer" fermer={fermer} pied={<button className="principal rouge" disabled={occupe} onClick={() => void faire(() => annulerInvitation(x.id), () => { fini(); retour(fermer) })}>Annuler l’invitation</button>}>
-      <p>Son code ne marchera plus. Tu pourras en refaire un.</p>
+    <Feuille titre={nomInvitation(x)} bouton="Fermer" fermer={fermer} pied={<button className="principal rouge" disabled={occupe} onClick={() => void faire(() => annulerInvitation(x.id), () => { fini(); retour(fermer) })}>Annuler l’invitation</button>}>
+      <p>Le lien ne marchera plus. Tu pourras en refaire un.</p>
       <Erreur>{erreur}</Erreur>
     </Feuille>
   )
