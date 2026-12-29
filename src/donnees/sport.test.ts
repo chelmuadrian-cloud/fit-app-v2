@@ -7,7 +7,7 @@ import { resumeSeance, suivis } from './progres'
 import { lireSauvegarde } from './sauvegarde'
 import { dureeSeance, lireSeanceFaite, volume, type SeanceFaite } from './seance'
 import { journee, lundi, plusJours } from './semaine'
-import { aConfirmer, corrigerSport, enleverChaqueSemaine, lireMonSport, lireSport, noterSport, parSemaine, parSport, passer, poserChaqueSemaine, prochainSport, semaineSport, SPORT_VIDE, sportDe, texteMinutes, type UnSport } from './sport'
+import { aConfirmer, changerRendezVous, corrigerSport, enleverRendezVous, GENRES, LES_SPORTS, lireMonSport, lireSport, mesSports, noterSport, parSemaine, parSport, passer, poserRendezVous, prochainSport, rendezVous, sansDistance, semaineSport, SPORT_VIDE, sportDe, SPORTS, texteMinutes, type UnSport } from './sport'
 import { comptees, trophees } from './trophees'
 
 // un lundi à 20 h, à l'heure du téléphone
@@ -95,7 +95,7 @@ describe('les trophées', () => {
 })
 
 describe('la semaine', () => {
-  const m = poserChaqueSemaine({ ...SPORT_VIDE, mode: 'sport', principal: 'basket' }, basket, 4, jour(-10))
+  const m = poserRendezVous({ ...SPORT_VIDE, mode: 'sport', principal: 'basket' }, basket, [4], jour(-10))
   it('demande ce qui était prévu, une fois, et jamais d’avant', () => {
     expect(aConfirmer(m, [], jour(0))!.jour).toBe(new Date(2026, 11, 25).getTime())
     const vendredi = aConfirmer(m, [], jour(4))!
@@ -103,7 +103,7 @@ describe('la semaine', () => {
     expect(aConfirmer(m, [noterSport(basket, vendredi.jour, jour(4), 1)], jour(4))).toBeNull()
     expect(aConfirmer(passer(m, vendredi.c, vendredi.jour, jour(4)), [], jour(4))).toBeNull()
     // posé aujourd'hui : rien à demander pour la semaine d'avant
-    expect(aConfirmer(poserChaqueSemaine(SPORT_VIDE, basket, 4, jour(0)), [], jour(0))).toBeNull()
+    expect(aConfirmer(poserRendezVous(SPORT_VIDE, basket, [4], jour(0)), [], jour(0))).toBeNull()
     // un autre sport ce jour-là ne répond pas à la place du basket
     expect(aConfirmer(m, [noterSport(sportDe('velo'), vendredi.jour, jour(4), 1)], jour(4))).not.toBeNull()
   })
@@ -111,13 +111,86 @@ describe('la semaine', () => {
     expect(new Date(prochainSport(m, jour(0))!.jour).getDate()).toBe(1)
     const s = semaineSport(m, [noterSport(sportDe('course'), jour(1), jour(1), 1)], jour(0))
     expect(s.map((j) => [j.faites.length, j.prevues.length])).toEqual([[0, 0], [1, 0], [0, 0], [0, 0], [0, 1], [0, 0], [0, 0]])
-    expect(enleverChaqueSemaine(m, m.plan[0].id).plan).toEqual([])
+    expect(enleverRendezVous(m, [m.plan[0].id]).plan).toEqual([])
   })
   it('additionne les heures par semaine et par sport', () => {
     const l = [noterSport(basket, jour(0), jour(0), 1), noterSport(basket, jour(-7), jour(-7), 1), noterSport({ quoi: 'velo', genre: 'sortie', minutes: 200, metres: 60_000 }, jour(-6), jour(-6), 1), muscu('a', jour(-1))]
     expect(parSemaine(l, jour(0), 3).map((x) => x.minutes)).toEqual([0, 290, 90])
     expect(parSemaine(l, jour(0), 3)[2].le).toBe(lundi(LUNDI))
     expect(parSport(l).map((x) => [x.nom, x.seances, x.minutes, x.metres])).toEqual([['Vélo', 1, 200, 60_000], ['Basket', 2, 180, 0]])
+  })
+})
+
+describe('les rendez-vous', () => {
+  const match: UnSport = { quoi: 'basket', genre: 'match', minutes: 120 }
+  it('plusieurs jours d’un coup, une fiche par jour, une seule ligne à l’écran', () => {
+    const m = poserRendezVous(poserRendezVous(SPORT_VIDE, basket, [3, 1], jour(0)), match, [5], jour(0))
+    expect(m.plan.map((c) => [c.jour, c.sport.genre])).toEqual([[1, 'entrainement'], [3, 'entrainement'], [5, 'match']])
+    expect(rendezVous(m).map((x) => [x.jours, x.sport.genre, x.sport.minutes])).toEqual([[[1, 3], 'entrainement', 90], [[5], 'match', 120]])
+    expect(lireMonSport(JSON.parse(JSON.stringify(m)))).toEqual(m)
+  })
+  it('jamais deux fois le même le même jour : la durée est mise à jour, l’ancien garde sa fiche', () => {
+    const m = poserRendezVous(SPORT_VIDE, basket, [1], jour(-20)), n = poserRendezVous(m, { ...basket, minutes: 60 }, [1, 2], jour(0))
+    expect(n.plan.map((c) => [c.jour, c.sport.minutes])).toEqual([[1, 60], [2, 60]])
+    expect([n.plan[0].id, n.plan[0].le]).toEqual([m.plan[0].id, m.plan[0].le])
+  })
+  it('se changent ensemble, gardent un jour, et ne touchent pas les autres', () => {
+    const m = poserRendezVous(poserRendezVous(SPORT_VIDE, basket, [1, 3], jour(0)), match, [5], jour(0)), ids = rendezVous(m)[0].ids
+    const a = changerRendezVous(m, ids, { jours: [3, 4] }, jour(1)), b = changerRendezVous(a.m, a.ids, { sport: { minutes: 45 } }, jour(1))
+    expect(rendezVous(b.m).map((x) => [x.jours, x.sport.minutes])).toEqual([[[3, 4], 45], [[5], 120]])
+    // le jeudi n'a pas changé : il garde sa fiche, donc ses réponses « pas fait »
+    expect(b.m.plan.find((c) => c.jour === 3)!.id).toBe(ids[1])
+    expect(changerRendezVous(b.m, b.ids, { jours: [] }, jour(1)).m).toBe(b.m)
+    // devenu un match le samedi, où il y en a déjà un : il n'en reste qu'un
+    const c = changerRendezVous(b.m, b.ids, { jours: [5], sport: { genre: 'match' } }, jour(1))
+    expect(c.m.plan.map((x) => [x.jour, x.sport.genre, x.sport.minutes])).toEqual([[5, 'match', 45]])
+    expect(enleverRendezVous(c.m, c.ids).plan).toEqual([])
+  })
+  it('posé aujourd’hui, il se demande tout de suite ; prévoir ne note aucune séance', () => {
+    const m = poserRendezVous(SPORT_VIDE, basket, [0, 2], jour(0))
+    expect(aConfirmer(m, [], jour(0))!.c.jour).toBe(0)
+    expect(aConfirmer(poserRendezVous(SPORT_VIDE, basket, [2], jour(0)), [], jour(0))).toBeNull()
+  })
+  it('un entraînement et un match le même jour : chacun a sa réponse', () => {
+    const m = poserRendezVous(poserRendezVous(SPORT_VIDE, basket, [0], jour(-7)), match, [0], jour(-7))
+    const faitMatch = noterSport(match, jour(0), jour(0), 1), faitEntr = noterSport(basket, jour(0), jour(0), 1)
+    const semainePassee = [noterSport(match, jour(-7), jour(0), 1), noterSport(basket, jour(-7), jour(0), 1)]
+    expect(aConfirmer(m, [...semainePassee, faitMatch], jour(0))!.c.sport.genre).toBe('entrainement')
+    expect(aConfirmer(m, [...semainePassee, faitMatch, faitEntr], jour(0))).toBeNull()
+    // un seul prévu, noté sous un autre genre : c'est fait, comme avant
+    expect(aConfirmer(poserRendezVous(SPORT_VIDE, basket, [0], jour(0)), [faitMatch], jour(0))).toBeNull()
+  })
+  it('n’invente pas de distance', () => {
+    expect(sansDistance({ quoi: 'velo', genre: 'trajet', minutes: 30, metres: 9000 })).toEqual({ quoi: 'velo', genre: 'trajet', minutes: 30 })
+    expect('metres' in poserRendezVous(SPORT_VIDE, { quoi: 'velo', genre: 'trajet', minutes: 30, metres: 9000 }, [0], 1).plan[0].sport).toBe(false)
+  })
+})
+
+describe('les 24 sports, et « Autre »', () => {
+  it('chacun a un nom, une durée et des genres connus ; « Autre » est le dernier', () => {
+    expect(LES_SPORTS).toHaveLength(25)
+    expect(LES_SPORTS.at(-1)).toBe('autre')
+    expect(new Set(LES_SPORTS.map((k) => SPORTS[k].nom)).size).toBe(25)
+    for (const k of LES_SPORTS) {
+      expect(lireSport(sportDe(k)), k).toEqual(sportDe(k))
+      expect(SPORTS[k].genres.every((g) => g in GENRES), k).toBe(true)
+    }
+    // les clés d'avant ne changent jamais
+    expect(LES_SPORTS.slice(0, 6)).toEqual(['basket', 'foot', 'unihockey', 'course', 'velo', 'raquettes'])
+  })
+  it('les miens d’abord, du plus récent au plus ancien', () => {
+    const l = [noterSport(sportDe('yoga'), jour(-3), jour(0), 1), noterSport(sportDe('tennis'), jour(-1), jour(0), 1), noterSport({ ...sportDe('autre'), titre: 'Curling' }, jour(0), jour(0), 1), noterSport(sportDe('yoga'), jour(-9), jour(0), 1)]
+    expect(mesSports(l).slice(0, 3)).toEqual(['tennis', 'yoga', 'basket'])
+    expect([mesSports(l).length, mesSports(l).at(-1)]).toEqual([25, 'autre'])
+  })
+  it('se gardent dans une sauvegarde, et les anciennes se lisent toujours', () => {
+    for (let n = 14; n <= 16; n++) {
+      const s = lireSauvegarde(readFileSync(`src/donnees/anciennes/format-${n}.json`, 'utf8'))
+      if ('erreur' in s) throw new Error(s.erreur)
+      const brut = JSON.parse(readFileSync(`src/donnees/anciennes/format-${n}.json`, 'utf8'))
+      expect(s.sauvegarde.historique.flatMap((f) => f.sport ?? []), `format ${n}`).toEqual(brut.historique.flatMap((f: SeanceFaite) => f.sport ?? []))
+      expect(s.sauvegarde.sport).toEqual(brut.sport)
+    }
   })
 })
 
@@ -131,7 +204,7 @@ describe('la salle ne s’en mêle pas', () => {
   })
   it('un profil sans les questions se relit et se reconnaît', () => {
     expect(lireProfil(profilRapide('femme'))).toEqual(profilRapide('femme'))
-    expect(lireMonSport(JSON.parse(JSON.stringify(poserChaqueSemaine(SPORT_VIDE, basket, 2, 5))))?.plan).toHaveLength(1)
+    expect(lireMonSport(JSON.parse(JSON.stringify(poserRendezVous(SPORT_VIDE, basket, [2], 5))))?.plan).toHaveLength(1)
     expect(lireMonSport({ ...SPORT_VIDE, rythme: 9 })).toBeNull()
     expect(lireMonSport(undefined)).toEqual(SPORT_VIDE)
   })

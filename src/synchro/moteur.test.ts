@@ -9,6 +9,7 @@ import { nouveauCode } from '../compte/codes'
 import { appliquer, charger, enregistrer, lireCle, VIDE, type Donnees, type Ecriture } from '../donnees/base'
 import { dupliquer } from '../donnees/programme'
 import { FORMAT, lireSauvegarde } from '../donnees/sauvegarde'
+import { noterSport, sportDe } from '../donnees/sport'
 import { canon } from './fiches'
 import * as S from './stock'
 
@@ -477,6 +478,21 @@ describe('le réseau coupe', () => {
 })
 
 describe('des versions différentes de l’app', () => {
+  it('un sport ajouté depuis attend la mise à jour de l’autre téléphone, sans être perdu ni abîmé', async () => {
+    const p = await personne()
+    await remplir(p.t); await synchro(p.t)
+    const b = await neuf(p.code); await synchro(b)
+    const f = noterSport(sportDe('tennis'), temps, temps, 1, 'tennis1')
+    await ecrire(p.t, { seances: [f] }); await synchro(p.t)
+    const fiche = (await surServeur()).find((x) => x.cle === 'seance/tennis1')! as unknown as S.Recue
+    expect(fiche.format).toBe(FORMAT)
+    // l'autre téléphone a encore l'app d'avant les 24 sports
+    expect(await sur(b, () => S.recevoir(p.id, [fiche], fiche.rev, FORMAT - 1))).toMatchObject({ changees: 0, illisibles: 1 })
+    expect((await lire(b)).historique.some((x) => x.id === 'tennis1')).toBe(false)
+    await sur(b, () => S.debloquer(p.id, FORMAT))
+    await synchro(b); await synchro(p.t)
+    for (const t of [p.t, b]) expect((await lire(t)).historique.find((x) => x.id === 'tennis1')?.sport).toEqual(f.sport)
+  })
   it('ce qu’une app plus récente a écrit n’est ni lu de travers ni écrasé, et arrive après la mise à jour', async () => {
     const p = await personne()
     await remplir(p.t); await synchro(p.t)

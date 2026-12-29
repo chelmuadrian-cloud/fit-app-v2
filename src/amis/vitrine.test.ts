@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { VIDE, type Donnees } from '../donnees/base'
 import { lireSauvegarde } from '../donnees/sauvegarde'
+import { LES_SPORTS, noterSport, sportDe, SPORTS } from '../donnees/sport'
 import { cleDe, jourDe, maVitrine, ouVoir, quandVu, quoiVu, reposDe, trophesDe } from './ma-vitrine'
 import { CHOIX, lireVitrine, VITRINE_MAX, type Vitrine } from './vitrine'
 
@@ -73,5 +74,22 @@ describe('lire celle d’un ami', () => {
     expect(ouVoir({ ...v, pose: '', carte: { lieu: 'velo', geste: '' } })).toEqual({ lieu: 'velo', geste: '' })
     expect(ouVoir({ ...v, pose: 'biceps', carte: { lieu: 'lune', geste: 'x' } })).toEqual({ lieu: 'salle', geste: 'biceps' })
     expect(ouVoir({ ...v, pose: '', carte: null })).toEqual({ lieu: 'salle', geste: 'droit' })
+  })
+})
+
+describe('les sports sur la carte', () => {
+  it('chaque sport passe la relecture du serveur, avec son nom, là où l’app sait dessiner', () => {
+    for (const k of LES_SPORTS) {
+      const t = Date.now(), v = lireVitrine(JSON.parse(JSON.stringify(maVitrine({ ...D, historique: [noterSport(sportDe(k), t, t, 1)] }))))!
+      expect(v.seances[0].quoi, k).toBe(k)
+      expect(v.carte, k).toEqual({ lieu: SPORTS[k].lieu, geste: '' })
+      expect(ouVoir(v).lieu).toBe(SPORTS[k].lieu)
+      expect(quoiVu(v.seances[0])).toContain(SPORTS[k].nom)
+    }
+    // sans endroit à lui, un sport est dehors, comme « Autre »
+    expect([SPORTS.tennis.lieu, SPORTS.ski.lieu, SPORTS.basket.lieu]).toEqual(['autre', 'autre', 'basket'])
+  })
+  it('un sport que cette version ne connaît pas s’appelle « Sport »', () => {
+    expect(quoiVu({ cle: 'a', quoi: 'curling', minutes: 60 })).toBe('Sport')
   })
 })

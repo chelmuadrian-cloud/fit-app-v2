@@ -1,21 +1,21 @@
-import { useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Donnees, Ecriture } from '../donnees/base'
 import { gains, REFUS, solde } from '../donnees/boutique'
 import { PERSONNAGES, profilRapide, type Profil } from '../donnees/profil'
 import { dateCourte, parDate, resumeSeance, texteDate } from '../donnees/progres'
 import { texteDistance, texteNombre, type SeanceFaite } from '../donnees/seance'
-import { court, debutJour, JOURS_SEMAINE, numeroJour, plusJours } from '../donnees/semaine'
+import { court, debutJour, JOURS_SEMAINE, numeroJour, plusJours, texteJours } from '../donnees/semaine'
 import {
-  aConfirmer, corrigerSport, enleverChaqueSemaine, GENRES, LES_SPORTS, MINUTES, minutesSport, nomComplet, noterSport, parSemaine, parSport, passer, poserChaqueSemaine, prochainSport, RYTHME, semaineSport, sportDe, SPORTS, texteMinutes, TITRE_MAX,
+  aConfirmer, changerRendezVous, corrigerSport, enleverRendezVous, GENRES, mesSports, MINUTES, minutesSport, nomComplet, noterSport, parSemaine, parSport, passer, poserRendezVous, prochainSport, rendezVous, RYTHME, sansDistance, semaineSport, sportDe, SPORTS, texteMinutes, TITRE_MAX,
   type Genre, type MonSport, type QuelSport, type UnSport,
 } from '../donnees/sport'
 import { trophees } from '../donnees/trophees'
 import { signaler } from '../coche'
 import { remplacerPar, retour } from '../navigation'
 import { Vue } from './Amis'
-import { Case, Compteur, defile, Ecran, Feuille, Icone, Rond, Segments, Vide } from './Cadre'
+import { Compteur, defile, Ecran, Feuille, Icone, Rond, Segments, Vide } from './Cadre'
 import { useHauteur } from './Graphique'
-import { majuscule } from './Semaine'
+import { Jours, majuscule } from './Semaine'
 import { Moi } from './Salle'
 import { Nombre, Ressentis } from './Seance'
 
@@ -50,7 +50,7 @@ export function AccueilSport({ d, page, ecrire }: Props) {
               <span className="badge petit"><Icone n={a.c.sport.quoi} /></span>
               <span className="deux-lignes"><b>{nomComplet(a.c.sport)}</b><small>{quand(a.jour)}, {texteMinutes(a.c.sport.minutes)}</small></span>
               <button onClick={() => ecrire({ sport: passer(m, a.c, a.jour, t) }, { texte: 'Pas fait.', refaire: { sport: m } })}>Pas fait</button>
-              <button className="oui" onClick={() => { const f = noterSport(a.c.sport, a.jour, t, m.rythme); ecrire({ seances: [f] }, { texte: `${nomComplet(f.sport!)} : noté.`, refaire: { supprimer: [f.id] } }) }}>Fait</button>
+              <button className="oui" onClick={() => { const f = noterSport(sansDistance(a.c.sport), a.jour, t, m.rythme); ecrire({ seances: [f] }, { texte: `${nomComplet(f.sport!)} : noté.`, refaire: { supprimer: [f.id] } }) }}>Fait</button>
             </div>
           ) : (
             <a href="#/programme" aria-live="polite">
@@ -87,8 +87,17 @@ function BandeSport({ d, t }: { d: Donnees; t: number }) {
 }
 
 /* ---- Choisir ---- */
-export function GrilleSports({ choisi, choisir }: { choisi: QuelSport | null; choisir: (x: QuelSport) => void }) {
-  return <div className="sports" role="group" aria-label="Sport">{LES_SPORTS.map((k) => <button type="button" key={k} aria-pressed={k === choisi} onClick={() => choisir(k)}><Icone n={k} />{SPORTS[k].nom}</button>)}</div>
+/** Deux rangées qu'on balaie de côté : la case du bord est coupée, on voit qu'il y a une suite. Mes sports d'abord. */
+export function GrilleSports({ historique, choisi, choisir }: { historique: SeanceFaite[]; choisi: QuelSport | null; choisir: (x: QuelSport) => void }) {
+  // l'ordre ne bouge pas pendant qu'on choisit
+  const [liste] = useState(() => mesSports(historique))
+  const cadre = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const c = cadre.current!, x = c.querySelector<HTMLElement>('[aria-pressed=true]')
+    // le sport choisi est visible dès l'ouverture
+    if (x && x.offsetLeft + x.offsetWidth > c.clientWidth - 8) c.scrollLeft = x.offsetLeft - (c.clientWidth - x.offsetWidth) / 2
+  }, [])
+  return <div className="sports" role="group" aria-label="Sport" ref={cadre}>{liste.map((k) => <button type="button" key={k} aria-pressed={k === choisi} onClick={() => choisir(k)}><Icone n={k} />{SPORTS[k].nom}</button>)}</div>
 }
 
 /** « Ma salle » ou « Mon sport » : le même compte, on change quand on veut. */
@@ -129,7 +138,7 @@ export function ChoisirSport({ d, ecrire }: { d: Donnees; ecrire: Ecrire }) {
   return (
     <Ecran titre="Mon sport" retour="salle" classe="compact" pied={<button type="button" className="principal" disabled={!quoi || !perso} onClick={commencer}>Commencer</button>}>
       <h2>Ton sport principal</h2>
-      <GrilleSports choisi={quoi} choisir={setQuoi} />
+      <GrilleSports historique={d.historique} choisi={quoi} choisir={setQuoi} />
       <h2>Combien de fois par semaine ?</h2>
       <Rythme n={rythme} changer={setRythme} />
       {!d.profil && (
@@ -149,8 +158,10 @@ const Rythme = ({ n, changer }: { n: number; changer: (n: number) => void }) => 
 )
 
 /* ---- Noter une séance ---- */
-/** Ce qu'on peut dire d'une séance : le genre, la durée, la distance, et un nom pour « Autre ». */
-function Details({ s, changer }: { s: UnSport; changer: (x: Partial<UnSport>) => void }) {
+/** La première distance proposée, en kilomètres. */
+const KM: Partial<Record<QuelSport, number>> = { velo: 30, vtt: 20, randonnee: 10, 'ski-de-fond': 10, natation: 1 }
+/** Ce qu'on peut dire d'une séance : le genre, la durée, la distance, et un nom pour « Autre ». prevue : pas encore faite, donc sans distance. */
+function Details({ s, changer, prevue = false }: { s: UnSport; changer: (x: Partial<UnSport>) => void; prevue?: boolean }) {
   const p = SPORTS[s.quoi]
   return (
     <>
@@ -158,13 +169,13 @@ function Details({ s, changer }: { s: UnSport; changer: (x: Partial<UnSport>) =>
       {p.genres.length > 1 && <Segments nom="Genre" valeur={s.genre} choix={p.genres.map((g) => [g as Genre, GENRES[g]] as const)} choisir={(genre) => changer({ genre })} />}
       <div className="groupe">
         <Compteur nom="Durée" texte={texteMinutes(s.minutes)} valeur={s.minutes} min={MINUTES.min} max={MINUTES.max} pas={MINUTES.pas} changer={(n) => changer({ minutes: Math.max(MINUTES.min, Math.round(n / 5) * 5) })} />
-        {p.metres && <Nombre rang nom="Distance" unite="km" valeur={s.metres ? s.metres / 1000 : null} pas={1} max={1000} vide depart={s.quoi === 'velo' ? 30 : 5} changer={(n) => changer({ metres: n ? Math.round(n * 1000) : undefined })} />}
+        {p.metres && !prevue && <Nombre rang nom="Distance" unite="km" valeur={s.metres ? s.metres / 1000 : null} pas={s.quoi === 'natation' ? 0.5 : 1} max={1000} vide depart={KM[s.quoi] ?? 5} changer={(n) => changer({ metres: n ? Math.round(n * 1000) : undefined })} />}
       </div>
     </>
   )
 }
 
-/** Trois touches : le sport, la durée si elle change, « Ajouter ». */
+/** Deux intentions, à choisir d'abord : noter une séance faite, ou prévoir des rendez-vous qui reviennent. Prévoir n'enregistre aucune séance. */
 function Noter({ d, ecrire, fermer }: { d: Donnees; ecrire: Ecrire; fermer: string }) {
   const [t] = useState(() => Date.now())
   const m = d.sport
@@ -173,43 +184,70 @@ function Noter({ d, ecrire, fermer }: { d: Donnees; ecrire: Ecrire; fermer: stri
     const x = parDate(d.historique).find((f) => f.sport?.quoi === quoi)?.sport ?? m.plan.find((c) => c.sport.quoi === quoi)?.sport
     return x ? { quoi, genre: x.genre, minutes: x.minutes, ...(x.titre && { titre: x.titre }) } : sportDe(quoi)
   }
+  const [prevoir, setPrevoir] = useState(false)
   const [s, setS] = useState<UnSport>(() => depart(m.principal ?? 'basket'))
   const [jour, setJour] = useState(() => debutJour(t))
-  const [revient, setRevient] = useState(false)
+  const [jours, setJours] = useState<number[]>([])
   const n = Math.round((debutJour(t) - jour) / 86_400_000)
   const garder = () => {
-    const f = noterSport(s, jour, t, m.rythme)
-    ecrire({ seances: [f], ...(revient && { sport: poserChaqueSemaine(m, s, numeroJour(jour), jour) }) })
+    ecrire(prevoir ? { sport: poserRendezVous(m, s, jours, t) } : { seances: [noterSport(s, jour, t, m.rythme)] })
     signaler()
     retour(fermer)
   }
   const iso = (x: number) => { const a = new Date(x); return `${a.getFullYear()}-${String(a.getMonth() + 1).padStart(2, '0')}-${String(a.getDate()).padStart(2, '0')}` }
   return (
-    <Feuille titre="Ajouter une séance" bouton="Fermer" fermer={fermer} pied={<button type="button" className="principal" onClick={garder}>Ajouter</button>}>
-      <GrilleSports choisi={s.quoi} choisir={(q) => setS(depart(q))} />
-      <Details s={s} changer={(x) => setS((a) => ({ ...a, ...x }))} />
-      <div className="quel-jour" role="group" aria-label="Jour">
-        <button type="button" aria-pressed={n === 0} onClick={() => setJour(debutJour(t))}>Aujourd’hui</button>
-        <button type="button" aria-pressed={n === 1} onClick={() => setJour(plusJours(t, -1))}>Hier</button>
-        <label className={n > 1 ? 'oui' : ''}><span>{n > 1 ? quand(jour, t) : 'Autre jour'}</span><input type="date" aria-label="Autre jour" max={iso(t)} value={iso(jour)} onChange={(e) => { const x = new Date(`${e.target.value}T12:00`).getTime(); if (Number.isFinite(x) && x <= plusJours(t, 1)) setJour(debutJour(x)) }} /></label>
-      </div>
-      <ul className="liste"><li><button type="button" className="ligne" role="checkbox" aria-checked={revient} onClick={() => setRevient(!revient)}><span className="nom-ligne">Revient chaque {JOURS_SEMAINE[numeroJour(jour)]}</span><Case oui={revient} /></button></li></ul>
+    <Feuille titre={prevoir ? 'Prévoir une séance' : 'Ajouter une séance'} bouton="Fermer" fermer={fermer}
+      pied={<button type="button" className="principal" disabled={prevoir && !jours.length} onClick={garder}>{prevoir ? 'Prévoir' : 'Ajouter'}</button>}>
+      <Segments nom="Que veux-tu faire ?" valeur={prevoir ? 'semaine' : 'fait'} choix={[['fait', 'C’est fait'], ['semaine', 'Chaque semaine']]} choisir={(x) => setPrevoir(x === 'semaine')} />
+      <GrilleSports historique={d.historique} choisi={s.quoi} choisir={(q) => setS(depart(q))} />
+      <Details s={s} prevue={prevoir} changer={(x) => setS((a) => ({ ...a, ...x }))} />
+      {prevoir ? (
+        <div className="quand">
+          <h2>{jours.length ? majuscule(texteJours(jours)) : 'Quels jours ?'}</h2>
+          <Jours nom="Jours de la semaine" choisis={jours} basculer={(j) => setJours(jours.includes(j) ? jours.filter((x) => x !== j) : [...jours, j].sort())} />
+        </div>
+      ) : (
+        <div className="quand">
+          <h2>{quand(jour, t)}</h2>
+          <div className="avec-date">
+            {/* les sept derniers jours, aujourd'hui à droite */}
+            <div className="jours" role="group" aria-label="Jour">{[6, 5, 4, 3, 2, 1, 0].map((i) => { const j = plusJours(t, -i); return <button type="button" key={i} aria-label={quand(j, t)} aria-pressed={i === n} onClick={() => setJour(j)}>{court(numeroJour(j))}</button> })}</div>
+            <label className={n > 6 ? 'oui' : ''}><Icone n="calendrier" /><input type="date" aria-label="Une date plus ancienne" max={iso(t)} value={iso(jour)} onChange={(e) => { const x = new Date(`${e.target.value}T12:00`).getTime(); if (Number.isFinite(x) && x <= plusJours(t, 1)) setJour(debutJour(x)) }} /></label>
+          </div>
+        </div>
+      )}
+    </Feuille>
+  )
+}
+
+/** Un rendez-vous prévu : ses jours, son genre, sa durée. L'enlever ne touche jamais une séance faite. */
+function UnRendezVous({ m, id, ecrire }: { m: MonSport; id: string; ecrire: Ecrire }) {
+  // ses fiches changent quand on change ses jours : on les suit d'ici
+  const [ids, setIds] = useState(() => rendezVous(m).find((x) => x.ids.includes(id))?.ids ?? [])
+  const x = m.plan.filter((c) => ids.includes(c.id)), sport = x[0]?.sport, jours = x.map((c) => c.jour)
+  if (!sport) return null
+  const changer = (y: Parameters<typeof changerRendezVous>[2]) => { const r = changerRendezVous(m, ids, y, Date.now()); setIds(r.ids); ecrire({ sport: r.m }) }
+  return (
+    <Feuille titre={nomComplet(sport)} fermer="programme">
+      <Jours nom="Jours de la semaine" choisis={jours} basculer={(j) => { if (jours.length > 1 || !jours.includes(j)) changer({ jours: jours.includes(j) ? jours.filter((k) => k !== j) : [...jours, j] }) }} />
+      <Details s={sport} prevue changer={(y) => changer({ sport: y })} />
+      <button type="button" className="secondaire danger" onClick={() => { ecrire({ sport: enleverRendezVous(m, ids) }, { texte: 'Ne revient plus chaque semaine.', refaire: { sport: m } }); retour('programme') }}><Icone n="poubelle" />Enlever</button>
     </Feuille>
   )
 }
 
 /* ---- L'onglet « Séances » ---- */
 export function SeancesSport({ d, page, ecrire }: Props) {
-  const m = d.sport, faites = parDate(d.historique), prevu = page[0] === 'prevu' ? m.plan.find((c) => c.id === page[1]) : undefined
+  const m = d.sport, faites = parDate(d.historique), prevus = rendezVous(m)
   return (
     <>
       <Ecran fixe titre="Séances" action={<Rond n="plus" nom="Ajouter une séance" vers="programme/noter" ton="fort" />}>
         <h2>Fois par semaine</h2>
         <Rythme n={m.rythme} changer={(rythme) => ecrire({ sport: { ...m, rythme } })} />
-        {m.plan.length > 0 && (
+        {prevus.length > 0 && (
           <>
             <h2>Chaque semaine</h2>
-            <ul className={`liste ${defile(m.plan.length)}`}>{m.plan.map((c) => <li key={c.id}><a className="ligne" href={`#/programme/prevu/${c.id}`}><span className="badge"><Icone n={c.sport.quoi} /></span><span className="deux-lignes"><b>{nomComplet(c.sport)}</b><small>{majuscule(JOURS_SEMAINE[c.jour])}</small></span><em>{texteMinutes(c.sport.minutes)}</em></a></li>)}</ul>
+            <ul className={`liste ${defile(prevus.length)}`}>{prevus.map((x) => <li key={x.ids[0]}><a className="ligne" href={`#/programme/prevu/${x.ids[0]}`}><span className="badge"><Icone n={x.sport.quoi} /></span><span className="deux-lignes"><b>{nomComplet(x.sport)}</b><small>{majuscule(texteJours(x.jours))}</small></span><em>{texteMinutes(x.sport.minutes)}</em></a></li>)}</ul>
           </>
         )}
         <h2>Faites</h2>
@@ -220,13 +258,7 @@ export function SeancesSport({ d, page, ecrire }: Props) {
         ) : <Vide n="calendrier">Rien pour l’instant.</Vide>}
       </Ecran>
       {page[0] === 'noter' && <Noter d={d} ecrire={ecrire} fermer="programme" />}
-      {prevu && (
-        <Feuille titre={nomComplet(prevu.sport)} fermer="programme">
-          <div className="jours" role="group" aria-label="Jour">{JOURS_SEMAINE.map((j, i) => <button type="button" key={j} aria-label={j} aria-pressed={prevu.jour === i} onClick={() => ecrire({ sport: { ...m, plan: m.plan.map((c) => (c.id === prevu.id ? { ...c, jour: i, le: Date.now() } : c)) } })}>{court(i)}</button>)}</div>
-          <Details s={prevu.sport} changer={(x) => ecrire({ sport: { ...m, plan: m.plan.map((c) => (c.id === prevu.id ? { ...c, sport: { ...c.sport, ...x } } : c)) } })} />
-          <button type="button" className="secondaire danger" onClick={() => { ecrire({ sport: enleverChaqueSemaine(m, prevu.id) }, { texte: 'Ne revient plus chaque semaine.', refaire: { sport: m } }); retour('programme') }}><Icone n="poubelle" />Enlever</button>
-        </Feuille>
-      )}
+      {page[0] === 'prevu' && page[1] && <UnRendezVous key={page[1]} m={m} id={page[1]} ecrire={ecrire} />}
     </>
   )
 }
