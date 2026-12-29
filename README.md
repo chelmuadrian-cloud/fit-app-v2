@@ -5,7 +5,7 @@ Gratuite. Les données restent sur le téléphone, à part de celles de fit-app.
 
 **Adresse :** https://chelmuadrian-cloud.github.io/fit-app-v2/
 
-Pour reprendre ses données : dans fit-app, Moi, puis « Sauvegarder » ; ici, Moi, puis « Restaurer ».
+Pour reprendre ses données : dans fit-app, Moi, puis « Sauvegarder » ; ici, Mon profil, puis « Restaurer ».
 
 - iPhone : dans Safari, Partager, puis « Sur l'écran d'accueil ».
 - Android : dans Chrome, menu ⋮, puis « Ajouter à l'écran d'accueil ».

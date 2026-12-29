@@ -28,7 +28,7 @@ import { FinSeance, SeanceEnCours } from './ecrans/Seance'
 import { Trophees } from './ecrans/Trophees'
 import { useHorsLigne } from './hors-ligne/enregistrer'
 import { actualiser, bientot } from './amis/cercle'
-import { entretenir, oublier, SERVEUR, useConnexion } from './compte/client'
+import { entretenir, oublier, SERVEUR } from './compte/client'
 import { LISTES } from './synchro/fiches'
 import { apresEcriture, demarrer as demarrerSynchro, maintenant } from './synchro/moteur'
 import { reveillerSon } from './sons'
@@ -62,8 +62,6 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
   const depuis = useRef(0)
   const setAnnulable = useCallback((m: Message | null) => { depuis.current = Date.now(); poserMessage(m) }, [])
   const [probleme, setProbleme] = useState('')
-  /** Le surnom du compte, à la place de « Moi » dans le menu. */
-  const surnom = useConnexion()?.compte.surnom
   /** « Quoi de neuf », une fois après une mise à jour. */
   const [neuf, setNeuf] = useState<Nouveaute | null>(null)
   const brouillon = useRef<Brouillon>({})
@@ -296,7 +294,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
             retour(e.id)
           }}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d={sportif && e.id === 'salle' ? TRACES[d.sport.principal ?? 'basket'] : TRAITS[e.id]} /></svg>
-            <span>{e.id === 'moi' ? surnom ?? e.nom : sportif && e.id === 'salle' ? 'Mon sport' : sportif && e.id === 'programme' ? 'Séances' : e.nom}</span>
+            <span>{sportif && e.id === 'salle' ? 'Mon sport' : sportif && e.id === 'programme' ? 'Séances' : e.nom}</span>
             {e.id === 'programme' && d.encours && !bandeau && <i className="point-seance" role="img" aria-label="séance en cours" />}
           </a>
         ))}

@@ -21,7 +21,7 @@ export function useSoutien(): { numero: string | null; admin: boolean; changer: 
 }
 
 type S = NonNullable<ReturnType<typeof useSoutien>>
-/** Tout en bas de Moi. Rien ne s'affiche tant qu'il n'y a pas de numéro, sauf pour la personne qui doit l'écrire. */
+/** Tout en bas de « Mon profil ». Rien ne s'affiche tant qu'il n'y a pas de numéro, sauf pour la personne qui doit l'écrire. */
 export const LigneSoutien = ({ s }: { s: S | null }) => (s && (s.numero || s.admin) ? <ul className="liste"><Ligne nom="Soutenir l’app" tete={<Icone n="merci" />} valeur={s.numero ? undefined : 'À remplir'} vers={s.numero ? 'moi/soutenir' : 'moi/soutenir/numero'} /></ul> : null)
 
 export function Soutenir({ s, page }: { s: S; page?: string }) {
@@ -46,7 +46,7 @@ function MonNumero({ s }: { s: S }) {
   return (
     <Feuille titre="Mon numéro TWINT" bouton="Annuler" fermer="moi" pied={<button className="principal" disabled={!n || n === s.numero || occupe} onClick={() => poser(n)}>{occupe ? 'Un instant…' : 'Montrer ce numéro'}</button>}>
       <input className="nom" type="tel" inputMode="tel" autoComplete="off" placeholder="079 000 00 00" aria-label="Mon numéro" value={texte} maxLength={24} onChange={(e) => setTexte(e.target.value)} />
-      <p className="petit-texte">Seules les personnes qui ont un compte le voient, dans Moi. Il est gardé sur le serveur, jamais dans le code de l’app.</p>
+      <p className="petit-texte">Seules les personnes qui ont un compte le voient, dans Mon profil. Il est gardé sur le serveur, jamais dans le code de l’app.</p>
       {s.numero && <ul className="liste"><Ligne nom="Ne plus le montrer" ton="danger" onClick={() => { if (!occupe) poser(null) }} /></ul>}
       <Erreur>{erreur}</Erreur>
     </Feuille>

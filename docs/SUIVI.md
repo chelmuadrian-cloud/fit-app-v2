@@ -96,7 +96,7 @@ Avis après une série (demande du 28 décembre 2026, version 2.7.0, format 12) 
 Retours du 28 décembre 2026, 18 h 12 (version 2.9.0) :
 - « Je ne veux pas défiler l'écran principal » : partout, la page reste fixe et c'est le cadre de la liste qui défile (objectifs, séances, exercices, catalogue, boutique, trophées, course finie). Le graphique d'un exercice et celui du poids s'adaptent à la place restante.
 - Mode Guidé : le compteur montre les répétitions terminées, donc 0 pendant la première. « Vitesse de répétition » va de 2 à 7 secondes.
-- Avec un compte, le menu du bas montre le surnom à la place de « Moi ». Le titre de la page reste « Moi », car les aides et le message d'invitation l'appellent ainsi.
+- Depuis la version 2.15.1, l'onglet en bas à droite et la page s'appellent « Mon profil », avec ou sans compte ; le surnom se voit sur l'image de cette page et à la ligne « Compte ». Les anciennes réponses (but, niveau, lieu, jours, durée, corps) s'appellent « Mon entraînement ». Le choix « Moi » ou « Mes amis » de l'accueil garde son nom : il dit qui on regarde. Dans le code et les adresses, la page reste `moi`.
 
 - Version d'essai en pause (demande du 28 décembre 2026, 18 h 37) : tant que le propriétaire est seul sur fit-app 2, tout s'y publie directement, avec son accord avant chaque fusion. Reprendre l'essai quand il partage l'app.
 
@@ -126,10 +126,10 @@ Mon personnage et la boutique (version 2.12.0, format 15) :
 - Boutique : on touche un article, il s'essaie tout de suite ; un essai ne coûte rien et ne reste pas. Une seule chose sur la tête ; ceinture ou sac à dos, pas les deux. En raquettes, l'app prête un jogging et une veste à qui est en short ou en débardeur ; à vélo, un casque.
 - Récompenses : chaussures argentées (50 séances), couleur « or » pour tous les habits (100 séances), ballon et vélo dorés (100 h de sport), flamme sur la bulle (12 semaines), couronne de laurier (1 an).
 - Les anciens achats (objets de la salle, couleurs) sont oubliés à la première lecture ; les points se recalculent, donc ils reviennent. La salle des séances guidées garde ses haltères et ses lumières.
-- « Moi » : l'image, puis « Mon personnage » et « Mon profil » (but, niveau, lieu, jours, durée, corps).
+- « Mon profil » : l'image, puis « Mon personnage » et « Mon entraînement » (but, niveau, lieu, jours, durée, corps).
 
 Soutenir l'app (version 2.15.0, migration 0004 du serveur) :
-- Tout en bas de Moi. L'administrateur écrit son numéro TWINT dans l'app (Moi, « Soutenir l'app ») et peut le retirer ; il est gardé sur le serveur, jamais dans le dépôt. Seules les personnes qui ont un compte le voient ; sans numéro, la ligne n'apparaît pas pour elles.
+- Tout en bas de « Mon profil ». L'administrateur écrit son numéro TWINT dans l'app (Mon profil, « Soutenir l'app ») et peut le retirer ; il est gardé sur le serveur, jamais dans le dépôt. Seules les personnes qui ont un compte le voient ; sans numéro, la ligne n'apparaît pas pour elles.
 - Le panneau : un merci, le numéro à copier, trois étapes. Un don est libre, ne donne rien dans la boutique, et l'app ne sait pas qui donne.
 - À revoir si l'app sort du cercle d'amis : TWINT privé interdit l'usage commercial.
 
@@ -270,7 +270,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 
 - 27 décembre 2026 : étapes 1 à 12 en ligne.
 - 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0, puis étape 15, version 0.14.0, puis étape 16, version 0.15.0, puis étape 17, version 0.16.0, puis étape 18, version 0.17.0.
-- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0, puis Cloudflare branché, version 2.4.0, puis étape C, version 2.5.0, puis changement de surnom, version 2.5.1, puis contrastes et écran de repos, version 2.5.2, puis page « Gênes », version 2.6.0, puis écrans sur une page, version 2.6.1, puis coche verte, avis sur les séries et objectifs sans limite, version 2.7.0, puis étape D, version 2.8.0, puis pages fixes et retours, version 2.9.0, puis étape E, version 2.10.0, puis « Mon sport », version 2.11.0, puis mon personnage et la boutique, version 2.12.0, puis les amis, version 2.13.0, puis la carte commune, version 2.14.0, puis « Soutenir l'app », version 2.15.0.
+- 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0, puis Cloudflare branché, version 2.4.0, puis étape C, version 2.5.0, puis changement de surnom, version 2.5.1, puis contrastes et écran de repos, version 2.5.2, puis page « Gênes », version 2.6.0, puis écrans sur une page, version 2.6.1, puis coche verte, avis sur les séries et objectifs sans limite, version 2.7.0, puis étape D, version 2.8.0, puis pages fixes et retours, version 2.9.0, puis étape E, version 2.10.0, puis « Mon sport », version 2.11.0, puis mon personnage et la boutique, version 2.12.0, puis les amis, version 2.13.0, puis la carte commune, version 2.14.0, puis « Soutenir l'app », version 2.15.0, puis « Mon profil » à la place de « Moi », version 2.15.1.
 
 ## Idées
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.

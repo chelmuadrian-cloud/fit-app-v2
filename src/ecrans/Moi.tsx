@@ -51,7 +51,7 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
   const n = page[0] === 'question' ? Number(page[1]) : 0, sportif = !!p && (p.rapide || d.sport.mode === 'sport')
   if (p && (page[0] === 'profil' || n)) return (
     <>
-      <Ecran titre="Mon profil" retour="moi" classe="compact">
+      <Ecran titre="Mon entraînement" retour="moi" classe="compact">
         <ul className="liste">
           {sportif && <Ligne nom="Sport principal" valeur={SPORTS[d.sport.principal ?? 'basket'].nom} vers="salle/sport" />}
           {sportif && <Ligne nom="Fois par semaine" valeur={String(d.sport.rythme)} vers="programme" />}
@@ -72,13 +72,13 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
   )
   return (
     <>
-      <Ecran titre="Moi" classe="accueil compact">
+      <Ecran titre="Mon profil" classe="accueil compact">
         {p ? (
           <>
             <MoiEnImage d={d} />
             <ul className="liste">
               <Ligne nom="Mon personnage" valeur={PERSONNAGES[p.personnage]} vers="moi/personnage" />
-              <Ligne nom="Mon profil" valeur={sportif ? SPORTS[d.sport.principal ?? 'basket'].nom : OBJECTIFS[p.objectif].nom} vers="moi/profil" />
+              <Ligne nom="Mon entraînement" valeur={sportif ? SPORTS[d.sport.principal ?? 'basket'].nom : OBJECTIFS[p.objectif].nom} vers="moi/profil" />
             </ul>
           </>
         ) : <Vide n="cible" action={<a className="principal" href="#/salle/mode">Commencer</a>}>Quelques questions pour te connaître.</Vide>}

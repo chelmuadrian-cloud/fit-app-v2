@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { lookDe, maTenue, ouEst, SPORT_NOM } from '../atelier'
 import type { Donnees } from '../donnees/base'
-import { SERVEUR } from '../compte/client'
+import { SERVEUR, useConnexion } from '../compte/client'
 import { solde } from '../donnees/boutique'
 import { catalogue } from '../donnees/exercices'
 import { minutes } from '../donnees/programme'
@@ -11,6 +11,7 @@ import { trophees } from '../donnees/trophees'
 import { NOM } from '../identite'
 import { Bravos, Vue } from './Amis'
 import { Etoiles } from './Boutique'
+import { Bulle } from './Bulle'
 import { Ecran, Icone } from './Cadre'
 import { CADRAGES, Portrait } from './Portrait'
 import { installee, Installer } from './Installer'
@@ -40,13 +41,14 @@ export function Salle({ d }: { d: Donnees }) {
   )
 }
 
-/** Mon personnage, là où j'ai fait ma dernière séance, avec la pose choisie. Un bouton pour le changer. À l'accueil, aussi les étoiles et les bravos. */
+/** Mon personnage, là où j'ai fait ma dernière séance, avec la pose choisie. Un bouton pour le changer. À l'accueil, aussi les étoiles et les bravos ; dans « Mon profil », mon surnom, comme mes amis le voient. */
 export function Moi({ d, accueil }: { d: Donnees; accueil?: boolean }) {
-  const t = maTenue(d), ou = ouEst(d)
+  const t = maTenue(d), ou = ouEst(d), surnom = useConnexion()?.compte.surnom
   return (
     <Portrait ou={t.pose ? { ...ou, geste: t.pose } : ou} look={lookDe(t, d.profil!.personnage)} materiel={t.materiel} cadrage={CADRAGES.corps} nom={`Ton personnage, ${SPORT_NOM[ou.lieu]}`}>
       {accueil && SERVEUR && <span className="ses-etoiles"><Etoiles historique={d.historique} /></span>}
       {accueil && <Bravos d={d} />}
+      {!accueil && surnom && <span className="mon-nom"><Bulle nom={surnom} b={t.bulle} /></span>}
       <a className="modifier" href="#/moi/personnage" aria-label="Modifier mon personnage"><Icone n="crayon" /></a>
     </Portrait>
   )
