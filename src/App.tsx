@@ -168,20 +168,19 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
   const changerProgramme = (p: Prog, texte?: string) =>
     poser(d.programme?.id === p.id ? { programme: p } : { autres: d.autres.map((x) => (x.id === p.id ? p : x)) }, texte)
   const ajouterProgramme = (p: Prog) => {
-    // le premier est utilisé tout de suite ; les suivants attendent qu'on le demande
-    poser(d.programme || d.autres.length ? { autres: [...d.autres, p] } : { programme: p })
-    // le panneau « Nouveau » laisse sa place au programme
-    remplacerPar(`programme/${p.id}`)
+    // un programme qu'on vient de créer est celui qu'on veut faire
+    poser({ programme: p, autres: [...(d.programme ? [d.programme] : []), ...d.autres] })
+    retour('programme')
   }
   const utiliser = (id: string) => {
     const p = [...(d.programme ? [d.programme] : []), ...d.autres].find((x) => x.id === id)
     if (!p) return
     const autres = [...(d.programme && d.programme.id !== id ? [d.programme] : []), ...d.autres.filter((x) => x.id !== id)]
-    poser({ programme: debuter(p, Date.now()), autres })
+    poser({ programme: debuter(p, Date.now()), autres }, `« ${p.nom} » est en cours.`)
   }
-  const supprimerProgramme = (p: Prog, ou = 'programme') => {
+  const supprimerProgramme = (p: Prog) => {
     poser(d.programme?.id === p.id ? { programme: null } : { autres: d.autres.filter((x) => x.id !== p.id) }, `« ${p.nom} » supprimé.`)
-    retour(ou)
+    retour('programme')
   }
 
   const demarrer = (s: Seance) => {
@@ -256,6 +255,12 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
   // le rappel de la séance ouverte : à l'accueil et dans Programme, là où on la reprend. Ailleurs, un point sur l'onglet suffit.
   const bandeau = ecran === 'salle' ? !page.length : ecran === 'programme' && !['creer', 'ajouter', 'remplacer', 'mois', 'reglages', 'hyrox'].includes(page[1])
 
+  const gestes = {
+    d, page, changer: changerProgramme, ajouter: ajouterProgramme, utiliser, supprimer: supprimerProgramme, changerPreferences, demarrer, lancerCourse,
+    dupliquer: (p: Prog) => ajouterProgramme(dupliquer(p, `${p.nom.slice(0, 32)} (copie)`, Date.now())),
+    changerPerso: (perso: Donnees['perso']) => enregistrer({ perso }), renommer: (id: string, nom: string) => ecrire(renommerPerso(d, id, nom)),
+  }
+
   return (
     <>
       {nouvelle && (
@@ -266,12 +271,10 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       )}
       {alerte}
       {ecran === 'salle' && (page[0] === 'trophees' ? <Trophees d={d} /> : page[0] === 'boutique' && profil ? <Boutique d={d} page={page[1]} ecrire={ecrire} /> : page[0] === 'sport' ? <ChoisirSport d={d} ecrire={ecrire} /> : page[0] === 'amis' && (profil || connecte) && SERVEUR ? <MesAmis d={d} page={page.slice(1)} titre={sportif ? 'Mon sport' : 'Ma salle'} />
-        : <>{sportif ? <AccueilSport d={d} page={page} ecrire={ecrire} /> : <Salle d={d} page={page} demarrer={demarrer} changerPreferences={changerPreferences} />}{page[0] === 'mode' && <ChoisirMode d={d} ecrire={ecrire} />}</>)}
+        : <>{sportif ? <AccueilSport d={d} page={page} ecrire={ecrire} /> : <Salle {...gestes} />}{page[0] === 'mode' && <ChoisirMode d={d} ecrire={ecrire} />}</>)}
       {ecran === 'programme' && sportif && <SeancesSport d={d} page={page} ecrire={ecrire} />}
       {ecran === 'programme' && !sportif && (
-        <Programme d={d} page={page} changer={changerProgramme} ajouter={ajouterProgramme} utiliser={utiliser}
-          dupliquer={(p) => ajouterProgramme(dupliquer(p, `${p.nom.slice(0, 32)} (copie)`, Date.now()))} supprimer={supprimerProgramme}
-          changerPerso={(perso) => enregistrer({ perso })} renommer={(id, nom) => ecrire(renommerPerso(d, id, nom))} changerPreferences={changerPreferences} demarrer={demarrer} lancerCourse={lancerCourse} />
+        <Programme {...gestes} />
       )}
       {ecran === 'progres' && <Progres d={d} page={page} ecrire={ecrire} enregistrer={enregistrer} />}
       {ecran === 'moi' && <Moi d={d} page={page} pret={pret} ecrire={ecrire} dire={(texte) => setAnnulable({ texte })} enregistrer={(x) => { setAnnulable(null); return enregistrer(x) }} effacer={effacer} />}

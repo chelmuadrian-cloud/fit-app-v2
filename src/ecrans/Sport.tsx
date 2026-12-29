@@ -15,7 +15,7 @@ import { aller, remplacerPar, retour } from '../navigation'
 import { Vue } from './Amis'
 import { Compteur, defile, Ecran, Feuille, Icone, Rond, Segments, Vide, type Trace } from './Cadre'
 import { useHauteur } from './Graphique'
-import { BandeSemaine, Calendrier, frequence, Jours, majuscule, PanneauDeplacer, type JourBande, type MoisDe } from './Semaine'
+import { BandeSemaine, Calendrier, frequence, Jours, majuscule, Marques, PanneauDeplacer, type JourBande, type MoisDe } from './Semaine'
 import { Moi } from './Salle'
 import { Nombre, Ressentis } from './Seance'
 
@@ -37,11 +37,11 @@ const LigneSport = ({ f, vers }: { f: SeanceFaite; vers: string }) => (
 const iconeDe = (f: SeanceFaite): Trace => f.sport?.quoi ?? 'haltere', nomDe = (f: SeanceFaite) => (f.sport ? nomComplet(f.sport) : f.nom)
 /** Ce que montre chaque jour : le symbole du sport, dans un rond plein quand c'est fait. La salle compte aussi. */
 const enBande = (l: JourSport[]): JourBande[] => l.map((j) => {
-  const x = [...j.faites.map((f) => ({ n: iconeDe(f), fait: true })), ...j.prevues.map((c) => ({ n: c.sport.quoi as Trace, fait: false }))]
+  const l = [...j.faites.map((f) => ({ n: iconeDe(f), fait: true })), ...j.prevues.map((c) => ({ n: c.sport.quoi as Trace }))]
   return {
-    fini: j.faites.length > 0 && !j.prevues.length, manque: false, libre: !x.length,
+    fini: j.faites.length > 0 && !j.prevues.length, manque: false, libre: !l.length,
     dit: [...j.faites.map((f) => `${nomDe(f)} fait`), ...j.prevues.map((c) => nomComplet(c.sport))].join(', '),
-    dessin: x.length > 0 && <i className={`ses-sports ${x.length > 1 ? 'deux-sports' : ''}`}>{x.slice(-2).map((y, i) => <i key={i} className={y.fait ? 'fait' : ''}><Icone n={y.n} /></i>)}</i>,
+    dessin: <Marques l={l} />,
   }
 })
 /** Un jour vide s'ouvre directement sur « Ajouter » ; sinon, sur ce qu'il contient. */
@@ -59,12 +59,13 @@ export function AccueilSport({ d, page, ecrire }: Props) {
   // aujourd'hui, on demande aussi pour les jours d'avant ; un autre jour, seulement pour lui
   const a = jour === ce ? aConfirmer(m, h, t) : seDemande(jour, t) && j.prevues[0] ? { c: j.prevues[0], jour } : null
   const suivant = jour === ce && !n ? prochainSport(m, t) : null
+  if (page[0] === 'mois') return <MoisDeSport d={d} ecrire={ecrire} retour="salle" suite={page.slice(1)} />
   return (
     <>
       <Ecran titre="Mon sport" choix="salle/mode" classe="accueil" action={<Vue ici="moi" d={d} />} pied={<a className="principal" href={`#/salle/noter${jour === ce ? '' : `/${enDate(jour)}`}`}>Ajouter une séance</a>}>
         <Moi d={d} accueil />
         <section className="plan plan-sport">
-          <BandeSemaine semaine={semaine} choisi={jour} toucher={setJour} changerSemaine={(l) => setJour(l === lundi(t) ? ce : l)} jours={enBande(jours)} />
+          <BandeSemaine semaine={semaine} choisi={jour} toucher={setJour} changerSemaine={(l) => setJour(l === lundi(t) ? ce : l)} jours={enBande(jours)} mois="salle/mois" />
           <div className="plan-bas">
             {a ? (
               <div className="a-confirmer">
@@ -141,6 +142,13 @@ function UnPrevu({ m, x, ecrire, base, ici }: { m: MonSport; x: PrevuSport; ecri
     </Feuille>
   )
 }
+/** Le mois, depuis l'accueil ou depuis « Séances ». retour : l'écran d'où l'on vient. */
+const MoisDeSport = ({ d, ecrire, retour: ou, suite }: { d: Donnees; ecrire: Ecrire; retour: string; suite: string[] }) => (
+  <>
+    <Ecran titre="Mois" retour={ou}><Calendrier mois={moisDe(d)} depart={lireDate(suite[1]) ? jourDe(suite[1]) : Date.now()} toucher={(j) => aller(ouvrirJour(d, `${ou}/mois`, j))} /></Ecran>
+    <Panneaux d={d} ecrire={ecrire} base={`${ou}/mois`} suite={suite} />
+  </>
+)
 const moisDe = (d: Donnees): MoisDe => (annee, mois) => moisSport(d.sport, d.historique, annee, mois)
 
 /* ---- Choisir ---- */
@@ -303,12 +311,7 @@ function UnRendezVous({ m, id, ecrire }: { m: MonSport; id: string; ecrire: Ecri
 export function SeancesSport({ d, page, ecrire }: Props) {
   const m = d.sport, faites = parDate(d.historique), prevus = rendezVous(m)
   const [semaine, setSemaine] = useState(() => lundi(Date.now()))
-  if (page[0] === 'mois') return (
-    <>
-      <Ecran titre="Mois" retour="programme"><Calendrier mois={moisDe(d)} depart={lireDate(page[2]) ? jourDe(page[2]) : Date.now()} toucher={(j) => aller(ouvrirJour(d, 'programme/mois', j))} /></Ecran>
-      <Panneaux d={d} ecrire={ecrire} base="programme/mois" suite={page.slice(1)} />
-    </>
-  )
+  if (page[0] === 'mois') return <MoisDeSport d={d} ecrire={ecrire} retour="programme" suite={page.slice(1)} />
   return (
     <>
       <Ecran fixe titre="Séances" classe="seances-sport" action={<Rond n="plus" nom="Ajouter une séance" vers="programme/noter" ton="fort" />}>

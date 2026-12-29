@@ -86,7 +86,7 @@ function Bilan({ d, ecrire }: Props) {
         <ul className="liste serree">{b.avancees.slice(0, 5).map((a) => <li key={a.suivi.id}><span className="ligne"><Dessin id={a.suivi.id} taille="petit" /><span className="nom-ligne">{a.suivi.nom}</span><em>{texteMesure(a.de, a.mesure, a.suivi)} → {texteMesure(a.a, a.mesure, a.suivi)}</em></span></li>)}</ul>
       ) : <p className="petit-texte">Rien de mesurable. Changer de programme peut relancer la progression.</p>}
       <ul className="liste">
-        {d.programme && <Ligne nom="Ajuster mon programme" onClick={() => repondre(`programme/${d.programme!.id}`)} />}
+        {d.programme && <Ligne nom="Ajuster mon programme" onClick={() => repondre('programme')} />}
         <Ligne nom="Changer d’objectif" onClick={() => repondre('moi/question/1')} />
       </ul>
     </Ecran>

@@ -93,10 +93,10 @@ export function NouvelHyrox({ profil, cat, genes, nomVoulu, noms, ajouter, ateli
 }
 
 /** Le même réglage, plus tard. */
-export function MaCourse({ prog, profil, cat, racine, changer }: Contexte) {
+export function MaCourse({ prog, profil, cat, changer }: Contexte) {
   const h = prog.hyrox!
   return (
-    <Feuille titre="Mon objectif" fermer={racine}>
+    <Feuille titre="Mon objectif" fermer="programme">
       <Course r={h} changer={({ qui, division, date }) => changer(changerCourse(prog, { qui, division, date }, Date.now()))} />
       <Etapes r={h} profil={profil} cat={cat} />
     </Feuille>

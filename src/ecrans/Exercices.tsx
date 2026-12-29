@@ -32,7 +32,7 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; exo: b
   const setMuscle = (m: Groupe) => { choisirMuscle(m); setPartie(null) }
   const [cherche, setCherche] = useState('')
   const [tout, setTout] = useState(false)
-  const base = s ? `${racine}/seance/${s.id}` : racine
+  const base = s ? `${racine}/seance/${s.id}` : 'programme'
   const page = `${racine}/${ligne ? `remplacer/${s!.id}/${ligne.id}` : s ? `ajouter/${s.id}` : 'creer'}`
   const ancien = ligne && cat.get(ligne.exercice)!
 
