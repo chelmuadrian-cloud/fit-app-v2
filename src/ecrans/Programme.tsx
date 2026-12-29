@@ -209,7 +209,7 @@ function UnProgramme({ ouvert, ...c }: Contexte & { ouvert: AEnlever }) {
   }
   const sans = (quoi: Quoi) => !joursDe(prog, quoi).length && !datesAVenir(prog, quoi, t).length, n = prog.seances.length + machines.length
   return (
-    <Ecran fixe titre="Programme" classe="compact" memoire={racine} action={<Rond n="points" nom="Options du programme" vers={`${racine}/plus`} />}>
+    <Ecran fixe titre="Programme" classe="compact mon-programme" memoire={racine} action={<Rond n="points" nom="Options du programme" vers={`${racine}/plus`} />}>
       <EnCours prog={prog} />
       {prog.hyrox && <EtatCourse {...c} />}
       <Avis prog={prog} cat={cat} profil={profil} />
@@ -217,7 +217,7 @@ function UnProgramme({ ouvert, ...c }: Contexte & { ouvert: AEnlever }) {
       {n === 0 && <Vide n="haltere">Ajoute ta première séance.</Vide>}
       {n > 0 && <h2>Mes séances</h2>}
       {n > 0 && (
-        <ul className={`liste ${defile(n)}`}>
+        <ul className="liste defile">
           {prog.seances.map((s) => rang(s.id, s.nom, { seance: s.id }, [s.exercices.length ? `${minutes(s, cat)}\u00a0min` : 'Vide', sans({ seance: s.id }) && 'sans jour'].filter(Boolean).join(', '), `seance/${s.id}`, s.exercices.filter((l) => geneDe(cat.get(l.exercice)!, d.genes)).length))}
           {machines.map((x) => rang(x.cardio, nomCardio(cat.get(x.cardio)!.nom), x, `${x.minutes}\u00a0min`, `cardio/${x.cardio}`))}
           {prog.hyrox && <CourseComplete {...c} />}

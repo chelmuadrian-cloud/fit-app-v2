@@ -40,7 +40,7 @@ function Reponses({ n, b, choisir }: { n: number; b: Brouillon; choisir: (x: Bro
         ))}
       </div>
       {n === 3 && b.lieu === 'maison' && (
-        <div className="materiel">
+        <div className="materiel defile">
           <h3>Mes machines</h3>
           {cases(MACHINES)}
           <h3>Mon matériel</h3>
@@ -74,7 +74,12 @@ export function Question({ n, depart, surSuite, surRetour }: { n: number; depart
       entete={<div className="avance" role="img" aria-label={`Question ${n} sur ${NOMBRE_QUESTIONS}`}><i style={{ width: `${(n / NOMBRE_QUESTIONS) * 100}%` }} /></div>}
       pied={<button type="button" className="principal" disabled={!complete(n, b)} onClick={() => surSuite(b)}>{n === NOMBRE_QUESTIONS ? 'Terminer' : 'Continuer'}</button>}>
       <Reponses n={n} b={b} choisir={(x) => setB((a) => ({ ...a, ...x }))} />
-      {n === 6 && <Mesures b={b} choisir={(x) => setB((a) => ({ ...a, ...x }))} poids={<Nombre rang nom="Poids" unite="kg" valeur={b.poids ?? null} pas={0.5} min={POIDS.min} max={POIDS.max} vide depart={70} changer={(x) => setB((a) => ({ ...a, poids: x ?? undefined }))} />} />}
+      {n === 6 && (
+        <details className="mesures-depart defile">
+          <summary>Renseigner mes mesures</summary>
+          <Mesures b={b} choisir={(x) => setB((a) => ({ ...a, ...x }))} poids={<Nombre rang nom="Poids" unite="kg" valeur={b.poids ?? null} pas={0.5} min={POIDS.min} max={POIDS.max} vide depart={70} changer={(x) => setB((a) => ({ ...a, poids: x ?? undefined }))} />} />
+        </details>
+      )}
     </Ecran>
   )
 }

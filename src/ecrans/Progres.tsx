@@ -165,7 +165,7 @@ function UnExercice({ s, toutes }: { s: Suivi; toutes: boolean }) {
         <p className="petit-texte">{FORMULES[m](s)}</p>
       </section>
       <h2>Records</h2>
-      <ul className="records">{records(s).map((r) => <li key={r.nom}><small>{r.nom}</small><b>{r.valeur}</b><small>{dateCourte(r.le)}</small></li>)}</ul>
+      <ul className="records defile">{records(s).map((r) => <li key={r.nom}><small>{r.nom}</small><b>{r.valeur}</b><small>{dateCourte(r.le)}</small></li>)}</ul>
       <ul className="liste"><Ligne nom="Séances" valeur={String(s.seances.length)} vers={`${ici}/seances`} /></ul>
     </Ecran>
     {toutes && <Feuille titre="Séances" fermer={ici}><ul className="liste">{[...s.seances].reverse().map((x) => <Ligne key={x.seance} nom={dateCourte(x.le)} valeur={texteSeries(x.series, s.unite, x.deux)} vers={`progres/seance/${x.seance}`} />)}</ul></Feuille>}
