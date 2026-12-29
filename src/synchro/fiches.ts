@@ -6,6 +6,7 @@ import type { Donnees } from '../donnees/base'
 import { BOUTIQUE_VIDE, lireBoutique, reunir, type Boutique } from '../donnees/boutique'
 import { catalogue, lirePerso, type Perso } from '../donnees/exercices'
 import { lirePesees, type Pesee } from '../donnees/objectifs'
+import { estPret } from '../donnees/pret'
 import { lireProfil, type Cible, type Profil } from '../donnees/profil'
 import { dupliquer, lireProgramme, type Programme } from '../donnees/programme'
 import { lireSeanceFaite, type SeanceFaite } from '../donnees/seance'
@@ -60,7 +61,7 @@ export function assembler(f: Fiches, avant: Listes): Listes {
   return {
     profil: p ? { ...p, cibles: [...p.cibles, ...(c?.cible ? [c.cible] : [])], ...(c?.age && { age: c.age }), ...(c?.taille !== undefined && { taille: c.taille }) } : null,
     programme, autres: programmes.filter((x) => x !== programme),
-    perso: de<Perso>('exercice'),
+    perso: de<Perso>('exercice').filter((e) => !estPret(e.id)),
     pesees: de<Pesee>('pesee').sort((a, b) => a.le - b.le),
     boutique: (f.get('reglage/boutique') as Boutique | undefined) ?? BOUTIQUE_VIDE,
     buts: (f.get('reglage/buts') as ButAtteint[] | undefined) ?? [],

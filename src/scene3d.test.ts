@@ -6,9 +6,9 @@ import { commenceParLEffort, mouvement, MUSCLES_3D } from './scene3d'
 const code = readFileSync('public/3d/scene.js', 'utf8') + readFileSync('public/3d/exercices.js', 'utf8')
 /** Le texte qui définit un mouvement, jusqu'au suivant. */
 const definition = (id: string) => {
-  const debut = Math.max(code.indexOf(`MOUV.${id}={`), code.indexOf(`mv('${id}',`), code.indexOf(`M.${id}={`))
+  const debut = Math.max(code.indexOf(`MOUV.${id}={`), code.indexOf(`mv('${id}',`), code.indexOf(`mw('${id}',`), code.indexOf(`M.${id}={`))
   if (debut < 0) return ''
-  const fin = code.slice(debut + 5).search(/MOUV\.\w+=\{|mv\('|\nM\.\w+=\{/)
+  const fin = code.slice(debut + 5).search(/MOUV\.\w+=\{|m[vw]\('|\nM\.\w+=\{/)
   return code.slice(debut, fin < 0 ? undefined : debut + 5 + fin)
 }
 

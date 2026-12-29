@@ -192,6 +192,11 @@ Lot « Sur mesure » (plan validé le 29 décembre 2026) :
 - `src/donnees/anciennes/fit-app-0.18.json` : une sauvegarde fictive de l'ancienne app avec supersets et « 2 × », faite avec son code. Son format reste 10.
 - Muscles (version 2.26.0, format 18) : une famille (`MUSCLES`), puis une partie facultative pour le dos et les épaules (`PRECISIONS`). « Avant-bras » est une nouvelle famille. Dans le catalogue, une partie s'écrit à la place de sa famille. Un exercice créé avec « Épaules » reste tel quel ; sa partie se dit plus tard dans ses options.
 - La recherche comprend le nom, le muscle et son nom savant, sans accents ni majuscules ; le nom passe d'abord. Les avis de la semaine restent par famille, sans les avant-bras.
+- 27 exercices de plus (version 2.27.0, format 19), avec leur mouvement 3D et leur dessin. Ils se choisissent à la main ou comme remplacement (`horsProposition`) : le programme proposé garde ses choix. Un test vérifie que rien ne manque à aucun et que chaque famille et chaque partie a au moins trois choix en salle. Mouvements vérifiés image par image, homme et femme, avec `outils/3d/film.py` ; le propriétaire a renoncé à les voir avant (29 décembre 2026).
+- Poids : les dessins passent de 330 à 500 Ko par personnage, la 3D prend 18 Ko de plus. Rien ne change à l'ouverture : la 3D se charge toujours à la première séance guidée.
+- « Hip thrust » reste un seul exercice, à la barre ou à la machine. La recherche le trouve aussi avec « hip raise » et « hip raisers ». Les autres noms anglais sont dans `AUTRES_NOMS`.
+- Dips : le poids noté est celui du lest, vide sans lest.
+- Programme d'essai de l'ancienne app (0.19, 19 exercices `perso-pret-…`) : `src/donnees/pret.ts` les relie aux vrais exercices à chaque lecture (sauvegarde, téléphone, synchronisation), dans les programmes, les séances faites et la séance ouverte. Séries, poids, dates et notes restent ; les noms deviennent ceux du catalogue. Les deux exercices des poignets sont dans « Avant-bras ». Un exercice créé à la main ne se transforme jamais.
 
 À savoir pour la suite :
 - E : `Ligne.kg` est réservé à Hyrox, et `conseiller()` rend null quand il est rempli. Le poids choisi a son propre champ, `poids`, et l'ordre des valeurs proposées est noté dans « Valeurs préremplies ».

@@ -29,9 +29,12 @@ const MOUVEMENTS: Record<string, string> = {
   elevations: 'lat', curl: 'curl', 'curl-elastique': 'curle', 'triceps-poulie': 'tri', 'dips-banc': 'dips', gainage: 'gain4', 'releve-jambes': 'jambes',
   course: 'run', velo: 'velo', corde: 'corde', skierg: 'ski', 'sled-push': 'spush', 'sled-pull': 'spull', 'burpee-saut': 'burpee', rameur: 'rameur', farmers: 'farm', 'fentes-sac': 'fentesac', 'wall-balls': 'wall',
   'tapis-marche': 'marche', 'tapis-course': 'tapis', elliptique: 'elliptique', escalier: 'escalier', 'rameur-duree': 'rameur', 'skierg-duree': 'ski', 'course-duree': 'run',
+  dips: 'dipb', 'ecartes-inclines': 'ecinc', 'ecartes-poulie': 'ecp', 'curl-incline': 'cinc', 'curl-pupitre': 'cpup', 'curl-marteau': 'marteau', 'elevations-poulie': 'latp', 'elevations-machine': 'latm', 'oiseau-poulie': 'oisp', 'oiseau-halteres': 'oish', 'face-pull': 'facep', 'triceps-tete': 'tritete', 'triceps-inverse': 'triinv', 'pull-over-poulie': 'pullov',
+  'tirage-serre': 'tirvs', 'extension-lombaire': 'lombe', 'shrugs-barre': 'shrb', 'shrugs-halteres': 'shrh', 'squat-bulgare': 'bulg', 'leg-extension': 'legext', 'leg-curl': 'legcurl', 'mollets-machine': 'molm', 'mollets-assis': 'molass', 'curl-inverse': 'curlinv', 'poignets-flexion': 'pflex', 'poignets-extension': 'pext', crunch: 'crunch',
 }
 /** Ces mouvements commencent par l'effort : la note haute sonne au départ, la note grave au retour. */
-const TIRER = ['sdt', 'trac', 'rowh', 'step', 'hip', 'swing', 'pont', 'mollets', 'mil', 'mile', 'lat', 'row', 'tirh', 'rowe', 'tirv', 'jambes', 'sup', 'curl', 'curle', 'tri']
+const TIRER = ['sdt', 'trac', 'rowh', 'step', 'hip', 'swing', 'pont', 'mollets', 'mil', 'mile', 'lat', 'row', 'tirh', 'rowe', 'tirv', 'jambes', 'sup', 'curl', 'curle', 'tri',
+  'cinc', 'cpup', 'marteau', 'latp', 'latm', 'oisp', 'oish', 'facep', 'ecp', 'triinv', 'pullov', 'tirvs', 'lombe', 'shrb', 'shrh', 'legext', 'legcurl', 'molm', 'molass', 'curlinv', 'pflex', 'pext', 'crunch']
 export const commenceParLEffort = (exercice: string) => TIRER.includes(MOUVEMENTS[exercice])
 export const mouvement = (exercice: string): string | null => MOUVEMENTS[exercice] ?? null
 

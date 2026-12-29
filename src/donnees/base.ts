@@ -1,6 +1,7 @@
 import { BOUTIQUE_VIDE, lireBoutique, type Boutique } from './boutique'
-import { catalogue, lirePerso, type Perso } from './exercices'
+import { catalogue, EXERCICES, lirePerso, type Perso } from './exercices'
 import { lireGenes, type Gene } from './genes'
+import { estPret, leVrai } from './pret'
 import { lireProfil, type Profil } from './profil'
 import { lirePesees, type Pesee } from './objectifs'
 import { lireProgramme, type Programme } from './programme'
@@ -82,8 +83,9 @@ export function lireDonnees(x: { profil?: unknown; programme?: unknown; autres?:
   const profil = x.profil == null ? null : lireProfil(x.profil)
   if (x.profil != null && !profil) return null
   if (x.perso != null && !Array.isArray(x.perso)) return null
-  const perso = ((x.perso ?? []) as unknown[]).map(lirePerso)
-  if (perso.includes(null)) return null
+  const lus = ((x.perso ?? []) as unknown[]).map(lirePerso)
+  if (lus.includes(null)) return null
+  const perso = lus.filter((e) => !estPret(e!.id))
   const programme = x.programme == null ? null : lireProgramme(x.programme, catalogue(perso as Perso[]))
   if (x.programme != null && !programme) return null
   if (x.autres != null && !Array.isArray(x.autres)) return null
@@ -107,7 +109,7 @@ export function lireDonnees(x: { profil?: unknown; programme?: unknown; autres?:
 const lireEnCours = (x: unknown): EnCours | null => {
   const e = x as EnCours | null | undefined
   const ok = e && Array.isArray(e.lignes) && e.lignes[e.i] && ['serie', 'repos', 'bilan'].includes(e.phase) && e.lignes.every((l) => Array.isArray(l.faites))
-  return ok ? e : null
+  return ok ? { ...e, lignes: e.lignes.map((l) => (estPret(l.exercice) ? { ...l, exercice: leVrai(l.exercice), nom: EXERCICES.find((y) => y.id === leVrai(l.exercice))!.nom } : l)) } : null
 }
 
 export async function charger(): Promise<Donnees> {
