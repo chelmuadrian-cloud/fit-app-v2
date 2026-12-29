@@ -4,7 +4,7 @@ import { leVrai } from './pret'
 import { enDouceur, type Profil } from './profil'
 import { aCharge, lireHyrox, texteKg, type Hyrox } from './hyrox'
 import { ecart, texteCote, type Cote } from './seance'
-import { lirePlan, proposerJours, type Case } from './semaine'
+import { lireDates, lireExceptions, lirePlan, proposerJours, type Case, type Exception, type UneFois } from './semaine'
 
 /**
  * kg : la charge officielle d'un atelier Hyrox. Proposée la première fois, puis c'est le dernier poids noté qui compte.
@@ -28,8 +28,8 @@ export const coteDe = (e: Pick<Exercice, 'muscles'>): Cote =>
 /** Ces réglages ont un sens pour un exercice qu'on compte en répétitions, hors atelier Hyrox. charge : ceux qui touchent au poids. */
 export const reglable = (l: Pick<Ligne, 'kg'>, e: Pick<Exercice, 'unite' | 'charge'>): { charge: boolean } | null => (e.unite === 'rep' && !l.kg ? { charge: e.charge } : null)
 export type Seance = { id: string; nom: string; exercices: Ligne[] }
-/** base : les réponses qui ont servi à le créer, pour signaler un profil modifié depuis. plan : la semaine type, vide si rien n'est encore posé. hyrox : pour un programme qui prépare une course. */
-export type Programme = { id: string; nom: string; base: string; seances: Seance[]; plan: Case[]; hyrox?: Hyrox }
+/** base : les réponses qui ont servi à le créer, pour signaler un profil modifié depuis. plan : ce qui revient chaque semaine. dates : ce qui est prévu une fois. exceptions : une semaine où une case du plan change. hyrox : pour un programme qui prépare une course. */
+export type Programme = { id: string; nom: string; base: string; seances: Seance[]; plan: Case[]; dates?: UneFois[]; exceptions?: Exception[]; hyrox?: Hyrox }
 
 export const NOM_PROGRAMME = 'Mon programme'
 export const LIMITES = { programmes: 10, series: 10, repos: 600, quantite: { rep: 100, s: 10_800, m: 10_000 }, seances: 14, exercices: 30, superset: 3 } as const
@@ -237,17 +237,24 @@ export const changerLigne = (p: Programme, seance: string, ligne: string, x: Par
 export const programmeVide = (nom: string, p: Profil): Programme => ({ id: nouvelId(), nom, base: signature(p), seances: [], plan: [] })
 /** Une copie indépendante : tout reçoit un nouvel identifiant, pour ne pas mélanger ce qui est fait dans l'un et dans l'autre. */
 export function dupliquer(p: Programme, nom: string, t: number): Programme {
-  const ids = new Map(p.seances.map((s) => [s.id, nouvelId()]))
+  const ids = new Map(p.seances.map((s) => [s.id, nouvelId()])), cases = new Map(p.plan.map((c) => [c.id, nouvelId()]))
   return {
     ...p, id: nouvelId(), nom: nom.slice(0, 40),
     seances: p.seances.map((s) => ({ ...s, id: ids.get(s.id)!, exercices: s.exercices.map((l) => ({ ...l, id: nouvelId() })) })),
-    plan: p.plan.map((c) => ({ ...c, id: nouvelId(), le: t, ...('seance' in c && { seance: ids.get(c.seance)! }) })),
+    plan: p.plan.map((c) => ({ ...c, id: cases.get(c.id)!, le: Math.max(c.le, t), ...('seance' in c && { seance: ids.get(c.seance)! }) })),
+    ...(p.dates && { dates: p.dates.map((d) => ({ ...d, id: nouvelId(), le: t, ...('seance' in d && { seance: ids.get(d.seance)! }) })) }),
+    ...(p.exceptions && { exceptions: p.exceptions.map((x) => ({ ...x, c: cases.get(x.c)! })) }),
     ...(p.hyrox && { hyrox: { ...p.hyrox, ateliers: ids.get(p.hyrox.ateliers) ?? p.hyrox.ateliers, enchaine: ids.get(p.hyrox.enchaine) ?? p.hyrox.enchaine } }),
   }
 }
 /** Le programme qu'on se met à suivre : ses jours d'avant aujourd'hui ne sont pas « pas faits ». */
-export const debuter = (p: Programme, t: number): Programme => ({ ...p, plan: p.plan.map((c) => ({ ...c, le: t })) })
-export const enleverSeance = (p: Programme, id: string): Programme => ({ ...p, seances: p.seances.filter((s) => s.id !== id), plan: p.plan.filter((c) => !('seance' in c && c.seance === id)) })
+export const debuter = (p: Programme, t: number): Programme => ({ ...p, plan: p.plan.map((c) => ({ ...c, le: Math.max(c.le, t) })), ...(p.dates && { dates: p.dates.map((d) => ({ ...d, le: Math.max(d.le, t) })) }) })
+/** Ses jours et ses dates s'en vont avec elle ; les séances déjà faites restent dans l'historique. */
+export function enleverSeance(p: Programme, id: string): Programme {
+  const { dates, exceptions, ...reste } = p, plan = p.plan.filter((c) => !('seance' in c && c.seance === id))
+  const d = dates?.filter((x) => !('seance' in x && x.seance === id)), e = exceptions?.filter((x) => plan.some((c) => c.id === x.c))
+  return { ...reste, seances: p.seances.filter((s) => s.id !== id), plan, ...(d?.length && { dates: d }), ...(e?.length && { exceptions: e }) }
+}
 export const enleverLigne = (p: Programme, seance: string, ligne: string): Programme =>
   changerSeance(p, seance, (s) => ({ ...s, exercices: s.exercices.filter((l) => l.id !== ligne) }))
 
@@ -306,7 +313,9 @@ export function lireProgramme(x: unknown, cat: Catalogue): Programme | null {
   if (typeof cle !== 'string' || !/^[a-z0-9]+$/.test(cle) || typeof nom !== 'string' || !nom || nom.length > 40) return null
   const hyrox = p.hyrox === undefined ? undefined : lireHyrox(p.hyrox)
   if (hyrox === null) return null
-  return plan && { id: cle, nom, base: p.base, seances, plan, ...(hyrox && { hyrox }) }
+  if (!plan) return null
+  const dates = lireDates(p.dates, seances, cat), exceptions = lireExceptions(p.exceptions, plan)
+  return { id: cle, nom, base: p.base, seances, plan, ...(dates.length && { dates }), ...(exceptions.length && { exceptions }), ...(hyrox && { hyrox }) }
 }
 
 /* ---- Textes ---- */

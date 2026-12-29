@@ -41,7 +41,7 @@ fit-app est partagée avec les amis du propriétaire, qui donnent leurs avis par
 - Séparation (`src/identite.ts`) : base `fit-app-v2`, caches et réglages `fitv2-`, chemin `/fit-app-v2/`, nom « Fit App » (« fit-app 2 » jusqu'à la version 2.21), drapeau sur fond turquoise. Le préfixe des caches ne commence pas par `fit-app-`, car fit-app efface à chaque mise à jour les caches qui commencent ainsi.
 - Les caches se refont à l'ouverture s'il en manque : une autre app du domaine peut les avoir vidés. Les données, elles, n'y sont pas.
 - Sauvegardes : la v2 écrit la marque `fit-app-v2` et lit les deux, chacune avec sa suite de formats. fit-app refuse les fichiers de la v2 avec un message. Il n'y a pas de retour dans fit-app : l'étape I est supprimée (29 décembre 2026).
-- La sauvegarde ne contient pas la séance en cours, les réglages du mode Guidé, la date du bilan ni les jours sautés.
+- La sauvegarde ne contient pas la séance en cours, les réglages du mode Guidé, ni la date du bilan. Depuis la version 2.29.0, les jours sautés sont dans le programme, donc dans la sauvegarde.
 - `src/donnees/anciennes` : une sauvegarde fictive par format, faite avec le code de l'époque. On en ajoute, on ne les modifie jamais.
 - GitHub Pages ne s'active qu'après la fusion de l'étape A : la copie d'avant porte encore les noms de fit-app.
 
@@ -59,7 +59,7 @@ Comptes (étape B, règles validées le 28 décembre 2026) :
 
 Synchronisation (étape C, règles validées le 28 décembre 2026) :
 - Le téléphone enregistre d'abord, puis envoie : quelques secondes après un changement, à l'ouverture, au retour du réseau, en quittant l'app. Sans réseau ou sans compte, tout marche pareil.
-- Partent : séances, programmes, exercices créés, réponses du profil, achats, trophées. Restent sur le téléphone : la séance en cours, les réglages du mode Guidé, la date du bilan, les jours sautés, l'image de la salle.
+- Partent : séances, programmes, exercices créés, réponses du profil, achats, trophées. Restent sur le téléphone : la séance en cours, les réglages du mode Guidé, la date du bilan, l'image de la salle.
 - L'âge, la taille, les pesées et l'objectif de poids ne partent que si la personne le demande (Compte, « Âge, taille et poids »), pour tous ses téléphones. Si elle arrête, le serveur les efface aussitôt.
 - Un compte d'avant doit accepter le nouveau texte « Tes données » (`ACCORD` 2) avant le premier envoi.
 - Première connexion : compte vide, tout part sans question. Compte déjà rempli, ou données d'une autre personne : rien ne part avant la réponse. « Réunir » garde une copie d'avant 30 jours. « Ranger à part » met les données de côté sur le téléphone, sans date limite ; leur propriétaire les retrouve en se connectant ici.
@@ -199,6 +199,13 @@ Lot « Sur mesure » (plan validé le 29 décembre 2026) :
 - Programme d'essai de l'ancienne app (0.19, 19 exercices `perso-pret-…`) : `src/donnees/pret.ts` les relie aux vrais exercices à chaque lecture (sauvegarde, téléphone, synchronisation), dans les programmes, les séances faites et la séance ouverte. Séries, poids, dates et notes restent ; les noms deviennent ceux du catalogue. Les deux exercices des poignets sont dans « Avant-bras ». Un exercice créé à la main ne se transforme jamais.
 - « Par muscle » (version 2.28.0) : dans « Nouvelle séance », « Ajouter » et « Remplacer », un corps de face et de dos remplace la rangée de muscles. On touche un muscle ou son nom ; la liste montre « Vise ce muscle », puis « L'aide ». Le muscle le plus proche du doigt est pris, à 24 px près. Pour le dos et les épaules, le toucher donne la famille, puis trois boutons précisent. Le choix reste écrit au-dessus de la liste, avec une croix ; il se combine avec la recherche et le matériel, et les exercices cochés restent cochés.
 - Le corps est neutre, sans les couleurs de la personne, pour ne pas le confondre avec la page Gênes. Images et contours : `python3 outils/dessins/muscles.py`, qui écrit `src/corps-muscles.ts`. À refaire si une famille ou une partie change ; un test vérifie que toutes s'y trouvent.
+- Planning à la date (version 2.29.0, format 20), dans `src/donnees/semaine.ts`. Un programme a `plan` (ce qui revient chaque semaine, comme avant), `dates` (prévu une fois) et `exceptions` (une seule semaine d'une case : déplacée, sautée ou enlevée). `prevusSemaine` en fait la liste des jours ; tout l'affichage passe par elle, jamais par `plan` directement.
+- Une date s'écrit AAAA-MM-JJ : un jour du calendrier, le même en voyage et au changement d'heure. Une exception porte la date du lundi de sa semaine : elle reste juste si la case change de jour.
+- Les semaines déjà posées continuent à l'identique, sans question. Un jour sauté avant cette version passe tout seul dans le programme. Tout se synchronise avec le programme ; le planning ne se montre jamais aux amis (test).
+- La même chose, une seule fois par jour. Jusqu'à un an d'avance, 300 dates et exceptions au plus par programme : sa fiche reste sous la limite du serveur. Les vieilles dates s'en vont au bout de huit semaines ; les séances faites restent dans l'historique.
+- Semaine tenue : les jours de séance prévus cette semaine-là. Un jour enlevé ou déplacé dans une autre semaine ne compte plus, un jour sauté compte toujours. Chaque séance faite garde le nombre de jours prévus à ce moment : les points gagnés ne bougent plus.
+- « La faire », pour une séance d'une semaine passée, la ramène d'abord à aujourd'hui ; dans la même semaine, elle compte pour son jour prévu.
+- Écran : la bande montre la date, on change de semaine par les flèches ou en balayant. Toucher un jour ouvre le même panneau dans la semaine et dans le mois. « Déplacer » et « Enlever » demandent « Seulement ce jour » ou « Toutes les semaines » pour ce qui revient. La carte « Pas fait lundi » ouvre ce panneau.
 
 À savoir pour la suite :
 - E : `Ligne.kg` est réservé à Hyrox, et `conseiller()` rend null quand il est rempli. Le poids choisi a son propre champ, `poids`, et l'ordre des valeurs proposées est noté dans « Valeurs préremplies ».

@@ -200,7 +200,7 @@ describe('la salle ne s’en mêle pas', () => {
     expect(suivis(l)).toEqual([])
     expect(bilanDu(l, null, jour(0))).toBe(false)
     expect(bilan([...l, muscu('a', jour(-5))], null, jour(0)).seances).toBe(1)
-    expect(journee({ id: 'p', nom: 'P', base: '', seances: [], plan: [] } as never, l, [], jour(0)).dejaFait).toBe(false)
+    expect(journee({ id: 'p', nom: 'P', base: '', seances: [], plan: [] } as never, l, jour(0)).dejaFait).toBe(false)
   })
   it('un profil sans les questions se relit et se reconnaît', () => {
     expect(lireProfil(profilRapide('femme'))).toEqual(profilRapide('femme'))

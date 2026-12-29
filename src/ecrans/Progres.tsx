@@ -69,7 +69,7 @@ export function Progres(props: Props) {
 function Bilan({ d, ecrire }: Props) {
   // figé à l'ouverture : répondre ne change pas les chiffres sous les yeux
   const [b] = useState(() => bilan(d.historique, d.bilan, Date.now()))
-  const prevu = d.profil && joursPrevus(d.programme, d.profil).jours
+  const prevu = d.profil && joursPrevus(d.programme, d.profil, Date.now()).jours
   const repondre = (ou: string) => {
     ecrire({ bilan: Date.now() })
     remplacerPar(ou)

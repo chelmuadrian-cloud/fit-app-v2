@@ -119,7 +119,7 @@ describe('dans le reste de l’app', () => {
     const profil: Profil = { objectif: 'hyrox', niveau: 'moyen', lieu: 'salle', materiel: [], jours: 3, duree: 60, personnage: 'homme', cibles: [] }
     const p = creerHyrox({ ...h, nom: 'Hyrox', jours: 3, date: null }, profil, cat, T - 7 * 86_400_000)
     const f = courir(T, 5)
-    expect(etatSemaine(p, [f], [], T + 1e7).map((x) => x.etat)).toEqual(['manque', 'manque', 'fait'])
+    expect(etatSemaine(p, [f], T + 1e7).map((x) => x.etat)).toEqual(['manque', 'manque', 'fait'])
     const maison = courir(T, 5, 16, 'm', 'hommes', { lieu: 'maison', materiel: ['halteres'] })
     expect(conseiller({ series: 3, min: 8, max: 12 }, cat.get('goblet')!, [maison], T + 1e8)).toBeNull()
     // les 100 wall balls de la course ne deviennent pas la consigne de l'entraînement

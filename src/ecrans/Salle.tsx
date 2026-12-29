@@ -6,7 +6,7 @@ import { solde } from '../donnees/boutique'
 import { catalogue } from '../donnees/exercices'
 import { minutes } from '../donnees/programme'
 import { texteNombre } from '../donnees/seance'
-import { contenu, etatSemaine, JOURS_SEMAINE, nomCase, numeroJour } from '../donnees/semaine'
+import { debutJour, enDate, lundi, nomCase, plusJours, sansJour, semaineDe, texteJour } from '../donnees/semaine'
 import { trophees } from '../donnees/trophees'
 import { NOM } from '../identite'
 import { Bravos, Vue } from './Amis'
@@ -57,26 +57,27 @@ export function Moi({ d, accueil }: { d: Donnees; accueil?: boolean }) {
 
 /** La semaine du programme suivi. Toucher un jour en montre le détail, toucher le détail ouvre le programme. */
 function Plan({ d }: { d: Donnees }) {
-  const t = Date.now(), ce = numeroJour(t)
+  const t = Date.now(), ce = debutJour(t)
   const [jour, setJour] = useState(ce)
-  const p = d.programme
-  if (!p?.plan.length) {
+  const p = d.programme, semaine = lundi(jour)
+  if (!p || sansJour(p, t)) {
     return <a className="plan-vide" href={p ? `#/programme/${p.id}` : '#/programme'}><Icone n="calendrier" /><b>{p ? 'Choisis tes jours' : d.autres.length ? 'Choisis un programme' : 'Crée ton programme'}</b><Icone n="droite" /></a>
   }
-  const cat = catalogue(d.perso), etats = etatSemaine(p, d.historique, d.sauts, t)
-  const l = contenu(p, jour)
+  const cat = catalogue(d.perso), { etats, enPlus } = semaineDe(p, d.historique, t, jour)
+  const l = etats.filter((x) => x.c.t === jour), plus = enPlus.filter((f) => debutJour(f.debut) === jour)
   return (
     <section className="plan">
-      <Bande prog={p} cat={cat} d={d} suivi choisi={jour} toucher={setJour} />
-      <a href={`#/programme/${p.id}`} aria-live="polite">
-        <span className="plan-jour">{jour === ce ? 'Aujourd’hui' : majuscule(JOURS_SEMAINE[jour])}</span>
+      <Bande prog={p} cat={cat} d={d} suivi semaine={semaine} choisi={jour} toucher={setJour} changerSemaine={(l) => setJour(l === lundi(t) ? ce : plusJours(l, 0))} />
+      <a href={`#/programme/${p.id}/jour/${enDate(jour)}`} aria-live="polite">
+        <span className="plan-jour">{jour === ce ? 'Aujourd’hui' : majuscule(texteJour(jour, t))}</span>
         <span className="plan-quoi">
-          {l.length === 0 && <b>Repos</b>}
-          {l.map((c) => {
-            const e = DIT[etats.find((x) => x.c.id === c.id)!.etat]
+          {!l.length && !plus.length && <b>Repos</b>}
+          {l.map(({ c, etat }) => {
+            const e = DIT[etat]
             const s = 'seance' in c && p.seances.find((x) => x.id === c.seance)
             return <span key={c.id}>{s ? <><i className="badge petit">{lettre(p, s.id)}</i><b>{s.nom}</b>{!e && <small>{minutes(s, cat)}{'\u00a0'}min</small>}</> : <><i className="badge petit"><Icone n="coeur" /></i><b>{nomCase(c, p, cat)}</b></>}{e && <em className={e === 'fait' ? 'fini' : ''}>{e}</em>}</span>
           })}
+          {plus.map((f) => <span key={f.id}><b>{f.nom}</b><em className="fini">fait</em></span>)}
         </span>
         <Icone n="droite" />
       </a>

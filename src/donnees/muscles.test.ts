@@ -74,9 +74,9 @@ describe('les avis de la semaine', () => {
     const c = catalogue([perso({ muscle: 'avantbras' }), perso({ id: 'perso-b', precis: 'epaule-cote' })])
     const l = (exercice: string) => ({ id: exercice.replace('-', ''), exercice, series: 3, min: 8, max: 12, repos: 60 })
     const p: Programme = { id: 'p', nom: 'P', base: '', seances: [{ id: 's1', nom: 'A', exercices: [l('perso-a'), l('perso-b')] }, { id: 's2', nom: 'B', exercices: [l('perso-a'), l('militaire')] }], plan: [{ id: 'a', jour: 0, le: 1, seance: 's1' }, { id: 'b', jour: 1, le: 1, seance: 's2' }] }
-    expect(recuperation(p, c).muscles).toEqual(['epaules'])
+    expect(recuperation(p, c, 8e11).muscles).toEqual(['epaules'])
     expect(musclesOublies({ ...p, seances: [p.seances[1]] }, cat, profil)).not.toContain('avantbras')
-    for (const m of SANS_AVIS) expect(recuperation(p, c).muscles).not.toContain(m)
+    for (const m of SANS_AVIS) expect(recuperation(p, c, 8e11).muscles).not.toContain(m)
   })
   it('le programme proposé n’a pas changé', () => {
     const noms = (jours: Profil['jours']) => creerProgramme({ ...profil, jours }, cat).seances.map((s) => s.exercices.map((x) => x.exercice).join(' '))

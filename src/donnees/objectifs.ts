@@ -62,7 +62,7 @@ export function refusCible(quoi: But['quoi'], valeur: number, a: number, p: Pick
 export function avisCible(c: But, a: number, p: Programme | null): string[] {
   const id = exerciceDuBut(c.quoi), r: string[] = []
   if (id && p) {
-    const fait = p.seances.some((s) => s.exercices.some((l) => l.exercice === id)) || p.plan.some((x) => 'cardio' in x && x.cardio === id)
+    const fait = p.seances.some((s) => s.exercices.some((l) => l.exercice === id)) || [...p.plan, ...(p.dates ?? [])].some((x) => 'cardio' in x && x.cardio === id)
     if (!fait) r.push(`« ${BUTS[c.quoi].nom} » n’est pas dans ton programme « ${p.nom} ».`)
   }
   if (BUTS[c.quoi].unite === 'kg' && c.quoi !== 'poids' && a > 0 && c.valeur > a * 1.3) {

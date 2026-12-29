@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto'
+import { enDate, lundi, numeroJour, plusJours, prevusSemaine } from './semaine'
 import { IDBFactory } from 'fake-indexeddb'
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -22,7 +23,7 @@ const ouverte = commencer(programme.seances[0], catalogue(perso), [], 'ouverte',
 const faite = (id: string, debut: number) => terminer(seriefinie(commencer(programme.seances[0], catalogue(perso), [], id, debut), [], debut + 1000), debut + 2000)!
 const sport: MonSport = { mode: 'sport', principal: 'basket', rythme: 2, plan: [{ id: 'c1', jour: 4, le: 6000, sport: { quoi: 'basket', genre: 'entrainement', minutes: 90 } }], passees: ['c1|5'] }
 const complet: Donnees = { sport, profil, programme, autres: [creerProgramme(profil, catalogue(perso))], pesees: [{ le: 3000, kg: 80 }], perso, encours: ouverte, historique: [faite('a', 1000)], preferences: { mode: 'guide', tempo: 2.5, couleurs: false }, bilan: 5000,
-  boutique: { v: 2, achats: [{ id: 'gourde', prix: 40, le: 9000 }], tenue: { ...TENUE, peau: 5, haut: { id: 'logo', c: 'rouge' }, acc: [{ id: 'bonnet', c: 'jaune' }] } }, buts: [{ quoi: 'tractions', valeur: 10, le: 7000 }], photo: { cle: 'x', image: 'data:image/jpeg;base64,AA' }, sauts: ['a|1'], genes: [{ zone: 'genou', cote: 'g', evite: true, le: 8000 }] }
+  boutique: { v: 2, achats: [{ id: 'gourde', prix: 40, le: 9000 }], tenue: { ...TENUE, peau: 5, haut: { id: 'logo', c: 'rouge' }, acc: [{ id: 'bonnet', c: 'jaune' }] } }, buts: [{ quoi: 'tractions', valeur: 10, le: 7000 }], photo: { cle: 'x', image: 'data:image/jpeg;base64,AA' }, genes: [{ zone: 'genou', cote: 'g', evite: true, le: 8000 }] }
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory()
 })
@@ -93,6 +94,28 @@ describe('stockage', () => {
       expect(d, `format ${n}`).toEqual({ ...VIDE, profil, programme, autres, perso, pesees, boutique, buts, genes, sport, historique: tri(historique) })
       expect(total(d.historique)).toEqual(total(historique))
       expect(await lireCle('compte')).toEqual({ jeton: 'x' })
+    }
+  })
+  it('une séance sautée avant la version 2.29 le reste, et passe dans le programme une seule fois', async () => {
+    await enregistrer({ profil, programme, perso })
+    const c = programme.plan[0], t = lundi(Date.now())
+    await ecrireBrut('sauts', [`${c.id}|${t}`])
+    const attendu = { ...programme, exceptions: [{ c: c.id, semaine: enDate(t), saute: true }] }
+    expect((await charger()).programme).toEqual(attendu)
+    expect(await lireCle('sauts')).toBeUndefined()
+    // « Annuler » la remet, et elle ne revient pas sautée
+    await enregistrer({ programme })
+    expect((await charger()).programme).toEqual(programme)
+  })
+  it('chaque ancienne semaine continue à l’identique, sans rien écrire de plus', () => {
+    for (let n = 1; n < 20; n++) {
+      const brut = JSON.parse(readFileSync(`src/donnees/anciennes/format-${n}.json`, 'utf8')), s = lireSauvegarde(JSON.stringify(brut))
+      if ('erreur' in s) throw new Error(s.erreur)
+      const p = s.sauvegarde.programme, plan = (brut.programme?.plan ?? []) as { jour: number; le: number }[]
+      if (!p) continue
+      expect([p.plan, p.dates, p.exceptions], `format ${n}`).toEqual([plan, undefined, undefined])
+      const t = plan.reduce((m, c) => Math.max(m, c.le), Date.UTC(2026, 11, 1))
+      for (const k of [0, 7, 70]) expect(prevusSemaine(p, plusJours(t, k)).map((x) => numeroJour(x.t)).sort(), `format ${n}`).toEqual(plan.map((c) => c.jour).sort())
     }
   })
   it('ajoute et corrige les séances sans effacer les autres', async () => {

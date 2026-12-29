@@ -223,7 +223,7 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
   }, [changer])
 
   const finir = async () => {
-    const prevus = d.profil && joursPrevus(d.programme, d.profil)
+    const prevus = d.profil && joursPrevus(d.programme, d.profil, Date.now())
     // un cardio ne compte pour la semaine que si elle n'est faite que de cardio
     const f = terminer(actuel.current, Date.now(), prevus && (!cardio || prevus.cardioSeul) ? prevus.jours : undefined)
     try {

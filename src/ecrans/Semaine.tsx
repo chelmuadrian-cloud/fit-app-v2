@@ -1,22 +1,23 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type PointerEvent } from 'react'
 import { possible } from '../donnees/exercices'
 import { minutes } from '../donnees/programme'
 import { texteDate } from '../donnees/progres'
 import {
-  CARDIO_MINUTES, contenu, court, debutJour, etatSemaine, joursDe, JOURS_SEMAINE, mois, nomCardio, nomCase, numeroJour, poserCardio, poserSeance, seanceCardio, texteJours, type Etat,
+  CARDIO_MINUTES, cardiosDe, court, datesAVenir, debutJour, dejaLe, deplacer, dernierJour, enDate, enlever, enleverCardio, etatSemaine, faitesLe, jourDe, joursDe, JOURS_SEMAINE, lireDate, lundi, mois, nomCardio, nomCase, numeroJour,
+  plein, plusJours, poserCardio, prevoir, sauter, seanceCardio, semaineDe, texteJour, texteJourCourt, texteJours, texteMois, trouverPrevu, type Etat, type Prevu, type PrevuEtat, type Quoi,
 } from '../donnees/semaine'
-import { remplacerPar, retour } from '../navigation'
-import { Case, Compteur, Ecran, Feuille, Icone, Ligne, Rond } from './Cadre'
+import { aller, remplacerPar, retour } from '../navigation'
+import { Compteur, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
 import { Dessin } from './Dessin'
 import type { Contexte } from './Programme'
 
 export const majuscule = (x: string) => x[0].toUpperCase() + x.slice(1)
 
-/** Sept boutons, du lundi au dimanche. */
-export function Jours({ nom, choisis, basculer }: { nom: string; choisis: number[]; basculer: (jour: number) => void }) {
+/** Sept boutons, du lundi au dimanche. bloques : ceux qu'on ne peut pas choisir. */
+export function Jours({ nom, choisis, bloques = [], basculer }: { nom: string; choisis: number[]; bloques?: number[]; basculer: (jour: number) => void }) {
   return (
     <div className="jours" role="group" aria-label={nom}>
-      {JOURS_SEMAINE.map((j, i) => <button key={j} aria-label={j} aria-pressed={choisis.includes(i)} onClick={() => basculer(i)}>{court(i)}</button>)}
+      {JOURS_SEMAINE.map((j, i) => <button key={j} aria-label={j} aria-pressed={choisis.includes(i)} disabled={bloques.includes(i)} onClick={() => basculer(i)}>{court(i)}</button>)}
     </div>
   )
 }
@@ -25,75 +26,166 @@ export function Jours({ nom, choisis, basculer }: { nom: string; choisis: number
 export const lettre = (p: Contexte['prog'], id: string) => String.fromCharCode(65 + Math.max(0, p.seances.findIndex((s) => s.id === id)))
 export const DIT: Record<Etat, string> = { fait: 'fait', saute: 'sauté', manque: 'pas fait', aujourdhui: '', prevu: '', passe: '' }
 
+/** Balayer de côté. Un balayage ne compte pas comme un toucher. */
+function useBalayer(sens: (s: 1 | -1) => void) {
+  const depart = useRef<[number, number] | null>(null), avale = useRef(false)
+  return {
+    onPointerDown: (e: PointerEvent) => { depart.current = [e.clientX, e.clientY]; avale.current = false },
+    onPointerUp: (e: PointerEvent) => {
+      const d = depart.current
+      depart.current = null
+      if (!d) return
+      const x = e.clientX - d[0], y = e.clientY - d[1]
+      if (Math.abs(x) < 40 || Math.abs(x) < 1.5 * Math.abs(y)) return
+      avale.current = true
+      sens(x < 0 ? 1 : -1)
+    },
+    onPointerCancel: () => { depart.current = null },
+    onClickCapture: (e: { stopPropagation: () => void; preventDefault: () => void }) => { if (avale.current) { avale.current = false; e.stopPropagation(); e.preventDefault() } },
+  }
+}
+
 /**
- * La semaine en sept cases : une lettre par séance, un symbole pour le cardio.
+ * Une semaine en sept cases, avec la date : une lettre par séance, un symbole pour le cardio.
  * suivi : avec les séances faites, pour le programme suivi. Sinon les cases montrent seulement ce qui est prévu.
  */
-export function Bande({ prog, cat, d, suivi, choisi, toucher }: Pick<Contexte, 'prog' | 'cat' | 'd'> & { suivi: boolean; choisi?: number; toucher: (jour: number) => void }) {
-  const t = Date.now(), etats = suivi ? etatSemaine(prog, d.historique, d.sauts, t) : []
+export function Bande({ prog, cat, d, suivi, semaine, changerSemaine, choisi, toucher }: Pick<Contexte, 'prog' | 'cat' | 'd'> & { suivi: boolean; semaine: number; changerSemaine: (lundi: number) => void; choisi?: number; toucher: (jour: number) => void }) {
+  const t = Date.now(), ici = lundi(t), avant = plusJours(semaine, -7), apres = plusJours(semaine, 7)
+  const { etats, enPlus } = semaineDe(prog, suivi ? d.historique : [], t, semaine)
+  const [sens, setSens] = useState('')
+  const vers = (l: number) => {
+    if (l < plusJours(ici, -52 * 7) || l > dernierJour(t)) return
+    setSens(l > semaine ? 'suite' : 'retour')
+    changerSemaine(l)
+  }
+  const balayer = useBalayer((s) => vers(s > 0 ? apres : avant)), titre = texteMois(semaine)
   return (
-    <div className="bande" role="group" aria-label="Ma semaine">
-      {JOURS_SEMAINE.map((jour, i) => {
-        const l = contenu(prog, i)
-        const e = l.map((c) => etats.find((x) => x.c.id === c.id)?.etat ?? 'prevu')
-        const fini = l.length > 0 && e.every((x) => x === 'fait'), manque = e.includes('manque')
-        const lettres = l.flatMap((c) => ('seance' in c ? [lettre(prog, c.seance)] : []))
-        return (
-          <button key={jour} className={`${fini ? 'fini' : manque ? 'rate' : ''} ${l.length ? '' : 'libre'}`} aria-pressed={choisi === undefined ? undefined : i === choisi} aria-current={suivi && i === numeroJour(t) ? 'date' : undefined}
-            aria-label={`${jour} : ${l.map((c, k) => `${nomCase(c, prog, cat)}${DIT[e[k]] && ` ${DIT[e[k]]}`}`).join(', ') || 'repos'}`} onClick={() => toucher(i)}>
-            <span>{court(i)}</span>
-            {lettres.length > 0 && <b>{lettres.slice(0, 2).join('')}</b>}
-            {fini ? <Icone n="fait" /> : l.some((c) => 'cardio' in c) && <Icone n="coeur" />}
-          </button>
-        )
-      })}
+    <div className="ma-semaine">
+      <div className="semaine-nav">
+        <Rond n="retour" nom="Semaine d’avant" onClick={() => vers(avant)} />
+        {semaine === ici ? <h2>{titre}</h2> : <button onClick={() => vers(ici)}><b>{titre}</b><small>Aujourd’hui</small></button>}
+        <Rond n="droite" nom="Semaine d’après" onClick={() => vers(apres)} />
+      </div>
+      <div key={semaine} className={`bande ${sens}`} role="group" aria-label={`Semaine du ${texteJour(semaine, t)}`} {...balayer}>
+        {JOURS_SEMAINE.map((_, i) => {
+          const j = plusJours(semaine, i), l = suivi ? etats.filter((x) => x.c.t === j) : etats.filter((x) => x.c.t === j).map((x) => ({ ...x, etat: 'prevu' as const }))
+          const plus = enPlus.filter((f) => debutJour(f.debut) === j)
+          const fini = l.length ? l.every((x) => x.etat === 'fait') : plus.length > 0, manque = semaine === ici && l.some((x) => x.etat === 'manque')
+          const lettres = l.flatMap(({ c, etat }) => ('seance' in c ? [{ x: lettre(prog, c.seance), non: etat === 'saute' }] : [])).sort((x, y) => (x.x < y.x ? -1 : 1))
+          const dit = [...l.map((x) => `${nomCase(x.c, prog, cat)}${DIT[x.etat] && ` ${DIT[x.etat]}`}`), ...plus.map((f) => `${f.nom} fait`)]
+          return (
+            <button key={j} className={`${fini ? 'fini' : manque ? 'rate' : ''} ${l.length || plus.length ? '' : 'libre'}`} aria-pressed={choisi === undefined ? undefined : j === choisi} aria-current={j === debutJour(t) ? 'date' : undefined}
+              aria-label={`${texteJour(j, t)}\u00a0: ${dit.join(', ') || 'rien de prévu'}`} onClick={() => toucher(j)}>
+              <span>{court(i)}</span>
+              <time>{new Date(j).getDate()}</time>
+              {lettres.length > 0 && <b className={lettres.every((x) => x.non) ? 'non' : ''}>{lettres.slice(0, 2).map((x) => x.x).join('')}</b>}
+              {fini ? <Icone n="fait" /> : l.some((x) => 'cardio' in x.c) && <Icone n="coeur" />}
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }
 
-/** Un jour de la semaine : on coche ce qu'on y fait. */
-export function CeJour({ prog, cat, changer, racine, jour }: Contexte & { jour: number }) {
-  const l = contenu(prog, jour)
-  const cardios = [...new Set(prog.plan.flatMap((x) => ('cardio' in x ? [x.cardio] : [])))]
-  const ligne = (cle: string, nom: string, note: string, oui: boolean, basculer: () => void, tete: ReactNode) => (
-    <li key={cle}><button className="ligne" role="checkbox" aria-checked={oui} onClick={basculer}>{tete}<span className="deux-lignes"><b>{nom}</b>{note && <small>{note}</small>}</span><Case oui={oui} /></button></li>
-  )
+const MINUTES_DEPART = 20
+const quand = (c: Prevu) => (c.une ? 'Une fois' : c.vers ? 'Déplacée' : 'Chaque semaine')
+
+/** Un jour : ce qui y est prévu ou fait, puis de quoi y prévoir autre chose. base : l'écran d'où il s'ouvre. suite : la fin de l'adresse. */
+export function UnJour({ base, date, suite, ...c }: Contexte & { base: string; date: string; suite: string[] }) {
+  const { prog, cat, d, changer, racine } = c
+  const [souvent, setSouvent] = useState(false)
+  const jour = jourDe(date), t = Date.now(), ici = `${base === racine ? `${racine}/jour` : base}/${date}`, suivi = d.programme?.id === prog.id
+  const [quoi, action] = suite
+  if (quoi === 'cardio') return <ChoisirCardio {...c} fermer={ici} choisir={(cardio) => {
+    const m = cardiosDe(prog, t).find((x) => x.cardio === cardio)?.minutes ?? MINUTES_DEPART, q = prevoir(prog, { cardio, minutes: m }, jour, action === 'semaine', t)
+    changer(q)
+    const x = etatSemaine(q, [], t, jour).find((y) => y.c.t === jour && 'cardio' in y.c && y.c.cardio === cardio)
+    remplacerPar(x ? `${ici}/${x.c.id}` : ici)
+  }} />
+  const x = quoi ? trouverPrevu(prog, jour, quoi) : undefined
+  if (x && (action === 'deplacer' || action === 'toutes')) return <Deplacer {...c} x={x} toutes={action === 'toutes'} base={base} ici={ici} />
+  if (x) return <UnPrevu key={x.id} {...c} x={x} base={base} ici={ici} />
+  const l: PrevuEtat[] = etatSemaine(prog, suivi ? d.historique : [], t, jour).filter((y) => y.c.t === jour)
+  const faites = suivi ? faitesLe(d.historique, jour).filter((f) => !l.some((y) => y.f === f)) : []
+  const ouvert = jour >= debutJour(t) && jour <= dernierJour(t)
+  const tete = (y: Quoi) => ('seance' in y ? <span className="badge" aria-hidden="true">{lettre(prog, y.seance)}</span> : <Dessin id={y.cardio} taille="petit" />)
+  const reste: Quoi[] = [...prog.seances.map((s) => ({ seance: s.id })), ...cardiosDe(prog, t)].filter((y) => !dejaLe(prog, y, jour))
   return (
-    <Feuille titre={majuscule(JOURS_SEMAINE[jour])} fermer={racine}>
-      <ul className="liste a-bouton">
-        {prog.seances.map((s) => {
-          const oui = l.some((c) => 'seance' in c && c.seance === s.id)
-          return ligne(s.id, s.nom, s.exercices.length ? `${minutes(s, cat)}\u00a0min` : 'Vide', oui, () => changer(poserSeance(prog, s.id, jour, !oui, Date.now())), <span className="badge" aria-hidden="true">{lettre(prog, s.id)}</span>)
-        })}
-        {cardios.map((x) => {
-          const jours = joursDe(prog, { cardio: x }), oui = jours.includes(jour)
-          const c = prog.plan.find((y) => 'cardio' in y && y.cardio === x)!
-          return ligne(x, nomCase(c, prog, cat), '', oui, () => changer(poserCardio(prog, x, 'cardio' in c ? c.minutes : MINUTES_DEPART, oui ? jours.filter((y) => y !== jour) : [...jours, jour], Date.now())), <Dessin id={x} taille="petit" />)
-        })}
-        <Ligne nom={cardios.length ? 'Autre cardio' : 'Cardio'} onClick={() => remplacerPar(`${racine}/ajout/${jour}`)} />
-      </ul>
+    <Feuille titre={majuscule(texteJour(jour, t))} fermer={base}>
+      {(l.length > 0 || faites.length > 0) && (
+        <ul className="liste">
+          {l.map(({ c: y, etat, f }) => (
+            <li key={y.id}><a className="ligne" href={`#/${f ? `progres/seance/${f.id}` : `${ici}/${y.id}`}`}>{tete(y)}<span className="deux-lignes"><b>{nomCase(y, prog, cat)}</b><small>{quand(y)}</small></span>
+              {DIT[etat] && <em>{f && debutJour(f.debut) !== jour ? `fait ${court(numeroJour(f.debut)).toLowerCase()}` : DIT[etat]}</em>}<Icone n="droite" /></a></li>
+          ))}
+          {faites.map((f) => <Ligne key={f.id} nom={f.nom} valeur="fait" vers={`progres/seance/${f.id}`} />)}
+        </ul>
+      )}
+      {ouvert && !plein(prog, t) ? (
+        <>
+          <h2>Prévoir</h2>
+          <Segments nom="Combien de fois" valeur={souvent ? 'semaine' : 'une'} choix={[['une', 'Une fois'], ['semaine', 'Chaque semaine']]} choisir={(y) => setSouvent(y === 'semaine')} />
+          <ul className="liste">
+            {reste.map((y) => {
+              const s = 'seance' in y && prog.seances.find((z) => z.id === y.seance), nom = nomCase(y, prog, cat)
+              return <li key={s ? s.id : nom}><button className="ligne" aria-label={`Prévoir ${nom}`} onClick={() => changer(prevoir(prog, y, jour, souvent, Date.now()))}>{tete(y)}<span className="deux-lignes"><b>{nom}</b>{s && <small>{s.exercices.length ? `${minutes(s, cat)}\u00a0min` : 'Vide'}</small>}</span><Icone n="plus" /></button></li>
+            })}
+            <Ligne nom={cardiosDe(prog, t).length ? 'Autre cardio' : 'Cardio'} vers={`${ici}/cardio${souvent ? '/semaine' : ''}`} />
+          </ul>
+        </>
+      ) : !l.length && !faites.length && <Vide n="calendrier">{jour < t ? 'Rien ce jour-là' : 'Trop loin pour prévoir'}</Vide>}
     </Feuille>
   )
 }
 
-const MINUTES_DEPART = 20
+/** Une chose prévue : la commencer, la déplacer, l'enlever. Passée sans être faite : la faire, la déplacer ou la sauter. */
+function UnPrevu({ prog, cat, d, changer, racine, x, base, ici }: Contexte & { x: Prevu; base: string; ici: string }) {
+  const [toutes, setToutes] = useState(false)
+  const t = Date.now(), passe = x.t < debutJour(t), nom = nomCase(x, prog, cat), cle = 'seance' in x ? x.seance : x.cardio
+  const faire = () => {
+    // une séance d'une semaine passée se fait aujourd'hui : elle change de jour
+    if (x.t < lundi(t)) changer(deplacer(prog, x, debutJour(t), false, t))
+    aller(`${racine}/lancer/${cle}`)
+  }
+  const partir = (p: Contexte['prog'], texte: string) => { changer(p, texte); retour(base) }
+  return (
+    <Feuille titre={nom} fermer={ici} pied={!d.encours && <button className="principal" onClick={faire}><Icone n="jouer" />{!passe ? 'Commencer' : 'seance' in x ? 'La faire' : 'Le faire'}</button>}>
+      <p className="petit-texte">{majuscule(texteJour(x.t, t))}, {quand(x).toLowerCase()}{x.saute ? ', sautée' : ''}</p>
+      {'cardio' in x && <div className="groupe"><Compteur nom="Durée" texte={`${x.minutes}\u00a0min`} valeur={x.minutes} min={CARDIO_MINUTES.min} max={CARDIO_MINUTES.max} pas={CARDIO_MINUTES.pas} changer={(m) => changer(poserCardio(prog, x.cardio, m, joursDe(prog, x), t))} /></div>}
+      {!x.une && !passe && <Segments nom="Ce qui change" valeur={toutes ? 'toutes' : 'une'} choix={[['une', 'Seulement ce jour'], ['toutes', 'Toutes les semaines']]} choisir={(y) => setToutes(y === 'toutes')} />}
+      <div className="deux">
+        <button className="secondaire" onClick={() => aller(`${ici}/${x.id}/${toutes ? 'toutes' : 'deplacer'}`)}><Icone n="calendrier" />Déplacer</button>
+        {passe ? 'seance' in x && <button className="secondaire" disabled={x.saute} onClick={() => partir(sauter(prog, x, t), `${nom} sautée.`)}><Icone n="suivant" />Sauter</button>
+          : <button className="secondaire danger" onClick={() => partir(enlever(prog, x, toutes, t), `${nom} enlevé${'seance' in x ? 'e' : ''}.`)}><Icone n="poubelle" />Enlever</button>}
+      </div>
+    </Feuille>
+  )
+}
 
-/** Les machines. Avec un jour, le choix s'y pose tout de suite. */
-export function ChoisirCardio({ prog, cat, profil, changer, racine, jour }: Contexte & { jour?: number }) {
+/** On touche le nouveau jour. toutes : un jour de la semaine ; sinon une date. */
+function Deplacer({ prog, cat, d, changer, x, toutes, base, ici }: Contexte & { x: Prevu; toutes: boolean; base: string; ici: string }) {
+  const t = Date.now()
+  const poser = (jour: number) => { changer(deplacer(prog, x, jour, toutes, t)); retour(base) }
+  return (
+    <Feuille titre={`Déplacer ${nomCase(x, prog, cat)}`} bouton="Annuler" fermer={`${ici}/${x.id}`}>
+      <p className="petit-texte">{toutes ? `Chaque semaine, le ${JOURS_SEMAINE[numeroJour(x.t)]}` : majuscule(texteJour(x.t, t))}</p>
+      {toutes ? <Jours nom="Nouveau jour, toutes les semaines" choisis={[numeroJour(x.t)]} bloques={joursDe(prog, x)} basculer={(j) => poser(plusJours(lundi(x.t), j))} />
+        : <Calendrier prog={prog} d={d} depart={Math.max(x.t, t)} choisi={x.t} bloque={(j) => j < debutJour(t) || j > dernierJour(t) || dejaLe(prog, x, j)} toucher={poser} />}
+    </Feuille>
+  )
+}
+
+/** Les machines. */
+export function ChoisirCardio({ prog, cat, profil, fermer, choisir }: Contexte & { fermer: string; choisir: (cardio: string) => void }) {
   const [tout, setTout] = useState(false)
   const l = [...cat.values()].filter((e) => e.cardio && (tout || possible(e, profil)))
   return (
-    <Feuille titre="Cardio" fermer={racine} bouton="Fermer">
+    <Feuille titre="Cardio" fermer={fermer} bouton="Fermer">
       <ul className="liste">
         {l.map((e) => {
           const pose = joursDe(prog, { cardio: e.id })
-          return <Ligne key={e.id} tete={<Dessin id={e.id} />} nom={nomCardio(e.nom)} valeur={pose.length ? texteJours(pose) : undefined} onClick={() => {
-            if (jour !== undefined && !pose.includes(jour)) {
-              const avant = prog.plan.find((c) => 'cardio' in c && c.cardio === e.id)
-              changer(poserCardio(prog, e.id, avant && 'cardio' in avant ? avant.minutes : MINUTES_DEPART, [...pose, jour], Date.now()))
-            }
-            remplacerPar(`${racine}/cardio/${e.id}`)
-          }} />
+          return <Ligne key={e.id} tete={<Dessin id={e.id} />} nom={nomCardio(e.nom)} valeur={pose.length ? texteJours(pose) : undefined} onClick={() => choisir(e.id)} />
         })}
         {profil.lieu === 'maison' && !tout && <Ligne nom="Toutes les machines" onClick={() => setTout(true)} />}
       </ul>
@@ -101,56 +193,70 @@ export function ChoisirCardio({ prog, cat, profil, changer, racine, jour }: Cont
   )
 }
 
+/** Les jours qui reviennent, et les prochaines dates à part. */
+export function ChaqueSemaine({ prog, quoi, basculer }: { prog: Contexte['prog']; quoi: Quoi; basculer: (jour: number, jours: number[]) => void }) {
+  const jours = joursDe(prog, quoi), dates = datesAVenir(prog, quoi, Date.now())
+  return (
+    <div className="chaque-semaine">
+      <h2>Chaque semaine{dates.length > 0 && <span>, et {texteJourCourt(dates[0])}{dates.length > 1 && ` +${dates.length - 1}`}</span>}</h2>
+      <Jours nom="Chaque semaine" choisis={jours} basculer={(j) => basculer(j, jours)} />
+    </div>
+  )
+}
+
 /** Une machine : une durée, des jours. */
 export function UnCardio({ prog, cat, d, changer, demarrer, racine, exercice }: Contexte & { exercice: string }) {
   const e = cat.get(exercice)!
-  const pose = prog.plan.find((c) => 'cardio' in c && c.cardio === exercice)
-  const [duree, setDuree] = useState(pose && 'cardio' in pose ? pose.minutes : MINUTES_DEPART)
+  const pose = cardiosDe(prog, Date.now()).find((c) => c.cardio === exercice)
+  const [duree, setDuree] = useState(pose?.minutes ?? MINUTES_DEPART)
   const jours = joursDe(prog, { cardio: exercice })
-  const poser = (l: number[], m = duree, texte?: string) => changer(poserCardio(prog, exercice, m, l, Date.now()), texte)
+  const poser = (l: number[], m = duree) => changer(poserCardio(prog, exercice, m, l, Date.now()))
   return (
     <Feuille titre={nomCardio(e.nom)} fermer={racine} pied={!d.encours && <button className="principal" onClick={() => demarrer(seanceCardio(exercice, duree, cat))}><Icone n="jouer" />Commencer</button>}>
       <div className="groupe">
-        <Compteur nom="Durée" texte={`${duree}\u00a0min`} valeur={duree} min={CARDIO_MINUTES.min} max={CARDIO_MINUTES.max} pas={CARDIO_MINUTES.pas} changer={(m) => { setDuree(m); if (jours.length) poser(jours, m) }} />
+        <Compteur nom="Durée" texte={`${duree}\u00a0min`} valeur={duree} min={CARDIO_MINUTES.min} max={CARDIO_MINUTES.max} pas={CARDIO_MINUTES.pas} changer={(m) => { setDuree(m); if (pose) poser(jours, m) }} />
       </div>
-      <Jours nom="Jours" choisis={jours} basculer={(j) => poser(jours.includes(j) ? jours.filter((x) => x !== j) : [...jours, j])} />
+      <ChaqueSemaine prog={prog} quoi={{ cardio: exercice, minutes: duree }} basculer={(j) => poser(jours.includes(j) ? jours.filter((x) => x !== j) : [...jours, j])} />
       <div className="deux">
         <button className="secondaire" aria-pressed={jours.length === 7} onClick={() => poser([0, 1, 2, 3, 4, 5, 6])}>Tous les jours</button>
-        <button className="secondaire danger" disabled={!jours.length} onClick={() => { poser([], duree, `${nomCardio(e.nom)} enlevé.`); retour(racine) }}><Icone n="poubelle" />Enlever</button>
+        <button className="secondaire danger" disabled={!pose} onClick={() => { changer(enleverCardio(prog, exercice, Date.now()), `${nomCardio(e.nom)} enlevé.`); retour(racine) }}><Icone n="poubelle" />Enlever</button>
       </div>
     </Feuille>
   )
 }
 
-/** Le mois, pour regarder : ce qui est fait et ce qui est prévu. */
-export function LeMois({ prog, cat, d, racine }: Contexte) {
-  const t = Date.now(), ce = new Date(t)
+/** Un mois, jour par jour : ce qui est fait et ce qui est prévu. */
+function Calendrier({ prog, d, depart, choisi, bloque, toucher }: Pick<Contexte, 'prog' | 'd'> & { depart: number; choisi?: number; bloque?: (jour: number) => boolean; toucher: (jour: number) => void }) {
+  const t = Date.now(), ce = new Date(depart)
   const [ecart, setEcart] = useState(0)
-  const [choisi, setChoisi] = useState(debutJour(t))
   const premier = new Date(ce.getFullYear(), ce.getMonth() + ecart, 1)
-  const l = mois(prog, d.historique, d.sauts, premier.getFullYear(), premier.getMonth(), t)
-  const j = l.find((x) => x.t === choisi)
-  const titre = majuscule(premier.toLocaleDateString('fr-CH', { month: 'long', year: 'numeric' }))
+  const l = mois(prog, d.programme?.id === prog.id ? d.historique : [], premier.getFullYear(), premier.getMonth(), t)
+  const titre = majuscule(premier.toLocaleDateString('fr-CH', { month: 'long', year: 'numeric' })), balayer = useBalayer((s) => setEcart(ecart + s))
   return (
-    <Ecran titre="Mois" retour={racine}>
+    <>
       <div className="mois-nav"><Rond n="retour" nom="Mois d’avant" onClick={() => setEcart(ecart - 1)} /><h2 aria-live="polite">{titre}</h2><Rond n="droite" nom="Mois d’après" onClick={() => setEcart(ecart + 1)} /></div>
-      <div className="calendrier" role="group" aria-label={titre}>
+      <div className="calendrier" role="group" aria-label={titre} {...balayer}>
         {JOURS_SEMAINE.map((x, i) => <span key={x} aria-hidden="true">{court(i)}</span>)}
         {l.map((x) => (
-          <button key={x.t} className={x.dansLeMois ? '' : 'dehors'} aria-pressed={x.t === choisi} aria-current={x.t === debutJour(t) ? 'date' : undefined}
-            aria-label={`${texteDate(x.t)}${x.faites.length ? ', fait' : x.prevues.length ? ', prévu' : ''}`} onClick={() => setChoisi(x.t)}>
+          <button key={x.t} className={x.dansLeMois ? '' : 'dehors'} aria-pressed={choisi === undefined ? undefined : x.t === choisi} aria-current={x.t === debutJour(t) ? 'date' : undefined} disabled={bloque?.(x.t)}
+            aria-label={`${texteDate(x.t)}${x.faites.length ? ', fait' : x.prevues.length ? ', prévu' : ''}`} onClick={() => toucher(x.t)}>
             {new Date(x.t).getDate()}
             <i className={x.faites.length ? 'fait' : x.prevues.length ? 'prevu' : ''} />
           </button>
         ))}
       </div>
       <p className="legende"><span><i className="fait" />fait</span><span><i className="prevu" />prévu</span></p>
-      {j && (j.faites.length > 0 || j.prevues.length > 0) && (
-        <ul className="liste">
-          {j.faites.map((f) => <Ligne key={f.id} nom={f.nom} valeur="Fait" vers={`progres/seance/${f.id}`} />)}
-          {j.prevues.map((c) => <li key={c.id}><span className="ligne"><span>{nomCase(c, prog, cat)}</span><em>Prévu</em></span></li>)}
-        </ul>
-      )}
-    </Ecran>
+    </>
+  )
+}
+
+/** Le mois. Toucher un jour ouvre le même panneau que dans la semaine. */
+export const LeMois = ({ suite, ...c }: Contexte & { suite: string[] }) => {
+  const date = lireDate(suite[0]), base = `${c.racine}/mois`
+  return (
+    <>
+      <Ecran titre="Mois" retour={c.racine}><Calendrier prog={c.prog} d={c.d} depart={date ? jourDe(date) : Date.now()} toucher={(j) => aller(`${base}/${enDate(j)}`)} /></Ecran>
+      {date && <UnJour key={date} {...c} suite={suite.slice(1)} base={base} date={date} />}
+    </>
   )
 }

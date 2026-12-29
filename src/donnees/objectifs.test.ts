@@ -89,7 +89,7 @@ describe('plusieurs programmes', () => {
     expect(lireDonnees({ profil, programme: p, autres: [p] })).toBeNull()
   })
   it('ne reproche pas les jours passés quand on change de programme', () => {
-    expect(journee(p, [], [], T).manquee).not.toBeNull()
-    expect(journee(debuter(p, T), [], [], T).manquee).toBeNull()
+    expect(journee(p, [], T).manquee).not.toBeNull()
+    expect(journee(debuter(p, T), [], T).manquee).toBeNull()
   })
 })
