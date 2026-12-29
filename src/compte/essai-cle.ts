@@ -6,7 +6,7 @@ export type Essai = { ok: boolean; titre: string; detail: string }
 type Quoi = 'creer' | 'reconnaitre'
 
 /** Toujours la même personne fictive : refaire la clé remplace la précédente, au lieu d'en ajouter une. */
-const PERSONNE = 'fit-app-essai'
+const PERSONNE = 'fitv2-essai'
 const ATTENTE = 120_000
 
 /** Ce que le téléphone dit de la clé : la personne est-elle vérifiée, la clé est-elle sauvegardée en ligne ? */
