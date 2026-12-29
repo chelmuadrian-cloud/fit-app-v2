@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { aller } from '../navigation'
 import type { Catalogue } from '../donnees/exercices'
 import type { Gene } from '../donnees/genes'
 import { ATELIERS, changerCourse, creerHyrox, dateProposee, DIVISIONS, enDate, exerciceAtelier, joursAvant, lireDate, PALIERS, palierPropose, passerPalier, QUI, texteAvant, texteCharge, texteDateCourse, type Reponses } from '../donnees/hyrox'
@@ -23,19 +24,22 @@ function Course({ r, changer }: { r: Reponses; changer: (r: Reponses) => void })
           <input type="date" value={r.date} min={enDate(t)} max={enDate(plusJours(t, 730))} onChange={(e) => { const d = lireDate(e.target.value); if (d) changer({ ...r, date: d }) }} />
         </label>
       )}
-      <Segments nom="Catégorie" valeur={r.qui} choix={choix(QUI)} choisir={(qui) => changer({ ...r, qui })} />
-      <Segments nom="Division" valeur={r.division} choix={choix(DIVISIONS)} choisir={(division) => changer({ ...r, division })} />
+      <div className="deux">
+        <Segments nom="Catégorie" valeur={r.qui} choix={choix(QUI)} choisir={(qui) => changer({ ...r, qui })} />
+        <Segments nom="Division" valeur={r.division} choix={choix(DIVISIONS)} choisir={(division) => changer({ ...r, division })} />
+      </div>
     </>
   )
 }
 
-/** Les 8 ateliers officiels. À la maison, ce qui remplace chacun. */
-function Etapes({ r, profil, cat }: { r: Reponses; profil: Profil; cat: Catalogue }) {
+type DesEtapes = { r: Reponses; profil: Profil; cat: Catalogue }
+/** Les 8 ateliers officiels, dans un cadre qui défile seul. À la maison, ce qui remplace chacun. */
+function Etapes({ r, profil, cat }: DesEtapes) {
   const pris = new Set<string>()
   return (
     <>
       <h2>Le jour J : 1 km à pied avant chaque atelier</h2>
-      <ol className="etapes-hyrox">
+      <ol className="etapes-hyrox defile">
         {ATELIERS.map((a, i) => {
           const e = exerciceAtelier(a, profil, cat, pris)
           if (e) pris.add(e.id)
@@ -48,8 +52,27 @@ function Etapes({ r, profil, cat }: { r: Reponses; profil: Profil; cat: Catalogu
   )
 }
 
+/** Moins que ça, le cadre ne montre plus rien d'utile : un bouton le remplace. */
+const CADRE_MIN = 170
+/** Les ateliers prennent la place qui reste. S'il en reste trop peu, ils s'ouvrent dans un panneau. */
+function EtapesOuBouton(x: DesEtapes) {
+  const boite = useRef<HTMLDivElement>(null), [h, setH] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    const b = boite.current!, lire = () => setH(b.clientHeight)
+    lire()
+    const o = new ResizeObserver(lire)
+    o.observe(b)
+    return () => o.disconnect()
+  }, [])
+  return (
+    <div className="place-etapes" ref={boite}>
+      {h !== null && (h >= CADRE_MIN ? <Etapes {...x} /> : <button type="button" className="secondaire" onClick={() => aller('programme/nouveau/hyrox/ateliers')}>Voir les 8 ateliers</button>)}
+    </div>
+  )
+}
+
 /** Un nouveau programme Hyrox : quelques choix, et la semaine est prête. */
-export function NouvelHyrox({ profil, cat, genes, nomVoulu, noms, ajouter }: { genes: Gene[]; profil: Profil; cat: Catalogue; nomVoulu: string; noms: string[]; ajouter: (p: Programme) => void }) {
+export function NouvelHyrox({ profil, cat, genes, nomVoulu, noms, ajouter, ateliers }: { ateliers: boolean; genes: Gene[]; profil: Profil; cat: Catalogue; nomVoulu: string; noms: string[]; ajouter: (p: Programme) => void }) {
   const [r, setR] = useState<Reponses>({ qui: profil.personnage === 'femme' ? 'femmes' : 'hommes', division: 'open', date: null })
   const [jours, setJours] = useState(profil.jours)
   const creer = () => {
@@ -58,11 +81,14 @@ export function NouvelHyrox({ profil, cat, genes, nomVoulu, noms, ajouter }: { g
     ajouter(creerHyrox({ ...r, nom, jours }, profil, cat, Date.now(), genes))
   }
   return (
-    <Ecran titre="Hyrox" retour="programme" classe="compact" pied={<button className="principal" onClick={creer}>Créer</button>}>
-      <Course r={r} changer={setR} />
-      <div className="groupe"><Compteur nom="Jours par semaine" texte={String(jours)} valeur={jours} min={JOURS[0]} max={JOURS[JOURS.length - 1]} pas={1} changer={(n) => setJours(n as Profil['jours'])} /></div>
-      <Etapes r={r} profil={profil} cat={cat} />
-    </Ecran>
+    <>
+      <Ecran fixe titre="Hyrox" retour="programme" classe="compact" pied={<button className="principal" onClick={creer}>Créer</button>}>
+        <Course r={r} changer={setR} />
+        <div className="groupe"><Compteur nom="Jours par semaine" texte={String(jours)} valeur={jours} min={JOURS[0]} max={JOURS[JOURS.length - 1]} pas={1} changer={(n) => setJours(n as Profil['jours'])} /></div>
+        <EtapesOuBouton r={r} profil={profil} cat={cat} />
+      </Ecran>
+      {ateliers && <Feuille titre="Les 8 ateliers" bouton="Fermer" fermer="programme/nouveau/hyrox"><Etapes r={r} profil={profil} cat={cat} /></Feuille>}
+    </>
   )
 }
 

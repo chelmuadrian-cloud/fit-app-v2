@@ -36,6 +36,12 @@ export const nouvelId = () => `${Date.now().toString(36)}${(compteur++).toString
 
 export const signature = (p: Profil) => [p.objectif, p.niveau, p.lieu, p.lieu === 'maison' ? p.materiel.join('+') : '', p.jours, p.duree].join('|')
 
+/** Le lieu choisi à la création, lu dans la signature. null : illisible, on n'affiche rien. */
+export function lieuDe(p: Pick<Programme, 'base'>): Profil['lieu'] | null {
+  const lieu = p.base.split('|')[2]
+  return lieu === 'salle' || lieu === 'maison' ? lieu : null
+}
+
 /* ---- Séries, répétitions, repos selon l'objectif ---- */
 type Reglage = { series: number; min: number; max: number; repos: number }
 export const REGLAGES: Record<Profil['objectif'], { gros: Reglage; petit: Reglage }> = {

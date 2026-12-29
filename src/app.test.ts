@@ -5,6 +5,7 @@ import { DESSINS, placeDessin } from './dessins'
 import { EXERCICES } from './donnees/exercices'
 import { PERSONNAGES } from './donnees/profil'
 import { A_LA_DEMANDE, ecrireServiceWorker } from './hors-ligne/modele'
+import { lireEnlever } from './ecrans/Enlever'
 import { CHEMIN, NOM } from './identite'
 import { comparer, lireAdresse } from './navigation'
 import { ETAPES_INSTALLATION, quelTelephone } from './telephone'
@@ -25,6 +26,13 @@ describe('navigation', () => {
     expect(comparer('#/programme', '#/programme/a1')).toBe('avance')
     expect(comparer('#/programme/a1/seance/b2', '#/programme/a1')).toBe('recule')
     expect(comparer('#/programme/a1', '#/moi')).toBe('onglet')
+  })
+  it('la touche longue est dans l’adresse : le retour du téléphone la referme', () => {
+    const page = (x: string) => (lireAdresse(x) as { page: string[] }).page
+    expect(lireEnlever(page('#/programme/enlever/p1'))).toEqual({ id: 'p1', sur: false })
+    expect(lireEnlever(page('#/programme/p1/enlever/s1/oui').slice(1))).toEqual({ id: 's1', sur: true })
+    expect(lireEnlever(page('#/programme/p1/seance/s1/enlever/l1').slice(3))).toEqual({ id: 'l1', sur: false })
+    for (const x of ['#/programme', '#/programme/p1', '#/programme/enlever']) expect(lireEnlever(page(x))).toBeNull()
   })
 })
 

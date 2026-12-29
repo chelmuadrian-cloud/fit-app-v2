@@ -28,3 +28,8 @@ it('la coche verte se voit partout, et son trait aussi', () => {
 it('le contour d’un bouton se voit', () => {
   for (const fond of ['fond', 'profond', 'carte']) expect(rapport('trait', fond), fond).toBeGreaterThan(3)
 })
+it('le rouge « Enlever » : son texte se lit, et son contour se voit', () => {
+  const [a, b] = [clarte('#ffffff'), clarte(couleur('rouge'))]
+  expect((a + 0.05) / (b + 0.05)).toBeGreaterThan(4.5)
+  for (const fond of ['fond', 'carte']) expect(rapport('bord-rouge', fond), fond).toBeGreaterThan(3)
+})
