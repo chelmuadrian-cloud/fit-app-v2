@@ -12,6 +12,8 @@ export const ESSAI = typeof __ESSAI__ !== 'undefined' && __ESSAI__
 export const { NOM, CHEMIN } = identite(ESSAI)
 /** Écrite dans GitHub (Settings, Pages, Custom domain) et chez Infomaniak (zone DNS). Le serveur des comptes la connaît par ORIGINES. */
 export const ADRESSE = 'https://fit.chelmu.ch'
+/** Le lien de paiement TWINT Pro du propriétaire, public avec son accord (29 décembre 2026). Il sert seulement à lui donner. Le point final en fait partie. */
+export const SOUTIEN = 'https://go.twint.ch/1/e/tw?tw=acq.BhhOLCKgSCKiXLk1III1WIOBII_etA1YeyZQf-ecbZOg8gxwliuTjDuvgxJZnQMl.'
 export const NOM_BASE = 'fit-app-v2'
 /** Ne pas commencer par « fit-app- » : fit-app efface à chaque mise à jour les caches qui commencent ainsi. */
 export const PREFIXE = 'fitv2-'

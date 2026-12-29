@@ -568,10 +568,6 @@ a.manque { grid-template-columns: 1fr auto; min-height: 58px; padding-right: 12p
 .ses-seances .ligne { min-height: 54px; }
 
 /* ---- Soutenir l'app ---- */
-.numero { padding: 16px; border: 1px solid var(--trait); border-radius: 18px; background: var(--profond); text-align: center; font-size: 30px; font-weight: 700; letter-spacing: 0.01em; user-select: all; -webkit-user-select: all; }
-.pas-a-pas { display: grid; gap: 11px; padding: 0; list-style: none; counter-reset: etape; }
-.pas-a-pas li { counter-increment: etape; display: flex; align-items: center; gap: 12px; }
-.pas-a-pas li::before { content: counter(etape); flex: none; width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--trait); border-radius: 50%; background: var(--carte); font-weight: 700; }
 .i-merci { color: var(--jaune); }
 
 /* ---- La carte commune ---- */

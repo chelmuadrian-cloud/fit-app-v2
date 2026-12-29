@@ -6,7 +6,7 @@ import { EXERCICES } from './donnees/exercices'
 import { PERSONNAGES } from './donnees/profil'
 import { A_LA_DEMANDE, ecrireServiceWorker } from './hors-ligne/modele'
 import { lireEnlever } from './ecrans/Enlever'
-import { ADRESSE, CHEMIN, NOM } from './identite'
+import { ADRESSE, CHEMIN, NOM, SOUTIEN } from './identite'
 import { comparer, lireAdresse } from './navigation'
 import { ETAPES_INSTALLATION, quelTelephone } from './telephone'
 
@@ -53,6 +53,14 @@ describe('installation', () => {
     expect(quelTelephone('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)', 0)).toBe('autre')
     expect(quelTelephone('Mozilla/5.0 (Linux; Android 16; Pixel)')).toBe('android')
     for (const e of Object.values(ETAPES_INSTALLATION)) expect(e).toHaveLength(3)
+  })
+  it('« Soutenir l’app » ouvre TWINT, et rien d’autre ; aucun numéro de téléphone dans le code', () => {
+    const u = new URL(SOUTIEN)
+    expect([u.origin, u.pathname]).toEqual(['https://go.twint.ch', '/1/e/tw'])
+    expect(u.searchParams.get('tw')).toMatch(/^acq\.[\w-]{40,}\.$/)
+    const ecran = readFileSync('src/ecrans/Soutien.tsx', 'utf8')
+    expect(ecran).toContain('rel="noopener noreferrer"')
+    expect(ecran + SOUTIEN).not.toMatch(/07[5-9][ \d]{7,}/)
   })
   it('le manifeste reste sous le chemin de l’app et ses icônes existent', () => {
     const m = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'))
