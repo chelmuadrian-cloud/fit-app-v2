@@ -26,7 +26,7 @@ export function NiveauEtoiles({ k }: { k: number }) {
 
 const RAYONS = [['habits', 'Habits'], ['acc', 'Accessoires'], ['materiel', 'Matériel'], ['style', 'Style']] as const
 type Onglet = (typeof RAYONS)[number][0]
-const CONTENU: Record<Onglet, [Rayon, string][]> = { habits: [['haut', 'Haut'], ['bas', 'Bas'], ['pieds', 'Chaussures']], acc: [['acc', '']], materiel: [['materiel', '']], style: [['pose', 'Ma pose'], ['bulle', 'Ma bulle, sur la carte']] }
+const CONTENU: Record<Onglet, [Rayon, string][]> = { habits: [['haut', 'Haut'], ['bas', 'Bas'], ['pieds', 'Chaussures']], acc: [['acc', 'Sur toi']], materiel: [['materiel', 'Autour de toi']], style: [['pose', 'Ma pose'], ['bulle', 'Ma bulle, sur la carte']] }
 /** On regarde de près ce qu'on essaie. */
 const vueDe = (x: Article | undefined): { cadrage: Cadrage; dos?: boolean } => {
   if (!x || x.rayon === 'materiel') return { cadrage: CADRAGES.plein }
@@ -36,7 +36,7 @@ const vueDe = (x: Article | undefined): { cadrage: Cadrage; dos?: boolean } => {
   return { cadrage: x.rayon === 'haut' ? CADRAGES.haut : x.rayon === 'pieds' ? { x: 600, y: 1010, l: 520 } : CADRAGES.bas }
 }
 
-/** On touche un article : il s'essaie tout de suite, puis on l'achète ou non. Un essai ne coûte rien et ne reste pas. */
+/** Une rangée par rayon, qu'on balaie du pouce. On touche un article : il s'essaie tout de suite, puis on l'achète ou non. Un essai ne coûte rien et ne reste pas. */
 export function Boutique({ d, page, ecrire }: { d: Donnees; page?: string; ecrire: (x: Ecriture, annulable?: { texte: string; refaire?: Ecriture }) => void }) {
   const [onglet, setOnglet] = useState<Onglet>('habits')
   const [choisi, setChoisi] = useState<string | null>(null)
@@ -59,21 +59,17 @@ export function Boutique({ d, page, ecrire }: { d: Donnees; page?: string; ecrir
   const vue = vueDe(x), lieu = ouEst(d).lieu
   return (
     <>
-      <Ecran fixe titre="Boutique" retour="salle" classe="magasin" pied={pied} action={<a className="points" href="#/salle/boutique/points" aria-label={`${points} points. Comment en gagner`}>{n(points)}<Icone n="info" /></a>}
-        entete={
-          <>
-            <Portrait ou={{ lieu, geste: t.pose || 'droit' }} look={lookDe(t, d.profil!.personnage)} materiel={t.materiel} {...vue} nom={x ? `Ton personnage avec : ${x.nom}` : 'Ton personnage'}>
-              {x?.rayon === 'bulle' && <span className="sa-bulle"><Bulle nom={surnom ?? 'Toi'} b={t.bulle} moi /></span>}
-              {x?.id === 'bullesymbole' ? <div className="couleurs" role="group" aria-label="Symbole">{SYMBOLES.map((s) => <button type="button" key={s} aria-label={s} aria-pressed={t.bulle.symbole === s} onClick={() => marquer(s)}><i className="fond"><Symbole n={s} /></i></button>)}</div>
-                : x && !x.fixe && <div className="couleurs" role="group" aria-label="Couleur">{couleurs.map((c) => <button type="button" key={c} aria-label={c === 'or' ? 'Or' : COULEURS[c]} aria-pressed={couleurDe(t, x) === c} onClick={() => teindre(c)}><i style={{ background: TISSUS[c] }} /></button>)}</div>}
-            </Portrait>
-            <Segments nom="Rayon" valeur={onglet} choix={RAYONS} choisir={(o) => { setOnglet(o); setChoisi(null); setEssai(null) }} />
-          </>
-        }>
-        <div className="cadre defile" key={onglet}>
+      <Ecran fixe titre="Boutique" retour="salle" classe="magasin" pied={pied} action={<a className="points" href="#/salle/boutique/points" aria-label={`${points} points. Comment en gagner`}>{n(points)}<Icone n="info" /></a>}>
+        <Portrait ou={{ lieu, geste: t.pose || 'droit' }} look={lookDe(t, d.profil!.personnage)} materiel={t.materiel} {...vue} nom={x ? `Ton personnage avec : ${x.nom}` : 'Ton personnage'}>
+          {x?.rayon === 'bulle' && <span className="sa-bulle"><Bulle nom={surnom ?? 'Toi'} b={t.bulle} moi /></span>}
+          {x?.id === 'bullesymbole' ? <div className="couleurs" role="group" aria-label="Symbole">{SYMBOLES.map((s) => <button type="button" key={s} aria-label={s} aria-pressed={t.bulle.symbole === s} onClick={() => marquer(s)}><i className="fond"><Symbole n={s} /></i></button>)}</div>
+            : x && !x.fixe && <div className="couleurs" role="group" aria-label="Couleur">{couleurs.map((c) => <button type="button" key={c} aria-label={c === 'or' ? 'Or' : COULEURS[c]} aria-pressed={couleurDe(t, x) === c} onClick={() => teindre(c)}><i style={{ background: TISSUS[c] }} /></button>)}</div>}
+        </Portrait>
+        <Segments nom="Rayon" valeur={onglet} choix={RAYONS} choisir={(o) => { setOnglet(o); setChoisi(null); setEssai(null) }} />
+        <div className="etal" key={onglet}>
           {CONTENU[onglet].map(([rayon, nom]) => (
             <section key={rayon}>
-              {nom && <h2>{nom}</h2>}
+              <h2>{nom}</h2>
               <ul className="articles">
                 {ARTICLES.filter((y) => y.rayon === rayon).map((y) => {
                   const mien = possede(b, y, gagnes)

@@ -19,7 +19,7 @@ const moyenne=async(r,w,h,n,passe,opaque=false)=>{const cible=new T.WebGLRenderT
  if(r.getContext().isContextLost()||!A.some(x=>x>0)){AT=null;throw new Error('image vide')}
  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),im=g.createImageData(w,h),o=im.data;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=((h-1-y)*w+x)*4,j=(y*w+x)*4;let a=opaque?1:A[k+3]/(255*n);if(a<=.002)continue;const R=A[k]/n,G=A[k+1]/n,B=A[k+2]/n,m=Math.max(R,G,B);const q=1/a;/* bruit d'un demi-niveau contre les paliers */const d=(((x*37+y*57)%64)/64-.5)*1.2;
-  if(!opaque&&m<.0006){o[j]=8;o[j+1]=14;o[j+2]=26;o[j+3]=255*(1-Math.pow(1-a,1/2.2))+d}else{o[j]=INV[Math.min(4096,R*q*4096)|0];o[j+1]=INV[Math.min(4096,G*q*4096)|0];o[j+2]=INV[Math.min(4096,B*q*4096)|0];o[j+3]=255*a}}
+  /* presque transparent et noir : une ombre au sol, bleutée. Plein et noir : un tissu à l'ombre, qui garde sa couleur. */if(!opaque&&m<.0006&&a<.97){o[j]=8;o[j+1]=14;o[j+2]=26;o[j+3]=255*(1-Math.pow(1-a,1/2.2))+d}else{o[j]=INV[Math.min(4096,R*q*4096)|0];o[j+1]=INV[Math.min(4096,G*q*4096)|0];o[j+2]=INV[Math.min(4096,B*q*4096)|0];o[j+3]=255*a}}
  g.putImageData(im,0,0);return c};
 /* ---- Les lieux : où se tient la personne, et d'où on la regarde. Les décors livrés sont faits avec ces mêmes nombres. ---- */
 const TAILLE=[1200,1320],vu=(x,y,z,az,o={})=>({x,y,z,vue:{az,el:o.el??6,d:o.d??4.5,cible:[x+(o.dx||0),y+(o.h??1.02),z+(o.dz||0)],f:o.f??1930,W:1200,H:1320},elf:o.elf??3,yk:o.yk??.22,neige:!!o.neige});
