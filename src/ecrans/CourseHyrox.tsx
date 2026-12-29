@@ -59,7 +59,7 @@ export function CourseEnCours({ e, d, menu, enregistrer, probleme }: { e: EnCour
   }, [depart])
 
   const finir = async (x: EnCours) => {
-    const prevus = d.profil && joursPrevus(d.programme, d.profil)
+    const prevus = d.profil && joursPrevus(d.programme, d.profil, Date.now())
     const f = terminerCourse(x, prevus?.jours)
     try {
       await enregistrer(f ? { encours: null, seances: [f] } : { encours: null })

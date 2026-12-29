@@ -51,7 +51,7 @@ describe('programme Hyrox', () => {
         const x = creerHyrox({ ...r, jours }, p, cat, T)
         expect(lireProgramme(JSON.parse(JSON.stringify(x)), cat)).toEqual(x)
         expect(new Set(x.plan.map((c) => c.jour)).size).toBe(jours)
-        expect(recuperation(x, cat)).toEqual({ muscles: [], sansRepos: false })
+        expect(recuperation(x, cat, T)).toEqual({ muscles: [], sansRepos: false })
         for (const s of x.seances) for (const l of s.exercices) expect(possible(cat.get(l.exercice)!, p)).toBe(true)
         expect(new Set(seance(x, 'Ateliers').exercices.map((l) => l.exercice)).size).toBeGreaterThanOrEqual(6)
         for (let k = 1; k <= 4; k++) for (const nom of ['Ateliers', 'Course et ateliers']) {

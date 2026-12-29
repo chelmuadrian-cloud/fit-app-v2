@@ -7,7 +7,10 @@ import { creerProgramme, enleverSeance, lireProgramme, type Programme } from './
 import { creerSauvegarde, FORMAT, lireSauvegarde } from './sauvegarde'
 import { SPORT_VIDE } from './sport'
 import { commencer, corriger, dureeSeance, finPrevue, lancerGuide, lireSeanceFaite, seriefinie, terminer, texteSeries, type SeanceFaite } from './seance'
-import { cleSaut, etatSemaine, joursDe, joursPrevus, journee, lundi, mois, numeroJour, plusJours, poserCardio, poserSeance, proposerJours, recuperation, repartir, seanceCardio, texteJours } from './semaine'
+import {
+  cardiosDe, datesAVenir, DATES_MAX, dejaLe, deplacer, dernierJour, enDate, enlever, enleverCardio, etatSemaine, jourDe, joursDe, joursPrevus, journee, lireDates, lundi, mois, numeroJour, plein, plusJours, poserCardio, poserSeance, prevoir, prevusJour, prevusSemaine,
+  proposerJours, recuperation, repartir, reprendreSauts, sansJour, sauter, seanceCardio, semaineDe, texteJour, texteJours, texteMois, texteQuand, type Prevu,
+} from './semaine'
 import { trophees } from './trophees'
 
 const cat = catalogue()
@@ -55,29 +58,30 @@ describe('semaine type', () => {
 
 describe('aujourd’hui et jour raté', () => {
   it('propose la séance puis le cardio du jour', () => {
-    const j = journee(p, [], [], jour(0))
+    const j = journee(p, [], jour(0))
     expect(j.aFaire.map((c) => ('seance' in c ? c.seance : c.cardio))).toEqual(['s1', 'rameur-duree'])
     expect(j.manquee).toBeNull()
-    expect(journee(p, [faite('s1', jour(0))], [], jour(0, 18)).aFaire).toHaveLength(1)
+    expect(journee(p, [faite('s1', jour(0))], jour(0, 18)).aFaire).toHaveLength(1)
   })
   it('signale la séance manquée sans décaler la semaine, jamais le cardio', () => {
-    const j = journee(p, [], [], jour(1))
+    const j = journee(p, [], jour(1))
     expect(j.manquee).toMatchObject({ seance: 's1' })
     expect(j.aFaire).toMatchObject([{ cardio: 'rameur-duree' }])
     // faite un autre jour, elle compte ; sautée, elle n'est plus proposée
-    expect(journee(p, [faite('s1', jour(1))], [], jour(1, 18)).manquee).toBeNull()
-    expect(journee(p, [], [cleSaut(j.manquee!, jour(1))], jour(1)).manquee).toBeNull()
+    expect(journee(p, [faite('s1', jour(1))], jour(1, 18)).manquee).toBeNull()
+    const q = sauter(p, j.manquee!, jour(1))
+    expect(journee(q, [], jour(1)).manquee).toBeNull()
     // la semaine suivante repart à neuf
-    expect(etatSemaine(p, [], [cleSaut(j.manquee!, jour(1))], jour(7)).find((x) => x.c.id === j.manquee!.id)?.etat).toBe('aujourdhui')
+    expect(etatSemaine(q, [], jour(7)).find((x) => x.c.c === j.manquee!.c)?.etat).toBe('aujourdhui')
   })
   it('ne reproche pas un jour d’avant la création du plan', () => {
-    expect(journee(poserSeance(p0, 's1', 0, true, jour(2)), [], [], jour(2)).manquee).toBeNull()
+    expect(journee(poserSeance(p0, 's1', 0, true, jour(2)), [], jour(2)).manquee).toBeNull()
   })
-  it('annonce la suite un jour de repos, et ignore une séance vide', () => {
+  it('ne propose rien un jour de repos, et ignore une séance vide', () => {
     const q = poserSeance(p0, 's1', 0, true, jour(-7))
-    expect(journee(q, [faite('s1', jour(0))], [], jour(3))).toMatchObject({ aFaire: [], manquee: null, prochaine: { seance: 's1' } })
+    expect(journee(q, [faite('s1', jour(0))], jour(3))).toEqual({ aFaire: [], dejaFait: false, manquee: null })
     const vide: Programme = { id: 'v', nom: 'V', base: '', plan: [], seances: [{ id: 'v', nom: 'Vide', exercices: [] }] }
-    expect(journee(poserSeance(vide, 'v', 0, true, jour(-7)), [], [], jour(0))).toMatchObject({ aFaire: [], prochaine: null })
+    expect(journee(poserSeance(vide, 'v', 0, true, jour(-7)), [], jour(0))).toMatchObject({ aFaire: [] })
   })
   it('compte juste aux changements d’heure', () => {
     const t = new Date(2027, 2, 28, 12).getTime()
@@ -87,21 +91,21 @@ describe('aujourd’hui et jour raté', () => {
 
 describe('récupération, mois et jours prévus', () => {
   it('signale deux jours de suite et une semaine sans repos', () => {
-    expect(recuperation(poserSeance(p0, 's1', 0, true, 1), cat)).toEqual({ muscles: [], sansRepos: false })
-    expect(recuperation(poserSeance(poserSeance(p0, 's1', 6, true, 1), 's1', 0, true, 1), cat).muscles).toContain('pectoraux')
+    expect(recuperation(poserSeance(p0, 's1', 0, true, 1), cat, jour(0))).toEqual({ muscles: [], sansRepos: false })
+    expect(recuperation(poserSeance(poserSeance(p0, 's1', 6, true, 1), 's1', 0, true, 1), cat, jour(0)).muscles).toContain('pectoraux')
     // un rameur tous les jours n'est pas une faute : seulement l'absence de repos est dite
-    expect(recuperation(p, cat)).toEqual({ muscles: [], sansRepos: true })
+    expect(recuperation(p, cat, jour(0))).toEqual({ muscles: [], sansRepos: true })
   })
   it('montre le fait, et le prévu à partir d’aujourd’hui', () => {
-    const l = mois(p, [faite('s1', jour(0))], [], 2027, 0, jour(1))
+    const l = mois(p, [faite('s1', jour(0))], 2027, 0, jour(1))
     expect([l.length % 7, numeroJour(l[0].t)]).toEqual([0, 0])
     const le = (n: number) => l.find((x) => x.t === plusJours(jour(0), n))!
     expect([le(0).faites.length, le(0).prevues.length, le(1).prevues.length, le(7).prevues.length]).toEqual([1, 0, 1, 2])
   })
   it('les jours prévus suivent la semaine', () => {
-    expect(joursPrevus(p, profil)).toEqual({ jours: 2, cardioSeul: false })
-    expect(joursPrevus(p0, profil)).toEqual({ jours: 3, cardioSeul: false })
-    expect(joursPrevus({ ...p, seances: [], plan: p.plan.filter((c) => 'cardio' in c) }, profil)).toEqual({ jours: 7, cardioSeul: true })
+    expect(joursPrevus(p, profil, jour(0))).toEqual({ jours: 2, cardioSeul: false })
+    expect(joursPrevus(p0, profil, jour(0))).toEqual({ jours: 3, cardioSeul: false })
+    expect(joursPrevus({ ...p, seances: [], plan: p.plan.filter((c) => 'cardio' in c) }, profil, jour(0))).toEqual({ jours: 7, cardioSeul: true })
   })
 })
 
@@ -144,5 +148,172 @@ describe('sauvegarde', () => {
     delete s.programme.plan
     s.format = 5
     expect(lireSauvegarde(JSON.stringify(s))).toMatchObject({ sauvegarde: { programme: { ...p, plan: [] } } })
+  })
+})
+
+describe('le planning à la date', () => {
+  const S1 = { seance: 's1' }, S2 = { seance: 's2' }
+  const le = (q: Programme, n: number) => prevusJour(q, jour(n)).filter((x) => 'seance' in x).map((x) => ('seance' in x ? x.seance : ''))
+  const un = (q: Programme, n: number, quoi = 's1'): Prevu => prevusJour(q, jour(n)).find((x) => 'seance' in x && x.seance === quoi)!
+  /** s1 chaque lundi */
+  const chaque = poserSeance(p0, 's1', 0, true, jour(-7))
+
+  it('une fois, ou chaque semaine à partir de ce jour', () => {
+    const a = prevoir(p0, S1, jour(9), false, jour(0))
+    expect([le(a, 9), le(a, 16), le(a, 2)]).toEqual([['s1'], [], []])
+    const b = prevoir(p0, S1, jour(9), true, jour(0))
+    expect([le(b, 2), le(b, 9), le(b, 16), le(b, 9 + 7 * 50)]).toEqual([[], ['s1'], ['s1'], ['s1']])
+    // relu tel quel
+    expect(lireProgramme(structuredClone(a), cat)).toEqual(a)
+    expect(a.dates).toEqual([{ id: a.dates![0].id, date: '2027-01-13', le: jour(0), seance: 's1' }])
+  })
+  it('les semaines déjà posées continuent à l’identique, sans rien écrire', () => {
+    for (let s = -1; s < 53; s++) expect(prevusSemaine(p, jour(7 * s)).filter((x) => 'seance' in x).map((x) => [numeroJour(x.t), 'seance' in x && x.seance])).toEqual([[0, 's1'], [2, 's2']])
+    // mais elles n'existaient pas avant d'être posées
+    expect(prevusSemaine(p, jour(-14))).toEqual([])
+    expect(lireProgramme(structuredClone(p), cat)).toEqual(p)
+  })
+  it('la même séance plusieurs fois, mais une seule fois par jour', () => {
+    const a = prevoir(prevoir(prevoir(p0, S1, jour(1), false, jour(0)), S1, jour(3), false, jour(0)), S1, jour(1), false, jour(0))
+    expect(a.dates).toHaveLength(2)
+    expect(prevoir(chaque, S1, jour(7), false, jour(0))).toBe(chaque)
+    // « chaque semaine » remplace les dates du même jour, pas les autres
+    const b = prevoir(a, S1, jour(1), true, jour(0))
+    expect(b).toBe(a)
+    const c = prevoir(prevoir(p0, S1, jour(15), false, jour(0)), S1, jour(8), true, jour(0))
+    expect([c.dates, le(c, 15)]).toEqual([undefined, ['s1']])
+    // posée deux fois par deux téléphones, elle ne se voit qu'une fois
+    expect(le({ ...chaque, dates: [{ id: 'x', date: '2027-01-04', le: 1, seance: 's1' }] }, 0)).toEqual(['s1'])
+  })
+  it('déplace un seul jour, même dans une autre semaine, puis le remet', () => {
+    const a = deplacer(chaque, un(chaque, 7), jour(9), false, jour(0))
+    expect([le(a, 7), le(a, 9), le(a, 14)]).toEqual([[], ['s1'], ['s1']])
+    const b = deplacer(a, un(a, 9), jour(15), false, jour(0))
+    expect([le(b, 7), le(b, 9), le(b, 14), le(b, 15)]).toEqual([[], [], ['s1'], ['s1']])
+    expect(b.exceptions).toHaveLength(1)
+    const c = deplacer(b, un(b, 15), jour(7), false, jour(0))
+    expect(c).toEqual(chaque)
+    // pas deux fois le même jour
+    expect(deplacer(chaque, un(chaque, 7), jour(14), false, jour(0))).toBe(chaque)
+    const d = prevoir(p0, S1, jour(2), false, jour(0)), e = deplacer(d, un(d, 2), jour(30), false, jour(0))
+    expect([le(e, 2), le(e, 30), e.dates!.length]).toEqual([[], ['s1'], 1])
+  })
+  it('déplace toutes les semaines, sans rien reprocher des jours passés', () => {
+    const a = deplacer(chaque, un(chaque, 0), jour(3), true, jour(0))
+    expect([le(a, 0), le(a, 3), le(a, 10), a.exceptions]).toEqual([[], ['s1'], ['s1'], undefined])
+    // mercredi, déplacée au mardi : hier n'est pas « pas fait »
+    const b = deplacer(chaque, un(chaque, 7), jour(8), true, jour(2))
+    expect(etatSemaine(b, [], jour(2)).map((x) => x.etat)).toEqual(['passe'])
+    // déjà faite lundi, elle compte aussi pour son nouveau jour
+    expect(etatSemaine(a, [faite('s1', jour(0))], jour(0, 20)).map((x) => x.etat)).toEqual(['fait'])
+  })
+  it('enlève un seul jour, ou toutes les semaines', () => {
+    const a = enlever(chaque, un(chaque, 7), false, jour(0))
+    expect([le(a, 0), le(a, 7), le(a, 14)]).toEqual([['s1'], [], ['s1']])
+    // on peut l'y remettre
+    expect(le(prevoir(a, S1, jour(7), true, jour(0)), 7)).toEqual(['s1'])
+    expect(prevoir(a, S1, jour(7), true, jour(0))).toEqual(chaque)
+    const b = enlever(a, un(a, 14), true, jour(0))
+    expect(b).toEqual(p0)
+    const c = prevoir(p0, S1, jour(2), false, jour(0))
+    expect(enlever(c, un(c, 2), false, jour(0))).toEqual(p0)
+  })
+  it('sautée : elle se voit, elle ne se propose plus, et peut encore être déplacée', () => {
+    const c = prevoir(p0, S1, jour(1), false, jour(0))
+    for (const [q, n] of [[chaque, 0], [c, 1], [deplacer(chaque, un(chaque, 0), jour(1), false, jour(0)), 1]] as const) {
+      const s = sauter(q, un(q, n), jour(2))
+      expect(etatSemaine(s, [], jour(2)).map((x) => [x.etat, numeroJour(x.c.t)])).toEqual([['saute', n]])
+      expect(journee(s, [], jour(2)).manquee).toBeNull()
+      expect(etatSemaine(deplacer(s, un(s, n), jour(4), false, jour(2)), [], jour(2)).map((x) => [x.etat, numeroJour(x.c.t)])).toEqual([['prevu', 4]])
+      expect(lireProgramme(structuredClone(s), cat)).toEqual(s)
+    }
+  })
+  it('une séance faite un autre jour de la semaine compte ; prévue une fois, elle ne se coche qu’une fois', () => {
+    const q = prevoir(prevoir(p0, S1, jour(1), false, jour(0)), S1, jour(3), false, jour(0))
+    const h = [faite('s1', jour(2))]
+    expect(etatSemaine(q, h, jour(4)).map((x) => [x.etat, x.f?.debut])).toEqual([['fait', jour(2)], ['manque', undefined]])
+    expect(etatSemaine(q, h, jour(9), jour(9))).toEqual([])
+    // faite sans être prévue, elle se voit quand même
+    expect(semaineDe(q, [...h, faite('s2', jour(4))], jour(5)).enPlus.map((f) => f.seance)).toEqual(['s2'])
+    // la semaine d'avant garde ce qui n'a pas été fait, sans le proposer aujourd'hui
+    expect(etatSemaine(q, h, jour(8), jour(1)).map((x) => x.etat)).toEqual(['fait', 'manque'])
+    expect(journee(q, h, jour(8)).manquee).toBeNull()
+  })
+  it('semaine tenue : les jours prévus cette semaine-là, sinon la réponse du profil', () => {
+    const q = prevoir(prevoir(chaque, S2, jour(2), false, jour(0)), S2, jour(9), false, jour(0)), n = (x: Programme, j: number) => joursPrevus(x, profil, jour(j)).jours
+    expect([n(q, 0), n(q, 7), n(q, 14), n(p0, 0)]).toEqual([2, 2, 1, 3])
+    expect(n(enlever(q, un(q, 14), false, jour(0)), 14)).toBe(3)
+    // déplacée dans la semaine d'après, elle compte là-bas ; sautée, elle compte toujours
+    const d = deplacer(q, un(q, 0), jour(8), false, jour(0))
+    expect([n(d, 0), n(d, 7)]).toEqual([1, 3])
+    expect(n(sauter(q, un(q, 0), jour(1)), 1)).toBe(2)
+  })
+  it('les points et les trophées déjà gagnés ne baissent jamais', () => {
+    // chaque séance garde le nombre de jours prévus quand elle a été faite : le planning d'après n'y change rien
+    const h = [faite('s1', jour(0)), faite('s2', jour(2))], avant = [...gains(h).values()].map((g) => g.total)
+    expect([...gains(h).values()].some((g) => g.semaine > 0)).toBe(true)
+    expect([...gains(structuredClone(h)).values()].map((g) => g.total)).toEqual(avant)
+    expect(h.every((f) => f.prevu?.jours === 2)).toBe(true)
+  })
+  it('enlever une séance enlève ses jours et ses dates, pas les autres', () => {
+    const q = deplacer(prevoir(prevoir(chaque, S1, jour(9), false, jour(0)), S2, jour(9), false, jour(0)), un(chaque, 7), jour(8), false, jour(0))
+    expect(enleverSeance(q, 's1')).toEqual({ ...p0, seances: [p0.seances[1]], dates: [q.dates![1]] })
+    expect(enleverSeance(q, 's2').dates).toEqual([q.dates![0]])
+  })
+  it('un cardio : une seule durée, chaque semaine ou une fois', () => {
+    const q = prevoir(poserCardio(p0, 'velo-duree', 20, [1], jour(0)), { cardio: 'rameur-duree', minutes: 30 }, jour(9), false, jour(0))
+    expect(cardiosDe(q, jour(0))).toEqual([{ cardio: 'velo-duree', minutes: 20 }, { cardio: 'rameur-duree', minutes: 30 }])
+    expect(poserCardio(q, 'rameur-duree', 45, [], jour(0)).dates![0]).toMatchObject({ minutes: 45 })
+    expect(enleverCardio(q, 'rameur-duree', jour(0))).toEqual({ ...q, dates: undefined, ...(delete (q as Partial<Programme>).dates, {}) })
+    expect(sansJour(p0, jour(0))).toBe(true)
+  })
+  it('un jour du calendrier, pas une heure : changement d’heure, 31 décembre et voyage', () => {
+    const zone = process.env.TZ
+    try {
+      for (const tz of ['Europe/Zurich', 'America/New_York', 'Pacific/Auckland', 'Asia/Tokyo']) {
+        process.env.TZ = tz
+        const t = new Date(2026, 11, 28, 22).getTime()
+        let q = p0
+        for (const d of ['2026-12-31', '2027-01-01', '2027-03-28', '2027-10-31', '2027-03-14']) q = prevoir(q, S1, jourDe(d), false, t)
+        expect(q.dates!.map((x) => x.date), tz).toEqual(['2026-12-31', '2027-01-01', '2027-03-28', '2027-10-31', '2027-03-14'])
+        // une semaine à cheval sur deux années, sept jours chacune, sans trou ni doublon
+        expect(prevusSemaine(q, t).map((x) => enDate(x.t)), tz).toEqual(['2026-12-31', '2027-01-01'])
+        const vus = new Set(Array.from({ length: 60 }, (_, k) => plusJours(lundi(t), 7 * k)).flatMap((l) => prevusSemaine(q, l).map((x) => enDate(x.t))))
+        expect([...vus].sort(), tz).toEqual(['2026-12-31', '2027-01-01', '2027-03-14', '2027-03-28', '2027-10-31'])
+        // prévue ici, lue ailleurs : le même jour
+        process.env.TZ = 'America/Los_Angeles'
+        expect(prevusJour(q, new Date(2026, 11, 31, 9).getTime()), tz).toHaveLength(1)
+        expect(enDate(jourDe('2027-03-28'))).toBe('2027-03-28')
+      }
+    } finally {
+      if (zone === undefined) delete process.env.TZ
+      else process.env.TZ = zone
+    }
+  })
+  it('un an d’avance, et une fiche qui reste petite', () => {
+    let q = p0
+    for (let k = 0; k <= 420; k++) q = prevoir(q, k % 2 ? S1 : S2, jour(k), false, jour(0))
+    expect([q.dates!.length, plein(q, jour(0))]).toEqual([DATES_MAX, true])
+    expect(JSON.stringify(q.dates).length).toBeLessThan(30_000)
+    expect(enDate(dernierJour(jour(0)))).toBe('2028-01-04')
+    // les vieilles dates s'en vont toutes seules, au bout de huit semaines
+    expect(prevoir(q, S1, jour(200), false, jour(150)).dates!.every((d) => jourDe(d.date) >= jour(150 - 57))).toBe(true)
+  })
+  it('une date abîmée est laissée de côté, sans perdre le programme', () => {
+    const bon = { id: 'x', date: '2027-01-06', le: 1, seance: 's1' }
+    const lu = lireProgramme({ ...p0, dates: [bon, { ...bon, date: '2027-02-31' }, { ...bon, seance: 'perdue' }, { ...bon, id: 'é' }, null, { ...bon, seance: undefined, cardio: 'squat', minutes: 20 }], exceptions: [{ c: 'perdue', semaine: '2027-01-04' }, 5] }, cat)
+    expect(lu).toEqual({ ...p0, dates: [bon] })
+    expect(lireDates('x', [], cat)).toEqual([])
+  })
+  it('reprend les séances sautées d’avant la version 2.29, une seule fois', () => {
+    const c = chaque.plan[0], q = reprendreSauts(chaque, [`${c.id}|${lundi(jour(0))}`, 'perdue|5', 'abime'])
+    expect(etatSemaine(q, [], jour(1)).map((x) => x.etat)).toEqual(['saute'])
+    expect(reprendreSauts(q, [`${c.id}|${lundi(jour(0))}`])).toBe(q)
+    expect(reprendreSauts(chaque, [])).toBe(chaque)
+  })
+  it('dit quand', () => {
+    const q = prevoir(prevoir(chaque, S1, jour(9), false, jour(0)), S1, jour(12), false, jour(0))
+    expect([texteQuand(q, S1, jour(0)), texteQuand(q, S2, jour(0)), datesAVenir(q, S1, jour(10)).length, dejaLe(q, S1, jour(9))]).toEqual(['Lun, mer 13 janv. +1', '', 1, true])
+    expect([texteMois(jour(0)), texteMois(jour(-7)), texteMois(jour(23)), texteJour(jour(2), jour(-30)), texteJour(jour(2), jour(-300))]).toEqual(['Janvier 2027', 'Déc. 2026 – janv. 2027', 'Janvier 2027', 'mercredi 6 janvier', 'mercredi 6 janvier 2027'])
   })
 })

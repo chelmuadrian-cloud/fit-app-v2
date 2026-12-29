@@ -2,7 +2,7 @@ import { possible, type Catalogue, type Exercice } from './exercices'
 import type { Gene } from './genes'
 import type { Profil } from './profil'
 import { composer, nouvelId, signature, type Ligne, type Programme, type Seance } from './programme'
-import { debutJour, plusJours, type Case } from './semaine'
+import { debutJour, enDate, jourDe, lireDate, plusJours, type Case } from './semaine'
 import { nombreSeries, type SeanceFaite } from './seance'
 
 /**
@@ -145,17 +145,11 @@ export function creerHyrox(r: Reponses & { nom: string; jours: Profil['jours'] }
 }
 
 /* ---- La date ---- */
-/** Midi : un jour reste le même jour, heure d'été comprise. */
-const jourDe = (date: string) => new Date(`${date}T12:00:00`).getTime()
-export const enDate = (t: number) => {
-  const d = new Date(t), n = (x: number) => String(x).padStart(2, '0')
-  return `${d.getFullYear()}-${n(d.getMonth() + 1)}-${n(d.getDate())}`
-}
+export { enDate, lireDate }
 /** Jours d'ici à la course. 0 : aujourd'hui. Négatif : elle est passée. */
 export const joursAvant = (date: string, t: number) => Math.round((debutJour(jourDe(date)) - debutJour(t)) / 86_400_000)
 export const texteAvant = (n: number) => (n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' : n > 0 ? `dans ${n} jours` : 'passée')
 export const texteDateCourse = (date: string) => new Date(jourDe(date)).toLocaleDateString('fr-CH', { day: 'numeric', month: 'long', year: 'numeric' })
-export const lireDate = (x: unknown): string | null => (typeof x === 'string' && /^20\d\d-\d\d-\d\d$/.test(x) && !Number.isNaN(jourDe(x)) && enDate(jourDe(x)) === x ? x : null)
 /** Une première proposition : un samedi, dans trois mois. */
 export const dateProposee = (t: number) => {
   const d = plusJours(t, 84)

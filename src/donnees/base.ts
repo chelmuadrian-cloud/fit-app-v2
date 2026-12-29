@@ -5,6 +5,7 @@ import { estPret, leVrai } from './pret'
 import { lireProfil, type Profil } from './profil'
 import { lirePesees, type Pesee } from './objectifs'
 import { lireProgramme, type Programme } from './programme'
+import { reprendreSauts } from './semaine'
 import { lireMonSport, SPORT_VIDE, type MonSport } from './sport'
 import { lireButs, type ButAtteint } from './trophees'
 import { NOM_BASE } from '../identite'
@@ -13,8 +14,8 @@ import { lirePreferences, lireSeanceFaite, PREFERENCES, type EnCours, type Prefe
 
 /** programme : celui qu'on suit. autres : ceux qui sont de côté. */
 /** Tout ce que l'app garde. Une valeur absente du téléphone vaut null ou une liste vide. */
-export type Donnees = { profil: Profil | null; programme: Programme | null; autres: Programme[]; pesees: Pesee[]; perso: Perso[]; encours: EnCours | null; historique: SeanceFaite[]; preferences: Preferences; bilan: number | null; boutique: Boutique; buts: ButAtteint[]; photo: { cle: string; image: string } | null; sauts: string[]; genes: Gene[]; sport: MonSport }
-export const VIDE: Donnees = { profil: null, programme: null, autres: [], pesees: [], perso: [], encours: null, historique: [], preferences: PREFERENCES, bilan: null, boutique: BOUTIQUE_VIDE, buts: [], photo: null, sauts: [], genes: [], sport: SPORT_VIDE }
+export type Donnees = { profil: Profil | null; programme: Programme | null; autres: Programme[]; pesees: Pesee[]; perso: Perso[]; encours: EnCours | null; historique: SeanceFaite[]; preferences: Preferences; bilan: number | null; boutique: Boutique; buts: ButAtteint[]; photo: { cle: string; image: string } | null; genes: Gene[]; sport: MonSport }
+export const VIDE: Donnees = { profil: null, programme: null, autres: [], pesees: [], perso: [], encours: null, historique: [], preferences: PREFERENCES, bilan: null, boutique: BOUTIQUE_VIDE, buts: [], photo: null, genes: [], sport: SPORT_VIDE }
 /** Ce qu'on peut écrire. Les séances s'ajoutent ou se corrigent une par une ; seule une suppression demandée, avec « Annuler », en enlève. */
 export type Ecriture = Partial<Omit<Donnees, 'historique'>> & { seances?: SeanceFaite[]; supprimer?: string[] }
 
@@ -79,7 +80,7 @@ export async function avec<T>(mode: IDBTransactionMode, faire: (reglages: IDBObj
 }
 
 /** Vérifie un ensemble de données. Rend null si quelque chose est illisible : on ne jette jamais rien en silence. */
-export function lireDonnees(x: { profil?: unknown; programme?: unknown; autres?: unknown; pesees?: unknown; perso?: unknown; historique?: unknown; boutique?: unknown; buts?: unknown; genes?: unknown; sport?: unknown }): Omit<Donnees, 'encours' | 'preferences' | 'bilan' | 'photo' | 'sauts'> | null {
+export function lireDonnees(x: { profil?: unknown; programme?: unknown; autres?: unknown; pesees?: unknown; perso?: unknown; historique?: unknown; boutique?: unknown; buts?: unknown; genes?: unknown; sport?: unknown }): Omit<Donnees, 'encours' | 'preferences' | 'bilan' | 'photo'> | null {
   const profil = x.profil == null ? null : lireProfil(x.profil)
   if (x.profil != null && !profil) return null
   if (x.perso != null && !Array.isArray(x.perso)) return null
@@ -117,7 +118,14 @@ export async function charger(): Promise<Donnees> {
     Promise.all([attendre(r.get('profil')), attendre(r.get('programme')), attendre(r.get('autres')), attendre(r.get('pesees')), attendre(r.get('perso')), attendre(r.get('encours')), attendre(r.get('preferences')), attendre(r.get('bilan')), attendre(r.get('boutique')), attendre(r.get('buts')), attendre(r.get('photo')), attendre(r.get('sauts')), attendre(r.get('genes')), attendre(r.get('sport')), attendre(s.getAll())]))
   const d = lireDonnees({ profil, programme, autres, pesees, perso, historique, boutique, buts, genes, sport })
   if (!d) throw new Error('Données enregistrées illisibles')
-  return { ...d, encours: lireEnCours(encours), preferences: lirePreferences(preferences), bilan: typeof bilan === 'number' ? bilan : null, photo: typeof photo?.image === 'string' ? photo : null, sauts: Array.isArray(sauts) ? sauts.filter((x) => typeof x === 'string') : [] }
+  // jusqu'à la version 2.28, les séances sautées restaient à part, sur ce téléphone
+  if (Array.isArray(sauts) && sauts.length) {
+    const p = d.programme && reprendreSauts(d.programme, sauts)
+    if (p !== d.programme) await enregistrer({ programme: p })
+    d.programme = p
+    await avec('readwrite', (r) => attendre(r.delete('sauts')))
+  }
+  return { ...d, encours: lireEnCours(encours), preferences: lirePreferences(preferences), bilan: typeof bilan === 'number' ? bilan : null, photo: typeof photo?.image === 'string' ? photo : null }
 }
 
 // les enregistrements se suivent dans l'ordre des gestes, même très rapides

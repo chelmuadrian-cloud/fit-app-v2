@@ -10,7 +10,6 @@ import { lireProfil, type Brouillon, type Profil } from './donnees/profil'
 import { butGagne, reunirButs } from './donnees/trophees'
 import { debuter, dupliquer, nouvelId, type Ligne, type Programme as Prog, type Seance } from './donnees/programme'
 import { CARDIO, commencer, mettreEnPause, revenirEnSeance } from './donnees/seance'
-import { cleSaut, lundi } from './donnees/semaine'
 import { signaler } from './coche'
 import { aMontrer, derniereVue, noterVue, type Nouveaute } from './nouveautes'
 import { MesAmis } from './ecrans/Amis'
@@ -267,7 +266,6 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       {ecran === 'programme' && !sportif && (
         <Programme d={d} page={page} changer={changerProgramme} ajouter={ajouterProgramme} utiliser={utiliser}
           dupliquer={(p) => ajouterProgramme(dupliquer(p, `${p.nom.slice(0, 32)} (copie)`, Date.now()))} supprimer={supprimerProgramme}
-          sauter={(c) => ecrire({ sauts: [...d.sauts.filter((x) => x.endsWith(`|${lundi(Date.now())}`)), cleSaut(c, Date.now())] }, { texte: 'Séance sautée.', refaire: { sauts: d.sauts } })}
           changerPerso={(perso) => enregistrer({ perso })} renommer={(id, nom) => ecrire(renommerPerso(d, id, nom))} changerPreferences={(preferences) => { enregistrer({ preferences }).catch(() => {}) }} demarrer={demarrer} lancerCourse={lancerCourse} />
       )}
       {ecran === 'progres' && <Progres d={d} page={page} ecrire={ecrire} enregistrer={enregistrer} />}

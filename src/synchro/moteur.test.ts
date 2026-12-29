@@ -122,7 +122,7 @@ describe('un nouveau téléphone', () => {
   it('la séance en cours, les préférences et la connexion restent sur leur téléphone', async () => {
     const p = await personne()
     await remplir(p.t)
-    await ecrire(p.t, { encours: { secret: 'en cours' } as never, sauts: ['secret-saut'] })
+    await ecrire(p.t, { encours: { secret: 'en cours' } as never })
     await synchro(p.t)
     expect(JSON.stringify([await surServeur(), await surServeur('versions')])).not.toMatch(/secret|renouvellement/)
   })
@@ -383,6 +383,20 @@ describe('la même chose changée sur deux téléphones', () => {
     await ecrire(a, { supprimer: [g.id] })
     d = await partout(b, a)
     expect(d.historique.find((x) => x.id === g.id)!.nom).toBe('Corrigée')
+  })
+  it('le planning passe tel quel : dates, jours déplacés, sautés ou enlevés, supersets et « 2 × »', async () => {
+    const p = await personne(), voulu = sauvegarde(20).programme!
+    expect([voulu.dates?.length, voulu.exceptions?.length]).toEqual([3, 4])
+    await remplir(p.t, 20)
+    await synchro(p.t)
+    const b = await neuf(p.code)
+    await synchro(b)
+    expect((await lire(b)).programme).toEqual(voulu)
+    // un jour sauté ici se voit là-bas
+    const saute = (await lire(b)).programme!
+    await ecrire(b, { programme: { ...saute, exceptions: saute.exceptions!.slice(1) } })
+    await partout(b, p.t)
+    expect((await lire(p.t)).programme!.exceptions).toEqual(voulu.exceptions!.slice(1))
   })
   it('achats et trophées se réunissent', async () => {
     const { a, b } = await deux()

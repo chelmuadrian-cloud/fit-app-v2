@@ -13,7 +13,7 @@ import { aRedemander, cleGene, geneDe, nomGene } from '../donnees/genes'
 import { texteKg, versionMaison, type Hyrox } from '../donnees/hyrox'
 import { chauffes, ecart, PARTS_CHAUFFE, TEMPO, texteCote, texteKilos, texteNombre, type Preferences } from '../donnees/seance'
 import {
-  CARDIO_MINUTES, contenu, etatSemaine, joursDe, JOURS_SEMAINE, journee, nomCardio, nomCase, poserCardio, poserSeance, proposerJours, recuperation, seanceCardio, texteJours, type Case as CaseSemaine,
+  CARDIO_MINUTES, cardiosDe, enDate, enleverCardio, etatSemaine, jourDe, JOURS_SEMAINE, journee, lireDate, lundi, nomCardio, nomCase, numeroJour, poserSeance, prevusSemaine, proposerJours, recuperation, sansJour, seanceCardio, texteJours, texteQuand, type Quoi,
 } from '../donnees/semaine'
 import { aller, remplacerPar, retour } from '../navigation'
 import { Case, defile, Compteur, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
@@ -25,7 +25,7 @@ import { Enlever, LigneEnlevable, lireEnlever, type AEnlever } from './Enlever'
 import { ChoixPartie, Exercices } from './Exercices'
 import { Marque } from './Genes'
 import { EtatCourse, MaCourse, NouvelHyrox } from './Hyrox'
-import { Bande, CeJour, ChoisirCardio, Jours, LeMois, lettre, UnCardio } from './Semaine'
+import { Bande, ChaqueSemaine, ChoisirCardio, LeMois, lettre, UnCardio, UnJour } from './Semaine'
 
 type Props = {
   d: Donnees
@@ -36,7 +36,6 @@ type Props = {
   utiliser: (id: string) => void
   dupliquer: (p: Prog) => void
   supprimer: (p: Prog) => void
-  sauter: (c: CaseSemaine) => void
   changerPerso: (l: Perso[]) => Promise<void>
   renommer: (exercice: string, nom: string) => void
   changerPreferences: (p: Preferences) => void
@@ -68,7 +67,7 @@ export function Programme(props: Props) {
   if (nom === 'ajouter' && seance) return <Exercices {...c} seance={seance} exo={exo} corps={corps} apercu={apercu} />
   if (nom === 'remplacer' && seance && ligne) return <Exercices {...c} seance={seance} ligne={ligne} exo={exo} corps={corps} apercu={apercu} />
   if (nom === 'superset' && seance && ligne) return <Superset key={ligne.id} {...c} seance={seance} ligne={ligne} />
-  if (nom === 'mois') return <LeMois {...c} />
+  if (nom === 'mois') return <LeMois {...c} suite={props.page.slice(2)} />
   if (nom === 'reglages') return <ToutRegler {...c} />
   // une séance, et ses panneaux par-dessus
   if ((nom === 'seance' || nom === 'ligne' || nom === 'options' || nom === 'charges') && seance) {
@@ -88,10 +87,10 @@ export function Programme(props: Props) {
   // le programme, et ses panneaux
   return (
     <>
-      <UnProgramme key={prog.id} {...c} ouvert={lireEnlever(props.page.slice(1))} />
-      {nom === 'jour' && /^[0-6]$/.test(a ?? '') && <CeJour {...c} jour={Number(a)} />}
+      <UnProgramme key={prog.id} {...c} ouvert={lireEnlever(props.page.slice(1))} jour={nom === 'jour' ? lireDate(a) : null} />
+      {nom === 'jour' && lireDate(a) && <UnJour key={a} {...c} suite={props.page.slice(3)} base={c.racine} date={a} />}
       {nom === 'cardio' && cardio && <UnCardio key={a} {...c} exercice={a} />}
-      {nom === 'ajout' && <ChoisirCardio {...c} jour={/^[0-6]$/.test(a ?? '') ? Number(a) : undefined} />}
+      {nom === 'ajout' && <ChoisirCardio {...c} fermer={c.racine} choisir={(x) => remplacerPar(`${c.racine}/cardio/${x}`)} />}
       {nom === 'plus' && <Plus {...c} />}
       {nom === 'course' && prog.hyrox && <MaCourse {...c} />}
       {nom === 'complete' && prog.hyrox && <LancerCourse {...c} />}
@@ -116,13 +115,15 @@ function Liste({ ouvert, ...c }: Props & { profil: Profil; cat: Catalogue; surHy
       <ul className="programmes" role="radiogroup" aria-label="Programme suivi">
         {l.map((p) => {
           const oui = p.id === d.programme?.id, lieu = lieuDe(p)
+          // celui qu'on suit montre sa vraie semaine ; les autres, ce qui y revient
+          const jours = [...new Set(oui ? prevusSemaine(p, Date.now()).map((x) => numeroJour(x.t)) : p.plan.map((x) => x.jour))].sort()
           return (
             <LigneEnlevable key={p.id} id={p.id} nom={p.nom} base="programme" ouvert={ouvert} classe={oui ? 'suivi' : ''}>
               <button role="radio" aria-checked={oui} aria-label={`Suivre ${p.nom}`} className="coche" onClick={() => !oui && utiliser(p.id)}><span>{oui && <Icone n="fait" />}</span></button>
               <a href={`#/programme/${p.id}`}>
                 <span className="nom-prog"><b>{p.nom}</b>{lieu && <i className="lieu" role="img" aria-label={LIEUX[lieu].nom}><Icone n={lieu === 'maison' ? 'maison' : 'haltere'} /></i>}{oui && <em>Suivi</em>}</span>
-                <span className="mini" role="img" aria-label={p.plan.length ? texteJours([...new Set(p.plan.map((x) => x.jour))].sort()) : 'aucun jour'}>
-                  {JOURS_SEMAINE.map((j, i) => <i key={j} className={contenu(p, i).length ? 'oui' : ''}>{j[0].toUpperCase()}</i>)}
+                <span className="mini" role="img" aria-label={texteJours(jours)}>
+                  {JOURS_SEMAINE.map((j, i) => <i key={j} className={jours.includes(i) ? 'oui' : ''}>{j[0].toUpperCase()}</i>)}
                 </span>
                 <Icone n="droite" />
               </a>
@@ -166,54 +167,55 @@ function NomGarde({ nom, garder }: { nom: string; garder: (x: string) => void })
   }} />
 }
 
-function UnProgramme({ ouvert, ...c }: Contexte & { ouvert: AEnlever }) {
-  const { prog, cat, d, racine, profil, utiliser, sauter, changer } = c
+function UnProgramme({ ouvert, jour, ...c }: Contexte & { ouvert: AEnlever; jour: string | null }) {
+  const { prog, cat, d, racine, profil, utiliser, changer } = c
   const suivi = d.programme?.id === prog.id, t = Date.now()
-  const etats = suivi ? etatSemaine(prog, d.historique, d.sauts, t) : []
-  const j = suivi && !d.encours ? journee(prog, d.historique, d.sauts, t) : null
-  const id = (c: CaseSemaine) => ('seance' in c ? c.seance : c.cardio)
+  // la semaine affichée ; ouverte depuis l'accueil, celle du jour qu'on y a touché
+  const [semaine, setSemaine] = useState(() => lundi(jour ? jourDe(jour) : t))
+  const etats = suivi ? etatSemaine(prog, d.historique, t) : []
+  const j = suivi && !d.encours ? journee(prog, d.historique, t) : null
+  const id = (c: Quoi) => ('seance' in c ? c.seance : c.cardio)
   const ce = j?.aFaire[0], manque = j?.manquee, demande = aRedemander(d.genes, t)
-  const cardios = [...new Set(prog.plan.flatMap((x) => ('cardio' in x ? [x.cardio] : [])))]
+  const machines = cardiosDe(prog, t), cardios = machines.map((x) => x.cardio)
   const etatDe = (x: string) => {
     const l = etats.filter((e) => id(e.c) === x).map((e) => e.etat)
     return l.includes('aujourdhui') ? 'ce' : l.length > 0 && l.every((e) => e === 'fait' || e === 'passe') && l.includes('fait') ? 'fini' : ''
   }
-  const rang = (cle: string, badge: ReactNode, nom: string, jours: number[], detail: string, vers: string, gene = 0) => (
+  const rang = (cle: string, badge: ReactNode, nom: string, jours: string, detail: string, vers: string, gene = 0) => (
     <LigneEnlevable key={cle} id={cle} nom={nom} base={racine} ouvert={ouvert}>
       <a className="ligne" href={`#/${racine}/${vers}`}>
         {badge ? <span className={`badge ${etatDe(cle)}`} aria-hidden="true">{etatDe(cle) === 'fini' ? <Icone n="fait" /> : badge}</span> : <Dessin id={cle} taille="petit" />}
-        <span className="deux-lignes"><b>{nom}</b><small>{[detail, jours.length ? texteJours(jours) : ''].filter(Boolean).join(' · ')}{gene > 0 && <span className="marque"> · <Icone n="info" />{gene} à ménager</span>}</small></span>
+        <span className="deux-lignes"><b>{nom}</b><small>{[detail, jours].filter(Boolean).join(' · ')}{gene > 0 && <span className="marque"> · <Icone n="info" />{gene} à ménager</span>}</small></span>
         <Icone n="droite" />
       </a>
     </LigneEnlevable>
   )
-  const nomDuCardio = (x: string) => nomCase(prog.plan.find((y) => 'cardio' in y && y.cardio === x)!, prog, cat)
+  const nomDuCardio = (x: string) => nomCase(machines.find((y) => y.cardio === x)!, prog, cat)
   // les mêmes effets, et les mêmes mots, que « Supprimer » dans une séance ou « Enlever » dans un cardio
   const seanceVisee = prog.seances.find((s) => s.id === ouvert?.id), cardioVise = cardios.find((x) => x === ouvert?.id)
   const enlever = () => {
     if (seanceVisee) changer(enleverSeance(prog, seanceVisee.id), `« ${seanceVisee.nom} » supprimée.`)
-    else if (cardioVise) changer(poserCardio(prog, cardioVise, 0, [], t), `${nomCardio(cat.get(cardioVise)!.nom)} enlevé.`)
+    else if (cardioVise) changer(enleverCardio(prog, cardioVise, t), `${nomCardio(cat.get(cardioVise)!.nom)} enlevé.`)
     retour(racine)
   }
   return (
     <Ecran titre={prog.nom} retour="programme" classe="compact" action={<Rond n="points" nom="Options du programme" vers={`${racine}/plus`} />}
       pied={ce && <a className="principal" href={`#/${racine}/lancer/${id(ce)}`}><Icone n="jouer" /><span>{nomCase(ce, prog, cat)}</span></a>}>
       {!suivi && <button className="activer" onClick={() => utiliser(prog.id)}><span className="rondin" />Suivre ce programme</button>}
-      <Bande prog={prog} cat={cat} d={d} suivi={suivi} toucher={(i) => aller(`${racine}/jour/${i}`)} />
-      <Avis prog={prog} cat={cat} profil={profil} />
+      <Bande prog={prog} cat={cat} d={d} suivi={suivi} semaine={semaine} changerSemaine={setSemaine} toucher={(x) => aller(`${racine}/jour/${enDate(x)}`)} />
+      <Avis prog={prog} cat={cat} profil={profil} semaine={semaine} />
       {demande && <ul className="liste"><Ligne nom={`${nomGene(demande)}\u00a0: toujours gêné\u00a0?`} vers={`moi/genes/${cleGene(demande)}`} /></ul>}
       {prog.hyrox && <EtatCourse {...c} />}
       {manque && (
-        <div className="manque">
-          <span><small>Pas fait {JOURS_SEMAINE[manque.jour]}</small><b>{nomCase(manque, prog, cat)}</b></span>
-          <button onClick={() => sauter(manque)}>Sauter</button>
-          <a href={`#/${racine}/lancer/${id(manque)}`}>Faire</a>
-        </div>
+        <a className="manque" href={`#/${racine}/jour/${enDate(manque.t)}/${manque.id}`}>
+          <span><small>Pas fait {JOURS_SEMAINE[numeroJour(manque.t)]}</small><b>{nomCase(manque, prog, cat)}</b></span>
+          <Icone n="droite" />
+        </a>
       )}
       {(prog.seances.length > 0 || cardios.length > 0) && (
         <ul className={`liste ${prog.seances.length + cardios.length > 3 ? 'serree' : ''}`}>
-          {prog.seances.map((s) => rang(s.id, lettre(prog, s.id), s.nom, joursDe(prog, { seance: s.id }), s.exercices.length ? `${minutes(s, cat)}\u00a0min` : 'Vide', `seance/${s.id}`, s.exercices.filter((l) => geneDe(cat.get(l.exercice)!, d.genes)).length))}
-          {cardios.map((x) => rang(x, null, nomDuCardio(x), joursDe(prog, { cardio: x }), '', `cardio/${x}`))}
+          {prog.seances.map((s) => rang(s.id, lettre(prog, s.id), s.nom, texteQuand(prog, { seance: s.id }, t), s.exercices.length ? `${minutes(s, cat)}\u00a0min` : 'Vide', `seance/${s.id}`, s.exercices.filter((l) => geneDe(cat.get(l.exercice)!, d.genes)).length))}
+          {machines.map((x) => rang(x.cardio, null, nomDuCardio(x.cardio), texteQuand(prog, x, t), '', `cardio/${x.cardio}`))}
           {prog.hyrox && <CourseComplete {...c} />}
         </ul>
       )}
@@ -235,12 +237,12 @@ function CourseComplete({ prog, profil, cat, d, racine }: Contexte) {
   )
 }
 
-/** Une seule ligne, la plus utile. Jamais un blocage. */
-function Avis({ prog, cat, profil }: Pick<Contexte, 'prog' | 'cat' | 'profil'>) {
-  const r = recuperation(prog, cat)
+/** Une seule ligne, la plus utile, pour la semaine affichée. Jamais un blocage. */
+function Avis({ prog, cat, profil, semaine }: Pick<Contexte, 'prog' | 'cat' | 'profil'> & { semaine: number }) {
+  const r = recuperation(prog, cat, semaine)
   const noms = (l: Muscle[]) => l.slice(0, 3).map((m) => MUSCLES[m].toLowerCase()).join(', ') + (l.length > 3 ? '…' : '')
   const oublies = !prog.hyrox && prog.seances.some((s) => s.exercices.length) ? musclesOublies(prog, cat, profil) : []
-  const texte = !prog.plan.length && prog.seances.some((s) => s.exercices.length) ? 'Touche un jour pour y placer une séance' : r.muscles.length ? `2 jours de suite : ${noms(r.muscles)}` : r.sansRepos ? 'Aucun jour de repos' : oublies.length ? `Jamais travaillés : ${noms(oublies)}` : ''
+  const texte = sansJour(prog, Date.now()) && prog.seances.some((s) => s.exercices.length) ? 'Touche un jour pour y placer une séance' : r.muscles.length ? `2 jours de suite : ${noms(r.muscles)}` : r.sansRepos ? 'Aucun jour de repos' : oublies.length ? `Jamais travaillés : ${noms(oublies)}` : ''
   return texte ? <p className="avis"><Icone n="info" />{texte}</p> : null
 }
 
@@ -263,8 +265,7 @@ function Plus({ prog, d, racine, changer, dupliquer, supprimer }: Contexte) {
 
 /** Avant de partir : Libre ou Guidé pour une séance, la durée pour un cardio. */
 function Lancer({ d, prog, cat, seance: s, cardio, fermer, demarrer, changerPreferences }: Contexte & { seance?: Seance; cardio?: string; fermer: string }) {
-  const pose = prog.plan.find((c) => 'cardio' in c && c.cardio === cardio)
-  const [duree, setDuree] = useState(pose && 'cardio' in pose ? pose.minutes : 20)
+  const [duree, setDuree] = useState(() => cardiosDe(prog, Date.now()).find((c) => c.cardio === cardio)?.minutes ?? 20)
   const p = d.preferences, borne = (x: number) => Math.max(TEMPO.min, Math.min(TEMPO.max, x))
   const titre = s ? s.nom : nomCardio(cat.get(cardio!)!.nom)
   return (
@@ -283,14 +284,14 @@ function Lancer({ d, prog, cat, seance: s, cardio, fermer, demarrer, changerPref
 function UneSeance({ prog, cat, seance: s, changer, d, racine, ordre, ouvert }: Contexte & { seance: Seance; ordre: boolean; ouvert: AEnlever }) {
   const base = `${racine}/seance/${s.id}`
   const n = s.exercices.length
-  const jours = joursDe(prog, { seance: s.id }), t = Date.now()
+  const t = Date.now()
   const visee = s.exercices.find((l) => l.id === ouvert?.id), nomVise = visee && cat.get(visee.exercice)!.nom
   const deplacer = (i: number, sens: 1 | -1) => changer(changerSeance(prog, s.id, (y) => ({ ...y, exercices: bouger(y.exercices, i, sens) })))
   return (
     <Ecran fixe titre={s.nom} retour={ordre ? base : racine} classe="compact"
       action={ordre ? <button className="ok" onClick={() => retour(base)}>OK</button> : <Rond n="points" nom="Options de la séance" vers={`${base}/plus`} />}
       pied={n > 0 && !d.encours && !ordre && <a className="principal" href={`#/${base}/lancer`}><Icone n="jouer" />Commencer</a>}>
-      {!ordre && <Jours nom="Jours de la séance" choisis={jours} basculer={(j) => changer(poserSeance(prog, s.id, j, !jours.includes(j), Date.now()))} />}
+      {!ordre && <ChaqueSemaine prog={prog} quoi={{ seance: s.id }} basculer={(j, jours) => changer(poserSeance(prog, s.id, j, !jours.includes(j), Date.now()))} />}
       {n === 0 && <Vide n="plus">Aucun exercice</Vide>}
       <ul className={`liste ${defile(n)} ${ordre ? 'a-bouton' : ''} ${n > 5 ? 'serree' : ''}`}>
         {s.exercices.map((l, i) => {
