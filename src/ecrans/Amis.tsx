@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { accepterAmis, actualiser, annulerInvitation, changerChoix, dejaBravo, direBravo, inviterAmi, rejoindre, retirerAmi, useCercle, type Ami, type Cercle } from '../amis/cercle'
 import { placer, type Quelquun } from '../amis/carte'
+import { preparer } from '../amis/images-carte'
 import { cleDe, lookVu, maVitrine, ouVoir, quandVu, quoiVu, REPOS, reposDe, trophesDe } from '../amis/ma-vitrine'
 import type { Choix, SeanceVue } from '../amis/vitrine'
 import { SPORT_NOM } from '../atelier'
@@ -22,9 +23,18 @@ import { Medaille } from './Trophees'
 const ICI = 'salle/amis'
 
 /** À droite du titre de l'accueil : moi, ou mes amis. Sans serveur, il n'y a pas d'amis : les étoiles prennent la place. */
-export const Vue = ({ ici, d }: { ici: 'moi' | 'amis'; d: Donnees }) => SERVEUR
-  ? <Segments nom="Qui regarder" choix={[['moi', 'Moi'], ['amis', 'Mes amis']]} valeur={ici} choisir={(x) => (x === ici ? undefined : x === 'amis' ? aller(ICI) : retour('salle'))} />
-  : <Etoiles historique={d.historique} />
+export function Vue({ ici, d }: { ici: 'moi' | 'amis'; d: Donnees }) {
+  const oui = (useConnexion()?.compte.accord ?? 1) >= ACCORD_AMIS
+  // l'accueil est affiché, plus rien ne presse : la carte se prépare, elle s'ouvrira d'un coup
+  useEffect(() => {
+    if (ici !== 'moi' || !oui) return
+    const t = setTimeout(preparer, 2500)
+    return () => clearTimeout(t)
+  }, [ici, oui])
+  return SERVEUR
+    ? <Segments nom="Qui regarder" choix={[['moi', 'Moi'], ['amis', 'Mes amis']]} valeur={ici} choisir={(x) => (x === ici ? undefined : x === 'amis' ? aller(ICI) : retour('salle'))} />
+    : <Etoiles historique={d.historique} />
+}
 
 const enListe = (l: string[]) => (l.length < 2 ? l.join('') : l.length < 4 ? `${l.slice(0, -1).join(', ')} et ${l.at(-1)}` : `${l.slice(0, 2).join(', ')} et ${l.length - 2} autres`)
 /** « Léa et Sam te disent bravo », sur mon image, pour ma dernière séance. */
@@ -118,7 +128,7 @@ function Accepter({ d, c, tete }: { d: Donnees; c: Connexion; tete: Pick<Paramet
 export function Visage({ a }: { a: Ami }) {
   const v = a.vitrine
   if (!v) return <span className="visage vide-visage" aria-hidden="true">{a.surnom.slice(0, 1).toUpperCase()}</span>
-  return <span className="visage"><Portrait ou={{ lieu: ouVoir(v).lieu, geste: 'droit' }} look={lookVu(v)} materiel={[]} cadrage={CADRAGES.visage} nom="" /></span>
+  return <span className="visage"><Portrait ou={{ lieu: ouVoir(v).lieu, geste: 'droit' }} look={lookVu(v)} materiel={[]} cadrage={CADRAGES.visage} apres nom="" /></span>
 }
 
 /** Depuis quand, en un mot : « Hier », « Jeudi », « 9 jours ». */
