@@ -7,7 +7,8 @@ import { Refus, type Contexte } from './comptes.ts'
 
 /** Taille d'une demande, d'une fiche, et nombre de fiches par demande. */
 export const FICHES_CORPS_MAX = 400_000
-const FICHE_MAX = 100_000, LOT_MAX = 100, PAGE = 100
+/** Au-dessus du plus gros programme possible, toutes options et dates comprises (test dans src/synchro/moteur.test.ts). */
+const FICHE_MAX = 200_000, LOT_MAX = 100, PAGE = 100
 export const VERSIONS_JOURS = 30
 
 const CLE = /^(?:(?:seance|programme|exercice|pesee)\/[^\u0000-\u001f]{1,120}|reglage\/(?:profil|suivi|boutique|buts|sport)|corps\/profil)$/
