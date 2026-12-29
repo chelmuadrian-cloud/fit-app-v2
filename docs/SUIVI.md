@@ -3,7 +3,7 @@
 ## Où on en est
 Fit App est l'app officielle (décision du 29 décembre 2026) : tous les changements se font ici. L'ancienne, `fit-app`, ne change plus et reste en ligne le temps que chacun passe à celle-ci avec sa sauvegarde ; ne pas la supprimer sans l'accord du propriétaire. Il est encore seul sur la nouvelle : il dira quand il la partage.
 
-Lot 1, parties 1 à 6 : en ligne le 29 décembre 2026, versions 2.17.0 à 2.24.0. Lot « Sur mesure » : en ligne le même jour, versions 2.25.0 à 2.31.0, puis 2.32.0 après son premier essai. Adresse https://fit.chelmu.ch : version 2.33.0, puis 2.33.1 (icônes jaunes après un rechargement). Essai de la clé d'accès : version 2.34.0, réussi sur l'Android du propriétaire, à retirer après l'essai sur iPhone. Compte avec la clé : version 2.35.0. Lien d'invitation : version 2.36.0. Sauvegarde : version 2.37.0. Lien TWINT Pro : version 2.38.0. Case de manga dans « Soutenir l'app » : version 2.39.0. Aucune pull request de fonction en attente. Serveur : https://fit-app-v2.fit-app-on.workers.dev. Version d'essai, en pause : https://fit-app-essai.fit-app-on.workers.dev.
+Lot 1, parties 1 à 6 : en ligne le 29 décembre 2026, versions 2.17.0 à 2.24.0. Lot « Sur mesure » : en ligne le même jour, versions 2.25.0 à 2.31.0, puis 2.32.0 après son premier essai. Adresse https://fit.chelmu.ch : version 2.33.0, puis 2.33.1 (icônes jaunes après un rechargement). Essai de la clé d'accès : version 2.34.0, réussi sur l'Android du propriétaire, à retirer après l'essai sur iPhone. Compte avec la clé : version 2.35.0. Lien d'invitation : version 2.36.0. Sauvegarde : version 2.37.0. Lien TWINT Pro : version 2.38.0. Case de manga dans « Soutenir l'app » : version 2.39.0. Liste « modifications à faire 3 » : accueil, version 2.40.0. Aucune pull request de fonction en attente. Serveur : https://fit-app-v2.fit-app-on.workers.dev. Version d'essai, en pause : https://fit-app-essai.fit-app-on.workers.dev.
 
 Prochaine étape, avec le propriétaire : essayer la clé, un lien et l'envoi du fichier sur son Android ; la clé sur un iPhone (Safari, puis l'app installée), et retirer ensuite « Essai de la clé » ; un vrai soutien de 1 ou 2 CHF par le lien TWINT, puis effacer l'ancien numéro et les routes `/v1/soutien` du serveur (une migration). Ensuite sa liste « modifications à faire 3 » du projet, seulement quand il y aura écrit « liste terminée », un essai avec 2 ou 3 personnes, et le lot 3 (la carte).
 
@@ -282,7 +282,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Les objectifs chiffrés sont dans Progrès (là où on les suit) ; Moi garde les réponses aux questions et la sauvegarde. Le rythme du mode Guidé se règle au moment de commencer.
 - Enseigne : une image (`public/3d/enseigne.webp`, faite par `outils/3d/enseigne.py`), pour garder sa police sur tous les téléphones.
 - Le programme se crée en 5 questions, puis tout est réglable (jours, exercices, séries, repos, bips).
-- Partage des rôles (28 décembre 2026) : on regarde dans Ma salle (3D et semaine), on agit dans Programme. Les séances se lancent seulement depuis Programme.
+- Partage des rôles (28 décembre 2026) : on regarde dans Ma salle (3D et semaine), on agit dans Programme. Changé le 29 décembre 2026 (version 2.40.0) : la séance du jour se lance aussi depuis l'accueil, avec « Commencer » dans le cadre du calendrier. Il n'est là qu'aujourd'hui, tant qu'il reste quelque chose à faire et sans séance en cours. Le cadre garde la même taille avec ou sans lui. Sur un écran très bas, il se met à côté du texte. Le bouton du bas de « Programme » reste.
 - Programmes : dix au plus, un seul utilisé. Le premier créé l'est tout de suite, les suivants quand on le demande. Mettre un programme de côté n'efface rien. Changer de programme ne rend pas « pas faits » les jours d'avant. Une copie a ses propres identifiants. Chaque geste est enregistré tout de suite, sans message.
 - Le programme d'avant la version 0.13 devient « Mon programme ». L'app ne propose plus d'en refaire un quand le profil change : on en crée un nouveau à côté.
 - Semaine en sept cases : une lettre par séance (dans l'ordre du programme), un symbole pour le cardio, le détail du jour dessous.
@@ -368,8 +368,10 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - 29 décembre 2026 : lot 2, la sauvegarde et le fichier Excel, version 2.37.0.
 - 29 décembre 2026 : lot 2, « Soutenir l'app » par le lien TWINT Pro, version 2.38.0.
 - 29 décembre 2026 : « Soutenir l'app » en case de manga, version 2.39.0.
+- 29 décembre 2026 : liste 3, l'accueil avec « Commencer », version 2.40.0.
 
 ## Idées
+- « Pause » dans « Mon sport », du … au …, pour les vacances : ce qui revient chaque semaine s'arrête puis reprend. Le propriétaire a dit « pas maintenant » le 29 décembre 2026.
 - Un compte sans invitation, avec un bouton pour l'ouvrir ou le fermer dans « Comptes ». Le propriétaire craint les inscriptions en masse : pas pour maintenant. Il faudrait d'abord une page qui dit qui gère les données.
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.
 - Compte à rebours pour un autre événement que Hyrox (semi-marathon, compétition).

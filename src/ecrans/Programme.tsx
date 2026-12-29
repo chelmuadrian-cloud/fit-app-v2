@@ -27,7 +27,7 @@ import { Marque } from './Genes'
 import { EtatCourse, MaCourse, NouvelHyrox } from './Hyrox'
 import { Bande, ChaqueSemaine, ChoisirCardio, LeMois, lettre, UnCardio, UnJour } from './Semaine'
 
-type Props = {
+export type Props = {
   d: Donnees
   page: string[]
   /** annulable : le message affiché avec le bouton « Annuler ». */
@@ -264,7 +264,7 @@ function Plus({ prog, d, racine, changer, dupliquer, supprimer }: Contexte) {
 }
 
 /** Avant de partir : Libre ou Guidé pour une séance, la durée pour un cardio. */
-function Lancer({ d, prog, cat, seance: s, cardio, fermer, demarrer, changerPreferences }: Contexte & { seance?: Seance; cardio?: string; fermer: string }) {
+export function Lancer({ d, prog, cat, seance: s, cardio, fermer, demarrer, changerPreferences }: Pick<Contexte, 'd' | 'prog' | 'cat' | 'demarrer' | 'changerPreferences'> & { seance?: Seance; cardio?: string; fermer: string }) {
   const [duree, setDuree] = useState(() => cardiosDe(prog, Date.now()).find((c) => c.cardio === cardio)?.minutes ?? 20)
   const p = d.preferences, borne = (x: number) => Math.max(TEMPO.min, Math.min(TEMPO.max, x))
   const titre = s ? s.nom : nomCardio(cat.get(cardio!)!.nom)
