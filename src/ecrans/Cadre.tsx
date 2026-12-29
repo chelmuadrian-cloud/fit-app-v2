@@ -80,6 +80,21 @@ export function Fait() {
   return <span className="fait" role="status">{etat && <i key={n} className={etat} role="img" aria-label="Enregistré"><Icone n="fait" /></i>}</span>
 }
 
+/** Un nom qui se change sur place, avec un crayon. origine : le nom qui revient si on efface tout. */
+type Nomme = { nom: string; changer: (x: string) => void; origine?: string }
+function useNommer(n: Nomme | undefined) {
+  const [ecrit, setEcrit] = useState<string | null>(null)
+  const garder = () => {
+    const x = ecrit?.trim()
+    setEcrit(null)
+    if (n && x !== undefined && x !== n.nom && (x || n.origine)) n.changer(x)
+  }
+  return {
+    crayon: n && ecrit === null && <Rond n="crayon" nom="Changer le nom" onClick={() => setEcrit(n.nom)} />,
+    champ: n && ecrit !== null && <input className="nom" aria-label="Nom de l’exercice" placeholder={n.origine} autoFocus value={ecrit} maxLength={40} autoComplete="off" enterKeyHint="done" onChange={(e) => setEcrit(e.target.value)} onBlur={garder} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />,
+  }
+}
+
 const defilement = new Map<string, number>()
 
 /**
@@ -90,11 +105,12 @@ const defilement = new Map<string, number>()
 /**
  * choix : le titre s'ouvre, pour passer de « Ma salle » à « Mon sport ». logo : devant le nom de l'app.
  * memoire : sous quel nom retenir l'endroit de la liste, quand l'adresse change sans changer d'écran.
+ * nomme : le nom qui se change avec un crayon, à la place de l'action.
  */
-export function Ecran({ titre, logo, choix, memoire, retour, action, entete, pied, classe = '', fixe = false, children }: {
-  titre: string; logo?: ReactNode; choix?: string; memoire?: string; retour?: string | (() => void); action?: ReactNode; entete?: ReactNode; pied?: ReactNode; classe?: string; fixe?: boolean; children: ReactNode
+export function Ecran({ titre, logo, choix, memoire, nomme, retour, action, entete, pied, classe = '', fixe = false, children }: {
+  titre: string; logo?: ReactNode; choix?: string; memoire?: string; nomme?: Nomme; retour?: string | (() => void); action?: ReactNode; entete?: ReactNode; pied?: ReactNode; classe?: string; fixe?: boolean; children: ReactNode
 }) {
-  const corps = useRef<HTMLDivElement>(null)
+  const corps = useRef<HTMLDivElement>(null), { crayon, champ } = useNommer(nomme)
   const [sens] = useState(sensActuel)
   const arrivee = useRef(location.hash), ici = memoire ?? arrivee.current
   const defileur = useCallback(() => (fixe && corps.current!.querySelector('.defile')) || corps.current!, [fixe])
@@ -107,8 +123,8 @@ export function Ecran({ titre, logo, choix, memoire, retour, action, entete, pie
     <main className={`ecran va-${sens} ${classe} ${fixe ? 'fixe' : ''}`}>
       <header className={retour ? 'barre' : 'barre racine'}>
         {retour && <Rond n="retour" nom="Retour" onClick={() => (typeof retour === 'string' ? revenir(retour) : retour())} />}
-        <h1>{logo}{choix ? <a className="titre" href={`#/${choix}`} aria-label={`${titre}, changer`}><span>{titre}</span><Icone n="bas" /></a> : <span>{titre}</span>}<Fait /></h1>
-        {action ?? (retour ? <span /> : null)}
+        {champ || <h1>{logo}{choix ? <a className="titre" href={`#/${choix}`} aria-label={`${titre}, changer`}><span>{titre}</span><Icone n="bas" /></a> : <span>{titre}</span>}<Fait /></h1>}
+        {crayon || (action ?? (retour ? <span /> : null))}
       </header>
       {entete && <div className="entete">{entete}</div>}
       <div className="corps" ref={corps} onScrollCapture={(e) => { if (e.target === defileur()) defilement.set(ici, defileur().scrollTop) }}>{children}</div>
@@ -124,12 +140,7 @@ export function Feuille({ titre, fermer, bouton = 'OK', pied, renommer, origine,
   const f = useRef<HTMLDialogElement>(null)
   const vivant = useRef(false)
   const tire = useRef<number | null>(null)
-  const [ecrit, setEcrit] = useState<string | null>(null)
-  const nommer = () => {
-    const x = ecrit?.trim()
-    setEcrit(null)
-    if (x !== undefined && x !== titre && (x || origine)) renommer!(x)
-  }
+  const { crayon, champ } = useNommer(renommer && { nom: titre, changer: renommer, origine })
   const partir = () => {
     if (!vivant.current) return
     vivant.current = false
@@ -167,8 +178,8 @@ export function Feuille({ titre, fermer, bouton = 'OK', pied, renommer, origine,
           f.current!.classList.add('tiree')
         }} onPointerMove={bouger} onPointerUp={lacher} onPointerCancel={lacher}>
           {bouton === 'OK' ? <button type="button" className="ok" onClick={partir}>OK</button> : <Rond n="croix" nom={bouton} onClick={partir} />}
-          {renommer && ecrit === null && <Rond n="crayon" nom="Changer le nom" onClick={() => setEcrit(titre)} />}
-          {ecrit === null ? <h2><span>{titre}</span><Fait /></h2> : <input className="nom" aria-label="Nom de l’exercice" placeholder={origine} autoFocus value={ecrit} maxLength={40} autoComplete="off" enterKeyHint="done" onChange={(e) => setEcrit(e.target.value)} onBlur={nommer} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />}
+          {crayon}
+          {champ || <h2><span>{titre}</span><Fait /></h2>}
         </header>
         <div className="feuille-corps">{children}</div>
         {pied && <footer className="pied">{pied}</footer>}
@@ -186,12 +197,13 @@ export function Segments<T extends string>({ nom, choix, valeur, choisir }: { no
   )
 }
 
-/** detail : une précision en petit, sous le nom. */
-export function Compteur({ nom, detail, texte, valeur, min, max, pas, changer }: { nom: string; detail?: string; texte: string; valeur: number; min: number; max: number; pas: number; changer: (n: number) => void }) {
+/** detail : une précision en petit, sous le nom. plus : un choix de plus, entre le nom et les boutons. */
+export function Compteur({ nom, detail, plus, classe = '', texte, valeur, min, max, pas, changer }: { nom: string; detail?: string; plus?: ReactNode; classe?: string; texte: string; valeur: number; min: number; max: number; pas: number; changer: (n: number) => void }) {
   const borne = (x: number) => Math.max(min, Math.min(max, x))
   return (
-    <div className="compteur" role="group" aria-label={nom}>
+    <div className={`compteur ${classe}`} role="group" aria-label={nom}>
       <span>{nom}{detail && <small>{detail}</small>}</span>
+      {plus}
       <button type="button" aria-label={`${nom} : moins`} disabled={valeur <= min} onClick={() => changer(borne(valeur - pas))}>−</button>
       <output aria-live="polite">{texte}</output>
       <button type="button" aria-label={`${nom} : plus`} disabled={valeur >= max} onClick={() => changer(borne(valeur + pas))}>+</button>

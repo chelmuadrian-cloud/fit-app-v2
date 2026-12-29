@@ -131,6 +131,9 @@ nav a > span { max-width: 100%; padding: 0 3px; overflow: hidden; text-overflow:
 .liste > li.lie { box-shadow: inset 5px 0 0 var(--turquoise); }
 .liste > li.lie.suit + li { border-top-color: transparent; }
 .superset { font-style: normal; font-weight: 650; color: var(--turquoise); }
+/* la séance : le titre d'un superset, au-dessus de son premier exercice */
+.liste > li:has(> p.superset) { flex-wrap: wrap; }
+p.superset { width: 100%; padding: 8px 16px 0; font-size: 14px; }
 .liste > li + li, .groupe > * + * { border-top: 1px solid #2f5875; }
 .ligne { flex: 1; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 7px 14px; border: 0; background: none; text-align: left; }
 .compact .ligne { min-height: 46px; }
@@ -174,7 +177,6 @@ nav a > span { max-width: 100%; padding: 0 3px; overflow: hidden; text-overflow:
 .groupe > * + a.ligne { border-top: 1px solid #2f5875; }
 .compteur { display: grid; grid-template-columns: 1fr 46px 78px 46px; align-items: center; min-height: 58px; padding: 0 10px 0 14px; }
 .compteur > span { padding-right: 8px; line-height: 1.25; }
-.six-lignes .compteur, .six-lignes .ligne { min-height: 50px; }
 .compteur > span > small { display: block; font-size: 13px; color: var(--doux); }
 .compteur button, .nombre button { touch-action: manipulation; }
 .compteur > .avec-plus { display: flex; align-items: center; gap: 8px; padding-right: 0; }
@@ -214,16 +216,11 @@ input::placeholder { color: var(--doux); font-weight: 400; }
 .dessin.petit { width: 34px; height: 34px; }
 .dessin.grand { width: 92px; height: 92px; }
 .ligne:has(> .dessin:not(.petit)) { padding-left: 10px; }
-.presente { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px; }
-.presente p { padding: 0; font-size: 15px; }
 .avec-dessin { display: flex; align-items: center; gap: 10px; }
 /* le dessin qui montre le mouvement : à part de la case à cocher, avec un petit repère « lecture » */
 .voir { position: relative; flex: none; display: grid; place-items: center; padding: 7px 6px 7px 10px; }
-.voir.grand { padding: 0; }
 .voir > i { position: absolute; right: 3px; bottom: 5px; width: 20px; height: 20px; display: grid; place-items: center; border: 1px solid var(--trait); border-radius: 50%; background: var(--profond); color: var(--encre); }
 .voir .i-jouer { width: 11px; height: 11px; margin-left: 1px; }
-.voir.grand > i { right: -2px; bottom: 0; width: 30px; height: 30px; }
-.voir.grand .i-jouer { width: 15px; height: 15px; }
 .voir + .ligne { padding-left: 6px; }
 .apercu { display: flex; height: min(46dvh, 100dvh - 376px, 380px); margin: 0 -16px; }
 .dessin-seul { position: absolute; inset: 0; display: grid; place-items: center; }
@@ -737,6 +734,64 @@ section { display: grid; gap: 10px; }
 .serie { font-size: 19px; font-weight: 600; }
 .geant { font-weight: 750; font-size: clamp(72px, 25vw, 132px); line-height: 1; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .repos .geant { font-size: clamp(84px, 30vw, 156px); }
+/* ---- La page d'un exercice : tous ses réglages, sans rien à ouvrir ni à faire défiler ---- */
+#app:has(.un-exercice) :is(nav, .en-cours) { display: none; }
+.un-exercice .barre h1 > .voir { margin-right: 10px; }
+/* un nom long passe sur deux lignes */
+.un-exercice .barre h1 > span:not(.fait) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; line-height: 1.12; text-wrap: balance; }
+.un-exercice .barre h1:has(> .voir):has(.fait > i) > .voir + span { max-width: calc(100% - 78px); }
+.un-exercice .barre .voir { padding: 0; }
+.un-exercice .barre .dessin { width: 42px; height: 42px; }
+.un-exercice .barre .voir > i { right: -5px; bottom: -3px; }
+.un-exercice .barre > .nom { min-height: 44px; }
+.un-exercice .corps { gap: 7px; padding: 9px 16px 7px; }
+.un-exercice .pied { padding: 8px 16px calc(8px + var(--bas)); }
+.un-exercice .pied .principal { min-height: 52px; }
+.onglets { display: flex; gap: 7px; }
+.onglets button { flex: 1 1 0; display: flex; align-items: center; gap: 7px; min-height: 50px; padding: 4px 8px; border: 1px solid var(--trait); border-radius: 14px; background: var(--carte); text-align: left; font-size: 14.5px; line-height: 1.2; font-weight: 650; letter-spacing: -0.01em; }
+.onglets button > span:last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.onglets [aria-pressed='true'] { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); }
+.onglets .dessin { width: 38px; height: 38px; }
+.onglets .secondaire { width: 48px; flex: none; padding: 0; }
+/* les séries : leur nombre, le poids de chacune sur deux colonnes, l'échauffement et le drop set */
+.series { display: flex; flex-direction: column; }
+/* beaucoup de séries : leurs poids défilent dans leur cadre, avec deux rangées au moins ; sur un très petit téléphone, la page suit */
+.fixe .corps > .series:has(> .poids-series) { flex: 0 1 auto; min-height: 195px; }
+.fixe .corps > .series:has(.poids-series > :nth-child(3)) { min-height: 241px; }
+.series > * { flex: none; }
+.series > .compteur { grid-template-columns: 1fr 44px 32px 44px; gap: 0; min-height: 49px; padding: 0 9px 0 14px; }
+.series > .compteur:has(> .fois) { grid-template-columns: 1fr auto 44px 32px 44px; }
+.series > .compteur:has(> .fois + .fois) { grid-template-columns: 1fr auto auto 44px 32px 44px; }
+.series > .compteur:has(> label) { grid-template-columns: 1fr 44px 82px 44px; }
+.series > .compteur > span { padding-right: 6px; line-height: 1.2; }
+.series > .tete > span { font-size: 17px; font-weight: 650; }
+.series small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: -0.01em; }
+.un-exercice .compteur button:not(.fois) { width: 44px; height: 44px; }
+.series > .compteur > .fois { min-width: 0; height: 42px; margin-right: 7px; font-size: 15px; font-weight: 600; }
+.series > .poids-series { flex: 0 1 auto; min-height: 46px; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.poids-series .compteur { grid-template-columns: 18px 44px 1fr 44px; min-height: 46px; padding: 0 5px 0 8px; }
+.poids-series .compteur > span { padding: 0; font-size: 15px; color: var(--doux); }
+.poids-series .compteur:nth-child(odd) { border-right: 1px solid #2f5875; }
+.poids-series .compteur:nth-child(n + 3) { border-top: 1px solid #2f5875; }
+.poids-series .compteur input { font-size: 16px; letter-spacing: -0.025em; }
+.poids-series.long .compteur input { font-size: 15px; }
+.poids-series.tres-long .compteur input { font-size: 13.5px; }
+/* le reste : une case par réglage, le nom au-dessus */
+.cases-reglage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: #2f5875; }
+.cases-reglage > .compteur { grid-template-columns: 44px 1fr 44px; row-gap: 1px; min-height: 0; padding: 4px 9px 4px 14px; border: 0; background: var(--carte); }
+.cases-reglage > .compteur > span { grid-column: 1 / -1; padding: 0; font-size: 14px; color: var(--doux); white-space: nowrap; }
+.cases-reglage output { font-size: 15.5px; letter-spacing: -0.03em; white-space: nowrap; }
+.cases-reglage > .large { grid-column: 1 / -1; grid-template-columns: 1fr 44px 74px 44px; padding-block: 1px; }
+.cases-reglage > .large > span { grid-column: auto; white-space: normal; line-height: 1.15; }
+.un-exercice .outils .secondaire { min-height: 46px; padding: 4px 6px; font-size: 16px; }
+.un-exercice .outils { grid-auto-columns: auto; }
+.un-exercice .outils .danger { color: var(--alerte); }
+/* une aide qui ne tient pas en entier ne se montre pas : elle passe dans une colonne à côté, qu'on ne voit pas */
+.fixe .corps > .aide { flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; flex-flow: column wrap; align-content: flex-start; gap: 5px; padding: 0 4px; font-size: 15px; color: var(--doux); }
+.aide::before { content: ''; width: 100%; }
+.aide p { width: 100%; }
+.pied-choix { display: grid; gap: 10px; }
+.pied-choix p { font-size: 15px; color: var(--doux); }
 /* superset : ce qu'on vient de faire, au-dessus de ce qu'on fait maintenant */
 .juste-avant { position: relative; flex: none; overflow: visible; color: var(--encre); cursor: default; }
 .juste-avant .compteur { min-height: 54px; }
@@ -888,8 +943,6 @@ section { display: grid; gap: 10px; }
 @media (max-width: 350px) {
   .compteur { grid-template-columns: 1fr 44px 74px 44px; }
   .compteur .fois { min-width: 42px; padding: 0 8px; }
-  .drop .compteur { grid-template-columns: 1fr 44px 80px 44px; }
-  .drop output { font-size: 15px; }
   .compteur > span { padding-right: 4px; font-size: 15px; }
   .jours button { font-size: 13px; }
   .bande, .jours { gap: 4px; }
@@ -903,6 +956,27 @@ section { display: grid; gap: 10px; }
   .barre .segments button { padding: 2px 8px; font-size: 14px; }
   .barre.racine h1 { font-size: 22px; }
   .cible { gap: 9px; padding-inline: 10px; }
+}
+/* un petit téléphone, la page d'un exercice : une seule colonne, et la page défile */
+@media (max-width: 370px) {
+  .un-exercice .barre h1 { font-size: 16.5px; }
+  .onglets .dessin { display: none; }
+  .onglets button { padding-inline: 7px; font-size: 13.5px; }
+  .series > .tete > span { padding-right: 3px; font-size: 15px; }
+  .series > .compteur { grid-template-columns: 1fr 44px 28px 44px; padding-inline: 12px 6px; }
+  .series > .compteur:has(> .fois) { grid-template-columns: 1fr auto 44px 28px 44px; }
+  .series > .compteur:has(> .fois + .fois) { grid-template-columns: 1fr auto auto 44px 28px 44px; }
+  .series > .compteur > .fois { padding: 0 6px; margin-right: 4px; font-size: 13.5px; }
+  .fixe .corps > .series:has(> .poids-series) { flex: none; min-height: 0; }
+  .series > .poids-series { flex: none; grid-template-columns: 1fr; }
+  .poids-series .compteur { grid-template-columns: 1fr 44px 82px 44px; padding: 0 6px 0 12px; }
+  .poids-series .compteur:nth-child(odd) { border-right: 0; }
+  .poids-series .compteur:nth-child(n + 2) { border-top: 1px solid #2f5875; }
+  .poids-series:is(.long, .tres-long) .compteur input { font-size: 16px; }
+  .cases-reglage { grid-template-columns: 1fr; }
+  .cases-reglage > .compteur, .cases-reglage > .large { grid-template-columns: 1fr 44px 74px 44px; padding: 1px 6px 1px 12px; }
+  .cases-reglage > .compteur > span { grid-column: auto; white-space: normal; line-height: 1.15; }
+  .un-exercice .outils .secondaire { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 56px; font-size: 14px; }
 }
 @media (max-width: 350px) {
   .sports button { padding-inline: 0; font-size: 12.5px; letter-spacing: -0.02em; }

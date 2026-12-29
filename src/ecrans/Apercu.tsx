@@ -13,8 +13,8 @@ import { Salle3D } from './Salle3D'
 export const aUnApercu = (exercice: string) => !!mouvement(exercice) && !!placeDessin(exercice)
 
 /** Le dessin rond qui se touche, avec son repère « lecture ». */
-export const VoirDessin = ({ e, vers, taille = '' }: { e: Pick<Exercice, 'id' | 'nom'>; vers: string; taille?: 'grand' | '' }) => (
-  <a className={`voir ${taille}`} href={`#/${vers}`} aria-label={`Voir le mouvement : ${e.nom}`}><Dessin id={e.id} taille={taille} /><i aria-hidden="true"><Icone n="jouer" /></i></a>
+export const VoirDessin = ({ e, vers }: { e: Pick<Exercice, 'id' | 'nom'>; vers: string }) => (
+  <a className="voir" href={`#/${vers}`} aria-label={`Voir le mouvement : ${e.nom}`}><Dessin id={e.id} /><i aria-hidden="true"><Icone n="jouer" /></i></a>
 )
 
 /** Le mouvement en boucle, avant de choisir un exercice ou de le faire. Le dessin s'affiche tout de suite, la 3D le remplace. Aucun son. */
