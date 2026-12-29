@@ -48,12 +48,44 @@ export const comparer = (avant: string, ici: string): Sens => {
   return a[1] !== b[1] ? 'onglet' : b.length > a.length ? 'avance' : b.length < a.length ? 'recule' : ''
 }
 
+
+/** Un cadre et ses préférences appartiennent à une visite. Une nouvelle branche de l'historique repart de zéro. */
+const visites: Map<string, string | number>[] = []
+export const visite = () => (visites[place] ??= new Map<string, string | number>())
+export const provenance = () => pile[place - 1]?.slice(2)
+const marquer = () => {
+  const avant = provenance()
+  history.replaceState({ n: place, avant: avant?.startsWith('rejoindre/') ? undefined : avant }, '')
+}
+
+/** Après validation, pousser la destination depuis le début du parcours remplace la branche des questions. */
+let apresQuestions = ''
+export function finirQuestions() {
+  const suite = 'moi/personnage/depart'
+  let debut = place
+  while (debut > 0 && pile[debut - 1]?.startsWith('#/questions/')) debut--
+  if (debut > 0 && pile[debut - 1]) debut--
+  if (debut === place) return remplacerPar(suite)
+  apresQuestions = suite
+  history.go(debut - place)
+}
+
+/** Accès directs et liens extérieurs ont un repli. Une suppression ne doit pas rouvrir un exercice devenu vide. */
+export function origineSeance(sinon: string, suppression = false) {
+  const avant = provenance() ?? ''
+  if (/^(?:programme|progres\/seances|(?:programme|salle)\/(?:mois\/)?(?:jour\/)?\d{4}-\d\d-\d\d)$/.test(avant)) return avant
+  if (/^progres\/exercice\/[a-z0-9-]+\/seances$/.test(avant)) return suppression ? 'progres/exercices' : avant
+  return sinon
+}
+
 export function demarrerNavigation() {
   const n = (history.state as { n?: number } | null)?.n
   place = typeof n === 'number' ? n : 0
   pile = []
+  visites.length = 0
+  if (place > 0 && history.state?.avant) pile[place - 1] = '#/' + history.state.avant
   pile[place] = location.hash || '#/salle'
-  history.replaceState({ n: place }, '')
+  marquer()
 }
 
 /** À chaque changement d'adresse, avant d'afficher. */
@@ -62,12 +94,19 @@ export function noterNavigation() {
   const n = (history.state as { n?: number } | null)?.n
   if (typeof n === 'number') place = n
   else {
-    if (!remplace) pile.length = ++place
-    history.replaceState({ n: place }, '')
+    if (!remplace) pile.length = visites.length = ++place
+    else visites[place] = new Map()
+    marquer()
   }
   remplace = false
   pile[place] = ici
   sens = comparer(avant, ici)
+  if (apresQuestions) {
+    const suite = apresQuestions
+    apresQuestions = ''
+    if (ici.startsWith('#/questions/')) remplacerPar(suite)
+    else aller(suite)
+  }
 }
 
 export const aller = (ou: string) => {

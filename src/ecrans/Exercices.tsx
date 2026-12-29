@@ -94,7 +94,7 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; avec?:
   const cocher = (id: string) => setCoches(coches.includes(id) ? coches.filter((x) => x !== id) : [...coches, id])
   return (
     <>
-      <Ecran fixe titre={avec ? 'Superset avec…' : ligne ? 'Remplacer' : s ? 'Ajouter' : 'Nouvelle séance'} retour={base} action={<Rond n="plus" nom="Créer un exercice" vers={`${page}/exo`} />}
+      <Ecran fixe titre={avec ? 'Superset avec…' : ligne ? 'Remplacer' : s ? 'Ajouter' : 'Nouvelle séance'} retour={ligne ? `${racine}/ligne/${s!.id}/${ligne.id}` : base} action={<Rond n="plus" nom="Créer un exercice" vers={`${page}/exo`} />}
         entete={
           <>
             {!s && <Nom valeur={nom} changer={setNom} />}

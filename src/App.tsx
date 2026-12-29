@@ -34,7 +34,7 @@ import { LISTES } from './synchro/fiches'
 import { apresEcriture, demarrer as demarrerSynchro, maintenant } from './synchro/moteur'
 import { direPret, ouvertureFinie } from './ouverture'
 import { reveillerSon } from './sons'
-import { aller, ECRANS, enArriere, lireAdresse, NOMBRE_QUESTIONS, noterNavigation, remplacerPar, retour, type Ecran } from './navigation'
+import { aller, ECRANS, enArriere, finirQuestions, lireAdresse, NOMBRE_QUESTIONS, noterNavigation, remplacerPar, retour, type Ecran } from './navigation'
 
 const TRAITS: Record<Ecran, string> = {
   salle: 'M2 12h2M20 12h2M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10',
@@ -229,7 +229,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
             brouillon.current = b
             if (n < NOMBRE_QUESTIONS) return aller(`questions/${n + 1}`)
             const p = lireProfil({ cibles: [], ...b })
-            if (p) await enregistrer({ profil: p, ...(d.sport.mode === 'sport' && { sport: { ...d.sport, mode: 'salle' as const } }), ...(b.poids && { pesees: noterPesee(d.pesees, b.poids, Date.now()) }) }).then(() => aller('moi/personnage/depart'), () => {})
+            if (p) await enregistrer({ profil: p, ...(d.sport.mode === 'sport' && { sport: { ...d.sport, mode: 'salle' as const } }), ...(b.poids && { pesees: noterPesee(d.pesees, b.poids, Date.now()) }) }).then(finirQuestions, () => {})
           }}
         />
       </>

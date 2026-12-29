@@ -2,6 +2,8 @@
 
 ## Où on en est
 
+**2.47.0** — La flèche suit le point d’entrée. Les deux listes et les choix locaux sont mémorisés par visite. Le parcours initial se referme après validation. Les panneaux restent ouverts en développement.
+
 **2.46.0** — Le calendrier distingue la date prévue du jour réel, sport compris. Progrès explique quand les premiers exercices apparaîtront. Chemins du cache hors ligne et tests compatibles Windows.
 Fit App est l'app officielle (décision du 29 décembre 2026) : tous les changements se font ici. L'ancienne, `fit-app`, ne change plus et reste en ligne le temps que chacun passe à celle-ci avec sa sauvegarde ; ne pas la supprimer sans l'accord du propriétaire. Il est encore seul sur la nouvelle : il dira quand il la partage.
 

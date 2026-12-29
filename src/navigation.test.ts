@@ -1,0 +1,55 @@
+import { afterEach, expect, it, vi } from 'vitest'
+import { demarrerNavigation, finirQuestions, noterNavigation, origineSeance, provenance, visite } from './navigation'
+
+afterEach(() => vi.unstubAllGlobals())
+
+function navigateur() {
+  const h = { state: null as unknown, replaceState: (s: unknown) => { h.state = s }, go: vi.fn() }
+  const l = { hash: '' }
+  vi.stubGlobal('history', h)
+  vi.stubGlobal('location', l)
+  demarrerNavigation()
+  const ouvrir = (page: string, etat: unknown = null) => {
+    l.hash = '#/' + page
+    h.state = etat
+    noterNavigation()
+    return h.state
+  }
+  return { h, l, ouvrir }
+}
+
+it('revient au calendrier ou aux dates du mouvement, avec un repli sûr', () => {
+  const { ouvrir } = navigateur()
+  expect(origineSeance('programme')).toBe('programme')
+  for (const a of ['salle/mois/2026-12-29', 'salle/jour/2026-12-29', 'programme/mois/jour/2026-12-29', 'progres/seances', 'progres/exercice/presse/seances']) {
+    ouvrir(a)
+    ouvrir('progres/seance/abc')
+    demarrerNavigation()
+    expect(origineSeance('programme')).toBe(a)
+  }
+  expect(origineSeance('programme', true)).toBe('progres/exercices')
+})
+
+it('conserve deux défilements par visite et oublie la branche remplacée', () => {
+  const { ouvrir } = navigateur()
+  const liste = ouvrir('programme')
+  visite().set('liste1', 155).set('liste2', 1359)
+  ouvrir('progres/seance/abc')
+  visite().set('page', 5)
+  ouvrir('programme', liste)
+  expect([...visite().values()]).toEqual([155, 1359])
+  ouvrir('progres/seance/abc')
+  expect(visite().size).toBe(0)
+  expect(provenance()).toBe('programme')
+})
+
+it('ne remonte les questions qu’à la validation du profil', () => {
+  const { h, l, ouvrir } = navigateur()
+  const depart = ouvrir('salle')
+  for (let n = 1; n <= 6; n++) ouvrir('questions/' + n)
+  expect(h.go).not.toHaveBeenCalled()
+  finirQuestions()
+  expect(h.go).toHaveBeenCalledWith(-6)
+  ouvrir('salle', depart)
+  expect(l.hash).toBe('#/moi/personnage/depart')
+})

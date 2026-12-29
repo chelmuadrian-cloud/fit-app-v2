@@ -13,7 +13,7 @@ import type { Programme } from '../donnees/programme'
 import { creerSauvegarde } from '../donnees/sauvegarde'
 import type { SeanceFaite } from '../donnees/seance'
 import { MARQUE, NOM } from '../identite'
-import { remplacerPar, retour } from '../navigation'
+import { provenance, remplacerPar, retour } from '../navigation'
 import { donner, envoyerTexte } from '../partager'
 import { canon, enFiches, genreDe, lireFiche } from '../synchro/fiches'
 import { activer, changerCorps, changerSurnom, choisir, maintenant, remettre, supprimerCompte, toutLire, useSynchro, type Etat } from '../synchro/moteur'
@@ -56,10 +56,10 @@ export function Compte({ d, page, dire }: { d: Donnees; page: string[]; dire: (t
   if (page[0] === 'range') return <Ranges l={ranges.l} relire={ranges.relire} page={page.slice(1)} dire={dire} />
   return (
     <>
-      <Ecran titre="Compte" retour="moi" classe="compact" pied={!c && saitFaire() && <EntrerAvecCle />}>{c ? <Connecte c={c} etat={etat} ranges={ranges.l.length} /> : <Dehors ranges={ranges.l.length} />}</Ecran>
+      <Ecran titre="Compte" retour={d.profil ? 'moi' : 'salle'} classe="compact" pied={!c && saitFaire() && <EntrerAvecCle />}>{c ? <Connecte c={c} etat={etat} ranges={ranges.l.length} /> : <Dehors ranges={ranges.l.length} />}</Ecran>
       {page[0] === 'donnees' && <Feuille titre="Tes données" fermer={ICI}><TesDonnees /></Feuille>}
       {page[0] === 'essai' && <EssaiCle fermer={ICI} />}
-      {!c && page[0] === 'invitation' && <LienRecu fermer={ICI} />}
+      {!c && page[0] === 'invitation' && <LienRecu fermer={provenance() === 'salle/amis/retrouver' ? 'salle/amis/retrouver' : ICI} />}
       {!c && page[0] === 'secours' && <Secours />}
       {c && page[0] === 'quitter' && <Quitter c={c} />}
       {c && page[0] === 'supprimer' && <Supprimer c={c} />}

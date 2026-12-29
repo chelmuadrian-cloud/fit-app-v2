@@ -2,7 +2,7 @@ import { lookDe, maTenue, ouEst } from '../atelier'
 import type { Donnees, Ecriture } from '../donnees/base'
 import { COIFFURES, TEINTES, type Teinte, type Tenue } from '../donnees/boutique'
 import { PERSONNAGES, type Profil } from '../donnees/profil'
-import { remplacerPar } from '../navigation'
+import { provenance, remplacerPar, retour } from '../navigation'
 import { Ecran, Segments } from './Cadre'
 import { Portrait } from './Portrait'
 
@@ -15,7 +15,7 @@ export function Personnage({ d, ecrire, depart }: { d: Donnees; ecrire: (x: Ecri
   const p = d.profil!, t = maTenue(d), look = lookDe(t, p.personnage)
   const changer = (x: Partial<Tenue>) => ecrire({ boutique: { ...d.boutique, tenue: { ...d.boutique.tenue, ...x } } })
   return (
-    <Ecran titre="Mon personnage" retour="moi" classe="accueil mon-perso" pied={depart ? <button className="principal" onClick={() => remplacerPar(d.sport.mode === 'sport' ? 'salle' : 'programme')}>C’est moi</button> : undefined}>
+    <Ecran titre="Mon personnage" retour={depart || provenance() === 'salle' ? 'salle' : 'moi'} classe="accueil mon-perso" pied={depart ? <button className="principal" onClick={() => d.sport.mode === 'sport' ? retour('salle') : remplacerPar('programme')}>C’est moi</button> : undefined}>
       <Portrait ou={{ ...ouEst(d), geste: 'droit' }} look={look} materiel={[]} cadrage={{ x: 600, y: 505, l: 560 }} nom="Ton personnage" />
       <Segments nom="Personnage" valeur={p.personnage} choix={Object.entries(PERSONNAGES) as [Profil['personnage'], string][]} choisir={(personnage) => ecrire({ profil: { ...p, personnage } })} />
       <h2>Peau</h2>

@@ -11,9 +11,9 @@ import {
 } from '../donnees/sport'
 import { trophees } from '../donnees/trophees'
 import { signaler } from '../coche'
-import { aller, remplacerPar, retour } from '../navigation'
+import { aller, origineSeance, provenance, remplacerPar, retour } from '../navigation'
 import { Vue } from './Amis'
-import { Compteur, defile, Ecran, Feuille, Icone, Rond, Segments, Vide, type Trace } from './Cadre'
+import { useChoix, Compteur, defile, Ecran, Feuille, Icone, Rond, Segments, Vide, type Trace } from './Cadre'
 import { useHauteur } from './Graphique'
 import { BandeSemaine, Calendrier, frequence, Jours, majuscule, Marques, PanneauDeplacer, type JourBande, type MoisDe } from './Semaine'
 import { Moi } from './Salle'
@@ -53,7 +53,7 @@ const ouvrirJour = (d: Donnees, base: string, jour: number) => {
 /** L'accueil de « Mon sport » : l'image, la semaine, et un seul bouton. Toucher un jour en montre le détail, toucher le détail l'ouvre. */
 export function AccueilSport({ d, page, ecrire }: Props) {
   const t = Date.now(), ce = debutJour(t), m = d.sport, h = d.historique
-  const [jour, setJour] = useState(ce)
+  const [jour, setJour] = useChoix('jour', ce)
   const gagnes = trophees(h, d.buts), semaine = lundi(jour)
   const jours = semaineSport(m, h, jour), j = jours[numeroJour(jour)], n = j.faites.length + j.prevues.length
   // aujourd'hui, on demande aussi pour les jours d'avant ; un autre jour, seulement pour lui
@@ -193,14 +193,16 @@ export function ChoisirMode({ d, ecrire }: { d: Donnees; ecrire: Ecrire }) {
 export function ChoisirSport({ d, ecrire }: { d: Donnees; ecrire: Ecrire }) {
   const [quoi, setQuoi] = useState<QuelSport | null>(d.sport.principal)
   const [perso, setPerso] = useState<Profil['personnage'] | null>(d.profil?.personnage ?? null)
+  const modifier = provenance() === 'moi/profil'
+  const sortie = modifier ? 'moi/profil' : 'salle'
   const commencer = () => {
     ecrire({ sport: { ...d.sport, mode: 'sport', principal: quoi }, ...(!d.profil && { profil: profilRapide(perso!) }) })
     // la première fois, le personnage est proposé, avec un choix déjà fait
-    if (d.profil) retour('salle')
+    if (d.profil) retour(sortie)
     else remplacerPar('moi/personnage/depart')
   }
   return (
-    <Ecran titre="Mon sport" retour="salle" classe="compact" pied={<button type="button" className="principal" disabled={!quoi || !perso} onClick={commencer}>Commencer</button>}>
+    <Ecran titre="Mon sport" retour={sortie} classe="compact" pied={<button type="button" className="principal" disabled={!quoi || !perso} onClick={commencer}>{modifier ? 'Enregistrer' : 'Commencer'}</button>}>
       <h2>Ton sport principal</h2>
       <GrilleSports historique={d.historique} choisi={quoi} choisir={setQuoi} />
       {!d.profil && (
@@ -310,7 +312,7 @@ function UnRendezVous({ m, id, ecrire }: { m: MonSport; id: string; ecrire: Ecri
 /* ---- L'onglet « Séances » ---- */
 export function SeancesSport({ d, page, ecrire }: Props) {
   const m = d.sport, faites = parDate(d.historique), prevus = rendezVous(m)
-  const [semaine, setSemaine] = useState(() => lundi(Date.now()))
+  const [semaine, setSemaine] = useChoix('semaine', lundi(Date.now()))
   if (page[0] === 'mois') return <MoisDeSport d={d} ecrire={ecrire} retour="programme" suite={page.slice(1)} />
   return (
     <>
@@ -383,7 +385,7 @@ const barre = (x: number, y: number, w: number, bas: number) => { const r = Math
 export function UneSeanceDeSport({ d, f, ecrire, pied }: { d: Donnees; f: SeanceFaite; ecrire: Ecrire; pied?: ReactNode }) {
   const g = gains(d.historique).get(f.id)!, liste = d.sport.mode === 'sport' ? 'programme' : 'progres/seances'
   return (
-    <Ecran titre={f.nom} retour={liste} pied={pied} action={<Rond n="poubelle" nom="Supprimer" ton="danger" onClick={() => { ecrire({ supprimer: [f.id] }, { texte: `« ${f.nom} » supprimée.`, refaire: { seances: [f] } }); retour(liste) }} />}>
+    <Ecran titre={f.nom} retour={origineSeance(liste)} pied={pied} action={<Rond n="poubelle" nom="Supprimer" ton="danger" onClick={() => { ecrire({ supprimer: [f.id] }, { texte: `« ${f.nom} » supprimée.`, refaire: { seances: [f] } }); retour(origineSeance(liste, true)) }} />}>
       <p className="petit-texte">{texteDate(f.debut)}{resumeSeance(f) && ` · ${resumeSeance(f)}`}</p>
       <Ressentis f={f} changer={(x) => ecrire({ seances: [x] })} />
       <Details s={f.sport!} changer={(x) => ecrire({ seances: [corrigerSport(f, x)] })} />

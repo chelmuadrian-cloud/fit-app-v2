@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from 'react'
 import { abonner, combien, DUREE_COCHE, ESTOMPE } from '../coche'
-import { retour as revenir, sensActuel } from '../navigation'
+import { retour as revenir, sensActuel, visite } from '../navigation'
 
 /** Les dessins des boutons, tous au même trait. */
 export const TRACES = { lien: 'M9.500 14.500l5-5M11 7l2-2a4.200 4.200 0 0 1 6 6l-2 2M13 17l-2 2a4.200 4.200 0 0 1-6-6l2-2', crayon: 'M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8.500 18.500zM14.500 6l3.500 3.500',
@@ -95,7 +95,27 @@ function useNommer(n: Nomme | undefined) {
   }
 }
 
-const defilement = new Map<string, number>()
+/** Un choix local survit à une visite de fiche, même si elle change d'onglet. */
+export function useChoix<T extends number | string>(cle: string, initial: T) {
+  const mem = visite()
+  const [valeur, changer] = useState<T>(() => (mem.get(cle) as T | undefined) ?? initial)
+  useLayoutEffect(() => { mem.set(cle, valeur) }, [mem, cle, valeur])
+  return [valeur, changer] as const
+}
+
+function useDefilement(cadre: React.RefObject<HTMLElement | null>, cle: string, panneau = false) {
+  const mem = visite()
+  useLayoutEffect(() => {
+    const x = cadre.current!
+    const cadres = panneau ? [...x.querySelectorAll('.feuille-corps')] : [x, ...x.querySelectorAll('.defile')]
+    cadres.forEach((el, i) => {
+      const y = mem.get(cle + i)
+      if (typeof y === 'number') el.scrollTop = y
+    })
+    // Nettoyage avant retrait du DOM, y compris sur retour et changement d'onglet.
+    return () => cadres.forEach((el, i) => mem.set(cle + i, el.scrollTop))
+  }, [mem, cle, panneau])
+}
 
 /**
  * Le cadre de tous les écrans : une barre qui ne bouge jamais (retour, titre, une action), le contenu, et l'action principale en bas.
@@ -112,13 +132,7 @@ export function Ecran({ titre, logo, choix, memoire, nomme, retour, action, ente
 }) {
   const corps = useRef<HTMLDivElement>(null), { crayon, champ } = useNommer(nomme)
   const [sens] = useState(sensActuel)
-  const arrivee = useRef(location.hash), ici = memoire ?? arrivee.current
-  const defileur = useCallback(() => (fixe && corps.current!.querySelector('.defile')) || corps.current!, [fixe])
-  useLayoutEffect(() => {
-    // en revenant, on retrouve la liste là où on l'avait laissée
-    if (sens === 'recule') defileur().scrollTop = defilement.get(ici) ?? 0
-    // seulement en arrivant sur l'écran
-  }, [sens, defileur])
+  useDefilement(corps, memoire ?? 'page')
   return (
     <main className={`ecran va-${sens} ${classe} ${fixe ? 'fixe' : ''}`}>
       <header className={retour ? 'barre' : 'barre racine'}>
@@ -127,7 +141,7 @@ export function Ecran({ titre, logo, choix, memoire, nomme, retour, action, ente
         {crayon || (action ?? (retour ? <span /> : null))}
       </header>
       {entete && <div className="entete">{entete}</div>}
-      <div className="corps" ref={corps} onScrollCapture={(e) => { if (e.target === defileur()) defilement.set(ici, defileur().scrollTop) }}>{children}</div>
+      <div className="corps" ref={corps}>{children}</div>
       {pied && <footer className="pied">{pied}</footer>}
     </main>
   )
@@ -148,7 +162,7 @@ export function Feuille({ titre, fermer, bouton = 'OK', pied, renommer, origine,
     f.current!.classList.add('part')
     setTimeout(() => (typeof fermer === 'string' ? revenir(fermer) : fermer()), calme() ? 0 : 160)
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     const x = f.current!
     vivant.current = true
     if (!x.open) x.showModal()
@@ -157,6 +171,7 @@ export function Feuille({ titre, fermer, bouton = 'OK', pied, renommer, origine,
       x.close()
     }
   }, [])
+  useDefilement(f, 'panneau', true)
   const bouger = (e: PointerEvent) => {
     if (tire.current !== null) f.current!.style.transform = `translateY(${Math.max(0, e.clientY - tire.current)}px)`
   }
@@ -169,7 +184,7 @@ export function Feuille({ titre, fermer, bouton = 'OK', pied, renommer, origine,
     else f.current!.style.transform = ''
   }
   return (
-    <dialog ref={f} className="feuille" aria-label={titre} onCancel={(e) => { e.preventDefault(); partir() }} onClose={partir} onClick={(e) => e.target === f.current && partir()}>
+    <dialog ref={f} className="feuille" aria-label={titre} onCancel={(e) => { e.preventDefault(); partir() }} onClose={(e) => { if (!e.currentTarget.open) partir() }} onClick={(e) => e.target === f.current && partir()}>
       <div className="feuille-fond">
         <header onPointerDown={(e) => {
           if ((e.target as Element).closest('button,input')) return

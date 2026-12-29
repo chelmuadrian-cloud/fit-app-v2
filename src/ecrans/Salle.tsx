@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { lookDe, maTenue, ouEst, SPORT_NOM } from '../atelier'
 import type { Donnees } from '../donnees/base'
 import { SERVEUR, useConnexion } from '../compte/client'
@@ -12,7 +11,7 @@ import { NOM } from '../identite'
 import { Bravos, Vue } from './Amis'
 import { Etoiles } from './Boutique'
 import { Bulle } from './Bulle'
-import { Ecran, Icone } from './Cadre'
+import { Ecran, Icone, useChoix } from './Cadre'
 import { Drapeau } from './Drapeau'
 import { CADRAGES, Portrait } from './Portrait'
 import { installee, Installer } from './Installer'
@@ -74,7 +73,7 @@ const bientot = (jour: number, ce: number) => (jour === plusJours(ce, 1) ? 'dema
  */
 function Plan({ d }: { d: Donnees }) {
   const t = Date.now(), ce = debutJour(t)
-  const [jour, setJour] = useState(ce)
+  const [jour, setJour] = useChoix('jour', ce)
   const p = d.programme, semaine = lundi(jour)
   if (!p || sansJour(p, t)) {
     return <a className="plan-vide" href={p || !d.autres.length ? '#/programme' : '#/programme/choisir'}><Icone n="calendrier" /><b>{p ? 'Choisis tes jours' : d.autres.length ? 'Choisis un programme' : 'Crée ton programme'}</b><Icone n="droite" /></a>

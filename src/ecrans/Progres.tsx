@@ -8,9 +8,9 @@ import {
 import { resteAViser } from '../donnees/objectifs'
 import { estCardio, paliers, texteCote, texteNombre, texteSeries, type ExerciceFait, type SeanceFaite } from '../donnees/seance'
 import { joursPrevus } from '../donnees/semaine'
-import { remplacerPar, retour } from '../navigation'
+import { origineSeance, remplacerPar, retour } from '../navigation'
 import { ChoixDifficulte, Etoiles, FeuilleNote } from './Avis'
-import { defile, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
+import { useChoix, defile, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
 import { Graphique } from './Graphique'
 import { TempsCourse } from './CourseHyrox'
 import { Dessin } from './Dessin'
@@ -95,7 +95,7 @@ function Bilan({ d, ecrire }: Props) {
 
 function UneSeanceFaite({ d, f, ecrire }: Props & { f: SeanceFaite }) {
   return (
-    <Ecran fixe titre={f.nom} retour="progres/seances" action={<Rond n="poubelle" nom="Supprimer" ton="danger" onClick={() => { ecrire({ supprimer: [f.id] }, { texte: `« ${f.nom} » supprimée.`, refaire: { seances: [f] } }); retour('progres/seances') }} />}>
+    <Ecran fixe titre={f.nom} retour={origineSeance('progres/seances')} action={<Rond n="poubelle" nom="Supprimer" ton="danger" onClick={() => { ecrire({ supprimer: [f.id] }, { texte: `« ${f.nom} » supprimée.`, refaire: { seances: [f] } }); retour(origineSeance('progres/seances', true)) }} />}>
       <p className="petit-texte">{texteDate(f.debut)} · {resumeSeance(f)}</p>
       <Ressentis f={f} changer={(x) => ecrire({ seances: [x] })} />
       {f.course ? <TempsCourse f={f} historique={d.historique} /> : (
@@ -154,7 +154,7 @@ function UneSerie({ d, f, i, k, ecrire }: Props & { f: SeanceFaite; i: number; k
 
 function UnExercice({ s, toutes }: { s: Suivi; toutes: boolean }) {
   const choix = mesures(s)
-  const [m, setM] = useState<Mesure>(choix[0])
+  const [m, setM] = useChoix<Mesure>('mesure', choix[0])
   const p = points(s, m)
   const ici = `progres/exercice/${s.id}`
   return (
