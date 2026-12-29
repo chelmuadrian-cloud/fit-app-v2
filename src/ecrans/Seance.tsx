@@ -369,7 +369,7 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
           <p className="serie">{dessous}</p>
         </div>
         {montre[0] ?? montre[1]
-          ? <Salle3D lire={lire} nom={l.nom} pret={() => { sallePrete.current = true }} />
+          ? <Salle3D lire={lire} nom={l.nom} pret={() => { sallePrete.current = true }} couleurs={d.preferences.couleurs} basculer={() => { enregistrer({ preferences: { ...d.preferences, couleurs: !d.preferences.couleurs } }).catch(() => {}) }} />
           : <div className="consigne"><p>{cat.get(l.exercice)?.consigne}</p></div>}
         {conseil && (prep || e.phase === 'repos') && <p className="conseil">{conseil}</p>}
         <div className="commandes">

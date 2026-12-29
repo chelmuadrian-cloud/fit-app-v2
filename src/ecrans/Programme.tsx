@@ -17,6 +17,7 @@ import {
 } from '../donnees/semaine'
 import { aller, remplacerPar, retour } from '../navigation'
 import { Case, defile, Compteur, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
+import { Apercu, aUnApercu, VoirDessin } from './Apercu'
 import { LancerCourse } from './CourseHyrox'
 import { Dessin } from './Dessin'
 import { Nombre } from './Seance'
@@ -58,13 +59,13 @@ export function Programme(props: Props) {
   const c: Contexte = { ...props, profil, prog, cat, racine: `programme/${prog.id}` }
   const seance = prog.seances.find((s) => s.id === a)
   const ligne = seance?.exercices.find((l) => l.id === b)
-  const exo = props.page.at(-1) === 'exo'
+  const exo = props.page.at(-1) === 'exo', apercu = props.page.at(-2) === 'apercu' ? props.page.at(-1) : undefined
   const cardio = !!a && !!cat.get(a)?.cardio
 
   // des écrans entiers
-  if (nom === 'creer' && prog.seances.length < LIMITES.seances) return <Exercices {...c} exo={exo} />
-  if (nom === 'ajouter' && seance) return <Exercices {...c} seance={seance} exo={exo} />
-  if (nom === 'remplacer' && seance && ligne) return <Exercices {...c} seance={seance} ligne={ligne} exo={exo} />
+  if (nom === 'creer' && prog.seances.length < LIMITES.seances) return <Exercices {...c} exo={exo} apercu={apercu} />
+  if (nom === 'ajouter' && seance) return <Exercices {...c} seance={seance} exo={exo} apercu={apercu} />
+  if (nom === 'remplacer' && seance && ligne) return <Exercices {...c} seance={seance} ligne={ligne} exo={exo} apercu={apercu} />
   if (nom === 'mois') return <LeMois {...c} />
   if (nom === 'reglages') return <ToutRegler {...c} />
   // une séance, et ses panneaux par-dessus
@@ -74,6 +75,7 @@ export function Programme(props: Props) {
       <>
         <UneSeance key={seance.id} {...c} seance={seance} ordre={nom === 'seance' && b === 'ordre'} ouvert={nom === 'seance' ? lireEnlever(props.page.slice(3)) : null} />
         {nom === 'ligne' && ligne && <UneLigne key={ligne.id} {...c} seance={seance} ligne={ligne} />}
+        {nom === 'ligne' && ligne && props.page[4] === 'apercu' && aUnApercu(ligne.exercice) && <Apercu e={cat.get(ligne.exercice)!} d={d} fermer={`${c.racine}/ligne/${seance.id}/${ligne.id}`} changerPreferences={props.changerPreferences} />}
         {nom === 'options' && ligne && <PlusLigne key={`o${ligne.id}`} {...c} seance={seance} ligne={ligne} />}
         {nom === 'charges' && ligne && <PoidsParSerie key={`c${ligne.id}`} {...c} seance={seance} ligne={ligne} />}
         {nom === 'seance' && b === 'plus' && <PlusSeance {...c} seance={seance} />}
@@ -346,7 +348,7 @@ function UneLigne({ prog, cat, seance: s, ligne: l, changer, d, racine }: Contex
   const t = Date.now(), conseil = proposer(l, e, d, t, cat), gene = geneDe(e, d.genes)
   return (
     <Feuille titre={e.nom} fermer={base}>
-      <div className="presente"><Dessin id={e.id} taille="grand" />{(conseil || e.consigne) && <p className={conseil ? 'conseil' : 'consigne'}>{!conseil && gene ? `${gene.zones}\u00a0: ${gene.evite ? 'à éviter' : 'vas-y doucement'}. ` : ''}{conseil ? conseil.texte : e.consigne}{l.kg ? ` Charge officielle\u00a0: ${texteKg(e.id, l.kg)}.` : ''}</p>}</div>
+      <div className="presente">{aUnApercu(e.id) ? <VoirDessin e={e} taille="grand" vers={`${racine}/ligne/${s.id}/${l.id}/apercu`} /> : <Dessin id={e.id} taille="grand" />}{(conseil || e.consigne) && <p className={conseil ? 'conseil' : 'consigne'}>{!conseil && gene ? `${gene.zones}\u00a0: ${gene.evite ? 'à éviter' : 'vas-y doucement'}. ` : ''}{conseil ? conseil.texte : e.consigne}{l.kg ? ` Charge officielle\u00a0: ${texteKg(e.id, l.kg)}.` : ''}</p>}</div>
       <Reglages v={l} e={e} changer={(x) => changer(changerLigne(prog, s.id, l.id, x))}>
         {e.charge && (l.ecarts
           ? <a className="ligne" href={`#/${racine}/charges/${s.id}/${l.id}`}><span>Poids</span><em>{texteCharge(l, poidsPropose(l, e, d, t, cat))}</em><Icone n="droite" /></a>
