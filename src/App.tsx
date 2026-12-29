@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { appliquer, charger, enFile, enregistrer as garder, toutEffacer, VIDE, type Donnees, type Ecriture } from './donnees/base'
+import { appliquer, charger, enFile, enregistrer as garder, renommerPerso, toutEffacer, VIDE, type Donnees, type Ecriture } from './donnees/base'
 import { proposer } from './donnees/coach'
 import { commencerCourse } from './donnees/course'
 import { catalogue } from './donnees/exercices'
@@ -268,7 +268,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
         <Programme d={d} page={page} changer={changerProgramme} ajouter={ajouterProgramme} utiliser={utiliser}
           dupliquer={(p) => ajouterProgramme(dupliquer(p, `${p.nom.slice(0, 32)} (copie)`, Date.now()))} supprimer={supprimerProgramme}
           sauter={(c) => ecrire({ sauts: [...d.sauts.filter((x) => x.endsWith(`|${lundi(Date.now())}`)), cleSaut(c, Date.now())] }, { texte: 'Séance sautée.', refaire: { sauts: d.sauts } })}
-          changerPerso={(perso) => enregistrer({ perso })} changerPreferences={(preferences) => { enregistrer({ preferences }).catch(() => {}) }} demarrer={demarrer} lancerCourse={lancerCourse} />
+          changerPerso={(perso) => enregistrer({ perso })} renommer={(id, nom) => ecrire(renommerPerso(d, id, nom))} changerPreferences={(preferences) => { enregistrer({ preferences }).catch(() => {}) }} demarrer={demarrer} lancerCourse={lancerCourse} />
       )}
       {ecran === 'progres' && <Progres d={d} page={page} ecrire={ecrire} enregistrer={enregistrer} />}
       {ecran === 'moi' && <Moi d={d} page={page} pret={pret} ecrire={ecrire} dire={(texte) => setAnnulable({ texte })} enregistrer={(x) => { setAnnulable(null); return enregistrer(x) }} effacer={effacer} />}

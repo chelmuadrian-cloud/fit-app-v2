@@ -7,7 +7,7 @@ import { catalogue, type Perso } from './exercices'
 import { lireBut, lireProfil, texteBut, type Profil } from './profil'
 import { creerProgramme } from './programme'
 import { commencer, seriefinie, terminer } from './seance'
-import { creerSauvegarde, lireSauvegarde, nomFichier } from './sauvegarde'
+import { creerSauvegarde, FORMAT, lireSauvegarde, nomFichier } from './sauvegarde'
 import { TENUE } from './boutique'
 import type { MonSport } from './sport'
 
@@ -75,7 +75,7 @@ describe('stockage', () => {
     expect(await charger()).toEqual({ ...VIDE, profil, programme, perso })
   })
   it('passe de la version 2.4 à la 2.5 : mêmes séances, séries et volume, avec chaque ancien format', async () => {
-    for (let n = 1; n <= 15; n++) {
+    for (let n = 1; n <= FORMAT; n++) {
       globalThis.indexedDB = new IDBFactory()
       const s = lireSauvegarde(readFileSync(`src/donnees/anciennes/format-${n}.json`, 'utf8'))
       if ('erreur' in s) throw new Error(s.erreur)

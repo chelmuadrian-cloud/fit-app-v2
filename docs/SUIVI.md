@@ -5,7 +5,7 @@ Fit App est l'app officielle (décision du 29 décembre 2026) : tous les changem
 
 Lot 1, parties 1 à 6 : en ligne le 29 décembre 2026, versions 2.17.0 à 2.24.0. Aucune pull request de fonction en attente. Serveur : https://fit-app-v2.fit-app-on.workers.dev. Version d'essai, en pause : https://fit-app-essai.fit-app-on.workers.dev.
 
-Prochaine étape : la partie 7, l'adresse https://fit.chelmu.ch. D'abord, le propriétaire fait sa sauvegarde, vérifie la synchronisation et son code de secours. Changer le chemin dans le code coupe l'adresse actuelle : le code et ses réglages (GitHub, Infomaniak) se font donc à la suite, avec lui. Ensuite le lot 2. Ce qu'il veut est dans le document du projet « modifications-a-faire ».
+Prochaine étape : le lot « Sur mesure » (accord du propriétaire le 29 décembre 2026, fusions et mises en ligne comprises, sans lui montrer les mouvements avant). Il est décrit dans le document du projet « modifications-a-faire-2 ». Ensuite, avec lui : l'adresse https://fit.chelmu.ch, puis les comptes (lot 2). Changer le chemin dans le code coupe l'adresse actuelle : le code et ses réglages (GitHub, Infomaniak) se font à la suite.
 
 À confirmer par le propriétaire sur son téléphone :
 - l'ouverture (version 2.22.0) : pas de carré autour du drapeau, et le passage de l'écran d'Android à l'animation ne se voit pas ; réinstaller l'app si l'ancienne icône reste ;
@@ -29,8 +29,9 @@ Prochaine étape : la partie 7, l'adresse https://fit.chelmu.ch. D'abord, le pro
 | F | Notes : réglages de machine, consigne du programme, note de séance (la note d'exercice du jour est faite, version 2.7.0) | à faire |
 | G | Essai du coach par fichier : profil du coach, export, proposition, puis Accepter, Modifier ou Refuser | à faire |
 | H | Coach connecté : lecture seule, puis propositions à valider dans l'app | à faire |
-| Lot 1 | Touche longue, programmes, aperçu, 24 sports, « Ma ville », nom et ouverture, avis, licence (2.17 à 2.24) ; puis l'adresse fit.chelmu.ch | en ligne, sauf l'adresse |
-| Lot 2 | Compte, invitations par un lien et sauvegarde, puis le soutien par Stripe | à faire |
+| Lot 1 | Touche longue, programmes, aperçu, 24 sports, « Ma ville », nom et ouverture, avis, licence (2.17 à 2.24) | en ligne |
+| Sur mesure | Supersets et « 2 × », muscles précis, 27 exercices, choix par muscle, planning à la date, drop set | en cours |
+| Lot 2 | Adresse, puis compte, invitations par un lien et sauvegarde, puis le soutien par Stripe | à faire |
 | Lot 3 | La nouvelle carte et ses lieux | à faire |
 
 fit-app est partagée avec les amis du propriétaire, qui donnent leurs avis par WhatsApp. Elle ne reçoit plus que ce qu'il demande (dernière version : 0.17.0). Pour reprendre une correction ici : fusionner `main` de fit-app dans une branche, puis fusionner la pull request avec un commit de fusion, pas en « squash », pour garder les deux historiques reliés.
@@ -181,6 +182,14 @@ Lot 1 (règles validées le 29 décembre 2026, accord donné pour les parties 1 
 - Donner son avis (version 2.23.0, migration 0005 du serveur) : la bulle en haut à droite de « Mon profil ». « Une idée », « Un problème » ou « Autre », 1000 signes au plus, cinq avis par personne et par jour. Il faut un compte ; sans serveur, pas de bulle. Le téléphone garde l'avis avant de l'envoyer (`src/compte/mes-avis.ts`) : sans réseau il part plus tard, une seule fois, et jamais sous un autre compte. Partent : le texte, le choix, le surnom, la date et la version. Aucune donnée d'entraînement.
 - Seul l'administrateur lit les avis, dans Compte, « Avis » : combien sont nouveaux, filtre, « Traité », « Supprimer », et « Tout copier », qui rassemble ceux à traiter en un texte sans surnom. Le texte s'affiche tel quel, jamais comme du code. Un avis reste jusqu'à ce qu'il soit supprimé, ou que la personne supprime son compte ; il est aussi dans « Exporter mon compte ». « Tes données » le dit ; `ACCORD` reste à 3 : rien ne part sans toucher « Envoyer ».
 - Licences (version 2.24.0) : MIT pour le code (`LICENSE`), CC BY 4.0 pour la carte, les dessins et les images (`LICENCE-IMAGES.md`), au nom de « Outils numériques, chelmu.ch ». Le logo, l'enseigne et le nom restent réservés. three.js (MIT), MakeHuman (CC0), Inter et Instrument Sans (OFL) gardent la leur ; le README dit laquelle couvre quoi. Une image ajoutée se range dans un de ces groupes.
+
+Lot « Sur mesure » (plan validé le 29 décembre 2026) :
+- Supersets (`groupe` d'une ligne, version 2.25.0, format 17) : deux ou trois exercices voisins, une série de chacun puis le repos. Se créent et se défont dans le panneau d'un exercice. Mêmes tours et même repos pour tout le groupe. `regrouper` remet en ordre après chaque changement ; un groupe abîmé redevient des exercices normaux. Déplacer un superset le déplace en bloc.
+- Pendant la séance : les échauffements de tout le superset d'abord, puis tour après tour. Au repos, on choisit l'exercice du tour à corriger, avec son poids et ses étoiles. « 1 série » ajoute un tour entier. Un exercice remplacé reste dans le tour.
+- Un ou deux poids (`deux`) : pastille « 1 × » / « 2 × » à côté de « Poids », pour les haltères, les kettlebells, les poulies à deux poignées (`poignees`) et les exercices créés sans barre. Le poids noté est celui d'un seul haltère ; seul le volume compte les deux. Compté par jambe : deux jambes et deux haltères, donc × 4. Compté par bras : chaque bras porte le sien, donc × 2 seulement.
+- − et + changent un poids de 0,5 kg ; doigt maintenu, kilo par kilo. Le saut de poids de la progression ne change pas.
+- Nom d'un exercice créé : le crayon à côté de son titre. Il change aussi dans les séances faites et la séance en cours ; les courbes suivent l'identifiant.
+- `src/donnees/anciennes/fit-app-0.18.json` : une sauvegarde fictive de l'ancienne app avec supersets et « 2 × », faite avec son code. Son format reste 10.
 
 À savoir pour la suite :
 - E : `Ligne.kg` est réservé à Hyrox, et `conseiller()` rend null quand il est rempli. Le poids choisi a son propre champ, `poids`, et l'ordre des valeurs proposées est noté dans « Valeurs préremplies ».

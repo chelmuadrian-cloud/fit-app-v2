@@ -3,7 +3,7 @@ import { abonner, combien, DUREE_COCHE, ESTOMPE } from '../coche'
 import { retour as revenir, sensActuel } from '../navigation'
 
 /** Les dessins des boutons, tous au même trait. */
-export const TRACES = { crayon: 'M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8.500 18.500zM14.500 6l3.500 3.500',
+export const TRACES = { lien: 'M9.500 14.500l5-5M11 7l2-2a4.200 4.200 0 0 1 6 6l-2 2M13 17l-2 2a4.200 4.200 0 0 1-6-6l2-2', crayon: 'M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8.500 18.500zM14.500 6l3.500 3.500',
  
   retour: 'M15 5l-7 7 7 7', droite: 'M9 5l7 7-7 7', haut: 'M5 15l7-7 7 7', bas: 'M5 9l7 7 7-7',
   plus: 'M12 5v14M5 12h14', fait: 'M5 13l4.5 4.5L19 7', croix: 'M6 6l12 12M18 6L6 18',
@@ -114,11 +114,17 @@ export function Ecran({ titre, logo, choix, retour, action, entete, pied, classe
 
 const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Un panneau qui monte du bas. « OK » quand chaque réglage est déjà pris, une croix quand rien n'est encore fait. Il se ferme avec le bouton, en touchant à côté, en le tirant vers le bas, ou avec le retour du téléphone. */
-export function Feuille({ titre, fermer, bouton = 'OK', pied, children }: { titre: string; fermer: string | (() => void); bouton?: string; pied?: ReactNode; children: ReactNode }) {
+/** Un panneau qui monte du bas. « OK » quand chaque réglage est déjà pris, une croix quand rien n'est encore fait. Il se ferme avec le bouton, en touchant à côté, en le tirant vers le bas, ou avec le retour du téléphone. renommer : le titre se change, avec un crayon à côté. */
+export function Feuille({ titre, fermer, bouton = 'OK', pied, renommer, children }: { titre: string; renommer?: (x: string) => void; fermer: string | (() => void); bouton?: string; pied?: ReactNode; children: ReactNode }) {
   const f = useRef<HTMLDialogElement>(null)
   const vivant = useRef(false)
   const tire = useRef<number | null>(null)
+  const [ecrit, setEcrit] = useState<string | null>(null)
+  const nommer = () => {
+    const x = ecrit?.trim()
+    setEcrit(null)
+    if (x && x !== titre) renommer!(x)
+  }
   const partir = () => {
     if (!vivant.current) return
     vivant.current = false
@@ -150,13 +156,14 @@ export function Feuille({ titre, fermer, bouton = 'OK', pied, children }: { titr
     <dialog ref={f} className="feuille" aria-label={titre} onCancel={(e) => { e.preventDefault(); partir() }} onClose={partir} onClick={(e) => e.target === f.current && partir()}>
       <div className="feuille-fond">
         <header onPointerDown={(e) => {
-          if ((e.target as Element).closest('button')) return
+          if ((e.target as Element).closest('button,input')) return
           tire.current = e.clientY
           e.currentTarget.setPointerCapture(e.pointerId)
           f.current!.classList.add('tiree')
         }} onPointerMove={bouger} onPointerUp={lacher} onPointerCancel={lacher}>
           {bouton === 'OK' ? <button type="button" className="ok" onClick={partir}>OK</button> : <Rond n="croix" nom={bouton} onClick={partir} />}
-          <h2><span>{titre}</span><Fait /></h2>
+          {renommer && ecrit === null && <Rond n="crayon" nom="Changer le nom" onClick={() => setEcrit(titre)} />}
+          {ecrit === null ? <h2><span>{titre}</span><Fait /></h2> : <input className="nom" aria-label="Nom de l’exercice" autoFocus value={ecrit} maxLength={40} autoComplete="off" enterKeyHint="done" onChange={(e) => setEcrit(e.target.value)} onBlur={nommer} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />}
         </header>
         <div className="feuille-corps">{children}</div>
         {pied && <footer className="pied">{pied}</footer>}

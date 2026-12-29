@@ -34,6 +34,8 @@ export type Exercice = {
   fixe?: [number, number]
   consigne: string
   perso?: boolean
+  /** Une poulie avec une poignée dans chaque main : on peut compter « 2 × ». */
+  poignees?: true
 }
 
 const CORPS: Mat[][] = [[]]
@@ -127,6 +129,12 @@ export function lirePerso(x: unknown): Perso | null {
   if (typeof p.materiel !== 'string' || !(Object.hasOwn(MATERIEL, p.materiel) || p.materiel === 'salle' || p.materiel === 'corps')) return null
   if (p.unite !== 'rep' && p.unite !== 's') return null
   return { id: p.id, nom, muscle: p.muscle as Muscle, materiel: p.materiel as Perso['materiel'], unite: p.unite }
+}
+
+/** Peut se faire avec un poids dans chaque main : la personne dit si elle en a un ou deux. Pas pour une barre, ni pour un atelier Hyrox, qui a sa propre règle. */
+export function unOuDeux(e: Pick<Exercice, 'charge' | 'maison' | 'perso' | 'role' | 'poignees'>): boolean {
+  const avec = (m: Mat) => !!e.maison?.some((l) => l.includes(m))
+  return e.charge && e.role !== 'atelier' && (avec('halteres') || avec('kettlebell') || !!e.poignees || (!!e.perso && !avec('barre')))
 }
 
 export type Catalogue = Map<string, Exercice>

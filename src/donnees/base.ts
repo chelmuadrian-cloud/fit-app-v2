@@ -199,6 +199,19 @@ export function toutEffacer(): Promise<void> {
   }))
 }
 
+/** Change le nom d'un exercice créé par la personne, partout où il est écrit : catalogue, séances faites, séance ouverte. Rien d'autre ne bouge. */
+export function renommerPerso(d: Donnees, id: string, nom: string): Ecriture {
+  const n = nom.trim().slice(0, 40)
+  if (!n || !d.perso.some((p) => p.id === id)) return {}
+  const seances = d.historique.filter((f) => f.exercices.some((e) => e.exercice === id && e.nom !== n))
+    .map((f) => ({ ...f, exercices: f.exercices.map((e) => (e.exercice === id ? { ...e, nom: n } : e)) }))
+  return {
+    perso: d.perso.map((p) => (p.id === id ? { ...p, nom: n } : p)),
+    ...(seances.length && { seances }),
+    ...(d.encours && { encours: { ...d.encours, lignes: d.encours.lignes.map((l) => (l.exercice === id ? { ...l, nom: n } : l)) } }),
+  }
+}
+
 /** L'état de l'app après une écriture. */
 export function appliquer(d: Donnees, { seances = [], supprimer = [], ...x }: Ecriture): Donnees {
   if (!seances.length && !supprimer.length) return { ...d, ...x }

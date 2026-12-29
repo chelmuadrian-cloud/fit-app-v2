@@ -124,6 +124,9 @@ nav a > span { max-width: 100%; padding: 0 3px; overflow: hidden; text-overflow:
 .liste, .groupe { background: var(--carte); border: 1px solid var(--trait); border-radius: 16px; overflow: hidden; }
 .liste:empty { display: none; }
 .liste > li { display: flex; align-items: center; }
+.liste > li.lie { box-shadow: inset 5px 0 0 var(--turquoise); }
+.liste > li.lie.suit + li { border-top-color: transparent; }
+.superset { font-style: normal; font-weight: 650; color: var(--turquoise); }
 .liste > li + li, .groupe > * + * { border-top: 1px solid #2f5875; }
 .ligne { flex: 1; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 7px 14px; border: 0; background: none; text-align: left; }
 .compact .ligne { min-height: 46px; }
@@ -167,6 +170,10 @@ nav a > span { max-width: 100%; padding: 0 3px; overflow: hidden; text-overflow:
 .groupe > * + a.ligne { border-top: 1px solid #2f5875; }
 .compteur { display: grid; grid-template-columns: 1fr 46px 78px 46px; align-items: center; min-height: 58px; padding: 0 10px 0 14px; }
 .compteur > span { padding-right: 8px; line-height: 1.25; }
+.compteur button, .nombre button { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.compteur > .avec-plus { display: flex; align-items: center; gap: 8px; padding-right: 0; }
+.compteur .fois { width: auto; min-width: 48px; height: 44px; padding: 0 10px; border-radius: 12px; font-size: 16px; font-weight: 700; white-space: nowrap; }
+.compteur .fois[aria-pressed='true'] { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); }
 .compteur button { width: 46px; height: 46px; border: 1px solid var(--trait); border-radius: 50%; background: var(--touche); font-size: 24px; line-height: 1; }
 .compteur button:disabled { opacity: 0.35; }
 .compteur output { text-align: center; font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
@@ -661,6 +668,10 @@ section { display: grid; gap: 10px; }
 .temps-repos button, .outils button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; padding: 4px 6px; border: 1px solid var(--trait); border-radius: 14px; background: var(--touche); color: var(--encre); font-weight: 600; }
 .temps-repos button { min-height: 58px; padding: 4px 2px; white-space: nowrap; }
 .outils { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.feuille .outils > * { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 60px; padding: 6px 4px; font-size: 15px; }
+.feuille .outils .danger { color: var(--alerte); }
+.outils .oui { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); }
+.noms .segments button { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
 .en-pause .outils button { display: grid; justify-items: center; gap: 5px; padding: 12px 6px; font-size: 15px; }
 .en-pause .principal { min-height: 64px; }
 .serie { font-size: 19px; font-weight: 600; }
@@ -747,6 +758,12 @@ section { display: grid; gap: 10px; }
   .effort .principal { min-height: 56px; }
   .en-pause .principal { min-height: 54px; }
   .apres small:first-child { display: none; }
+  /* un tour de superset à corriger : le nom est déjà dans le choix, le titre « Repos » se devine au chrono */
+  .repos:has(.noms) h1, .guide.calme:has(.noms) h1, .correction:has(.noms) .notee small { display: none; }
+  .repos:has(.noms) .apres b { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .repos:has(.noms) .apres p { min-width: 0; }
+  .guide.calme:has(.noms) .geant { font-size: 60px; }
+  .guide.calme:has(.noms) .serie { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .correction { gap: 5px; }
   .texte-lien { min-height: 36px; }
   .temps-repos button { min-height: 50px; }
@@ -763,7 +780,7 @@ section { display: grid; gap: 10px; }
   .plan > a { min-height: 62px; padding-block: 8px; }
 }
 @media (max-width: 350px) {
-  .compteur { grid-template-columns: 1fr 44px 66px 44px; }
+  .compteur { grid-template-columns: 1fr 44px 74px 44px; }
   .jours button { font-size: 13px; }
   .bande, .jours { gap: 4px; }
   .segments button { font-size: 14px; }
