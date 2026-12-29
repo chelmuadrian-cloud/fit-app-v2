@@ -3,14 +3,15 @@
 ## Où on en est
 Fit App est l'app officielle (décision du 29 décembre 2026) : tous les changements se font ici. L'ancienne, `fit-app`, ne change plus et reste en ligne le temps que chacun passe à celle-ci avec sa sauvegarde ; ne pas la supprimer sans l'accord du propriétaire. Il est encore seul sur la nouvelle : il dira quand il la partage.
 
-Lot 1, parties 1 à 6 : en ligne le 29 décembre 2026, versions 2.17.0 à 2.24.0. Aucune pull request de fonction en attente. Serveur : https://fit-app-v2.fit-app-on.workers.dev. Version d'essai, en pause : https://fit-app-essai.fit-app-on.workers.dev.
+Lot 1, parties 1 à 6 : en ligne le 29 décembre 2026, versions 2.17.0 à 2.24.0. Lot « Sur mesure » : en ligne le même jour, versions 2.25.0 à 2.31.0. Aucune pull request de fonction en attente. Serveur : https://fit-app-v2.fit-app-on.workers.dev. Version d'essai, en pause : https://fit-app-essai.fit-app-on.workers.dev.
 
-Prochaine étape : le lot « Sur mesure » (accord du propriétaire le 29 décembre 2026, fusions et mises en ligne comprises, sans lui montrer les mouvements avant). Il est décrit dans le document du projet « modifications-a-faire-2 ». Ensuite, avec lui : l'adresse https://fit.chelmu.ch, puis les comptes (lot 2). Changer le chemin dans le code coupe l'adresse actuelle : le code et ses réglages (GitHub, Infomaniak) se font à la suite.
+Prochaine étape, avec le propriétaire : l'adresse https://fit.chelmu.ch, puis les comptes (lot 2). Ne rien commencer sans lui. Avant : une sauvegarde de sa part, la synchronisation « À jour » et son code de secours sous la main. Changer le chemin dans le code coupe l'adresse actuelle : le code et ses réglages (GitHub, Infomaniak) se font à la suite, le même jour.
 
 À confirmer par le propriétaire sur son téléphone :
 - l'ouverture (version 2.22.0) : pas de carré autour du drapeau, et le passage de l'écran d'Android à l'animation ne se voit pas ; réinstaller l'app si l'ancienne icône reste ;
 - la touche longue, le balayage des sports et l'aperçu d'un exercice, avec le pouce, sur Android et sur iPhone ;
-- la carte ne montre plus de zones vides quand il zoome puis dézoome (corrigé dans la version 2.15.2).
+- la carte ne montre plus de zones vides quand il zoome puis dézoome (corrigé dans la version 2.15.2) ;
+- le lot « Sur mesure » : un superset et un drop set pendant une vraie séance, le corps à toucher, la semaine à balayer. Puis avec la personne qui a donné ces retours.
 
 ## Étapes de la version 2
 | Étape | Contenu | État |
@@ -30,7 +31,7 @@ Prochaine étape : le lot « Sur mesure » (accord du propriétaire le 29 décem
 | G | Essai du coach par fichier : profil du coach, export, proposition, puis Accepter, Modifier ou Refuser | à faire |
 | H | Coach connecté : lecture seule, puis propositions à valider dans l'app | à faire |
 | Lot 1 | Touche longue, programmes, aperçu, 24 sports, « Ma ville », nom et ouverture, avis, licence (2.17 à 2.24) | en ligne |
-| Sur mesure | Supersets et « 2 × », muscles précis, 27 exercices, choix par muscle, planning à la date, drop set | en cours |
+| Sur mesure | Supersets et « 2 × », muscles précis, 27 exercices, choix par muscle, planning à la date, drop set (2.25 à 2.31) | en ligne |
 | Lot 2 | Adresse, puis compte, invitations par un lien et sauvegarde, puis le soutien par Stripe | à faire |
 | Lot 3 | La nouvelle carte et ses lieux | à faire |
 
@@ -210,6 +211,8 @@ Lot « Sur mesure » (plan validé le 29 décembre 2026) :
 - Poids d'une baisse = poids du palier d'avant × 0,8, arrondi au demi-kilo, toujours plus léger ; il reste modifiable et la suivante repart du poids vraiment pris. Répétitions proposées : celles de la dernière fois, sinon le minimum.
 - Pendant la séance (`baisse` dans la séance ouverte) : la série est notée d'abord, puis « Baisse à 16 kg » s'affiche sans repos ; en Guidé, 8 secondes pour changer de poids. « Passer la baisse » mène au repos. Dans un superset, les baisses se font avant l'exercice suivant. Au repos, les répétitions de chaque palier se corrigent l'une sous l'autre ; « Refaire » ne remet que la dernière baisse. Dans l'historique, chaque palier se corrige ou s'enlève.
 - Calculs : les baisses comptent dans le volume et la durée. Les records, la force estimée, la progression, les points et les trophées ne regardent que la série ; un drop set y vaut une série.
+- Vérification du 29 décembre 2026 : le programme en exemple (26 exercices, 12 supersets, un drop set) se recrée sans créer un seul exercice, avec des poids fictifs et six dates choisies, en 209 touchers et 436 signes. Sans les poids, 101 touchers. Compter une dizaine de minutes à la main (estimation, pas encore mesurée avec une personne).
+- Les sauvegardes de l'ancienne app (0.18 et 0.19) se restaurent dans l'app avec leurs supersets, « 2 × », séries et séances. Le serveur rend les nouveaux champs sans les changer. Sa limite par fiche passe de 100 000 à 200 000 signes : le plus gros programme possible, toutes options et 300 dates comprises, en fait 170 000 (test).
 
 À savoir pour la suite :
 - E : `Ligne.kg` est réservé à Hyrox, et `conseiller()` rend null quand il est rempli. Le poids choisi a son propre champ, `poids`, et l'ordre des valeurs proposées est noté dans « Valeurs préremplies ».
@@ -334,6 +337,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0, puis étape 15, version 0.14.0, puis étape 16, version 0.15.0, puis étape 17, version 0.16.0, puis étape 18, version 0.17.0.
 - 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0, puis Cloudflare branché, version 2.4.0, puis étape C, version 2.5.0, puis changement de surnom, version 2.5.1, puis contrastes et écran de repos, version 2.5.2, puis page « Gênes », version 2.6.0, puis écrans sur une page, version 2.6.1, puis coche verte, avis sur les séries et objectifs sans limite, version 2.7.0, puis étape D, version 2.8.0, puis pages fixes et retours, version 2.9.0, puis étape E, version 2.10.0, puis « Mon sport », version 2.11.0, puis mon personnage et la boutique, version 2.12.0, puis les amis, version 2.13.0, puis la carte commune, version 2.14.0, puis « Soutenir l'app », version 2.15.0, puis « Mon profil » à la place de « Moi », version 2.15.1, puis une carte plus rapide, version 2.15.2, puis la ville ouverte à tous, version 2.15.3, puis la boutique à balayer et la légende des muscles, version 2.16.0.
 - 29 décembre 2026 : lot 1. Touche longue, version 2.17.0, puis programmes et Hyrox, version 2.18.0, puis aperçu et couleurs des muscles, version 2.19.0, puis 24 sports et rendez-vous, version 2.20.0, puis « Ma ville », version 2.21.0, puis nom, logo et ouverture, version 2.22.0, puis les avis, version 2.23.0, puis les licences, version 2.24.0.
+- 29 décembre 2026 : lot « Sur mesure ». Supersets, « 2 × », demi-kilo et nom, version 2.25.0, puis muscles précis, version 2.26.0, puis 27 exercices, version 2.27.0, puis choisir par muscle, version 2.28.0, puis planning à la date, version 2.29.0, puis drop set, version 2.30.0, puis la vérification finale, version 2.31.0.
 
 ## Idées
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.

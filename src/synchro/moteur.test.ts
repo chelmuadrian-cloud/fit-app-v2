@@ -7,7 +7,8 @@ import { demarrer, ORIGINE, vider } from '../../serveur/local'
 import serveur, { empreinte, type Env } from '../../serveur/src/comptes'
 import { nouveauCode } from '../compte/codes'
 import { appliquer, charger, enregistrer, lireCle, VIDE, type Donnees, type Ecriture } from '../donnees/base'
-import { dupliquer } from '../donnees/programme'
+import { dupliquer, LIMITES, type Ligne, type Programme } from '../donnees/programme'
+import { DATES_MAX, enDate, plusJours } from '../donnees/semaine'
 import { FORMAT, lireSauvegarde } from '../donnees/sauvegarde'
 import { noterSport, sportDe } from '../donnees/sport'
 import { canon } from './fiches'
@@ -399,6 +400,23 @@ describe('la même chose changée sur deux téléphones', () => {
     await ecrire(b, { programme: { ...saute, exceptions: saute.exceptions!.slice(1) } })
     await partout(b, p.t)
     expect((await lire(p.t)).programme!.exceptions).toEqual(voulu.exceptions!.slice(1))
+  })
+  it('le plus gros programme possible passe aussi, avec toutes ses options et ses dates', async () => {
+    const p = await personne(), s = sauvegarde(21).programme!
+    const ligne = (k: string): Ligne => ({ id: k, exercice: 'elevations-machine', series: 10, min: 100, max: 100, repos: 600, poids: { kg: 102.5, le: temps }, ecarts: Array(10).fill(12.5), echauffement: 3, saut: 2.5, cote: 'jambe', deux: true, drop: { baisses: 2, chaque: true } })
+    const seances = Array.from({ length: LIMITES.seances }, (_, i) => ({ id: `mc8zz0a1b2c3s${i}`, nom: 'x'.repeat(40), exercices: Array.from({ length: LIMITES.exercices }, (_, k) => ligne(`mc8zz0a1b2l${i}k${k}`)) }))
+    const gros: Programme = {
+      ...s, nom: 'x'.repeat(40), seances, exceptions: undefined, plan: seances.flatMap((x, i) => Array.from({ length: 7 }, (_, jour) => ({ id: `mc8zz0a1b2p${i}j${jour}`, jour, le: temps, seance: x.id }))),
+      dates: Array.from({ length: DATES_MAX }, (_, k) => ({ id: `mc8zz0a1b2d${k}`, date: enDate(plusJours(temps, k)), le: temps, seance: seances[0].id })),
+    }
+    delete gros.exceptions
+    expect(JSON.stringify(gros).length).toBeGreaterThan(130_000)
+    await remplir(p.t, 21)
+    await ecrire(p.t, { programme: gros })
+    await synchro(p.t)
+    const b = await neuf(p.code)
+    await synchro(b)
+    expect((await lire(b)).programme).toEqual(gros)
   })
   it('achats et trophées se réunissent', async () => {
     const { a, b } = await deux()
