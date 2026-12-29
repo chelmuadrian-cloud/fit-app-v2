@@ -60,13 +60,13 @@ export function Programme(props: Props) {
   const c: Contexte = { ...props, profil, prog, cat, racine: `programme/${prog.id}` }
   const seance = prog.seances.find((s) => s.id === a)
   const ligne = seance?.exercices.find((l) => l.id === b)
-  const exo = props.page.at(-1) === 'exo', apercu = props.page.at(-2) === 'apercu' ? props.page.at(-1) : undefined
+  const exo = props.page.at(-1) === 'exo', corps = props.page.at(-1) === 'muscle', apercu = props.page.at(-2) === 'apercu' ? props.page.at(-1) : undefined
   const cardio = !!a && !!cat.get(a)?.cardio
 
   // des écrans entiers
-  if (nom === 'creer' && prog.seances.length < LIMITES.seances) return <Exercices {...c} exo={exo} apercu={apercu} />
-  if (nom === 'ajouter' && seance) return <Exercices {...c} seance={seance} exo={exo} apercu={apercu} />
-  if (nom === 'remplacer' && seance && ligne) return <Exercices {...c} seance={seance} ligne={ligne} exo={exo} apercu={apercu} />
+  if (nom === 'creer' && prog.seances.length < LIMITES.seances) return <Exercices {...c} exo={exo} corps={corps} apercu={apercu} />
+  if (nom === 'ajouter' && seance) return <Exercices {...c} seance={seance} exo={exo} corps={corps} apercu={apercu} />
+  if (nom === 'remplacer' && seance && ligne) return <Exercices {...c} seance={seance} ligne={ligne} exo={exo} corps={corps} apercu={apercu} />
   if (nom === 'superset' && seance && ligne) return <Superset key={ligne.id} {...c} seance={seance} ligne={ligne} />
   if (nom === 'mois') return <LeMois {...c} />
   if (nom === 'reglages') return <ToutRegler {...c} />
