@@ -3,9 +3,9 @@
 ## Où on en est
 Fit App est l'app officielle (décision du 29 décembre 2026) : tous les changements se font ici. L'ancienne, `fit-app`, ne change plus et reste en ligne le temps que chacun passe à celle-ci avec sa sauvegarde ; ne pas la supprimer sans l'accord du propriétaire. Il est encore seul sur la nouvelle : il dira quand il la partage.
 
-Lot 1, parties 1 à 6 : en ligne le 29 décembre 2026, versions 2.17.0 à 2.24.0. Lot « Sur mesure » : en ligne le même jour, versions 2.25.0 à 2.31.0, puis 2.32.0 après son premier essai. Adresse https://fit.chelmu.ch : version 2.33.0, puis 2.33.1 (icônes jaunes après un rechargement). Essai de la clé d'accès : version 2.34.0, à retirer ensuite. Aucune pull request de fonction en attente. Serveur : https://fit-app-v2.fit-app-on.workers.dev. Version d'essai, en pause : https://fit-app-essai.fit-app-on.workers.dev.
+Lot 1, parties 1 à 6 : en ligne le 29 décembre 2026, versions 2.17.0 à 2.24.0. Lot « Sur mesure » : en ligne le même jour, versions 2.25.0 à 2.31.0, puis 2.32.0 après son premier essai. Adresse https://fit.chelmu.ch : version 2.33.0, puis 2.33.1 (icônes jaunes après un rechargement). Essai de la clé d'accès : version 2.34.0, réussi sur l'Android du propriétaire, à retirer après l'essai sur iPhone. Compte avec la clé : version 2.35.0. Aucune pull request de fonction en attente. Serveur : https://fit-app-v2.fit-app-on.workers.dev. Version d'essai, en pause : https://fit-app-essai.fit-app-on.workers.dev.
 
-Prochaine étape, avec le propriétaire : son essai de la clé d'accès (Compte, « Essai de la clé »), sur son Android, puis sur un iPhone, dans Safari puis dans l'app installée. Selon le résultat, la suite du lot 2 : compte avec la clé ou avec le seul code de secours, lien d'invitation, sauvegarde.
+Prochaine étape, accord donné le 29 décembre 2026 pour la suite du lot 2, fusions et mises en ligne comprises : le lien d'invitation, puis la sauvegarde. Reste un essai de la clé sur iPhone (Safari, puis l'app installée), et le lien TWINT Pro que le propriétaire donnera.
 
 À confirmer par le propriétaire sur son téléphone :
 - l'ouverture (version 2.22.0) : pas de carré autour du drapeau, et le passage de l'écran d'Android à l'animation ne se voit pas ; réinstaller l'app si l'ancienne icône reste ;
@@ -33,7 +33,7 @@ Prochaine étape, avec le propriétaire : son essai de la clé d'accès (Compte,
 | Lot 1 | Touche longue, programmes, aperçu, 24 sports, « Ma ville », nom et ouverture, avis, licence (2.17 à 2.24) | en ligne |
 | Sur mesure | Supersets et « 2 × », muscles précis, 27 exercices, choix par muscle, planning à la date, drop set (2.25 à 2.31) | en ligne |
 | Lot 2, adresse | https://fit.chelmu.ch à la place de `github.io/fit-app-v2/` (2.33) | en ligne |
-| Lot 2 | Compte, invitations par un lien et sauvegarde, puis le soutien par Stripe | à faire |
+| Lot 2 | Compte avec la clé (2.35), invitations par un lien, sauvegarde, puis le soutien par un lien TWINT Pro | en cours |
 | Lot 3 | La nouvelle carte et ses lieux | à faire |
 
 fit-app est partagée avec les amis du propriétaire, qui donnent leurs avis par WhatsApp. Elle ne reçoit plus que ce qu'il demande (dernière version : 0.17.0). Pour reprendre une correction ici : fusionner `main` de fit-app dans une branche, puis fusionner la pull request avec un commit de fusion, pas en « squash », pour garder les deux historiques reliés.
@@ -222,7 +222,12 @@ Lot « Sur mesure » (plan validé le 29 décembre 2026) :
 - G et H : ne jamais donner les gênes au coach sans un accord à part.
 - Changer d'adresse, c'est une nouvelle app pour le téléphone : les données et la connexion ne suivent pas. Le passage se fait par fichier ou par la synchronisation.
 - Adresse `fit.chelmu.ch` (29 décembre 2026) : « Custom domain » dans GitHub (Settings, Pages) et un CNAME `fit` vers `chelmuadrian-cloud.github.io` chez Infomaniak. GitHub renvoie l'ancienne adresse vers la nouvelle, liens d'invitation compris. Si le site GitHub Pages est un jour arrêté, enlever aussi le CNAME : sinon, quelqu'un d'autre pourrait se servir de l'adresse.
-- Essai de la clé d'accès (version 2.34.0) : un panneau dans Compte, avec ou sans compte, pour savoir si le visage ou l'empreinte marche aussi dans l'app installée sur iPhone. Rien ne part et rien ne s'écrit dans les données (un test le vérifie) ; le compte ne change pas. Il montre le début du numéro de la clé : le même à la création et ensuite, c'est la même clé. Une seule personne fictive : refaire la clé remplace la précédente. À retirer après l'essai : `src/compte/essai-cle.ts` et son test, `src/ecrans/EssaiCle.tsx`, deux lignes et un panneau dans `Compte.tsx`, trois lignes à la fin de `style.css`. Les clés sont liées à `fit.chelmu.ch` : une autre adresse demanderait d'en refaire.
+- Décidé avec le propriétaire (29 décembre 2026) : l'app est libre et entière sans compte ; « Ma ville » et la synchronisation demandent un compte ; un compte se crée seulement avec une invitation, une par personne. Un compte sans invitation est dans les idées, pas pour maintenant.
+- Clé d'accès (version 2.35.0) : « Me connecter » dans Compte, avec l'empreinte, le visage ou le code du téléphone. Le téléphone garde la clé et signe une question du serveur ; le serveur n'a que la partie publique, vérifie l'adresse, la personne reconnue et la signature, et efface la question avant de vérifier. Dix clés au plus par compte, dix échecs par heure et par réseau. À la création, aucune signature n'est vérifiée : le jeton du compte suffit.
+- À l'inscription, la personne choisit son surnom, puis l'app propose la clé. Le code de secours est toujours créé en même temps : si la clé est refusée, il est là ; sinon il reste « À garder » dans Compte, « Connexion », sans insister. Un nouveau code déconnecte les autres téléphones mais n'enlève pas les clés : elles s'enlèvent une par une au même endroit.
+- Code de secours (demande du propriétaire) : l'écran dit de faire une capture, avec « Fit App, code de secours » et la date dessus. Le serveur retient le jour où la personne a dit l'avoir gardé (`note_le`) ; plus tard, l'app dit de chercher dans les captures de ce jour-là. Pas d'autre avertissement.
+- « Tes données » parle de la clé ; `ACCORD` reste à 3 : elle ne part que si la personne la crée.
+- Essai de la clé d'accès (version 2.34.0) : un panneau dans Compte, avec ou sans compte, pour savoir si le visage ou l'empreinte marche aussi dans l'app installée sur iPhone. Rien ne part et rien ne s'écrit dans les données (un test le vérifie) ; le compte ne change pas. Il montre le début du numéro de la clé : le même à la création et ensuite, c'est la même clé. Une seule personne fictive : refaire la clé remplace la précédente. À retirer après l'essai : `src/compte/essai-cle.ts` et son test, `src/ecrans/EssaiCle.tsx`, deux lignes et un panneau dans `Compte.tsx` (`moi/compte/essai`), trois lignes à la fin de `style.css`. Les clés sont liées à `fit.chelmu.ch` : une autre adresse demanderait d'en refaire.
 - L'app installée depuis l'ancienne adresse s'ouvre encore hors ligne, avec ses données, mais ne reçoit plus de mises à jour. Le serveur l'accepte encore (`ORIGINES`) : elle peut finir d'envoyer ses séances. Passage essayé en entier avec le vrai serveur local : par fichier puis « Réunir », ou par le code de secours seul, sans perte ni doublon. Seules les gênes demandent le fichier, car elles ne vont jamais sur le serveur.
 
 ## Étapes de fit-app (version 1)
@@ -347,8 +352,10 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - 29 décembre 2026 : lot 2, l'adresse https://fit.chelmu.ch, version 2.33.0.
 - 29 décembre 2026 : icônes jaunes après un rechargement, vues par le propriétaire, version 2.33.1.
 - 29 décembre 2026 : essai de la clé d'accès, version 2.34.0.
+- 29 décembre 2026 : lot 2, la clé d'accès et le code de secours daté, version 2.35.0, migration 0006 du serveur.
 
 ## Idées
+- Un compte sans invitation, avec un bouton pour l'ouvrir ou le fermer dans « Comptes ». Le propriétaire craint les inscriptions en masse : pas pour maintenant. Il faudrait d'abord une page qui dit qui gère les données.
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.
 - Compte à rebours pour un autre événement que Hyrox (semi-marathon, compétition).
 - Expression du visage pendant l'effort.

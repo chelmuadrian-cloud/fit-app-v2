@@ -14,9 +14,9 @@ ${lien}
 • iPhone : dans Safari, bouton Partager, puis « Sur l’écran d’accueil »
 • Android : dans Chrome, menu ⋮, puis « Ajouter à l’écran d’accueil »
 
-3. Ouvre-la depuis ton écran d’accueil. Touche « J’ai un code », puis « J’ai une invitation ».
+3. Ouvre-la depuis ton écran d’accueil. Touche « J’ai un compte ou un code », puis « J’ai une invitation ».
 
-4. Tape ton code, ou colle ce message en entier :
+4. Tape ton code, ou colle ce message en entier, puis choisis ton surnom :
 ${ecrireCode(code)}
 
 Il sert une seule fois, dans les 14 jours.

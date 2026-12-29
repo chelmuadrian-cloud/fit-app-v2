@@ -142,7 +142,7 @@ function Effacer({ d, connexion, effacer, dire }: { d: Donnees; connexion: Conne
       <p className="attention">Profil, programmes, {n ? `${n} séance${n > 1 ? 's' : ''}` : 'séances'}, points et trophées. Impossible de revenir en arrière.</p>
       {ranges.length > 0 && <p className="attention">Aussi ce qui est rangé ici : {ranges.join(', ')}.</p>}
       {connexion && <p className="petit-texte">Ce téléphone sera déconnecté. Ton compte et ce qui est déjà envoyé restent : pour les supprimer, va dans Compte.</p>}
-      {connexion?.aNoter && <a className="secondaire" href="#/moi/compte/code">Noter d’abord mon code de secours</a>}
+      {connexion?.aNoter && !connexion.compte.cle && <a className="secondaire" href="#/moi/compte/connexion/code">Garder d’abord mon code de secours</a>}
       <p role="alert" className="erreur">{erreur}</p>
       {d.profil && <button className="secondaire" onClick={() => void donnerFichier(d).then((x) => x && dire(x))}>Sauvegarder d’abord</button>}
     </Feuille>

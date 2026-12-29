@@ -29,6 +29,14 @@ export function trouverCode(texte: string, genre: Genre): string | null {
   return l.length === 1 ? lireCode(l[0], genre) : null
 }
 
+/* ---- Des octets en texte, pour les clés d'accès ---- */
+export const enBase64url = (x: Uint8Array): string => btoa(Array.from(x, (o) => String.fromCharCode(o)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+/** null si ce n'en est pas. */
+export function deBase64url(x: string): Uint8Array<ArrayBuffer> | null {
+  if (!/^[\w-]*$/.test(x) || x.length % 4 === 1) return null
+  return Uint8Array.from(atob(x.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
+}
+
 /** Le texte « Tes données » que la personne a accepté. À augmenter si ce texte change vraiment. */
 export const ACCORD = 3
 /** À partir de ce texte, la personne accepte que ses séances aillent sur le serveur. */

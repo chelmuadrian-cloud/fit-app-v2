@@ -5,6 +5,7 @@
 import { ACCORD_AMIS, ACCORD_SYNCHRO, lireCode, SURNOM_MAX, type Genre } from '../../src/compte/codes.ts'
 import { annulerMonInvitation, bravo, cacher, effacerCercle, inviterAmi, lier, lireCercle, montrer as montrerVitrine, nettoyerCercle, rejoindre, retirer } from './cercle.ts'
 import { compterAvis, effacerAvis, envoyerAvis, lireLesAvis, marquerLus, mesAvis, supprimerAvis, traiterAvis } from './avis.ts'
+import { ajouterCle, connexionCle, effacerCles, enleverCle, lireCles, mesCles, nettoyerDefis, noterSecours, poserDefi } from './cles.ts'
 import { enleverSoutien, lireSoutien, poserSoutien } from './soutien.ts'
 import { envoyer, lireFiches, lireVersions, changerCorps, FICHES_CORPS_MAX, VERSIONS_JOURS } from './fiches.ts'
 
@@ -16,7 +17,7 @@ export type Base = { prepare: (sql: string) => Demande; batch: <T>(l: Demande[])
 export type Env = { BASE: Base; ORIGINES: string; CODE_ADMIN?: string }
 
 const MINUTE = 60_000, HEURE = 60 * MINUTE, JOUR = 24 * HEURE
-export const DUREES = { jeton: HEURE, appareil: 60 * JOUR, invitation: 14 * JOUR, essais: HEURE }
+export const DUREES = { jeton: HEURE, appareil: 60 * JOUR, invitation: 14 * JOUR, essais: HEURE, defi: 10 * MINUTE }
 export const ESSAIS_MAX = 10
 const CORPS_MAX = 4096
 const UUID = '([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})'
@@ -27,7 +28,7 @@ export class Refus extends Error {
 
 /* ---- Empreintes et jetons ---- */
 /** Les codes et les jetons sont tirés au hasard et assez longs : SHA-256 suffit, sans calcul lent. Le genre évite de prendre l'un pour l'autre. */
-export async function empreinte(genre: Genre | 'jeton' | 'renouvellement' | 'reseau', x: string): Promise<string> {
+export async function empreinte(genre: Genre | 'jeton' | 'renouvellement' | 'reseau' | 'defi', x: string): Promise<string> {
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${genre}:${x}`)))
   return Array.from(h, (o) => o.toString(16).padStart(2, '0')).join('')
 }
@@ -85,14 +86,17 @@ export const code = (x: unknown, genre: Genre): string => {
   if (!c) throw new Refus(400, 'invalide')
   return c
 }
-type Compte = { id: string; surnom: string; admin: number; accord: number; corps: number }
-const montrer = (c: Compte) => ({ id: c.id, surnom: c.surnom, admin: !!c.admin, accord: c.accord, corps: !!c.corps })
+type Compte = { id: string; surnom: string; admin: number; accord: number; corps: number; cles: number }
+const COMPTE = 'c.id, c.surnom, c.admin, c.accord, c.corps, (SELECT COUNT(*) FROM cles k WHERE k.compte = c.id) AS cles'
+const montrer = (c: Compte) => ({ id: c.id, surnom: c.surnom, admin: !!c.admin, accord: c.accord, corps: !!c.corps, cle: c.cles > 0 })
 
 /* ---- Entrer ---- */
 async function inscription(c: Contexte) {
   const { base, t, env } = c
   const invitation = await empreinte('invitation', code(c.corps.invitation, 'invitation'))
   const secours = await empreinte('secours', code(c.corps.secours, 'secours'))
+  // la personne choisit son surnom ; une app d'avant ne l'envoie pas, on prend celui de l'invitation
+  const surnom = c.corps.surnom === undefined ? null : lireSurnom(c.corps.surnom)
   const accord = c.corps.accord
   if (!Number.isInteger(accord) || (accord as number) < 1) throw new Refus(400, 'invalide')
   const id = crypto.randomUUID(), appareil = crypto.randomUUID(), j = await nouveauxJetons(t, appareil)
@@ -102,32 +106,35 @@ async function inscription(c: Contexte) {
     const r = await base.batch<Compte>([
       ...(admin && (await empreinte('invitation', admin)) === invitation ? [base.prepare(`INSERT INTO invitations (id, empreinte, surnom, admin, cree_le, expire_le)
         SELECT ?, ?, 'Moi', 1, ?, ? WHERE NOT EXISTS (SELECT 1 FROM comptes WHERE admin = 1)`).bind(crypto.randomUUID(), invitation, t, t + MINUTE)] : []),
-      base.prepare('INSERT INTO comptes (id, surnom, admin, cree_le, accord, accord_le) SELECT ?, surnom, admin, ?, ?, ? FROM invitations WHERE empreinte = ? AND expire_le > ?').bind(id, t, accord, t, invitation, t),
+      base.prepare('INSERT INTO comptes (id, surnom, admin, cree_le, accord, accord_le) SELECT ?, COALESCE(?, surnom), admin, ?, ?, ? FROM invitations WHERE empreinte = ? AND expire_le > ?').bind(id, surnom, t, accord, t, invitation, t),
       // invité par quelqu'un : les deux deviennent amis
       ...lier(base, invitation, id, t),
       base.prepare('DELETE FROM invitations WHERE empreinte = ?').bind(invitation),
       base.prepare("INSERT INTO acces (id, compte, genre, empreinte, cree_le) SELECT ?, id, 'secours', ?, ? FROM comptes WHERE id = ?").bind(crypto.randomUUID(), secours, t, id),
       base.prepare('INSERT INTO appareils (id, compte, jeton, jeton_fin, renouvellement, cree_le, renouvele_le, expire_le) SELECT ?, id, ?, ?, ?, ?, ?, ? FROM comptes WHERE id = ?')
         .bind(appareil, j.e.jeton, t + DUREES.jeton, j.e.renouvellement, t, t, t + DUREES.appareil, id),
-      base.prepare('SELECT id, surnom, admin, accord, corps FROM comptes WHERE id = ?').bind(id),
+      base.prepare(`SELECT ${COMPTE} FROM comptes c WHERE c.id = ?`).bind(id),
     ])
     const cree = r.at(-1)!.results[0]
     return cree ? { compte: montrer(cree), ...j.rendre } : null
   })
 }
 
-async function connexion(c: Contexte) {
-  const { base, t } = c
-  const secours = await empreinte('secours', code(c.corps.secours, 'secours'))
+/** Un nouveau téléphone sur ce compte. À n'appeler qu'une fois la personne reconnue. */
+export async function ouvrir(base: Base, compte: string, t: number) {
   const id = crypto.randomUUID(), j = await nouveauxJetons(t, id)
+  const [, r] = await base.batch<Compte>([
+    base.prepare('INSERT INTO appareils (id, compte, jeton, jeton_fin, renouvellement, cree_le, renouvele_le, expire_le) SELECT ?, id, ?, ?, ?, ?, ?, ? FROM comptes WHERE id = ?')
+      .bind(id, j.e.jeton, t + DUREES.jeton, j.e.renouvellement, t, t, t + DUREES.appareil, compte),
+    base.prepare(`SELECT ${COMPTE} FROM comptes c WHERE c.id = ?`).bind(compte),
+  ])
+  return r.results[0] ? { compte: montrer(r.results[0]), ...j.rendre } : null
+}
+async function connexion(c: Contexte) {
+  const secours = await empreinte('secours', code(c.corps.secours, 'secours'))
   return essayer(c, async () => {
-    const r = await base.batch<Compte>([
-      base.prepare("INSERT INTO appareils (id, compte, jeton, jeton_fin, renouvellement, cree_le, renouvele_le, expire_le) SELECT ?, compte, ?, ?, ?, ?, ?, ? FROM acces WHERE genre = 'secours' AND empreinte = ?")
-        .bind(id, j.e.jeton, t + DUREES.jeton, j.e.renouvellement, t, t, t + DUREES.appareil, secours),
-      base.prepare('SELECT c.id, c.surnom, c.admin, c.accord, c.corps FROM appareils a JOIN comptes c ON c.id = a.compte WHERE a.id = ?').bind(id),
-    ])
-    const compte = r[1].results[0]
-    return compte ? { compte: montrer(compte), ...j.rendre } : null
+    const a = await c.base.prepare("SELECT compte FROM acces WHERE genre = 'secours' AND empreinte = ?").bind(secours).first<{ compte: string }>()
+    return a && ouvrir(c.base, a.compte, c.t)
   })
 }
 
@@ -147,7 +154,7 @@ async function renouveler({ base, t, corps }: Contexte) {
     await base.prepare('DELETE FROM appareils WHERE id = ?').bind(appareil).run()
     throw new Refus(401, 'deconnecte')
   }
-  const compte = await base.prepare('SELECT id, surnom, admin, accord, corps FROM comptes WHERE id = ?').bind(a.compte).first<Compte>()
+  const compte = await base.prepare(`SELECT ${COMPTE} FROM comptes c WHERE c.id = ?`).bind(a.compte).first<Compte>()
   if (!compte) throw new Refus(401, 'deconnecte')
   return { compte: montrer(compte), ...j.rendre }
 }
@@ -162,22 +169,25 @@ async function deconnexion({ base, corps }: Contexte) {
 /* ---- Son propre compte : toujours celui du jeton, jamais un identifiant reçu ---- */
 type Fiche = Compte & { cree_le: number; accord_le: number }
 async function exporter({ base, qui }: Contexte) {
-  const [c, a, v] = await base.batch<unknown>([
-    base.prepare('SELECT id, surnom, admin, corps, cree_le, accord, accord_le FROM comptes WHERE id = ?').bind(qui.compte),
+  const [c, a, v, k] = await base.batch<unknown>([
+    base.prepare(`SELECT ${COMPTE}, c.cree_le, c.accord_le FROM comptes c WHERE c.id = ?`).bind(qui.compte),
     base.prepare('SELECT id, cree_le, renouvele_le, expire_le FROM appareils WHERE compte = ? ORDER BY cree_le').bind(qui.compte),
     mesAvis(base, qui.compte),
+    mesCles(base, qui.compte),
   ])
   const f = c.results[0] as Fiche
   const l = a.results as { id: string; cree_le: number; renouvele_le: number; expire_le: number }[]
   return {
     compte: { ...montrer(f), creeLe: f.cree_le, accord: { version: f.accord, le: f.accord_le } },
     appareils: l.map((x) => ({ celuiCi: x.id === qui.id, creeLe: x.cree_le, dernierRenouvellement: x.renouvele_le, expireLe: x.expire_le })),
+    cles: k.results,
     avis: v.results,
   }
 }
 const effacerCompte = (base: Base, id: string) => [
   ...effacerCercle(base, id),
   effacerAvis(base, id),
+  effacerCles(base, id),
   base.prepare('DELETE FROM versions WHERE compte = ?').bind(id),
   base.prepare('DELETE FROM fiches WHERE compte = ?').bind(id),
   base.prepare('DELETE FROM appareils WHERE compte = ?').bind(id),
@@ -263,11 +273,17 @@ export const ROUTES: Route[] = [
   { methode: 'GET', chemin: '/v1/etat', qui: 'tous', faire: async () => ({ ok: true }) },
   { methode: 'POST', chemin: '/v1/inscription', qui: 'tous', faire: inscription },
   { methode: 'POST', chemin: '/v1/connexion', qui: 'tous', faire: connexion },
+  { methode: 'POST', chemin: '/v1/connexion/defi', qui: 'tous', faire: poserDefi },
+  { methode: 'POST', chemin: '/v1/connexion/cle', qui: 'tous', faire: connexionCle, max: 8192 },
   { methode: 'POST', chemin: '/v1/renouveler', qui: 'tous', faire: renouveler },
   { methode: 'POST', chemin: '/v1/deconnexion', qui: 'tous', faire: deconnexion },
   { methode: 'GET', chemin: '/v1/compte', qui: 'compte', faire: exporter },
   { methode: 'DELETE', chemin: '/v1/compte', qui: 'compte', faire: supprimer },
   { methode: 'POST', chemin: '/v1/compte/secours', qui: 'compte', faire: secours },
+  { methode: 'POST', chemin: '/v1/compte/secours/note', qui: 'compte', faire: noterSecours },
+  { methode: 'GET', chemin: '/v1/cles', qui: 'compte', faire: lireCles },
+  { methode: 'POST', chemin: '/v1/cles', qui: 'compte', faire: ajouterCle },
+  { methode: 'DELETE', chemin: '/v1/cles/:id', qui: 'compte', faire: enleverCle },
   { methode: 'POST', chemin: '/v1/compte/surnom', qui: 'compte', faire: changerSurnom },
   { methode: 'POST', chemin: '/v1/compte/accord', qui: 'compte', faire: accorder },
   { methode: 'POST', chemin: '/v1/compte/corps', qui: 'compte', faire: changerCorps, synchro: true },
@@ -342,7 +358,7 @@ export default {
       return rendre(500, { erreur: 'panne' })
     }
   },
-  /** Chaque nuit : essais, invitations et appareils expirés, et ce qui a été supprimé il y a plus de 30 jours. */
+  /** Chaque nuit : essais, invitations, questions et appareils expirés, et ce qui a été supprimé il y a plus de 30 jours. */
   async scheduled(_: unknown, env: Env): Promise<void> {
     const t = Date.now()
     await env.BASE.batch([
@@ -351,6 +367,7 @@ export default {
       env.BASE.prepare('DELETE FROM appareils WHERE expire_le <= ?').bind(t),
       env.BASE.prepare('DELETE FROM versions WHERE garde_le <= ?').bind(t - VERSIONS_JOURS * JOUR),
       nettoyerCercle(env.BASE, t),
+      nettoyerDefis(env.BASE, t),
     ])
   },
 }

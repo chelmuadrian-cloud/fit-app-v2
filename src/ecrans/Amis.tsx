@@ -103,9 +103,9 @@ export function MesAmis({ d, page, titre }: { d: Donnees; page: string[]; titre:
 /** On entre par l'invitation de quelqu'un : la ville reste entre amis. */
 const SansCompte = ({ coupe }: { coupe: boolean }) => (
   <Feuille titre="Retrouver des personnes" bouton="Fermer" fermer={ICI} pied={<a className="principal" href="#/moi/compte/invitation">J’ai une invitation</a>}>
-    {coupe && <p className="attention">Ce téléphone a été déconnecté. Entre ton code de secours pour revenir.</p>}
+    {coupe && <p className="attention">Ce téléphone a été déconnecté. Reconnecte-toi pour revenir.</p>}
     <p>Les personnes que tu connais apparaissent dans ta ville, là où elles se sont entraînées. Il faut un compte : gratuit, sans adresse ni mot de passe.</p>
-    <ul className="liste"><Ligne nom="J’ai un code de secours" vers="moi/compte/secours" /></ul>
+    <ul className="liste"><Ligne nom="J’ai déjà un compte" vers="moi/compte" /></ul>
     <p className="petit-texte">Pas d’invitation ? Une personne qui a un compte peut t’en envoyer une. Sans compte, tout le reste marche.</p>
   </Feuille>
 )

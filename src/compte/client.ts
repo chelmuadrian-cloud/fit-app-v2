@@ -12,8 +12,8 @@ import { ACCORD, nouveauCode } from './codes'
 /** L'adresse du serveur. Vide, l'app ne montre aucun compte : c'est le cas de la version d'essai. VITE_SERVEUR sert aux tests. */
 export const SERVEUR: string = import.meta.env.VITE_SERVEUR ?? (ESSAI ? '' : 'https://fit-app-v2.fit-app-on.workers.dev')
 
-/** accord : la version de « Tes données » acceptée. corps : l'âge, la taille et le poids partent aussi. */
-export type Compte = { id: string; surnom: string; admin: boolean; accord?: number; corps?: boolean }
+/** accord : la version de « Tes données » acceptée. corps : l'âge, la taille et le poids partent aussi. cle : au moins une clé d'accès ouvre ce compte. */
+export type Compte = { id: string; surnom: string; admin: boolean; accord?: number; corps?: boolean; cle?: boolean }
 /**
  * Ce que ce téléphone garde du compte.
  * aNoter : le code de secours, jusqu'à ce que la personne dise l'avoir noté. aEnvoyer : un nouveau code dont le serveur n'a pas confirmé la réception.
@@ -22,6 +22,7 @@ export type Connexion = { compte: Compte; jeton: string; renouvellement: string;
 type Recu = { compte: Compte; jeton: string; renouvellement: string; fin: number }
 
 export type Raison = 'reseau' | 'code-inconnu' | 'trop-d-essais' | 'deconnecte' | 'acces-expire' | 'autre-compte' | 'accord' | 'complet' | 'trop-d-avis' | 'invalide' | 'panne'
+  | 'cle-inconnue' | 'defi-expire' | 'trop-de-cles' | 'cle-annulee' | 'cle-deja' | 'cle-impossible'
 export class Echec extends Error {
   constructor(readonly raison: Raison) { super(raison) }
 }
@@ -29,7 +30,7 @@ export const MESSAGES: Record<Raison, string> = {
   reseau: 'Pas de réseau. Réessaie plus tard.',
   'code-inconnu': 'Ce code ne marche pas. Vérifie-le, ou demande-en un autre.',
   'trop-d-essais': 'Trop d’essais. Réessaie dans une heure.',
-  deconnecte: 'Ce téléphone est déconnecté. Entre ton code de secours.',
+  deconnecte: 'Ce téléphone est déconnecté. Reconnecte-toi dans Compte.',
   'acces-expire': 'Le serveur a un problème. Réessaie plus tard.',
   'autre-compte': 'Ce téléphone a changé de compte. Réessaie.',
   accord: 'Accepte d’abord le texte « Tes données ».',
@@ -37,6 +38,12 @@ export const MESSAGES: Record<Raison, string> = {
   'trop-d-avis': 'Cinq avis par jour, c’est le maximum. Celui-ci partira demain.',
   invalide: 'Le serveur n’a pas compris. Mets l’app à jour, puis réessaie.',
   panne: 'Le serveur a un problème. Réessaie plus tard.',
+  'cle-inconnue': 'Cette clé n’ouvre aucun compte. Essaie avec ton code de secours.',
+  'defi-expire': 'Trop long. Réessaie.',
+  'trop-de-cles': 'Tu as déjà dix clés. Enlèves-en une.',
+  'cle-annulee': 'Annulé, ou aucune clé sur ce téléphone.',
+  'cle-deja': 'Ce téléphone a déjà une clé pour ton compte.',
+  'cle-impossible': 'Ce téléphone ne sait pas garder de clé. Ton code de secours suffit.',
 }
 export const raison = (e: unknown): Raison => (e instanceof Echec ? e.raison : 'panne')
 
@@ -127,12 +134,12 @@ async function avecCompte<T = object>(methode: string, chemin: string, corps?: o
 
 /* ---- Entrer ---- */
 /** Le code de secours est fabriqué ici et gardé avant l'envoi : si la réponse se perd, la même invitation retrouve le compte déjà créé. */
-export const inscrire = (invitation: string): Promise<void> => seul(async () => {
+export const inscrire = (invitation: string, surnom?: string): Promise<void> => seul(async () => {
   const avant = (await lireCle(ATTENTE)) as { invitation: string; secours: string } | undefined
   const repris = avant?.invitation === invitation
   const secours = repris ? avant.secours : nouveauCode('secours')
   if (!repris) await ecrireCle(ATTENTE, { invitation, secours })
-  const recu = await appeler<Recu>('POST', '/v1/inscription', { invitation, secours, accord: ACCORD })
+  const recu = await appeler<Recu>('POST', '/v1/inscription', { invitation, secours, accord: ACCORD, ...(surnom && { surnom }) })
     .catch((e) => { if (repris && raison(e) === 'code-inconnu') return appeler<Recu>('POST', '/v1/connexion', { secours }); throw e })
   await garder({ ...depuis(recu), aNoter: secours })
   await ecrireCle(ATTENTE, null)
@@ -141,14 +148,23 @@ export const connecter = (secours: string): Promise<void> => seul(async () => {
   await garder(depuis(await appeler<Recu>('POST', '/v1/connexion', { secours })))
   await ecrireCle(ATTENTE, null)
 })
+/** Ce que la clé doit signer, choisi par le serveur. */
+export const poserDefi = async () => (await appeler<{ defi: string }>('POST', '/v1/connexion/defi', {})).defi
+export const connecterCle = (signe: { cle: string; client: string; donnees: string; signature: string }): Promise<void> => seul(async () => {
+  await garder(depuis(await appeler<Recu>('POST', '/v1/connexion/cle', signe)))
+  await ecrireCle(ATTENTE, null)
+})
 
 /* ---- Son compte ---- */
 const noter = (x: Partial<Connexion>) => seul(async () => {
   const c = await lire()
   if (c) await garder({ ...c, ...x })
 })
-/** Le code est noté : le téléphone l'oublie. */
-export const codeNote = () => noter({ aNoter: undefined })
+/** Le code est gardé : le téléphone l'oublie. Le serveur retient le jour, pour aider à retrouver la capture d'écran ; sans réseau, tant pis. */
+export async function codeNote(): Promise<void> {
+  await noter({ aNoter: undefined })
+  void avecCompte('POST', '/v1/compte/secours/note', {}).catch(() => {})
+}
 /** Annule l'ancien code et déconnecte les autres téléphones. Le même code repart tant que le serveur n'a pas répondu. */
 export async function nouveauSecours(): Promise<void> {
   const secours = (await lire())?.aEnvoyer ?? nouveauCode('secours')
@@ -202,6 +218,21 @@ export async function changerCorps(id: string, oui: boolean): Promise<void> {
 }
 export async function changerSurnom(id: string, surnom: string): Promise<void> {
   await noterCompte(id, await avecCompte<{ surnom: string }>('POST', '/v1/compte/surnom', { surnom }, id))
+}
+/* ---- Ses clés d'accès ---- */
+export type Cles = { cles: { id: string; cle: string; creeLe: number; vueLe: number }[]; secours: { creeLe: number; noteLe: number | null } | null }
+export async function lireCles(id: string): Promise<Cles> {
+  const x = await avecCompte<Cles>('GET', '/v1/cles', undefined, id)
+  await noterCompte(id, { cle: x.cles.length > 0 })
+  return x
+}
+export async function ajouterCle(id: string, x: { cle: string; publique: string; algo: number }): Promise<void> {
+  await avecCompte('POST', '/v1/cles', x, id)
+  await noterCompte(id, { cle: true })
+}
+export async function enleverCle(id: string, cle: string): Promise<void> {
+  const { reste } = await avecCompte<{ reste: number }>('DELETE', `/v1/cles/${cle}`, undefined, id)
+  await noterCompte(id, { cle: reste > 0 })
 }
 /** Un autre téléphone du même compte a changé ce choix. */
 export const noterCorps = (id: string, corps: boolean) => noterCompte(id, { corps })

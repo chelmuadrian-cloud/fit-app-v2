@@ -11,7 +11,7 @@ describe('le message d’invitation', () => {
   it('dit quoi faire, avec le lien et le code, et rien de personnel', () => {
     const code = nouveauCode('invitation'), t = texteInvitation(code, LIEN)
     expect(t.split('\n')).toEqual(expect.arrayContaining([LIEN, ecrireCode(code)]))
-    for (const x of ['Safari', 'Chrome', '« J’ai un code »', '« J’ai une invitation »', 'une seule fois', '« Restaurer »']) expect(t).toContain(x)
+    for (const x of ['Safari', 'Chrome', '« J’ai un compte ou un code »', '« J’ai une invitation »', 'une seule fois', '« Restaurer »']) expect(t).toContain(x)
     expect(t.length).toBeLessThan(900)
   })
   it('collé en entier, l’app y retrouve le code, et seulement ce genre de code', () => {
