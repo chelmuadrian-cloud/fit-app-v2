@@ -818,6 +818,12 @@ small > .marque .icone { margin: 0 4px 0 2px; vertical-align: -2px; }
 .marque { display: flex; align-items: center; gap: 5px; color: var(--jaune); font-weight: 600; }
 .marque .icone { flex: none; width: 15px; height: 15px; }
 
+/* ---- Les avis ---- */
+.avis-recu b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-weight: 600; }
+.avis-recu small em { margin-right: 7px; padding: 1px 8px; border-radius: 9px; background: var(--jaune); color: var(--profond); font-size: 13px; font-weight: 650; }
+.avis-recu.traite b { color: var(--doux); font-weight: 500; }
+.texte-avis { white-space: pre-wrap; overflow-wrap: anywhere; }
+
 /* ---- Compte ---- */
 .code-affiche.long { grid-template-columns: repeat(3, 1fr); }
 textarea.code { display: block; resize: none; padding: 11px 14px; line-height: 1.4; }

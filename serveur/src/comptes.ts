@@ -4,6 +4,7 @@
  */
 import { ACCORD_AMIS, ACCORD_SYNCHRO, lireCode, SURNOM_MAX, type Genre } from '../../src/compte/codes.ts'
 import { annulerMonInvitation, bravo, cacher, effacerCercle, inviterAmi, lier, lireCercle, montrer as montrerVitrine, nettoyerCercle, rejoindre, retirer } from './cercle.ts'
+import { compterAvis, effacerAvis, envoyerAvis, lireLesAvis, marquerLus, mesAvis, supprimerAvis, traiterAvis } from './avis.ts'
 import { enleverSoutien, lireSoutien, poserSoutien } from './soutien.ts'
 import { envoyer, lireFiches, lireVersions, changerCorps, FICHES_CORPS_MAX, VERSIONS_JOURS } from './fiches.ts'
 
@@ -161,19 +162,22 @@ async function deconnexion({ base, corps }: Contexte) {
 /* ---- Son propre compte : toujours celui du jeton, jamais un identifiant reçu ---- */
 type Fiche = Compte & { cree_le: number; accord_le: number }
 async function exporter({ base, qui }: Contexte) {
-  const [c, a] = await base.batch<unknown>([
+  const [c, a, v] = await base.batch<unknown>([
     base.prepare('SELECT id, surnom, admin, corps, cree_le, accord, accord_le FROM comptes WHERE id = ?').bind(qui.compte),
     base.prepare('SELECT id, cree_le, renouvele_le, expire_le FROM appareils WHERE compte = ? ORDER BY cree_le').bind(qui.compte),
+    mesAvis(base, qui.compte),
   ])
   const f = c.results[0] as Fiche
   const l = a.results as { id: string; cree_le: number; renouvele_le: number; expire_le: number }[]
   return {
     compte: { ...montrer(f), creeLe: f.cree_le, accord: { version: f.accord, le: f.accord_le } },
     appareils: l.map((x) => ({ celuiCi: x.id === qui.id, creeLe: x.cree_le, dernierRenouvellement: x.renouvele_le, expireLe: x.expire_le })),
+    avis: v.results,
   }
 }
 const effacerCompte = (base: Base, id: string) => [
   ...effacerCercle(base, id),
+  effacerAvis(base, id),
   base.prepare('DELETE FROM versions WHERE compte = ?').bind(id),
   base.prepare('DELETE FROM fiches WHERE compte = ?').bind(id),
   base.prepare('DELETE FROM appareils WHERE compte = ?').bind(id),
@@ -281,6 +285,12 @@ export const ROUTES: Route[] = [
   { methode: 'GET', chemin: '/v1/soutien', qui: 'compte', faire: lireSoutien },
   { methode: 'POST', chemin: '/v1/soutien', qui: 'admin', faire: poserSoutien },
   { methode: 'DELETE', chemin: '/v1/soutien', qui: 'admin', faire: enleverSoutien },
+  { methode: 'POST', chemin: '/v1/avis', qui: 'compte', faire: envoyerAvis, max: 8192 },
+  { methode: 'GET', chemin: '/v1/avis', qui: 'admin', faire: lireLesAvis },
+  { methode: 'GET', chemin: '/v1/avis/nouveaux', qui: 'admin', faire: compterAvis },
+  { methode: 'POST', chemin: '/v1/avis/lus', qui: 'admin', faire: marquerLus, max: 25_000 },
+  { methode: 'POST', chemin: '/v1/avis/:id', qui: 'admin', faire: traiterAvis },
+  { methode: 'DELETE', chemin: '/v1/avis/:id', qui: 'admin', faire: supprimerAvis },
   { methode: 'GET', chemin: '/v1/amis', qui: 'admin', faire: amis },
   { methode: 'POST', chemin: '/v1/amis/invitations', qui: 'admin', faire: inviter },
   { methode: 'DELETE', chemin: '/v1/amis/invitations/:id', qui: 'admin', faire: annulerInvitation },

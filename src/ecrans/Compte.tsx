@@ -5,6 +5,7 @@ import {
 } from '../compte/client'
 import { ACCORD_SYNCHRO, ecrireCode, lireCode, LONGUEUR, nettoyer, nouveauCode, SURNOM_MAX, trouverCode, type Genre } from '../compte/codes'
 import { adresse, texteInvitation, texteSecours } from '../compte/invitation'
+import { oublierAvis } from '../compte/mes-avis'
 import type { Donnees } from '../donnees/base'
 import { dateCourte } from '../donnees/progres'
 import type { Programme } from '../donnees/programme'
@@ -17,6 +18,7 @@ import { canon, enFiches, genreDe, lireFiche } from '../synchro/fiches'
 import { activer, changerCorps, changerSurnom, choisir, maintenant, remettre, supprimerCompte, toutLire, useSynchro, type Etat } from '../synchro/moteur'
 import { effacerTiroir, lireTiroir, lireTiroirs, type Range } from '../synchro/stock'
 import { Case, Ecran, Feuille, Icone, Ligne, Vide } from './Cadre'
+import { LesAvis, LigneAvis } from './Retours'
 
 const ICI = 'moi/compte'
 
@@ -44,6 +46,7 @@ export const Erreur = ({ children }: { children: string }) => <p role="alert" cl
 export function Compte({ d, page, dire }: { d: Donnees; page: string[]; dire: (texte: string) => void }) {
   const c = useConnexion(), etat = useSynchro(), ranges = useRanges(etat)
   if (c?.compte.admin && page[0] === 'amis') return <EcranAmis page={page.slice(1)} />
+  if (c?.compte.admin && page[0] === 'avis') return <LesAvis page={page.slice(1)} dire={dire} />
   if (c && page[0] === 'recuperer') return <Recuperer c={c} d={d} page={page.slice(1)} dire={dire} />
   if (page[0] === 'range') return <Ranges l={ranges.l} relire={ranges.relire} page={page.slice(1)} dire={dire} />
   return (
@@ -96,6 +99,7 @@ function Connecte({ c, etat, ranges }: { c: Connexion; etat: Etat; ranges: numbe
         <Ligne nom="Surnom" valeur={c.compte.surnom} vers={`${ICI}/surnom`} />
         <Ligne nom="Code de secours" valeur={c.aNoter ? 'À noter' : c.aEnvoyer ? 'À confirmer' : undefined} vers={`${ICI}/code`} />
         {c.compte.admin && <Ligne nom="Comptes" vers={`${ICI}/amis`} />}
+        {c.compte.admin && <LigneAvis />}
       </ul>
       <ul className="liste">
         {!arrete && etat.quoi !== 'eteint' && (
@@ -375,7 +379,7 @@ function Quitter({ c }: { c: Connexion }) {
 function Supprimer({ c }: { c: Connexion }) {
   const { occupe, erreur, faire } = useDemande()
   return (
-    <Feuille titre="Supprimer mon compte ?" bouton="Annuler" fermer={ICI} pied={<button className="principal rouge" disabled={occupe} onClick={() => void faire(() => supprimerCompte(c.compte.id), () => retour(ICI))}>Supprimer</button>}>
+    <Feuille titre="Supprimer mon compte ?" bouton="Annuler" fermer={ICI} pied={<button className="principal rouge" disabled={occupe} onClick={() => void faire(() => supprimerCompte(c.compte.id).then(() => oublierAvis(c.compte.id)), () => retour(ICI))}>Supprimer</button>}>
       <p className="attention">Ton compte et toutes ses données partent du serveur. Impossible de revenir en arrière.</p>
       <p className="petit-texte">Ce qui est sur tes téléphones y reste.</p>
       <Erreur>{erreur}</Erreur>
@@ -388,13 +392,14 @@ export function TesDonnees() {
   const p = (titre: string, texte: ReactNode) => <div><h3>{titre}</h3><p>{texte}</p></div>
   return (
     <div className="tes-donnees">
-      {p('Ce qui est gardé', 'Tes séances avec tes notes, programmes, exercices créés, réponses du profil, achats et trophées. Ton surnom, que tu peux changer, les personnes de ta ville, tes bravos, tes dates de création et d’accord, tes téléphones connectés. De tes codes, seulement une empreinte illisible. Ni e-mail, ni nom.')}
+      {p('Ce qui est gardé', 'Tes séances avec tes notes, programmes, exercices créés, réponses du profil, achats et trophées. Ton surnom, que tu peux changer, les personnes de ta ville, tes bravos, les avis que tu envoies, tes dates de création et d’accord, tes téléphones connectés. De tes codes, seulement une empreinte illisible. Ni e-mail, ni nom.')}
       {p('Ta ville', 'Seulement si vous avez dit oui tous les deux. Les personnes de ta ville voient ton surnom, ton personnage, tes trophées (ceux de force aussi) et tes cinq dernières séances : le jour, les exercices et le nombre de séries, ou le sport et sa durée. Jamais l’endroit, les poids d’une séance, tes notes, tes gênes, ton âge ni ton poids. Tu choisis ce que tu montres. Tu peux te cacher ou retirer quelqu’un à tout moment.')}
       {p('Âge, taille et poids', 'Ils restent sur ton téléphone, sauf si tu choisis de les envoyer. Tes gênes et douleurs, elles, ne partent jamais.')}
+      {p('Tes avis', 'Seulement quand tu touches « Envoyer » : ton texte, ton choix, ton surnom, la date et la version de l’app. La personne qui gère l’app les lit. Elle peut en copier le texte, sans ton surnom, dans un outil d’intelligence artificielle pour regrouper les demandes. Ils restent jusqu’à ce qu’elle les supprime, ou que tu supprimes ton compte.')}
       {p('Après un code faux', 'Une empreinte de ton adresse internet, effacée sous deux jours.')}
       {p('Où', 'Chez Cloudflare. La base est dans l’Union européenne ; les demandes passent par leur réseau, qui est mondial.')}
       {p('Pourquoi', 'Retrouver tes séances sur tous tes téléphones, et les personnes que tu connais. Ni publicité, ni statistiques, rien n’est vendu.')}
-      {p('Qui peut voir', 'Toi. Les personnes de ta ville, seulement ce qui est écrit plus haut. La personne qui gère l’app : l’app lui montre ton surnom et ton nombre de téléphones, mais elle peut techniquement lire toute la base, donc tes séances.')}
+      {p('Qui peut voir', 'Toi. Les personnes de ta ville, seulement ce qui est écrit plus haut. La personne qui gère l’app : l’app lui montre ton surnom, ton nombre de téléphones et tes avis, mais elle peut techniquement lire toute la base, donc tes séances.')}
       {p('Ce que tu supprimes', 'Une séance ou un programme supprimé ou remplacé reste récupérable 30 jours, puis s’efface. Un bravo s’efface après deux mois.')}
       {p('Partir', 'Dans Compte, tu peux exporter ou supprimer à tout moment. Tout part aussitôt, sauf l’historique technique de la base, gardé 7 jours.')}
     </div>

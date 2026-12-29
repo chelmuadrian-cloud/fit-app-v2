@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['serveur/**', 'src/compte/codes.ts', 'src/compte/soutien.ts', 'src/amis/vitrine.ts', '.github/workflows/serveur.yml']
+    paths: ['serveur/**', 'src/compte/codes.ts', 'src/compte/soutien.ts', 'src/compte/avis.ts', 'src/amis/vitrine.ts', '.github/workflows/serveur.yml']
 permissions:
   contents: read
 concurrency:

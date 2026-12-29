@@ -23,7 +23,7 @@ const COPIE = 'copie-'
 /** Ne vaut pas la peine d'être rangé s'il n'y a rien d'autre. */
 const SANS_VALEUR = [DEPUIS, FORMAT_VU, 'preferences', 'photo', 'bilan', 'sauts', 'cercle']
 /** Ce qui appartient au téléphone ou à la connexion, pas aux données d'une personne. */
-const AU_TELEPHONE = ['compte', 'compte-attente', 'compte-coupe', QUI]
+const AU_TELEPHONE = ['compte', 'compte-attente', 'compte-coupe', 'avis-attente', QUI]
 const estVersion = (x: Marque | EnAttente): x is EnAttente => x.cle.startsWith('version/')
 export class AutrePersonne extends Error {}
 

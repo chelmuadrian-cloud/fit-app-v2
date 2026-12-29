@@ -6,6 +6,7 @@ import { useSyncExternalStore } from 'react'
 import { ecrireCle, lireCle } from '../donnees/base'
 import { ESSAI, PREFIXE } from '../identite'
 import type { Envoi, Recue, Reponse, VersionPerdue } from '../synchro/stock'
+import type { Avis, AvisRecu } from './avis'
 import { ACCORD, nouveauCode } from './codes'
 
 /** L'adresse du serveur. Vide, l'app ne montre aucun compte : c'est le cas de la version d'essai. VITE_SERVEUR sert aux tests. */
@@ -20,7 +21,7 @@ export type Compte = { id: string; surnom: string; admin: boolean; accord?: numb
 export type Connexion = { compte: Compte; jeton: string; renouvellement: string; fin: number; vuLe: number; aNoter?: string; aEnvoyer?: string }
 type Recu = { compte: Compte; jeton: string; renouvellement: string; fin: number }
 
-export type Raison = 'reseau' | 'code-inconnu' | 'trop-d-essais' | 'deconnecte' | 'acces-expire' | 'autre-compte' | 'accord' | 'complet' | 'panne'
+export type Raison = 'reseau' | 'code-inconnu' | 'trop-d-essais' | 'deconnecte' | 'acces-expire' | 'autre-compte' | 'accord' | 'complet' | 'trop-d-avis' | 'invalide' | 'panne'
 export class Echec extends Error {
   constructor(readonly raison: Raison) { super(raison) }
 }
@@ -33,6 +34,8 @@ export const MESSAGES: Record<Raison, string> = {
   'autre-compte': 'Ce téléphone a changé de compte. Réessaie.',
   accord: 'Accepte d’abord le texte « Tes données ».',
   complet: 'Tu as déjà dix invitations en attente. Annules-en une.',
+  'trop-d-avis': 'Cinq avis par jour, c’est le maximum. Celui-ci partira demain.',
+  invalide: 'Le serveur n’a pas compris. Mets l’app à jour, puis réessaie.',
   panne: 'Le serveur a un problème. Réessaie plus tard.',
 }
 export const raison = (e: unknown): Raison => (e instanceof Echec ? e.raison : 'panne')
@@ -218,6 +221,15 @@ export const direBravo = (id: string, seance: string, pour: string) => avecCompt
 /* ---- Soutenir l'app ---- */
 export const lireSoutien = () => avecCompte<{ numero: string | null }>('GET', '/v1/soutien')
 export const poserSoutien = (numero: string | null) => (numero ? avecCompte<{ numero: string | null }>('POST', '/v1/soutien', { numero }) : avecCompte<{ numero: string | null }>('DELETE', '/v1/soutien'))
+
+/* ---- Les avis ---- */
+export const envoyerAvis = (pour: string, avis: Avis) => avecCompte('POST', '/v1/avis', { compte: pour, avis }, pour)
+/** Le reste est pour l'administrateur. */
+export const lireLesAvis = async () => (await avecCompte<{ avis: AvisRecu[] }>('GET', '/v1/avis')).avis
+export const compterAvis = async () => (await avecCompte<{ nouveaux: number }>('GET', '/v1/avis/nouveaux')).nouveaux
+export const marquerLus = (ids: string[]) => avecCompte('POST', '/v1/avis/lus', { ids })
+export const traiterAvis = (id: string, traite: boolean) => avecCompte('POST', `/v1/avis/${id}`, { traite })
+export const supprimerAvis = (id: string) => avecCompte('DELETE', `/v1/avis/${id}`)
 
 /* ---- Les comptes, pour l'administrateur ---- */
 export type Amis = { comptes: { id: string; surnom: string; creeLe: number; appareils: number }[]; invitations: { id: string; surnom: string; expireLe: number }[] }
