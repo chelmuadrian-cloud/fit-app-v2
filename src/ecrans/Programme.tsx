@@ -2,9 +2,9 @@ import { useState, type ReactNode } from 'react'
 import type { Donnees } from '../donnees/base'
 import { poidsPropose, proposer } from '../donnees/coach'
 import { catalogue, MUSCLES, pasPoids, type Catalogue, type Muscle, type Perso } from '../donnees/exercices'
-import type { Profil } from '../donnees/profil'
+import { LIEUX, type Profil } from '../donnees/profil'
 import {
-  changerLigne, changerSeance, coteDe, creerProgramme, deplacer, ECHAUFFEMENTS, enleverLigne, enleverSeance, LIMITES, minutes, musclesOublies, NOM_PROGRAMME, programmeVide,
+  changerLigne, changerSeance, coteDe, creerProgramme, deplacer, ECHAUFFEMENTS, enleverLigne, enleverSeance, lieuDe, LIMITES, minutes, musclesOublies, NOM_PROGRAMME, programmeVide,
   reglable, REGLAGES, SAUTS, texteLigne, texteQuantite, texteRepos, toutRegler, type Ligne as LigneProg, type Programme as Prog, type Seance,
 } from '../donnees/programme'
 import type { Exercice } from '../donnees/exercices'
@@ -53,7 +53,7 @@ export function Programme(props: Props) {
   const [ou, nom, a, b] = props.page
   const tous = tousLesProgrammes(d)
   const prog = tous.find((p) => p.id === ou)
-  if (ou === 'nouveau' && nom === 'hyrox' && tous.length < LIMITES.programmes) return <NouvelHyrox profil={profil} cat={cat} genes={d.genes} nomVoulu={nomVoulu} noms={tous.map((p) => p.nom)} ajouter={props.ajouter} />
+  if (ou === 'nouveau' && nom === 'hyrox' && tous.length < LIMITES.programmes) return <NouvelHyrox profil={profil} cat={cat} genes={d.genes} nomVoulu={nomVoulu} noms={tous.map((p) => p.nom)} ajouter={props.ajouter} ateliers={a === 'ateliers'} />
   if (!prog) return <><Liste {...props} profil={profil} cat={cat} surHyrox={setNomVoulu} ouvert={lireEnlever(props.page)} />{ou === 'nouveau' && tous.length > 0 && <Feuille titre="Nouveau programme" bouton="Annuler" fermer="programme"><Nouveau {...props} profil={profil} cat={cat} surHyrox={setNomVoulu} /></Feuille>}</>
   const c: Contexte = { ...props, profil, prog, cat, racine: `programme/${prog.id}` }
   const seance = prog.seances.find((s) => s.id === a)
@@ -111,12 +111,12 @@ function Liste({ ouvert, ...c }: Props & { profil: Profil; cat: Catalogue; surHy
     <Ecran titre="Programme" action={l.length < LIMITES.programmes ? <Rond n="plus" nom="Nouveau programme" vers="programme/nouveau" ton="fort" /> : undefined}>
       <ul className="programmes" role="radiogroup" aria-label="Programme suivi">
         {l.map((p) => {
-          const oui = p.id === d.programme?.id
+          const oui = p.id === d.programme?.id, lieu = lieuDe(p)
           return (
             <LigneEnlevable key={p.id} id={p.id} nom={p.nom} base="programme" ouvert={ouvert} classe={oui ? 'suivi' : ''}>
               <button role="radio" aria-checked={oui} aria-label={`Suivre ${p.nom}`} className="coche" onClick={() => !oui && utiliser(p.id)}><span>{oui && <Icone n="fait" />}</span></button>
               <a href={`#/programme/${p.id}`}>
-                <span className="nom-prog"><b>{p.nom}</b>{oui && <em>Suivi</em>}</span>
+                <span className="nom-prog"><b>{p.nom}</b>{lieu && <i className="lieu" role="img" aria-label={LIEUX[lieu].nom}><Icone n={lieu === 'maison' ? 'maison' : 'haltere'} /></i>}{oui && <em>Suivi</em>}</span>
                 <span className="mini" role="img" aria-label={p.plan.length ? texteJours([...new Set(p.plan.map((x) => x.jour))].sort()) : 'aucun jour'}>
                   {JOURS_SEMAINE.map((j, i) => <i key={j} className={contenu(p, i).length ? 'oui' : ''}>{j[0].toUpperCase()}</i>)}
                 </span>

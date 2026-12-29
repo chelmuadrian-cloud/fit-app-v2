@@ -111,6 +111,8 @@ nav a > span { max-width: 100%; padding: 0 3px; overflow: hidden; text-overflow:
 .texte-danger { min-height: 44px; border: 0; background: none; color: var(--alerte); font-weight: 550; }
 .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .deux > :only-child { grid-column: 1 / -1; }
+/* « Femmes / Hommes » est plus long que « Open / Pro » */
+.deux:has(> .segments) { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
 .segments { display: flex; gap: 3px; padding: 3px; border: 1px solid var(--trait); border-radius: 13px; background: var(--profond); }
 .segments button { flex: 1 1 auto; min-height: 40px; padding: 2px 6px; white-space: nowrap; border: 0; border-radius: 10px; background: none; color: var(--doux); font-size: 15px; font-weight: 600; }
 .segments [aria-pressed='true'] { background: var(--turquoise); color: var(--profond); }
@@ -195,6 +197,12 @@ input::placeholder { color: var(--doux); font-weight: 400; }
 
 /* ---- Hyrox ---- */
 .etapes-hyrox { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin: 0; padding: 10px 14px; list-style: none; border: 1px solid var(--trait); border-radius: 16px; background: var(--carte); }
+/* le cadre des ateliers prend ce qui reste, et défile seul ; dans un panneau, c'est lui qui défile, pas le panneau */
+.fixe .corps > .place-etapes { flex: 1 1 0; min-height: 50px; display: flex; flex-direction: column; gap: 10px; }
+.place-etapes > * { flex: none; }
+.place-etapes > .etapes-hyrox, .feuille-corps > .etapes-hyrox { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.feuille-corps:has(> .etapes-hyrox) { display: flex; flex-direction: column; overflow: hidden; }
+.feuille-corps:has(> .etapes-hyrox) > :not(.etapes-hyrox) { flex: none; }
 .etapes-hyrox li { display: grid; align-content: start; line-height: 1.25; font-size: 15px; }
 .etapes-hyrox b { font-weight: 600; }
 .course { min-height: 56px; }
@@ -394,6 +402,8 @@ i.prevu { border-color: var(--jaune) !important; }
 .programmes a { display: grid; grid-template-columns: 1fr 18px; align-items: center; gap: 9px 10px; min-height: 84px; padding: 13px 14px 13px 0; }
 .programmes b { font-size: 18px; font-weight: 650; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nom-prog { display: flex; align-items: center; gap: 9px; }
+.lieu { flex: none; display: grid; color: var(--doux); }
+.lieu .icone { width: 19px; height: 19px; stroke-width: 2; }
 .nom-prog em { flex: none; padding: 1px 9px; border-radius: 10px; background: #3fd6cd2b; color: var(--turquoise); font-size: 13px; font-weight: 650; }
 .programmes a > .icone { grid-column: 2; grid-row: 1 / 3; }
 .mini { display: flex; gap: 5px; }
@@ -573,13 +583,13 @@ section { display: grid; gap: 10px; }
 .cible { padding-block: 9px; }
 .cible .dessin { width: 44px; height: 44px; }
 .cible .dessin .icone { width: 27px; height: 27px; stroke-width: 1.9; }
-.suivi { flex: 1; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 6px 10px; line-height: 1.25; }
-.suivi > b { font-weight: 600; }
-.suivi .valeur { color: var(--doux); font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.suivi .valeur b { color: var(--encre); font-size: 17px; font-weight: 700; }
-.suivi .valeur .icone { width: 16px; height: 16px; margin-right: 4px; stroke-width: 3.4; vertical-align: -1px; color: var(--turquoise); }
-.suivi .avance { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--profond); }
-.suivi .avance i { border-radius: 4px; }
+.avancement { flex: 1; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 6px 10px; line-height: 1.25; }
+.avancement > b { font-weight: 600; }
+.avancement .valeur { color: var(--doux); font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.avancement .valeur b { color: var(--encre); font-size: 17px; font-weight: 700; }
+.avancement .valeur .icone { width: 16px; height: 16px; margin-right: 4px; stroke-width: 3.4; vertical-align: -1px; color: var(--turquoise); }
+.avancement .avance { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--profond); }
+.avancement .avance i { border-radius: 4px; }
 .atteinte .avance i { background: var(--turquoise); }
 .chiffres { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
 .chiffres span { display: grid; gap: 2px; padding: 12px 6px; border: 1px solid var(--trait); border-radius: 16px; background: var(--carte); text-align: center; font-size: 14px; color: var(--doux); }
@@ -713,6 +723,7 @@ section { display: grid; gap: 10px; }
   .jours button { font-size: 13px; }
   .bande, .jours { gap: 4px; }
   .segments button { font-size: 14px; }
+  .deux > .segments button { padding-inline: 3px; font-size: 14px; }
   .barre .segments button { padding: 2px 8px; font-size: 14px; }
   .barre.racine h1 { font-size: 22px; }
   .cible { gap: 9px; padding-inline: 10px; }
@@ -736,12 +747,12 @@ section { display: grid; gap: 10px; }
 .zone { position: absolute; width: 46px; height: 46px; display: grid; place-items: center; transform: translate(-50%, -50%); }
 .zone i { width: 26px; height: 26px; display: grid; place-items: center; border: 2px solid var(--profond); border-radius: 50%; background: #ffffffd9; font-style: normal; font-weight: 800; font-size: 17px; line-height: 1; }
 .zone.gene i { width: 32px; height: 32px; background: var(--jaune); }
-.zone.evite i { width: 32px; height: 32px; background: #c2362c; color: #fff; }
+.zone.evite i { width: 32px; height: 32px; background: var(--rouge); color: #fff; }
 .zone .icone { width: 18px; height: 18px; stroke-width: 3.4; }
 small > .marque { display: inline; }
 small > .marque .icone { margin: 0 4px 0 2px; vertical-align: -2px; }
 .pastille { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 7px; border-radius: 50%; background: var(--jaune); color: var(--profond); font-style: normal; font-weight: 800; font-size: 13px; line-height: 1; vertical-align: 1px; }
-.pastille.evite { background: #c2362c; color: #fff; }
+.pastille.evite { background: var(--rouge); color: #fff; }
 .pastille .icone { width: 12px; height: 12px; stroke-width: 3.6; }
 .marque { display: flex; align-items: center; gap: 5px; color: var(--jaune); font-weight: 600; }
 .marque .icone { flex: none; width: 15px; height: 15px; }

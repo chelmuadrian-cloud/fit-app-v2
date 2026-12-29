@@ -16,7 +16,7 @@ export const TRACES = { crayon: 'M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8.
   chrono: 'M12 21a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM12 10v4l2.5 1.5M9.5 3h5M12 3v3',
   balance: 'M6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11A2.5 2.5 0 0 1 6.5 4zM7.8 12.2a4.2 4.2 0 0 1 8.4 0zM12 12l1.6-2.2',
   note: 'M5 19h14M7 15.5l.7-3.2L16 4l2.8 2.8-8.4 8.1z',
-  calendrier: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', haltere: 'M2 12h2M20 12h2M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10',
+  calendrier: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', maison: 'M3.500 11.500L12 4l8.500 7.500M6 9.800V20h12V9.800M10 20v-5.500h4V20', haltere: 'M2 12h2M20 12h2M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10',
   basket: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3v18M5.7 5.7c3.4 3.4 3.4 9.2 0 12.6M18.3 5.7c-3.4 3.4-3.4 9.2 0 12.6',
   foot: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8.2l3.6 2.6-1.4 4.2H9.8l-1.4-4.2zM12 3v5.2M20.6 9.6l-5 1.2M17.4 19.1L14.2 15M6.6 19.1L9.8 15M3.4 9.6l5 1.2',
   unihockey: 'M18.5 3L10 17c-1.200 2-2.600 3-4.800 3H3.500M18.500 20.500a1.700 1.700 0 1 0 0-3.400 1.700 1.700 0 0 0 0 3.400z',
@@ -180,7 +180,7 @@ export const LigneCible = ({ vers, tete, nom, fait, but, part, atteint = false }
   <li>
     <a className={`ligne cible ${atteint ? 'atteinte' : ''}`} href={`#/${vers}`}>
       {tete}
-      <span className="suivi">
+      <span className="avancement">
         <b>{nom}</b><span className="valeur">{atteint && <Icone n="fait" />}<b>{fait}</b> {but}</span>
         <span className="avance" role="progressbar" aria-label="Avancement" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(part * 100)}><i style={{ width: `${part * 100}%` }} /></span>
       </span>

@@ -160,6 +160,11 @@ Les amis (version 2.13.0, migration 0003 du serveur, accord n° 3) :
 - Si l'administrateur supprime son compte : remettre le secret `CODE_ADMIN` dans GitHub, relancer « Serveur des comptes » à la main, recréer le compte avec ce code, puis enlever le secret. Sans administrateur ni autre compte, plus personne ne peut inviter.
 - « Comptes » (ancien « Amis » de la page Compte) reste réservé à l'administrateur : téléphones, nouveau code de secours, retirer un compte. On invite depuis « Mes amis ».
 
+Lot 1 (règles validées le 29 décembre 2026, accord donné pour les parties 1 à 6, fusions et mises en ligne comprises) :
+- Touche longue (`src/ecrans/Enlever.tsx`, version 2.17.0) : sur un programme, une séance, un cardio ou un exercice. Une demi-seconde sans bouger, un X rouge, puis une petite fenêtre « Enlever ? ». C'est un raccourci : les autres chemins restent, avec les mêmes effets et le même « Annuler ». Tout est dans l'adresse, donc le retour du téléphone referme. Pas de geste sur « Course complète » ni pendant « Changer l'ordre ».
+- Logo du lieu (version 2.18.0) : une maison ou une haltère à côté du nom, lu dans `base`, donc le lieu choisi à la création. Illisible : rien.
+- Hyrox (version 2.18.0) : la page reste fixe, les 8 ateliers défilent dans leur cadre. S'il reste trop peu de place, un bouton « Voir les 8 ateliers » les ouvre dans un panneau.
+
 À savoir pour la suite :
 - E : `Ligne.kg` est réservé à Hyrox, et `conseiller()` rend null quand il est rempli. Le poids choisi a son propre champ, `poids`, et l'ordre des valeurs proposées est noté dans « Valeurs préremplies ».
 - G et H : ne jamais donner les gênes au coach sans un accord à part.

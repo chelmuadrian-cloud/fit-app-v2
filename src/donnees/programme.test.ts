@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { catalogue, depuisPerso, EXERCICES, possible } from './exercices'
 import { DUREES, JOURS, MACHINES, MATERIEL, NIVEAUX, OBJECTIFS, type Profil } from './profil'
-import { changerLigne, creerProgramme, deplacer, duree, enleverLigne, equivalents, lireProgramme, musclesOublies, nouvelleLigne, texteLigne, texteRepos, toutRegler } from './programme'
+import { changerLigne, creerProgramme, deplacer, dupliquer, duree, enleverLigne, equivalents, lieuDe, lireProgramme, musclesOublies, nouvelleLigne, programmeVide, texteLigne, texteRepos, toutRegler } from './programme'
 
 const cat = catalogue()
 /** les espaces insécables évitent une coupure de ligne entre un nombre et son unité */
@@ -97,5 +97,17 @@ describe('catalogue', () => {
     expect(normal(texteLigne({ id: 'a', exercice: 'velo', series: 3, min: 180, max: 300, repos: 90 }, cat.get('velo')!))).toBe('3 × 3 à 5 min, repos 1 min 30')
     expect(normal(texteLigne({ id: 'a', exercice: 'gainage', series: 2, min: 30, max: 45, repos: 45 }, cat.get('gainage')!))).toBe('2 × 30 à 45 s, repos 45 s')
     expect(normal(texteRepos(120))).toBe('2 min')
+  })
+})
+
+describe('le lieu d’un programme', () => {
+  it('est celui de sa création, et ne suit pas le profil', () => {
+    const p = programmeVide('P', { ...base, lieu: 'maison', materiel: ['halteres', 'barre'] })
+    expect(lieuDe(p)).toBe('maison')
+    expect(lieuDe(programmeVide('P', base))).toBe('salle')
+    expect(lieuDe(dupliquer(p, 'Copie', 1))).toBe('maison')
+  })
+  it('illisible, il ne s’affiche pas', () => {
+    for (const x of ['', 'muscle|moyen', 'muscle|moyen|ailleurs||3|60']) expect(lieuDe({ base: x })).toBeNull()
   })
 })
