@@ -27,6 +27,12 @@ describe('l’ouverture de l’app', () => {
     expect(page).toContain(`width: ${cote}px; height: ${cote}px;`)
     expect(page).toContain(`sessionStorage.getItem('${PREFIXE}ouverte')`)
   })
+  it('la classe posée sur la page à un rechargement ne change rien d’autre que l’ouverture', () => {
+    // « deja » servait aussi à une règle de l'app : après un rechargement, toutes les icônes devenaient jaunes
+    const classe = /documentElement\.className = '([\w-]+)'/.exec(page)![1]
+    expect(page).toContain(`.${classe} #ouverture { display: none; }`)
+    expect(readFileSync('src/style.css', 'utf8')).not.toContain(`.${classe}`)
+  })
   it('l’écran d’Android a le fond de l’app et une icône à part, sans carré', () => {
     const m = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'))
     expect(m.background_color).toBe('#0b1f33')
