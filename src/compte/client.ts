@@ -251,10 +251,6 @@ export const rejoindreAmi = (invitation: string, pour: string) => avecCompte<{ a
 export const retirerMonAmi = (id: string, pour: string) => avecCompte('DELETE', `/v1/cercle/amis/${id}`, undefined, pour)
 export const direBravo = (id: string, seance: string, pour: string) => avecCompte('POST', `/v1/cercle/amis/${id}/bravo`, { seance }, pour)
 
-/* ---- Soutenir l'app ---- */
-export const lireSoutien = () => avecCompte<{ numero: string | null }>('GET', '/v1/soutien')
-export const poserSoutien = (numero: string | null) => (numero ? avecCompte<{ numero: string | null }>('POST', '/v1/soutien', { numero }) : avecCompte<{ numero: string | null }>('DELETE', '/v1/soutien'))
-
 /* ---- Les avis ---- */
 export const envoyerAvis = (pour: string, avis: Avis) => avecCompte('POST', '/v1/avis', { compte: pour, avis }, pour)
 /** Le reste est pour l'administrateur. */
