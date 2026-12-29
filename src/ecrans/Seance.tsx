@@ -8,8 +8,8 @@ import { proposer } from '../donnees/coach'
 import { geneDe, menager } from '../donnees/genes'
 import { equivalents, nouvelleLigne, texteQuantite } from '../donnees/programme'
 import {
-  aFaireIci, ajouterSerie, annoter, apresSerie, automatique, changerRepos, corriger, derniereFaite, derniereFois, derniereNotee, dureeSeance, estCardio, faireQuandMeme, faitesEnCours, finPrevue, horloge, interrompre, lancerChrono, lancerGuide, mettreEnPause, nombreSeries,
-  paliers, pasFinie, passerBaisse, passerExercice, passerRepos, poidsSuivant, PREPARATION, remplacer, repetitions, reposFini, reprendre, sauterEchauffement, seriefinie, seriesDuTour, terminer, texteCote, texteDuree, texteKilos, texteNombre, texteSeries, totalRepetitions, volume,
+  aFaireIci, ajouterSerie, annoter, apresSerie, automatique, changerRepos, corriger, derniereFaite, derniereFois, derniereNotee, dureeSeance, estCardio, faireQuandMeme, faitesEnCours, finPrevue, horloge, interrompre, justeAvant, laisserLeTemps, lancerChrono, lancerGuide, mettreEnPause, nombreSeries,
+  paliers, pasFinie, passerBaisse, passerExercice, passerRepos, poidsSuivant, PREPARATION, preparation, remplacer, repetitions, reposFini, reprendre, sauterEchauffement, seriefinie, seriesDuTour, terminer, texteCote, texteDuree, texteKilos, texteNombre, texteSeries, totalRepetitions, volume,
   type Correction, type EnCours, type Ressenti, type SeanceFaite,
 } from '../donnees/seance'
 import { joursPrevus, nomCardio } from '../donnees/semaine'
@@ -234,7 +234,7 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
 
   const toucher = (x: MouseEvent) => {
     // en cardio, un toucher par mégarde ne doit pas arrêter 20 minutes d'effort
-    if (cardio || (x.target as Element).closest('button,input,label,a') || ecrivait.current) return
+    if (cardio || (x.target as Element).closest('button,input,label,a,.juste-avant') || ecrivait.current) return
     agir()
   }
   const agir = () => {
@@ -274,6 +274,19 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
   const derniere = chauffee ? null : derniereNotee(e), tour = derniere ? seriesDuTour(e) : []
   const note = derniere && ((vise?.le === derniere.serie.le && tour.find((x) => x.i === vise.i)) || derniere)
   const corrige = (x: Correction, b = 0) => note && changer(corriger(actuel.current, x, note, b), true)
+  // superset : l'exercice qu'on vient de finir se note ici, sans attendre le repos. En Guidé, la suite ne part pas pendant qu'on note.
+  const finie = justeAvant(e)
+  const noterAvant = finie && (
+    <div className="juste-avant groupe" role="group" aria-label="Série finie" onFocus={(x) => { if (x.target instanceof HTMLInputElement) changer(laisserLeTemps(actuel.current, Date.now(), 2.5 * PREPARATION)) }}>
+      <Fait />
+      {paliers(finie.serie).map((p, b) => {
+        const z = e.lignes[finie.i], u = z.unite === 'rep' ? 'fois' : z.unite
+        return <Nombre key={`${finie.serie.le}-${b}`} rang nom={b ? `Baisse${p.poids === null ? '' : ` à ${texteKilos(p.poids, z.deux)}`}` : z.nom} unite={u} valeur={p.nombre} pas={pasNombre(z.unite, p.nombre)} max={10_000} changer={(nombre) => {
+          if (nombre !== null) changer(laisserLeTemps(corriger(actuel.current, { nombre }, finie, b), Date.now()), true)
+        }} />
+      })}
+    </div>
+  )
   // où l'on en est dans le superset
   const groupe = l.groupe ? e.lignes.filter((z) => z.groupe === l.groupe) : []
   const ou = groupe.length > 1 ? `Superset ${groupe.indexOf(l) + 1}/${groupe.length} · ${quelleSerie(a, l.groupe)}` : quelleSerie(a)
@@ -396,7 +409,7 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
       const dans = x.chrono === null ? 99 : (x.chrono - m) / 1000
       return dans > 0 ? { ...commun, phase: 'prep', t: 0, reste: dans } : { ...commun, phase: 'serie', t: -dans, reste: 0 }
     }
-    const reste = Math.max(0, Math.ceil(((e.phase === 'repos' ? e.finRepos : e.chrono ?? t + PREPARATION) - t) / 1000))
+    const reste = Math.max(0, Math.ceil(((e.phase === 'repos' ? e.finRepos : e.chrono ?? t + preparation(e)) - t) / 1000))
     // on compte ce qui est fait : 0 pendant la première répétition
     const rep = repetitions(e, t)
     const objectif = `${texteQuantite(a.min, a.max, l.unite)}${l.unite === 'rep' ? ` répétitions${cote}` : ''}`
@@ -418,8 +431,9 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
           : <div className="consigne"><p>{cat.get(l.exercice)?.consigne}</p></div>}
         {conseil && (prep || e.phase === 'repos') && <p className="conseil">{conseil}</p>}
         <div className="commandes">
-          {attend && <>{poids}<button className="principal" onClick={() => { attente.current = null; changer(lancerGuide(actuel.current, Date.now())) }}>C’est parti</button></>}
+          {attend && <>{poids}<button className="principal" onClick={() => { attente.current = null; changer(lancerGuide(actuel.current, Date.now(), PREPARATION)) }}>C’est parti</button></>}
           {distance && poids}
+          {(prep || distance) && noterAvant}
           {prep && sauter}
           {prep && baisse && <>{poids}{sansElle}</>}
           {e.phase === 'serie' && !prep && <button className="invite" onClick={agir}>{distance ? 'Distance finie' : 'Arrêter'}</button>}
@@ -482,6 +496,7 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
   return cadre('effort', (
     <>
       {haut}
+      {noterAvant}
       <div className="milieu">
         <Dessin id={l.exercice} taille="grand" />
         {baisse && <p className="serie">{baisse.ou}</p>}

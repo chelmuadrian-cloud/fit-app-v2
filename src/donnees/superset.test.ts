@@ -7,7 +7,7 @@ import { bouger, changerLigne, dupliquer, duree, enchainer, enleverLigne, lirePr
 import { points, suivis } from './progres'
 import { creerSauvegarde, lireSauvegarde } from './sauvegarde'
 import {
-  aFaire, ajouterSerie, annoter, apresSerie, commencer, corriger, lireSeanceFaite, pasFinie, passerExercice, poidsSuivant, remplacer, reposFini, sauterEchauffement, seriefinie, seriesDuTour, terminer, texteSeries, volume, volumeDe, type EnCours, type SeanceFaite,
+  aFaire, ajouterSerie, annoter, apresSerie, commencer, corriger, ENTRE, justeAvant, laisserLeTemps, lancerGuide, lireSeanceFaite, passerRepos, PREPARATION, preparation, pasFinie, passerExercice, poidsSuivant, remplacer, reposFini, sauterEchauffement, seriefinie, seriesDuTour, terminer, texteSeries, volume, volumeDe, type EnCours, type SeanceFaite,
 } from './seance'
 
 const perso: Perso = { id: 'perso-a', nom: 'Curl pupitre', muscle: 'biceps', materiel: 'salle', unite: 'rep' }
@@ -233,4 +233,82 @@ describe('sauvegardes', () => {
       expect(d.historique.reduce((v, f) => v + volume(f), 0)).toBe(((brut.historique ?? []) as SeanceFaite[]).reduce((v, f) => v + volume(f), 0))
     }
   })
+})
+
+describe('noter chaque exercice du tour, juste après l’avoir fait', () => {
+  const s = (n: number, x: Partial<Ligne> = {}) => prog([ligne('a', 'curl', { series: 2, groupe: 'g', ...x }), ligne('b', 'triceps-poulie', { series: 2, groupe: 'g' }), ...(n > 2 ? [ligne('c', 'elevations', { series: 2, groupe: 'g' })] : []), ligne('d', 'squat')])
+  const ouvrir = (n = 2, x: Partial<Ligne> = {}, mode: 'libre' | 'guide' = 'libre') => commencer(s(n, x).seances[0], cat, [], 'e', T, { mode, tempo: 3 })
+  const finir = (e: EnCours, t: number) => seriefinie(e, [], t)
+
+  it('le premier dès qu’on passe au deuxième, puis le deuxième dès le troisième', () => {
+    let e = ouvrir(3)
+    expect(justeAvant(e)).toBeNull()
+    e = finir({ ...e, nombre: 10 }, T + 1)
+    expect(justeAvant(e)).toMatchObject({ i: 0, k: 0, serie: { nombre: 10 } })
+    e = corriger(e, { nombre: 7 }, justeAvant(e))
+    // seule la série d'avant change : ni l'exercice en cours, ni son poids
+    expect([e.i, e.phase, e.lignes[0].faites[0].nombre, e.lignes[1].faites]).toEqual([1, 'serie', 7, []])
+    e = finir(e, T + 2)
+    expect(justeAvant(e)).toMatchObject({ i: 1, k: 0 })
+    e = finir(e, T + 3)
+    // le tour est fini : le repos sert à tout corriger
+    expect([e.phase, justeAvant(e), seriesDuTour(e).length]).toEqual(['repos', null, 3])
+    // au tour suivant, le premier n'a rien avant lui
+    e = passerRepos(e, T + 4)
+    expect([e.i, justeAvant(e)]).toEqual([0, null])
+    e = finir(e, T + 5)
+    expect(justeAvant(e)).toMatchObject({ i: 0, k: 1 })
+  })
+  it('avec ses baisses, et jamais hors d’un superset, pendant une baisse ou l’échauffement', () => {
+    let e = finir({ ...ouvrir(2, { poids: { kg: 20, le: 1 }, drop: { baisses: 1, chaque: true } }) }, T + 1)
+    expect([e.baisse, justeAvant(e)]).toEqual([1, null])
+    e = finir(e, T + 2)
+    expect(justeAvant(e)?.serie.baisses).toHaveLength(1)
+    e = corriger(e, { nombre: 5 }, justeAvant(e), 1)
+    expect(e.lignes[0].faites[0].baisses![0].nombre).toBe(5)
+    const seul = commencer(prog([ligne('a', 'curl', { series: 1, repos: 0 }), ligne('b', 'squat')]).seances[0], cat, [], 'e', T)
+    expect(justeAvant(finir(seul, T + 1))).toBeNull()
+    const chaud = finir(ouvrir(2, { poids: { kg: 20, le: 1 }, echauffement: 1 }), T + 1)
+    expect([chaud.lignes[0].chauffe!.faites.length, justeAvant(passerRepos(chaud, T + 2))]).toEqual([1, null])
+  })
+  it('un exercice passé ou remplacé ne laisse rien traîner', () => {
+    const e = finir(ouvrir(3), T + 1)
+    expect(justeAvant(passerExercice(e, [], T + 2))).toMatchObject({ i: 0 })
+    const r = remplacer(e, ligne('z', 'dips'), cat.get('dips')!, [])
+    expect(justeAvant(r)).toMatchObject({ i: 0, k: 0 })
+  })
+
+  it('en Guidé : le temps choisi pour changer d’exercice, 15 secondes au départ', () => {
+    let e = finir({ ...ouvrir(2, {}, 'guide'), poids: 20, chrono: T }, T + 36_000)
+    expect([e.i, e.phase, e.chrono, preparation(e)]).toEqual([1, 'serie', null, ENTRE.depart * 1000])
+    expect(lancerGuide(e, T).chrono).toBe(T + 15_000)
+    e = finir({ ...ouvrir(2, { entre: 40 }, 'guide'), poids: 20, chrono: T }, T + 36_000)
+    expect(preparation({ ...e, lignes: e.lignes.map((l) => ({ ...l, entre: 40 })) })).toBe(40_000)
+    // ailleurs, rien ne change
+    expect(preparation(ouvrir(2, { entre: 40 }, 'guide'))).toBe(PREPARATION)
+  })
+  it('noter pendant l’attente la prolonge, sans jamais la raccourcir', () => {
+    const e = { ...finir({ ...ouvrir(2, {}, 'guide'), chrono: T }, T + 36_000), chrono: T + 40_000 }
+    expect(laisserLeTemps(e, T + 38_000).chrono).toBe(T + 38_000 + PREPARATION)
+    expect(laisserLeTemps(e, T + 20_000).chrono).toBe(T + 40_000)
+    expect(laisserLeTemps({ ...e, chrono: null }, T).chrono).toBeNull()
+    expect(laisserLeTemps({ ...e, mode: 'libre' }, T + 38_000).chrono).toBe(T + 40_000)
+  })
+  it('le réglage est commun au superset, se relit, et s’en va avec lui', () => {
+    const p = changerLigne(enchainer(quatre(), 's1', 'a', ['b']), 's1', 'b', { entre: 45 })
+    expect(ex(p).map((l) => l.entre)).toEqual([45, 45, undefined, undefined])
+    expect(lireProgramme(structuredClone(p), cat)).toEqual(p)
+    // un troisième le prend ; séparés, il n'en reste rien
+    expect(ex(enchainer(p, 's1', 'a', ['b', 'c'])).map((l) => l.entre)).toEqual([45, 45, 45, undefined])
+    expect(ex(enchainer(p, 's1', 'a', [])).some((l) => 'entre' in l)).toBe(false)
+    expect(ex(enleverLigne(p, 's1', 'a')).some((l) => 'entre' in l)).toBe(false)
+    for (const entre of [3, 500, 'x', 12.5]) expect(lireProgramme({ ...p, seances: [{ ...p.seances[0], exercices: ex(p).map((l) => ({ ...l, entre: entre as number })) }] }, cat)!.seances[0].exercices.some((l) => 'entre' in l)).toBe(false)
+    // remplacé pendant la séance, le nouvel exercice garde le temps du superset
+    const e = seriefinie(commencer(p.seances[0], cat, [], 'e', T), [], T + 1)
+    expect(remplacer(e, ligne('z', 'dips'), cat.get('dips')!, []).lignes[1].entre).toBe(45)
+  })
+})
+it('un exercice remplacé dans le programme ne garde pas le drop set de l’ancien', () => {
+  const p = changerLigne(quatre(), 's1', 'b', { drop: { baisses: 2 } })
+  expect(ex(remplacerLigne(p, 's1', 'b', { exercice: 'curl-marteau' }))[1].drop).toBeUndefined()
 })

@@ -182,11 +182,12 @@ export function Segments<T extends string>({ nom, choix, valeur, choisir }: { no
   )
 }
 
-export function Compteur({ nom, texte, valeur, min, max, pas, changer }: { nom: string; texte: string; valeur: number; min: number; max: number; pas: number; changer: (n: number) => void }) {
+/** detail : une précision en petit, sous le nom. */
+export function Compteur({ nom, detail, texte, valeur, min, max, pas, changer }: { nom: string; detail?: string; texte: string; valeur: number; min: number; max: number; pas: number; changer: (n: number) => void }) {
   const borne = (x: number) => Math.max(min, Math.min(max, x))
   return (
     <div className="compteur" role="group" aria-label={nom}>
-      <span>{nom}</span>
+      <span>{nom}{detail && <small>{detail}</small>}</span>
       <button type="button" aria-label={`${nom} : moins`} disabled={valeur <= min} onClick={() => changer(borne(valeur - pas))}>−</button>
       <output aria-live="polite">{texte}</output>
       <button type="button" aria-label={`${nom} : plus`} disabled={valeur >= max} onClick={() => changer(borne(valeur + pas))}>+</button>

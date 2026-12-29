@@ -3,7 +3,7 @@ import { geneDe, type Gene } from './genes'
 import { leVrai } from './pret'
 import { enDouceur, type Profil } from './profil'
 import { aCharge, lireHyrox, texteKg, type Hyrox } from './hyrox'
-import { ecart, texteCote, type Cote } from './seance'
+import { ecart, ENTRE, texteCote, type Cote } from './seance'
 import { lireDates, lireExceptions, lirePlan, proposerJours, type Case, type Exception, type UneFois } from './semaine'
 
 /**
@@ -15,10 +15,11 @@ import { lireDates, lireExceptions, lirePlan, proposerJours, type Case, type Exc
  * cote : les répétitions se comptent par jambe, par bras ou par côté.
  * deux : le poids est celui d'un haltère, et on en prend deux (2 × 15 kg).
  * groupe : les lignes voisines qui ont le même forment un superset, voir regrouper().
+ * entre : en Guidé, les secondes pour passer d'un exercice à l'autre du superset (ENTRE.depart si absent). Commun au groupe, comme les séries et le repos.
  */
 export type Ligne = {
   id: string; exercice: string; series: number; min: number; max: number; repos: number; kg?: number; poids?: { kg: number; le: number }
-  ecarts?: number[]; echauffement?: number; saut?: number; cote?: Cote; deux?: true; groupe?: string; drop?: Drop
+  ecarts?: number[]; echauffement?: number; saut?: number; cote?: Cote; deux?: true; groupe?: string; drop?: Drop; entre?: number
 }
 /** Drop set : une ou deux baisses de poids, sans repos, après la dernière série ou après chacune. Il se règle exercice par exercice, jamais pour toute la séance. */
 export type Drop = { baisses: 1 | 2; chaque?: true }
@@ -174,7 +175,9 @@ export const deplacer = <T,>(l: T[], de: number, vers: number): T[] => {
 }
 export const changerSeance = (p: Programme, id: string, f: (s: Seance) => Seance): Programme => ({ ...p, seances: p.seances.map((s) => (s.id === id ? ranger(f(s)) : s)) })
 /* ---- Supersets : 2 ou 3 exercices voisins, faits à la suite, puis le repos ---- */
-const sansGroupe = ({ groupe: _, ...l }: Ligne): Ligne => l
+const sansGroupe = ({ groupe: _, entre: __, ...l }: Ligne): Ligne => l
+/** Dans un superset : les séries, le repos et le temps pour changer d'exercice sont ceux du premier. */
+const commeLui = ({ entre: _, ...x }: Ligne, lui: Ligne): Ligne => ({ ...x, series: lui.series, repos: lui.repos, ...(lui.entre !== undefined && { entre: lui.entre }) })
 /** Le suivant se fait sans repos, dans le même superset. */
 export const enchaine = (l: Ligne[], i: number) => !!l[i].groupe && l[i + 1]?.groupe === l[i].groupe
 /**
@@ -188,7 +191,7 @@ export function regrouper(l: Ligne[]): Ligne[] {
     let n = 1
     while (g && n < LIMITES.superset && l[i + n]?.groupe === g) n++
     if (!g || n < 2 || vus.has(g)) r.push(...l.slice(i, i + n).map(sansGroupe))
-    else r.push(...l.slice(i, i + n).map((x) => ({ ...x, series: l[i].series, repos: l[i].repos })))
+    else r.push(...l.slice(i, i + n).map((x) => commeLui(x, l[i])))
     if (g) vus.add(g)
     i += n
   }
@@ -204,7 +207,7 @@ export const enchainer = (p: Programme, seance: string, depart: string, ids: str
     const pris = l.filter((x) => x.id === depart || ids.includes(x.id)).slice(0, LIMITES.superset)
     if (pris.length < 2) return { ...s, exercices: l }
     const groupe = nouvelId(), premier = l.indexOf(pris[0])
-    const unis = pris.map((x) => ({ ...x, groupe, series: base.series, repos: base.repos }))
+    const unis = pris.map((x) => ({ ...commeLui(x, base), groupe }))
     const reste = (de: Ligne[]) => de.filter((x) => !pris.includes(x))
     return { ...s, exercices: [...reste(l.slice(0, premier)), ...unis, ...reste(l.slice(premier))] }
   })
@@ -226,14 +229,14 @@ export function bouger(l: Ligne[], i: number, sens: 1 | -1): Ligne[] {
 export const remplacerLigne = (p: Programme, seance: string, ligne: string, x: Partial<Ligne>): Programme =>
   changerSeance(p, seance, (s) => ({ ...s, exercices: s.exercices.map((l) => {
     if (l.id !== ligne) return l
-    const { kg: _k, poids: _p, ecarts: _e, echauffement: _c, saut: _s, cote: _t, deux: _d, ...reste } = l
+    const { kg: _k, poids: _p, ecarts: _e, echauffement: _c, saut: _s, cote: _t, deux: _d, drop: _b, ...reste } = l
     return { ...reste, ...x, ...(l.groupe && { series: l.series, repos: l.repos }) }
   }) }))
 export const changerLigne = (p: Programme, seance: string, ligne: string, x: Partial<Ligne>): Programme =>
   changerSeance(p, seance, (s) => {
     const g = s.exercices.find((l) => l.id === ligne)?.groupe
-    // les séries et le repos d'un superset sont communs
-    const commun = { ...(x.series !== undefined && { series: x.series }), ...(x.repos !== undefined && { repos: x.repos }) }
+    // les séries, le repos et le temps pour changer d'exercice sont communs au superset
+    const commun = { ...(x.series !== undefined && { series: x.series }), ...(x.repos !== undefined && { repos: x.repos }), ...(x.entre !== undefined && { entre: x.entre }) }
     return { ...s, exercices: s.exercices.map((l) => (l.id === ligne ? { ...l, ...x } : g && l.groupe === g ? { ...l, ...commun } : l)) }
   })
 export const programmeVide = (nom: string, p: Profil): Programme => ({ id: nouvelId(), nom, base: signature(p), seances: [], plan: [] })
@@ -281,13 +284,13 @@ const entier = (x: unknown, min: number, max: number): x is number => Number.isI
 const id = (x: unknown): x is string => typeof x === 'string' && /^[a-z0-9]+$/.test(x)
 
 /** Une option illisible est laissée de côté : elle ne doit pas faire perdre le programme. */
-const lireOptions = (l: Ligne): Pick<Ligne, 'ecarts' | 'echauffement' | 'saut' | 'cote' | 'deux' | 'groupe' | 'drop'> => ({
+const lireOptions = (l: Ligne): Pick<Ligne, 'ecarts' | 'echauffement' | 'saut' | 'cote' | 'deux' | 'groupe' | 'drop' | 'entre'> => ({
   ...(Array.isArray(l.ecarts) && l.ecarts.length > 0 && l.ecarts.length <= LIMITES.series && l.ecarts.every((x) => Number.isFinite(x) && Math.abs(x) <= 1000) && { ecarts: [...l.ecarts] }),
   ...(entier(l.echauffement, 1, ECHAUFFEMENTS) && { echauffement: l.echauffement }),
   ...(SAUTS.includes(l.saut as 1) && { saut: l.saut }),
   ...((l.cote === 'jambe' || l.cote === 'bras' || l.cote === 'cote') && { cote: l.cote }),
   ...(l.deux === true && { deux: true as const }),
-  ...(id(l.groupe) && { groupe: l.groupe }),
+  ...(id(l.groupe) && { groupe: l.groupe, ...(entier(l.entre, ENTRE.min, ENTRE.max) && { entre: l.entre }) }),
   ...((l.drop?.baisses === 1 || l.drop?.baisses === 2) && { drop: { baisses: l.drop.baisses, ...(l.drop.chaque === true && { chaque: true as const }) } }),
 })
 
