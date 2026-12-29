@@ -18,6 +18,7 @@ import { canon, enFiches, genreDe, lireFiche } from '../synchro/fiches'
 import { activer, changerCorps, changerSurnom, choisir, maintenant, remettre, supprimerCompte, toutLire, useSynchro, type Etat } from '../synchro/moteur'
 import { effacerTiroir, lireTiroir, lireTiroirs, type Range } from '../synchro/stock'
 import { Case, Ecran, Feuille, Icone, Ligne, Vide } from './Cadre'
+import { EssaiCle } from './EssaiCle'
 import { LesAvis, LigneAvis } from './Retours'
 
 const ICI = 'moi/compte'
@@ -53,6 +54,7 @@ export function Compte({ d, page, dire }: { d: Donnees; page: string[]; dire: (t
     <>
       <Ecran titre="Compte" retour="moi" classe="compact">{c ? <Connecte c={c} etat={etat} ranges={ranges.l.length} /> : <Dehors ranges={ranges.l.length} />}</Ecran>
       {page[0] === 'donnees' && <Feuille titre="Tes données" fermer={ICI}><TesDonnees /></Feuille>}
+      {page[0] === 'cle' && <EssaiCle fermer={ICI} />}
       {!c && page[0] === 'invitation' && <Entrer key="i" genre="invitation" titre="Mon invitation" bouton="Créer mon compte" envoyer={async (x) => { await inscrire(x); void maintenant() }} />}
       {!c && page[0] === 'secours' && <Entrer key="s" genre="secours" titre="Mon code de secours" bouton="Me connecter" envoyer={async (x) => { await connecter(x); void maintenant() }} />}
       {c && page[0] === 'code' && <MonCode c={c} />}
@@ -77,6 +79,7 @@ const Dehors = ({ ranges }: { ranges: number }) => (
     <ul className="liste">
       {ranges > 0 && <Ligne nom="Rangé sur ce téléphone" valeur={String(ranges)} vers={`${ICI}/range`} />}
       <Ligne nom="Tes données" vers={`${ICI}/donnees`} />
+      <Ligne nom="Essai de la clé" vers={`${ICI}/cle`} />
     </ul>
   </>
 )
@@ -113,6 +116,7 @@ function Connecte({ c, etat, ranges }: { c: Connexion; etat: Etat; ranges: numbe
       </ul>
       <ul className="liste">
         <Ligne nom="Tes données" vers={`${ICI}/donnees`} />
+        <Ligne nom="Essai de la clé" vers={`${ICI}/cle`} />
         <Ligne nom="Exporter mon compte" onClick={() => { if (!occupe) void faire(exporter) }} />
       </ul>
       <ul className="liste">
