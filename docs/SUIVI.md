@@ -1,13 +1,16 @@
 # Suivi de Fit App
 
 ## Où on en est
-Étape A (28 décembre 2026) : copie séparée de fit-app, en ligne. La course Hyrox complète de fit-app 0.16.0 est reprise ici. Étape B en ligne depuis la version 2.4.0 : le serveur est à https://fit-app-v2.fit-app-on.workers.dev, à essayer avec deux téléphones. Version 2.3.0 : le poids dans le programme, l'âge, la taille et la courbe du poids, comme dans fit-app 0.17.0. Étape C, la synchronisation, en ligne depuis la version 2.5.0 : à essayer avec deux téléphones. Version 2.5.1 : chacun change son surnom dans Compte. Version 2.5.2 : contrastes revus et écran de repos refait. Version 2.6.0 : la page « Gênes », en ligne. Version 2.6.1 : chaque écran tient sur une page, le bandeau « Séance en cours » seulement dans Ma salle et Programme. Version 2.7.0 : coche verte, difficulté et note après une série, bouton Pause écrit, objectifs sans limite, en ligne. Version 2.8.0 : étape D, invitation à partager et « Quoi de neuf », en ligne ; version d'essai du propriétaire à https://fit-app-essai.fit-app-on.workers.dev. Version 2.9.0 : la page ne défile plus, seulement les cadres ; coche plus discrète, vitesse de répétition jusqu'à 7 s, comptage depuis zéro, surnom dans le menu, en ligne. Le propriétaire est encore seul sur fit-app 2 : il dira quand il la partage. Version 2.10.0 : étape E, en ligne. Le 28 décembre 2026 à 21 h 26, le propriétaire a validé en une fois les versions 2.11 à 2.15 (étapes S1 à S5 ci-dessous), mise en ligne comprise. Version 2.11.0 : « Mon sport », en ligne. Version 2.12.0 : mon personnage et la nouvelle boutique. Version 2.13.0 : les amis. Version 2.14.0 : la carte commune. Version 2.15.0 : « Soutenir l'app » et le contrôle final ; les étapes S1 à S5 sont terminées. Version 2.15.1 : « Mon profil » à la place de « Moi ». Version 2.15.2 : la carte s'ouvre plus vite et se dessine sur une toile. Version 2.15.3 : la ville ouverte à tous, même sans compte. Version 2.16.0 : la boutique se balaie de côté, et une légende dit les couleurs des muscles. Tout est en ligne le 29 décembre 2026, aucune pull request de fonction en attente. La pull request n° 16 (personnage en double) est fermée sans fusion : la version 2.12 remplace cet écran. 
+Fit App est l'app officielle (décision du 29 décembre 2026) : tous les changements se font ici. L'ancienne, `fit-app`, ne change plus et reste en ligne le temps que chacun passe à celle-ci avec sa sauvegarde ; ne pas la supprimer sans l'accord du propriétaire. Il est encore seul sur la nouvelle : il dira quand il la partage.
 
-Prochaine étape : lire avec le propriétaire sa liste, dans le document du projet « modifications-a-faire », et valider les règles avant de construire. L'étape F (notes) attend aussi son accord.
+Lot 1, parties 1 à 6 : en ligne le 29 décembre 2026, versions 2.17.0 à 2.24.0. Aucune pull request de fonction en attente. Serveur : https://fit-app-v2.fit-app-on.workers.dev. Version d'essai, en pause : https://fit-app-essai.fit-app-on.workers.dev.
+
+Prochaine étape : la partie 7, l'adresse https://fit.chelmu.ch. D'abord, le propriétaire fait sa sauvegarde, vérifie la synchronisation et son code de secours. Changer le chemin dans le code coupe l'adresse actuelle : le code et ses réglages (GitHub, Infomaniak) se font donc à la suite, avec lui. Ensuite le lot 2. Ce qu'il veut est dans le document du projet « modifications-a-faire ».
 
 À confirmer par le propriétaire sur son téléphone :
-- la carte ne montre plus de zones vides quand il zoome puis dézoome (défaut non reproduit dans les essais, corrigé dans la version 2.15.2) ;
-- la boutique et la légende de la version 2.16.0 lui conviennent.
+- l'ouverture (version 2.22.0) : pas de carré autour du drapeau, et le passage de l'écran d'Android à l'animation ne se voit pas ; réinstaller l'app si l'ancienne icône reste ;
+- la touche longue, le balayage des sports et l'aperçu d'un exercice, avec le pouce, sur Android et sur iPhone ;
+- la carte ne montre plus de zones vides quand il zoome puis dézoome (corrigé dans la version 2.15.2).
 
 ## Étapes de la version 2
 | Étape | Contenu | État |
@@ -26,7 +29,9 @@ Prochaine étape : lire avec le propriétaire sa liste, dans le document du proj
 | F | Notes : réglages de machine, consigne du programme, note de séance (la note d'exercice du jour est faite, version 2.7.0) | à faire |
 | G | Essai du coach par fichier : profil du coach, export, proposition, puis Accepter, Modifier ou Refuser | à faire |
 | H | Coach connecté : lecture seule, puis propositions à valider dans l'app | à faire |
-| I | Retour dans fit-app, à la même adresse et avec la base d'origine | à faire |
+| Lot 1 | Touche longue, programmes, aperçu, 24 sports, « Ma ville », nom et ouverture, avis, licence (2.17 à 2.24) ; puis l'adresse fit.chelmu.ch | en ligne, sauf l'adresse |
+| Lot 2 | Compte, invitations par un lien et sauvegarde, puis le soutien par Stripe | à faire |
+| Lot 3 | La nouvelle carte et ses lieux | à faire |
 
 fit-app est partagée avec les amis du propriétaire, qui donnent leurs avis par WhatsApp. Elle ne reçoit plus que ce qu'il demande (dernière version : 0.17.0). Pour reprendre une correction ici : fusionner `main` de fit-app dans une branche, puis fusionner la pull request avec un commit de fusion, pas en « squash », pour garder les deux historiques reliés.
 
@@ -34,7 +39,7 @@ fit-app est partagée avec les amis du propriétaire, qui donnent leurs avis par
 - L'app marche toujours hors ligne et sans compte ; compte, synchronisation et coach sont facultatifs. Cela remplace « Ni IA, ni compte, ni serveur » (28 décembre 2026).
 - Séparation (`src/identite.ts`) : base `fit-app-v2`, caches et réglages `fitv2-`, chemin `/fit-app-v2/`, nom « Fit App » (« fit-app 2 » jusqu'à la version 2.21), drapeau sur fond turquoise. Le préfixe des caches ne commence pas par `fit-app-`, car fit-app efface à chaque mise à jour les caches qui commencent ainsi.
 - Les caches se refont à l'ouverture s'il en manque : une autre app du domaine peut les avoir vidés. Les données, elles, n'y sont pas.
-- Sauvegardes : la v2 écrit la marque `fit-app-v2` et lit les deux, chacune avec sa suite de formats. fit-app refuse les fichiers de la v2 avec un message ; le retour se fait à l'étape I.
+- Sauvegardes : la v2 écrit la marque `fit-app-v2` et lit les deux, chacune avec sa suite de formats. fit-app refuse les fichiers de la v2 avec un message. Il n'y a pas de retour dans fit-app : l'étape I est supprimée (29 décembre 2026).
 - La sauvegarde ne contient pas la séance en cours, les réglages du mode Guidé, la date du bilan ni les jours sautés.
 - `src/donnees/anciennes` : une sauvegarde fictive par format, faite avec le code de l'époque. On en ajoute, on ne les modifie jamais.
 - GitHub Pages ne s'active qu'après la fusion de l'étape A : la copie d'avant porte encore les noms de fit-app.
@@ -175,11 +180,12 @@ Lot 1 (règles validées le 29 décembre 2026, accord donné pour les parties 1 
 - Écran d'Android avant l'app : Chrome y met d'abord une icône « masque », pas l'icône transparente. D'où une grande icône sur le bleu nuit de l'app : plus de carré visible. Sur un écran peu dense, il peut garder la turquoise. À vérifier sur le téléphone du propriétaire ; il faut parfois réinstaller l'app.
 - Donner son avis (version 2.23.0, migration 0005 du serveur) : la bulle en haut à droite de « Mon profil ». « Une idée », « Un problème » ou « Autre », 1000 signes au plus, cinq avis par personne et par jour. Il faut un compte ; sans serveur, pas de bulle. Le téléphone garde l'avis avant de l'envoyer (`src/compte/mes-avis.ts`) : sans réseau il part plus tard, une seule fois, et jamais sous un autre compte. Partent : le texte, le choix, le surnom, la date et la version. Aucune donnée d'entraînement.
 - Seul l'administrateur lit les avis, dans Compte, « Avis » : combien sont nouveaux, filtre, « Traité », « Supprimer », et « Tout copier », qui rassemble ceux à traiter en un texte sans surnom. Le texte s'affiche tel quel, jamais comme du code. Un avis reste jusqu'à ce qu'il soit supprimé, ou que la personne supprime son compte ; il est aussi dans « Exporter mon compte ». « Tes données » le dit ; `ACCORD` reste à 3 : rien ne part sans toucher « Envoyer ».
+- Licences (version 2.24.0) : MIT pour le code (`LICENSE`), CC BY 4.0 pour la carte, les dessins et les images (`LICENCE-IMAGES.md`), au nom de « Outils numériques, chelmu.ch ». Le logo, l'enseigne et le nom restent réservés. three.js (MIT), MakeHuman (CC0), Inter et Instrument Sans (OFL) gardent la leur ; le README dit laquelle couvre quoi. Une image ajoutée se range dans un de ces groupes.
 
 À savoir pour la suite :
 - E : `Ligne.kg` est réservé à Hyrox, et `conseiller()` rend null quand il est rempli. Le poids choisi a son propre champ, `poids`, et l'ordre des valeurs proposées est noté dans « Valeurs préremplies ».
 - G et H : ne jamais donner les gênes au coach sans un accord à part.
-- I : sur iPhone, chaque app installée a ses propres données. Le passage se fera par fichier ou par la synchronisation.
+- Changer d'adresse, c'est une nouvelle app pour le téléphone : les données et la connexion ne suivent pas. Le passage se fait par fichier ou par la synchronisation.
 
 ## Étapes de fit-app (version 1)
 | N° | Contenu | État |
@@ -298,6 +304,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - 27 décembre 2026 : étapes 1 à 12 en ligne.
 - 28 décembre 2026 : étape 13, version 0.12.0, puis étape 14, version 0.13.0, puis étape 15, version 0.14.0, puis étape 16, version 0.15.0, puis étape 17, version 0.16.0, puis étape 18, version 0.17.0.
 - 28 décembre 2026 : version 2, étape A, version 2.0.0, puis reprise de l'étape 17 de fit-app, version 2.1.0, puis étape B, version 2.2.0 (à brancher), puis reprise de l'étape 18 de fit-app, version 2.3.0, puis Cloudflare branché, version 2.4.0, puis étape C, version 2.5.0, puis changement de surnom, version 2.5.1, puis contrastes et écran de repos, version 2.5.2, puis page « Gênes », version 2.6.0, puis écrans sur une page, version 2.6.1, puis coche verte, avis sur les séries et objectifs sans limite, version 2.7.0, puis étape D, version 2.8.0, puis pages fixes et retours, version 2.9.0, puis étape E, version 2.10.0, puis « Mon sport », version 2.11.0, puis mon personnage et la boutique, version 2.12.0, puis les amis, version 2.13.0, puis la carte commune, version 2.14.0, puis « Soutenir l'app », version 2.15.0, puis « Mon profil » à la place de « Moi », version 2.15.1, puis une carte plus rapide, version 2.15.2, puis la ville ouverte à tous, version 2.15.3, puis la boutique à balayer et la légende des muscles, version 2.16.0.
+- 29 décembre 2026 : lot 1. Touche longue, version 2.17.0, puis programmes et Hyrox, version 2.18.0, puis aperçu et couleurs des muscles, version 2.19.0, puis 24 sports et rendez-vous, version 2.20.0, puis « Ma ville », version 2.21.0, puis nom, logo et ouverture, version 2.22.0, puis les avis, version 2.23.0, puis les licences, version 2.24.0.
 
 ## Idées
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.
@@ -305,5 +312,6 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - Expression du visage pendant l'effort.
 - Réglage « forcer les bips » en mode silencieux (coupe la musique sur iPhone).
 - Viser n'importe quel exercice du catalogue (goblet squat, presse…), pas seulement ceux de la liste des objectifs.
-- À trancher par le propriétaire : une carte sous le brouillard qui se dévoile par l'effort, des coachs fictifs par lieu, d'autres gestes que « Bravo », l'adresse fit.chelmu.ch, une licence, Stripe à la place du numéro TWINT.
+- À trancher par le propriétaire : une carte sous le brouillard qui se dévoile par l'effort, des coachs fictifs par lieu, d'autres gestes que « Bravo ».
+- L'aperçu animé aussi dans « Remplacer », pendant une séance.
 - D'autres lieux sur la carte : ski, ping-pong.

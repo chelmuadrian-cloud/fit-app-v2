@@ -3,6 +3,7 @@ import { PREFIXE } from './identite'
 /** Trois lignes au plus, courtes, dites du côté de la personne. La plus récente en premier. À compléter quand une publication change quelque chose de visible. */
 export type Nouveaute = { version: string; lignes: [string, string?, string?] }
 export const NOUVEAUTES: Nouveaute[] = [
+  { version: '2.24.0', lignes: ['Touche le dessin d’un exercice : le mouvement s’anime.', '24 sports, et une touche longue pour enlever une ligne.', 'Une idée ? La bulle en haut de « Mon profil » est là pour ça.'] },
   { version: '2.16.0', lignes: ['Boutique : balaie de côté pour voir tous les articles.', 'Séance guidée : une légende dit les couleurs des muscles.', 'Mes amis : la ville s’ouvre, même quand tu es seul.'] },
   { version: '2.15.3', lignes: ['La ville s’ouvre dès le premier jour, même seul.', 'Touche « Mes amis » : tu y es déjà.', 'Tes amis t’y rejoignent avec une invitation.'] },
   { version: '2.15.2', lignes: ['La carte de tes amis s’ouvre plus vite.', 'Zoome et dézoome : elle reste entière.', '« Moi », en bas à droite, s’appelle « Mon profil ».'] },
