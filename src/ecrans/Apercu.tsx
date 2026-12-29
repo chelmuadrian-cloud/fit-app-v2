@@ -2,7 +2,7 @@ import { useRef, type ReactNode } from 'react'
 import { lookDe, maTenue } from '../atelier'
 import { placeDessin } from '../dessins'
 import type { Donnees } from '../donnees/base'
-import { nomMuscle, texteMaterielExercice, type Exercice } from '../donnees/exercices'
+import { nomDOrigine, nomMuscle, texteMaterielExercice, type Exercice } from '../donnees/exercices'
 import { TEMPO_APERCU, type Preferences } from '../donnees/seance'
 import { mouvement, type Etat3D } from '../scene3d'
 import { Feuille, Icone } from './Cadre'
@@ -18,7 +18,7 @@ export const VoirDessin = ({ e, vers, taille = '' }: { e: Pick<Exercice, 'id' | 
 )
 
 /** Le mouvement en boucle, avant de choisir un exercice ou de le faire. Le dessin s'affiche tout de suite, la 3D le remplace. Aucun son. */
-export function Apercu({ e, d, fermer, pied, changerPreferences }: { e: Exercice; d: Donnees; fermer: string; pied?: ReactNode; changerPreferences: (p: Preferences) => void }) {
+export function Apercu({ e, d, fermer, pied, changerPreferences, renommer }: { e: Exercice; d: Donnees; fermer: string; pied?: ReactNode; changerPreferences: (p: Preferences) => void; renommer: (id: string, nom: string) => void }) {
   const depart = useRef(performance.now())
   const femme = d.profil?.personnage === 'femme', look = lookDe(maTenue(d), d.profil?.personnage ?? 'homme'), id = mouvement(e.id)
   const lire = (): Etat3D => ({ id: id!, suivant: id, perso: femme ? 'f' : 'h', phase: 'serie', t: (performance.now() - depart.current) / 1000, reste: 0, tempo: TEMPO_APERCU, look })
@@ -26,7 +26,7 @@ export function Apercu({ e, d, fermer, pied, changerPreferences }: { e: Exercice
   const muscles = [...new Set([...e.muscles, ...e.aide])].map((m) => nomMuscle(m, [...e.precis, ...e.precisAide])), materiel = texteMaterielExercice(e)
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches
   return (
-    <Feuille titre={e.nom} bouton="Fermer" fermer={fermer} pied={pied}>
+    <Feuille titre={e.nom} bouton="Fermer" fermer={fermer} pied={pied} renommer={(x) => renommer(e.id, x)} origine={nomDOrigine(e.id)}>
       <div className="apercu">
         {id && !calme ? <Salle3D lire={lire} nom={e.nom} attente={dessin} couleurs={d.preferences.couleurs} basculer={() => changerPreferences({ ...d.preferences, couleurs: !d.preferences.couleurs })} /> : <div className="salle3d">{dessin}</div>}
       </div>

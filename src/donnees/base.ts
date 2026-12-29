@@ -1,5 +1,5 @@
 import { BOUTIQUE_VIDE, lireBoutique, type Boutique } from './boutique'
-import { catalogue, EXERCICES, lirePerso, type Perso } from './exercices'
+import { catalogue, EXERCICES, lirePerso, nomDOrigine, type Perso } from './exercices'
 import { lireGenes, type Gene } from './genes'
 import { estPret, leVrai } from './pret'
 import { lireProfil, type Profil } from './profil'
@@ -210,13 +210,14 @@ export function toutEffacer(): Promise<void> {
 }
 
 /** Change le nom d'un exercice créé par la personne, partout où il est écrit : catalogue, séances faites, séance ouverte. Rien d'autre ne bouge. */
-export function renommerPerso(d: Donnees, id: string, nom: string): Ecriture {
-  const n = nom.trim().slice(0, 40)
-  if (!n || !d.perso.some((p) => p.id === id)) return {}
+export function renommerExercice(d: Donnees, id: string, nom: string): Ecriture {
+  // un nom vidé : l'exercice reprend celui de l'app
+  const avant = d.perso.find((p) => p.id === id), n = nom.trim().slice(0, 40) || nomDOrigine(id)
+  if (!n || (!avant && !nomDOrigine(id)) || n === (avant?.nom ?? nomDOrigine(id))) return {}
   const seances = d.historique.filter((f) => f.exercices.some((e) => e.exercice === id && e.nom !== n))
     .map((f) => ({ ...f, exercices: f.exercices.map((e) => (e.exercice === id ? { ...e, nom: n } : e)) }))
   return {
-    perso: d.perso.map((p) => (p.id === id ? { ...p, nom: n } : p)),
+    perso: avant ? d.perso.map((p) => (p.id === id ? { ...p, nom: n } : p)) : [...d.perso, { id, nom: n }],
     ...(seances.length && { seances }),
     ...(d.encours && { encours: { ...d.encours, lignes: d.encours.lignes.map((l) => (l.exercice === id ? { ...l, nom: n } : l)) } }),
   }

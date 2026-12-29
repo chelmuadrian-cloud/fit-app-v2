@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { appliquer, charger, enFile, enregistrer as garder, renommerPerso, toutEffacer, VIDE, type Donnees, type Ecriture } from './donnees/base'
+import { appliquer, charger, enFile, enregistrer as garder, renommerExercice, toutEffacer, VIDE, type Donnees, type Ecriture } from './donnees/base'
 import { proposer } from './donnees/coach'
 import { commencerCourse } from './donnees/course'
 import { catalogue } from './donnees/exercices'
@@ -258,7 +258,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
   const gestes = {
     d, page, changer: changerProgramme, ajouter: ajouterProgramme, utiliser, supprimer: supprimerProgramme, changerPreferences, demarrer, lancerCourse,
     dupliquer: (p: Prog) => ajouterProgramme(dupliquer(p, `${p.nom.slice(0, 32)} (copie)`, Date.now())),
-    changerPerso: (perso: Donnees['perso']) => enregistrer({ perso }), renommer: (id: string, nom: string) => ecrire(renommerPerso(d, id, nom)),
+    changerPerso: (perso: Donnees['perso']) => enregistrer({ perso }), renommer: (id: string, nom: string) => ecrire(renommerExercice(d, id, nom)),
   }
 
   return (

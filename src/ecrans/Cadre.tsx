@@ -119,8 +119,8 @@ export function Ecran({ titre, logo, choix, memoire, retour, action, entete, pie
 
 const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Un panneau qui monte du bas. « OK » quand chaque réglage est déjà pris, une croix quand rien n'est encore fait. Il se ferme avec le bouton, en touchant à côté, en le tirant vers le bas, ou avec le retour du téléphone. renommer : le titre se change, avec un crayon à côté. */
-export function Feuille({ titre, fermer, bouton = 'OK', pied, renommer, children }: { titre: string; renommer?: (x: string) => void; fermer: string | (() => void); bouton?: string; pied?: ReactNode; children: ReactNode }) {
+/** Un panneau qui monte du bas. « OK » quand chaque réglage est déjà pris, une croix quand rien n'est encore fait. Il se ferme avec le bouton, en touchant à côté, en le tirant vers le bas, ou avec le retour du téléphone. renommer : le titre se change, avec un crayon à côté. origine : le nom qui revient si on efface tout. */
+export function Feuille({ titre, fermer, bouton = 'OK', pied, renommer, origine, children }: { titre: string; renommer?: (x: string) => void; origine?: string; fermer: string | (() => void); bouton?: string; pied?: ReactNode; children: ReactNode }) {
   const f = useRef<HTMLDialogElement>(null)
   const vivant = useRef(false)
   const tire = useRef<number | null>(null)
@@ -128,7 +128,7 @@ export function Feuille({ titre, fermer, bouton = 'OK', pied, renommer, children
   const nommer = () => {
     const x = ecrit?.trim()
     setEcrit(null)
-    if (x && x !== titre) renommer!(x)
+    if (x !== undefined && x !== titre && (x || origine)) renommer!(x)
   }
   const partir = () => {
     if (!vivant.current) return
@@ -168,7 +168,7 @@ export function Feuille({ titre, fermer, bouton = 'OK', pied, renommer, children
         }} onPointerMove={bouger} onPointerUp={lacher} onPointerCancel={lacher}>
           {bouton === 'OK' ? <button type="button" className="ok" onClick={partir}>OK</button> : <Rond n="croix" nom={bouton} onClick={partir} />}
           {renommer && ecrit === null && <Rond n="crayon" nom="Changer le nom" onClick={() => setEcrit(titre)} />}
-          {ecrit === null ? <h2><span>{titre}</span><Fait /></h2> : <input className="nom" aria-label="Nom de l’exercice" autoFocus value={ecrit} maxLength={40} autoComplete="off" enterKeyHint="done" onChange={(e) => setEcrit(e.target.value)} onBlur={nommer} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />}
+          {ecrit === null ? <h2><span>{titre}</span><Fait /></h2> : <input className="nom" aria-label="Nom de l’exercice" placeholder={origine} autoFocus value={ecrit} maxLength={40} autoComplete="off" enterKeyHint="done" onChange={(e) => setEcrit(e.target.value)} onBlur={nommer} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />}
         </header>
         <div className="feuille-corps">{children}</div>
         {pied && <footer className="pied">{pied}</footer>}

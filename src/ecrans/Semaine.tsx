@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import type { Pose } from '../donnees/agenda'
-import { possible } from '../donnees/exercices'
+import { nomDOrigine, possible } from '../donnees/exercices'
 import { minutes } from '../donnees/programme'
 import { texteDate } from '../donnees/progres'
 import {
@@ -218,14 +218,14 @@ export function ChaqueSemaine({ prog, quoi, basculer }: { prog: Contexte['prog']
 }
 
 /** Une machine : une durée, des jours. */
-export function UnCardio({ prog, cat, d, changer, demarrer, exercice }: Contexte & { exercice: string }) {
+export function UnCardio({ prog, cat, d, changer, demarrer, renommer, exercice }: Contexte & { exercice: string }) {
   const e = cat.get(exercice)!
   const pose = cardiosDe(prog, Date.now()).find((c) => c.cardio === exercice)
   const [duree, setDuree] = useState(pose?.minutes ?? MINUTES_DEPART)
   const jours = joursDe(prog, { cardio: exercice })
   const poser = (l: number[], m = duree) => changer(poserCardio(prog, exercice, m, l, Date.now()))
   return (
-    <Feuille titre={nomCardio(e.nom)} fermer="programme" pied={!d.encours && <button className="principal" onClick={() => demarrer(seanceCardio(exercice, duree, cat))}><Icone n="jouer" />Commencer</button>}>
+    <Feuille titre={nomCardio(e.nom)} renommer={(x) => renommer(e.id, x)} origine={nomCardio(nomDOrigine(e.id) ?? '') || undefined} fermer="programme" pied={!d.encours && <button className="principal" onClick={() => demarrer(seanceCardio(exercice, duree, cat))}><Icone n="jouer" />Commencer</button>}>
       <div className="groupe">
         <Compteur nom="Durée" texte={`${duree}\u00a0min`} valeur={duree} min={CARDIO_MINUTES.min} max={CARDIO_MINUTES.max} pas={CARDIO_MINUTES.pas} changer={(m) => { setDuree(m); if (pose) poser(jours, m) }} />
       </div>

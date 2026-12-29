@@ -6,7 +6,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { demarrer, ORIGINE, vider } from '../../serveur/local'
 import serveur, { empreinte, type Env } from '../../serveur/src/comptes'
 import { nouveauCode } from '../compte/codes'
-import { appliquer, charger, enregistrer, lireCle, VIDE, type Donnees, type Ecriture } from '../donnees/base'
+import { catalogue } from '../donnees/exercices'
+import { appliquer, charger, enregistrer, lireCle, renommerExercice, VIDE, type Donnees, type Ecriture } from '../donnees/base'
 import { dupliquer, LIMITES, type Ligne, type Programme } from '../donnees/programme'
 import { DATES_MAX, enDate, numeroJour, plusJours } from '../donnees/semaine'
 import { FORMAT, lireSauvegarde } from '../donnees/sauvegarde'
@@ -512,6 +513,19 @@ describe('le réseau coupe', () => {
 })
 
 describe('des versions différentes de l’app', () => {
+  it('le nom donné à un exercice de l’app arrive sur l’autre téléphone ; une app plus ancienne n’y touche pas', async () => {
+    const p = await personne()
+    await remplir(p.t); await synchro(p.t)
+    const b = await neuf(p.code); await synchro(b)
+    const d = await lire(p.t)
+    await ecrire(p.t, renommerExercice({ ...VIDE, ...d }, 'developpe', 'Couché à moi')); await synchro(p.t)
+    const fiche = (await surServeur()).find((x) => x.cle === 'exercice/developpe')! as unknown as S.Recue
+    expect(JSON.parse(fiche.contenu!)).toEqual({ id: 'developpe', nom: 'Couché à moi' })
+    expect(await sur(b, () => S.recevoir(p.id, [fiche], fiche.rev, FORMAT - 1))).toMatchObject({ changees: 0, illisibles: 1 })
+    await sur(b, () => S.debloquer(p.id, FORMAT))
+    await synchro(b)
+    for (const t of [p.t, b]) expect(catalogue((await lire(t)).perso).get('developpe')!.nom).toBe('Couché à moi')
+  })
   it('un match prévu et un vendredi enlevé arrivent sur l’autre téléphone ; une app plus ancienne attend', async () => {
     const p = await personne()
     await remplir(p.t); await synchro(p.t)
