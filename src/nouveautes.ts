@@ -3,10 +3,11 @@ import { PREFIXE } from './identite'
 /** Trois lignes au plus, courtes, dites du côté de la personne. La plus récente en premier. À compléter quand une publication change quelque chose de visible. */
 export type Nouveaute = { version: string; lignes: [string, string?, string?] }
 export const NOUVEAUTES: Nouveaute[] = [
-  { version: '2.15.0', lignes: ['Tu veux aider l’app à vivre ? « Soutenir l’app », dans Moi.', 'C’est libre, et rien ne change dans l’app.'] },
+  { version: '2.15.1', lignes: ['En bas à droite : « Moi » devient « Mon profil ».', 'Ton but, ton niveau et tes jours : « Mon entraînement ».'] },
+  { version: '2.15.0', lignes: ['Aider l’app à vivre ? « Soutenir l’app », dans Mon profil.', 'C’est libre, et rien ne change dans l’app.'] },
   { version: '2.14.0', lignes: ['« Mes amis » devient une carte de Fribourg.', 'Chacun est là où il a fait sa dernière séance.', 'Sept jours sans séance ? Direction le canapé.'] },
   { version: '2.13.0', lignes: ['En haut de l’accueil : « Mes amis ».', 'Invite par WhatsApp : vous vous voyez si vous dites oui.', 'Un ami s’est entraîné ? Dis-lui bravo.'] },
-  { version: '2.12.0', lignes: ['Ton personnage : peau, cheveux et coiffure, dans Moi.', 'Une boutique toute neuve : 40 articles, à essayer d’abord.', 'Tes anciens achats sont oubliés, tes points sont revenus.'] },
+  { version: '2.12.0', lignes: ['Ton personnage : peau, cheveux et coiffure, dans Mon profil.', 'Une boutique toute neuve : 40 articles, à essayer d’abord.', 'Tes anciens achats sont oubliés, tes points sont revenus.'] },
   { version: '2.11.0', lignes: ['Touche le titre « Ma salle » : tu peux passer à « Mon sport ».', 'Basket, foot, course, vélo… : une séance en trois touches.', 'Tes heures de sport rapportent des points et des trophées.'] },
   { version: '2.10.0', lignes: ['Un échauffement avant l’exercice, qui ne compte pas.', 'Un poids par série, ou un compte par jambe ou par bras.', 'C’est dans Programme : un exercice, puis « Options ».'] },
   { version: '2.9.0', lignes: ['Mode Guidé : une répétition peut durer jusqu’à 7 secondes.', 'Les longues listes défilent dans leur cadre.', 'Avec un compte, ton surnom remplace « Moi » dans le menu.'] },

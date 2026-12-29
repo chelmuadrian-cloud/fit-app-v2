@@ -2,7 +2,7 @@ export const ECRANS = [
   { id: 'salle', nom: 'Ma salle' },
   { id: 'programme', nom: 'Programme' },
   { id: 'progres', nom: 'Progrès' },
-  { id: 'moi', nom: 'Moi' },
+  { id: 'moi', nom: 'Mon profil' },
 ] as const
 
 export type Ecran = (typeof ECRANS)[number]['id']

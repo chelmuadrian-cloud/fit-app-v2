@@ -27,6 +27,6 @@ Tu as déjà fit-app ? Touche « Sauvegarder » dans Moi là-bas, puis « Restau
 export const texteSecours = (code: string): string => `Ton nouveau code de secours pour fit-app 2 :
 ${ecrireCode(code)}
 
-Dans l’app : Moi, Compte, « J’ai un code de secours ». Tape-le, ou colle ce message en entier.
+Dans l’app : Mon profil, Compte, « J’ai un code de secours ». Tape-le, ou colle ce message en entier.
 
 Garde-le pour toi : qui a ce code a ton compte.`

@@ -455,6 +455,8 @@ i.prevu { border-color: var(--jaune) !important; }
 .barre .segments { border-radius: 14px; }
 .barre .segments button { min-height: 36px; padding: 2px 12px; font-size: 15px; }
 .ses-etoiles { position: absolute; left: 9px; top: 9px; padding: 5px 9px; border-radius: 15px; background: #0b1f33d9; }
+.mon-nom { position: absolute; left: 12px; top: 12px; }
+.mon-nom .bulle::after { display: none; }
 .ses-etoiles .etoiles svg { width: 17px; height: 17px; display: block; }
 .bravos { position: absolute; left: 9px; bottom: 9px; max-width: calc(100% - 18px); min-height: 44px; display: flex; align-items: center; gap: 9px; padding: 6px 15px 6px 11px; border: 1px solid var(--trait); border-radius: 22px; background: #0b1f33e6; font-size: 15px; font-weight: 600; line-height: 1.25; }
 .bravos .icone, .deja .icone { width: 21px; height: 21px; color: var(--jaune); }
