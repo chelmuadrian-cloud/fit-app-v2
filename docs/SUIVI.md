@@ -2,6 +2,8 @@
 
 ## Où on en est
 
+**2.52.0** — Profil réorganisé, mentions en pied de page et réglages du personnage sur une page.
+
 **2.51.0** — Portraits, essayages en boutique et informations de confidentialité accessibles depuis Mon profil.
 
 **2.50.0** — Fiche exercice simplifiée, panneaux pour les quantités, poids, options et supersets. Les exercices personnalisés se créent sans ressaisir la charge. Les réglages existants, les identifiants et le format de sauvegarde sont conservés.

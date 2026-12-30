@@ -3,6 +3,7 @@ import { PREFIXE } from './identite'
 /** Trois lignes au plus, courtes, dites du côté de la personne. La plus récente en premier. À compléter quand une publication change quelque chose de visible. */
 export type Nouveaute = { version: string; lignes: [string, string?, string?] }
 export const NOUVEAUTES: Nouveaute[] = [
+  { version: '2.52.0', lignes: ['Ton personnage en pied et ses réglages sur une seule page.', 'Choisis ta coiffure dans une liste.', 'Les mentions figurent au bas de Mon profil.'] },
   { version: '2.51.0', lignes: ['Vois ton personnage en pied et essaie tes habits de près.', 'Choisis parmi sept couleurs de cheveux.', 'Retrouve « Données et confidentialité » dans Mon profil.'] },
   { version: '2.50.0', lignes: ['Les réglages essentiels sont sur la fiche de l’exercice.', 'Personnalise les poids par série, les options et le superset.', 'Chaque changement est gardé. Terminé ferme la fiche.'] },
   { version: '2.49.0', lignes: ['Planning pour prévoir, Historique pour retrouver tes séances.', 'Touche la durée pour saisir les minutes exactes.', 'Sur le mois, affiche la salle, le sport ou les deux.'] },

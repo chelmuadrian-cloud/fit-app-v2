@@ -90,13 +90,13 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
             <li><span className="ligne"><span>Version</span><em>{__VERSION__}{ESSAI ? ' · essai' : ''}{pret ? ' · hors ligne' : ''}</em></span></li>
             {(p || d.historique.length > 0) && <Ligne nom="Tout effacer" ton="danger" vers="moi/effacer" />}
           </ul>
-          <LigneSoutien />
           <ul className="liste"><Ligne nom="Données et confidentialité" vers="moi/confidentialite" /></ul>
+          <LigneSoutien />
+        </div>
           <footer className="credits-profil">
             <span>© 2026 Outils numériques · <a href="https://www.chelmu.ch" target="_blank" rel="noopener noreferrer">www.chelmu.ch</a></span>
-            <span>Code sous <a href="https://github.com/chelmuadrian-cloud/fit-app-v2/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">licence MIT</a> · <a href="https://github.com/chelmuadrian-cloud/fit-app-v2/blob/main/LICENCE-IMAGES.md" target="_blank" rel="noopener noreferrer">Licences des images</a></span>
+            <span>Code sous licence MIT · Illustrations sous CC BY 4.0</span>
           </footer>
-        </div>
         <input ref={fichier} type="file" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde" onChange={(e) => { void ouvrir(e.target.files?.[0]); e.target.value = '' }} />
       </Ecran>
       {SERVEUR && page[0] === 'avis' && <TonAvis />}

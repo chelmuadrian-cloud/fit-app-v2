@@ -182,8 +182,8 @@ function Corps({ c }: { c: Connexion }) {
   const oui = !!c.compte.corps
   return (
     <Feuille titre="Âge, taille et poids" bouton="Annuler" fermer={ICI} pied={<button className={`principal ${oui ? 'rouge' : ''}`} disabled={occupe} onClick={() => void faire(() => changerCorps(c.compte.id, !oui), () => retour(ICI))}>{occupe ? 'Un instant…' : oui ? 'Ne plus les envoyer' : 'Les envoyer aussi'}</button>}>
-      <p>{oui ? 'Ils sont sur le serveur, pour tes autres téléphones.' : 'Ils restent sur ce téléphone.'}</p>
-      <p className="petit-texte">{oui ? 'Si tu arrêtes, le serveur les efface aussitôt. Ils restent sur tes téléphones.' : 'Si tu les envoies, ton âge, ta taille, tes pesées et ton objectif de poids iront sur tous tes téléphones. Tu peux arrêter à tout moment.'}</p>
+      <p>{oui ? 'Ces données sont liées à ton compte. Tu peux les retrouver en te connectant sur un autre appareil.' : 'Ils restent sur ce téléphone.'}</p>
+      <p className="petit-texte">{oui ? 'Si tu arrêtes, le serveur les efface aussitôt. Ils restent sur tes téléphones.' : 'Si tu actives cette option, ton âge, ta taille, tes pesées et ton objectif de poids seront liés à ton compte. Tu les retrouveras si tu changes d’appareil et te reconnectes. Tu peux arrêter à tout moment.'}</p>
       <Erreur>{erreur}</Erreur>
     </Feuille>
   )

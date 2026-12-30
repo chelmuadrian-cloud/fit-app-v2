@@ -1198,3 +1198,14 @@ textarea.code { display: block; resize: none; padding: 11px 14px; line-height: 1
 }
 .credits-profil { display: grid; gap: 4px; padding: 5px 8px 12px; text-align: center; color: var(--doux); font-size: 13px; line-height: 1.5; }
 .credits-profil a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+.accueil .corps > .credits-profil { flex: none; margin-top: auto; padding-block: 0; }
+.accueil.mon-perso .corps > .portrait { flex: 1 1 0; min-height: 48px; }
+.mon-perso .reglages-perso { flex: none; overflow: visible; gap: 3px; }
+.mon-perso .nuancier { grid-template-columns: repeat(7,minmax(0,1fr)); }
+.mon-perso .nuancier.cinq { grid-template-columns: repeat(10,minmax(0,1fr)); }
+.mon-perso .nuancier button { height: 36px; }
+.mon-perso .nuancier i { width: 22px; height: 22px; }
+.mon-perso .nuancier [aria-pressed=true] i { width: 24px; height: 24px; }
+.choix-coiffure { display: flex; gap: 12px; align-items: center; font-weight: 600; }
+.choix-coiffure select { flex: 1; min-width: 0; min-height: 40px; background: var(--carte); border: 1px solid var(--trait); color: var(--encre); border-radius: 12px; padding: 0 10px; font: inherit; }
