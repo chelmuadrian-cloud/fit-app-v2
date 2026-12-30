@@ -72,6 +72,18 @@ export type MonSport = { mode: 'salle' | 'sport'; principal: QuelSport | null; r
 export const SPORT_VIDE: MonSport = { mode: 'salle', principal: null, rythme: 1, plan: [], passees: [] }
 
 export const sportDe = (quoi: QuelSport): UnSport => ({ quoi, genre: SPORTS[quoi].genres[0], minutes: SPORTS[quoi].minutes })
+/** Proposer les activités nommées sans tenir une deuxième liste dans la sauvegarde. */
+export function sportsPersonnels(h: SeanceFaite[], m: MonSport): UnSport[] {
+  const vus = new Map<string, UnSport>()
+  const faits = [...h].sort((a, b) => b.debut - a.debut)
+  for (const { sport } of [...faits, ...m.plan, ...(m.dates ?? [])]) {
+    if (sport?.quoi !== 'autre' || !sport.titre?.trim()) continue
+    const cle = sport.titre.trim().toLowerCase()
+    if (!vus.has(cle)) vus.set(cle, sport)
+  }
+  return [...vus.values()]
+}
+
 export const nomSport = (s: Pick<UnSport, 'quoi' | 'titre'>) => s.titre || SPORTS[s.quoi].nom
 /** « Basket, match ». Un sport qui n'a qu'un genre se passe de le dire. */
 export const nomComplet = (s: Pick<UnSport, 'quoi' | 'titre' | 'genre'>) => (SPORTS[s.quoi].genres.length > 1 ? `${nomSport(s)}, ${GENRES[s.genre].toLowerCase()}` : nomSport(s))

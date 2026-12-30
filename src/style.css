@@ -1150,3 +1150,19 @@ textarea.code { display: block; resize: none; padding: 11px 14px; line-height: 1
   .choix-exercices:has(input:focus) .pied { display: none; }
   .question .corps:has(input:focus) .personnages { display: none; }
 }
+.salle-en-pause { background: var(--carte); border-color: var(--trait); }
+.salle-en-pause i { background: var(--touche); color: var(--encre); border: 1px solid var(--trait); }
+.depuis { font-size: 14px; }
+.fixe .corps > .depuis + .liste { min-height: 56px; }
+@media (max-height: 660px) {
+  .fixe .corps:has(.depuis) .carte { padding-block: 8px; }
+}
+.calendrier .marques-mois { display: flex; gap: 1px; height: 14px; padding: 0; color: var(--jaune); }
+.calendrier .marques-mois > span { padding: 0; color: inherit; }
+.calendrier .marques-mois .termine { color: var(--turquoise); }
+.marques-mois .icone { width: 14px; height: 14px; stroke-width: 2.4; }
+@media (max-height: 670px) {
+  .mois-commun .corps { gap: 5px; padding-block: 5px; }
+  .mois-commun .calendrier { gap: 1px; padding-block: 4px; }
+  .mois-commun .calendrier button { min-height: 44px; padding-block: 1px; gap: 2px; }
+}

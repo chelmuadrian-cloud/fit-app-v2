@@ -7,15 +7,15 @@ import { texteDistance, texteNombre, type SeanceFaite } from '../donnees/seance'
 import { court, debutJour, dernierJour, enDate, jourDe, JOURS_SEMAINE, lireDate, lundi, numeroJour, plusJours, texteJour, texteJourCourt, texteJours } from '../donnees/semaine'
 import {
   aConfirmer, changerRendezVous, corrigerSport, dejaPrevu, deplacerSport, enleverRendezVous, enleverSport, GENRES, journeeSport, joursDuSport, joursSport, mesSports, MINUTES, minutesSport, moisSport, nomComplet, noterSport, parSemaine, parSport, passer, poserDate, poserRendezVous,
-  premiereFois, prochainSport, rendezVous, sansDistance, seDemande, semaineSport, sportDe, SPORTS, texteMinutes, TITRE_MAX, trouverSport, type Genre, type JourSport, type MonSport, type PrevuSport, type QuelSport, type UnSport,
+  premiereFois, prochainSport, rendezVous, sansDistance, seDemande, semaineSport, sportDe, SPORTS, sportsPersonnels, texteMinutes, TITRE_MAX, trouverSport, type Genre, type JourSport, type MonSport, type PrevuSport, type QuelSport, type UnSport,
 } from '../donnees/sport'
 import { trophees } from '../donnees/trophees'
 import { signaler } from '../coche'
 import { aller, origineSeance, provenance, remplacerPar, retour } from '../navigation'
 import { Vue } from './Amis'
-import { useChoix, Compteur, defile, Ecran, Feuille, Icone, Rond, Segments, Vide, type Trace } from './Cadre'
+import { useChoix, Ecran, Feuille, Icone, Rond, Segments, Vide, type Trace } from './Cadre'
 import { useHauteur } from './Graphique'
-import { BandeSemaine, Calendrier, frequence, Jours, majuscule, Marques, PanneauDeplacer, type JourBande, type MoisDe } from './Semaine'
+import { BandeSemaine, MoisCommun, sallePrevue, frequence, Jours, majuscule, Marques, PanneauDeplacer, type JourBande, type MoisDe } from './Semaine'
 import { Moi } from './Salle'
 import { Nombre, Ressentis } from './Seance'
 
@@ -47,7 +47,7 @@ const enBande = (l: JourSport[]): JourBande[] => l.map((j) => {
 /** Un jour vide s'ouvre directement sur « Ajouter » ; sinon, sur ce qu'il contient. */
 const ouvrirJour = (d: Donnees, base: string, jour: number) => {
   const j = journeeSport(d.sport, d.historique, jour)
-  return `${base}/${j.faites.length || j.prevues.length || jour > dernierJour(Date.now()) ? 'jour' : 'noter'}/${enDate(jour)}`
+  return `${base}/${j.faites.length || j.prevues.length || (base.endsWith('/mois') && sallePrevue(d, jour).length) || jour > dernierJour(Date.now()) ? 'jour' : 'noter'}/${enDate(jour)}`
 }
 
 /** L'accueil de « Mon sport » : l'image, la semaine, et un seul bouton. Toucher un jour en montre le détail, toucher le détail l'ouvre. */
@@ -115,10 +115,12 @@ function UnJourDeSport({ d, ecrire, base, date, suite: [id, action] }: { d: Donn
   }
   if (x) return <UnPrevu key={x.id} m={m} x={x} ecrire={ecrire} base={base} ici={ici} />
   const { faites, prevues } = journeeSport(m, d.historique, jour)
+  const salle = base.endsWith('/mois') ? sallePrevue(d, jour) : []
   return (
     <Feuille titre={majuscule(texteJour(jour, t))} bouton="Fermer" fermer={base} pied={jour <= dernierJour(t) && <a className="principal" href={`#/${base}/noter/${date}`}>Ajouter une séance</a>}>
-      {faites.length + prevues.length > 0 ? (
+      {faites.length + prevues.length + salle.length > 0 ? (
         <ul className="liste">
+          {salle.map(({ id, nom }) => <li key={id}><span className="ligne"><Icone n="haltere" /><span className="deux-lignes"><b>{nom}</b><small>Prévu dans Ma salle</small></span></span></li>)}
           {prevues.map((c) => <li key={c.id}><a className="ligne" href={`#/${ici}/${c.id}`}><span className="badge"><Icone n={c.sport.quoi} /></span><span className="deux-lignes"><b>{nomComplet(c.sport)}</b><small>{frequence(c)}, {texteMinutes(c.sport.minutes)}</small></span><Icone n="droite" /></a></li>)}
           {faites.map((f) => <li key={f.id}><a className="ligne" href={`#/progres/seance/${f.id}`}><span className="badge"><Icone n={iconeDe(f)} /></span><span className="deux-lignes"><b>{nomDe(f)}</b>{f.sport && <small>{texteMinutes(f.sport.minutes)}</small>}</span><em>fait</em><Icone n="droite" /></a></li>)}
         </ul>
@@ -145,7 +147,7 @@ function UnPrevu({ m, x, ecrire, base, ici }: { m: MonSport; x: PrevuSport; ecri
 /** Le mois, depuis l'accueil ou depuis « Séances ». retour : l'écran d'où l'on vient. */
 const MoisDeSport = ({ d, ecrire, retour: ou, suite }: { d: Donnees; ecrire: Ecrire; retour: string; suite: string[] }) => (
   <>
-    <Ecran titre="Mois" retour={ou}><Calendrier mois={moisDe(d)} depart={lireDate(suite[1]) ? jourDe(suite[1]) : Date.now()} toucher={(j) => aller(ouvrirJour(d, `${ou}/mois`, j))} /></Ecran>
+    <Ecran titre="Mois" classe="mois-commun" retour={ou}><MoisCommun d={d} depart={lireDate(suite[1]) ? jourDe(suite[1]) : Date.now()} toucher={(j) => aller(ouvrirJour(d, `${ou}/mois`, j))} /></Ecran>
     <Panneaux d={d} ecrire={ecrire} base={`${ou}/mois`} suite={suite} />
   </>
 )
@@ -228,7 +230,7 @@ function Details({ s, changer, prevue = false }: { s: UnSport; changer: (x: Part
       {s.quoi === 'autre' && <input className="nom" aria-label="Quel sport ?" placeholder="Quel sport ?" maxLength={TITRE_MAX} value={s.titre ?? ''} onChange={(e) => changer({ titre: e.target.value })} />}
       {p.genres.length > 1 && <Segments nom="Genre" valeur={s.genre} choix={p.genres.map((g) => [g as Genre, GENRES[g]] as const)} choisir={(genre) => changer({ genre })} />}
       <div className="groupe">
-        <Compteur nom="Durée" texte={texteMinutes(s.minutes)} valeur={s.minutes} min={MINUTES.min} max={MINUTES.max} pas={MINUTES.pas} changer={(n) => changer({ minutes: Math.max(MINUTES.min, Math.round(n / 5) * 5) })} />
+        <Nombre rang nom="Durée" unite="min" valeur={s.minutes} min={MINUTES.min} max={MINUTES.max} pas={MINUTES.pas} changer={(n) => changer({ minutes: Math.round(n!) })} />
         {p.metres && !prevue && <Nombre rang nom="Distance" unite="km" valeur={s.metres ? s.metres / 1000 : null} pas={s.quoi === 'natation' ? 0.5 : 1} max={1000} vide depart={KM[s.quoi] ?? 5} changer={(n) => changer({ metres: n ? Math.round(n * 1000) : undefined })} />}
       </div>
     </>
@@ -263,6 +265,7 @@ function Noter({ d, ecrire, fermer, depuis }: { d: Donnees; ecrire: Ecrire; ferm
   }
   const [quoi, setQuoi] = useState<Intention>(futur ? 'une' : 'fait')
   const [s, setS] = useState<UnSport>(() => depart(m.principal ?? 'basket'))
+  const personnels = s.quoi === 'autre' ? sportsPersonnels(d.historique, m) : []
   const [jour, setJour] = useState(futur || depuis === undefined ? ce : depuis)
   const [date, setDate] = useState<number | null>(futur)
   const [jours, setJours] = useState<number[]>(futur ? [numeroJour(futur)] : [])
@@ -278,6 +281,12 @@ function Noter({ d, ecrire, fermer, depuis }: { d: Donnees; ecrire: Ecrire; ferm
       pied={<button type="button" className="principal" disabled={!pret} onClick={garder}>{quoi === 'fait' ? 'Ajouter' : 'Prévoir'}</button>}>
       <Segments nom="Que veux-tu faire ?" valeur={quoi} choix={[['fait', 'C’est fait'], ['une', 'Une fois'], ['semaine', 'Chaque semaine']]} choisir={setQuoi} />
       <GrilleSports historique={d.historique} choisi={s.quoi} choisir={(q) => setS(depart(q))} />
+      {personnels.length > 0 && (
+        <div className="puces" role="group" aria-label="Mes activités">
+          <button type="button" onClick={() => setS(sportDe('autre'))}>+ Nouvelle</button>
+          {personnels.map((x) => <button type="button" key={x.titre} aria-pressed={x.titre === s.titre} onClick={() => setS({ ...x })}>{x.titre}</button>)}
+        </div>
+      )}
       <Details s={s} prevue={quoi !== 'fait'} changer={(x) => setS((a) => ({ ...a, ...x }))} />
       <div className="quand">
         {quoi === 'fait' && <><h2>{quand(jour, t)}</h2><ChoixJour jours={[6, 5, 4, 3, 2, 1, 0].map((i) => plusJours(t, -i))} choisi={jour} choisir={setJour} max={ce} nommer={(j) => quand(j, t)} /></>}
@@ -311,22 +320,22 @@ function UnRendezVous({ m, id, ecrire }: { m: MonSport; id: string; ecrire: Ecri
 
 /* ---- L'onglet « Séances » ---- */
 export function SeancesSport({ d, page, ecrire }: Props) {
-  const m = d.sport, faites = parDate(d.historique), prevus = rendezVous(m)
+  const m = d.sport, faites = parDate(d.historique).slice(0, 5), prevus = rendezVous(m)
   const [semaine, setSemaine] = useChoix('semaine', lundi(Date.now()))
   if (page[0] === 'mois') return <MoisDeSport d={d} ecrire={ecrire} retour="programme" suite={page.slice(1)} />
   return (
     <>
-      <Ecran fixe titre="Séances" classe="seances-sport" action={<Rond n="plus" nom="Ajouter une séance" vers="programme/noter" ton="fort" />}>
-        <BandeSemaine semaine={semaine} changerSemaine={setSemaine} toucher={(j) => aller(ouvrirJour(d, 'programme', j))} jours={enBande(semaineSport(m, d.historique, semaine))} />
+      <Ecran fixe titre="Planning" classe="seances-sport" action={<Rond n="plus" nom="Ajouter une séance" vers="programme/noter" ton="fort" />}>
+        <BandeSemaine mois="programme/mois" semaine={semaine} changerSemaine={setSemaine} toucher={(j) => aller(ouvrirJour(d, 'programme', j))} jours={enBande(semaineSport(m, d.historique, semaine))} />
         {prevus.length > 0 && (
           <>
             <h2>Chaque semaine</h2>
-            <ul className={`liste ${defile(prevus.length)}`}>{prevus.map((x) => <li key={x.ids[0]}><a className="ligne" href={`#/programme/prevu/${x.ids[0]}`}><span className="badge"><Icone n={x.sport.quoi} /></span><span className="deux-lignes"><b>{nomComplet(x.sport)}</b><small>{majuscule(texteJours(x.jours))}</small></span><em>{texteMinutes(x.sport.minutes)}</em></a></li>)}</ul>
+            <ul className="liste defile">{prevus.map((x) => <li key={x.ids[0]}><a className="ligne" href={`#/programme/prevu/${x.ids[0]}`}><span className="badge"><Icone n={x.sport.quoi} /></span><span className="deux-lignes"><b>{nomComplet(x.sport)}</b><small>{majuscule(texteJours(x.jours))}</small></span><em>{texteMinutes(x.sport.minutes)}</em></a></li>)}</ul>
           </>
         )}
-        <h2 className="avec-lien">Faites<a href="#/programme/mois">Voir le mois</a></h2>
+        <h2 className="avec-lien">Dernières séances<a href="#/progres/seances">Tout voir</a></h2>
         {faites.length ? (
-          <ul className={`liste ${defile(faites.length)}`}>
+          <ul className="liste defile">
             {faites.map((f) => f.sport ? <LigneSport key={f.id} f={f} vers={`progres/seance/${f.id}`} /> : <li key={f.id}><a className="ligne" href={`#/progres/seance/${f.id}`}><span className="badge"><Icone n="haltere" /></span><span className="deux-lignes"><b>{f.nom}</b><small>{quand(f.debut)}</small></span><Icone n="droite" /></a></li>)}
           </ul>
         ) : <Vide n="calendrier">Rien pour l’instant.</Vide>}
@@ -345,7 +354,8 @@ export function HeuresDeSport({ d }: { d: Donnees }) {
   return (
     <>
       <section className="carte a-courbe"><Barres l={l} /></section>
-      <ul className={`liste ${defile(total.length)}`}>
+      <h2 className="depuis">Depuis le début · hors musculation</h2>
+      <ul className="liste defile">
         {total.map((x) => <li key={x.nom}><span className="ligne"><span className="badge"><Icone n={x.quoi} /></span><span className="deux-lignes"><b>{x.nom}</b><small>{x.seances} séance{x.seances > 1 ? 's' : ''}{x.metres ? `, ${texteDistance(x.metres)}` : ''}</small></span><em>{texteMinutes(x.minutes)}</em></span></li>)}
         {total.length > 1 && <li><span className="ligne"><span className="nom-ligne">Total</span><em>{texteMinutes(minutesSport(d.historique))}</em></span></li>}
       </ul>
@@ -374,7 +384,7 @@ function Barres({ l }: { l: { le: number; minutes: number }[] }) {
           </g>
         ))}
       </svg></div>
-      <p className="petit-texte">Heures par semaine, de lundi à dimanche.</p>
+      <p className="petit-texte">Sport hors musculation · lundi à dimanche.</p>
     </figure>
   )
 }

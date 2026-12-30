@@ -1,14 +1,15 @@
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import type { Pose } from '../donnees/agenda'
-import { nomDOrigine, possible } from '../donnees/exercices'
+import { catalogue, nomDOrigine, possible } from '../donnees/exercices'
 import { minutes } from '../donnees/programme'
+import { journeeSport, moisSport, nomComplet } from '../donnees/sport'
 import { texteDate } from '../donnees/progres'
 import {
   affichageJour, CARDIO_MINUTES, cardiosDe, court, datesAVenir, debutJour, dejaLe, deplacer, dernierJour, enDate, enlever, enleverCardio, etatSemaine, faitQuand, faitesLe, jourDe, joursDe, JOURS_SEMAINE, lireDate, lundi, mois, nomCardio, nomCase, numeroJour,
   plein, plusJours, poserCardio, prevoir, sauter, seanceCardio, semaineDe, texteJour, texteJourCourt, texteJours, texteMois, trouverPrevu, type Etat, type Prevu, type PrevuEtat, type Quoi,
 } from '../donnees/semaine'
 import { aller, remplacerPar, retour } from '../navigation'
-import { Compteur, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide, type Trace } from './Cadre'
+import { useChoix, Compteur, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide, type Trace } from './Cadre'
 import { Dessin } from './Dessin'
 import type { Contexte } from './Programme'
 
@@ -116,6 +117,7 @@ export function UnJour({ base, ici, date, suite, ...c }: Contexte & { base: stri
   if (x) return <UnPrevu key={x.id} {...c} x={x} base={base} ici={ici} />
   const l: PrevuEtat[] = etatSemaine(prog, d.historique, t, jour).filter((y) => y.c.t === jour)
   const faites = faitesLe(d.historique, jour).filter((f) => !l.some((y) => y.f === f))
+  const sports = base.endsWith('/mois') ? journeeSport(d.sport, d.historique, jour).prevues : []
   const ouvert = jour >= debutJour(t) && jour <= dernierJour(t)
   const tete = (y: Quoi) => ('seance' in y ? <span className="badge" aria-hidden="true"><Icone n="haltere" /></span> : <Dessin id={y.cardio} taille="petit" />)
   const reste: Quoi[] = [...prog.seances.map((s) => ({ seance: s.id })), ...cardiosDe(prog, t)].filter((y) => !dejaLe(prog, y, jour))
@@ -130,6 +132,7 @@ export function UnJour({ base, ici, date, suite, ...c }: Contexte & { base: stri
           {faites.map((f) => <Ligne key={f.id} nom={f.nom} valeur="fait" vers={`progres/seance/${f.id}`} />)}
         </ul>
       )}
+      {sports.length > 0 && <ul className="liste">{sports.map(({ id, sport }) => <li key={id}><span className="ligne"><Icone n={sport.quoi} /><span className="deux-lignes"><b>{nomComplet(sport)}</b><small>Prévu dans Mon sport</small></span></span></li>)}</ul>}
       {ouvert && !plein(prog, t) ? (
         <>
           <h2>Prévoir</h2>
@@ -239,12 +242,12 @@ export function UnCardio({ prog, cat, d, changer, demarrer, renommer, exercice }
 }
 
 /** Un mois en semaines entières : les jours où quelque chose est fait, et ceux où quelque chose est prévu. */
-export type MoisDe = (annee: number, mois: number) => { t: number; dansLeMois: boolean; faites: unknown[]; prevues: unknown[] }[]
+export type MoisDe = (annee: number, mois: number) => { t: number; dansLeMois: boolean; faites: unknown[]; prevues: unknown[]; marques?: { n: Trace; fait: boolean }[] }[]
 const moisDe = (prog: Contexte['prog'], d: Contexte['d']): MoisDe => (annee, m) => mois(prog, d.historique, annee, m, Date.now())
 export function Calendrier({ mois, depart, choisi, bloque, toucher }: { mois: MoisDe; depart: number; choisi?: number; bloque?: (jour: number) => boolean; toucher: (jour: number) => void }) {
   const t = Date.now(), ce = new Date(depart)
-  const [ecart, setEcart] = useState(0)
-  const premier = new Date(ce.getFullYear(), ce.getMonth() + ecart, 1)
+  const [ecart, setEcart] = useChoix('mois', ce.getFullYear() * 12 + ce.getMonth())
+  const premier = new Date(Math.floor(ecart / 12), ecart % 12, 1)
   const l = mois(premier.getFullYear(), premier.getMonth())
   const titre = majuscule(premier.toLocaleDateString('fr-CH', { month: 'long', year: 'numeric' })), balayer = useBalayer((s) => setEcart(ecart + s))
   return (
@@ -254,9 +257,9 @@ export function Calendrier({ mois, depart, choisi, bloque, toucher }: { mois: Mo
         {JOURS_SEMAINE.map((x, i) => <span key={x} aria-hidden="true">{court(i)}</span>)}
         {l.map((x) => (
           <button key={x.t} className={x.dansLeMois ? '' : 'dehors'} aria-pressed={choisi === undefined ? undefined : x.t === choisi} aria-current={x.t === debutJour(t) ? 'date' : undefined} disabled={bloque?.(x.t)}
-            aria-label={`${texteDate(x.t)}${x.faites.length ? ', fait' : x.prevues.length ? ', prévu' : ''}`} onClick={() => toucher(x.t)}>
+            aria-label={`${texteDate(x.t)}${x.faites.length ? ', fait' : ''}${x.prevues.length ? ', prévu' : ''}`} onClick={() => toucher(x.t)}>
             {new Date(x.t).getDate()}
-            <i className={x.faites.length ? 'fait' : x.prevues.length ? 'prevu' : ''} />
+            {x.marques ? <span className="marques-mois">{x.marques.map(({ n, fait }) => <span key={n} className={fait ? 'termine' : ''}><Icone n={n} /></span>)}</span> : <i className={x.faites.length ? 'fait' : x.prevues.length ? 'prevu' : ''} />}
           </button>
         ))}
       </div>
@@ -265,12 +268,45 @@ export function Calendrier({ mois, depart, choisi, bloque, toucher }: { mois: Mo
   )
 }
 
+/** Les réalisations sont déjà communes aux deux calendriers. Seules les prévisions se réunissent. */
+export function MoisCommun({ d, depart, toucher }: { d: Contexte['d']; depart: number; toucher: (j: number) => void }) {
+  const [filtre, choisir] = useChoix<'tout' | 'salle' | 'sport'>('calendrier', 'tout')
+  const mixte = !!d.programme && !!(d.sport.principal || d.sport.plan.length || d.sport.dates?.length || d.historique.some((f) => f.sport))
+  const afficher: MoisDe = (annee, m) => {
+    const sports = moisSport(d.sport, d.historique, annee, m)
+    return mois(d.programme, d.historique, annee, m, Date.now()).map((j, i) => {
+      const faites = j.faites.filter((f) => filtre === 'tout' || !!f.sport === (filtre === 'sport'))
+      const salle = filtre === 'sport' ? [] : j.prevues
+      const sport = filtre === 'salle' ? [] : sports[i].prevues
+      const marques: { n: Trace; fait: boolean }[] = []
+      const force = faites.some((f) => !f.sport), activite = faites.find((f) => f.sport)?.sport
+      if (force || salle.length) marques.push({ n: 'haltere', fait: force })
+      if (activite || sport.length) marques.push({ n: activite?.quoi ?? sport[0].sport.quoi, fait: !!activite })
+      return { ...j, faites, prevues: [...salle, ...sport], marques: mixte ? marques : undefined }
+    })
+  }
+  return <>
+    {mixte && <Segments nom="Afficher sur le mois" choix={[['tout', 'Tout'], ['salle', 'Salle'], ['sport', 'Sport']]} valeur={filtre} choisir={choisir} />}
+    <Calendrier mois={afficher} depart={depart} toucher={toucher} />
+  </>
+}
+
+/** Les prévisions de l'autre mode restent consultables sans changer de programme. */
+export function sallePrevue(d: Contexte['d'], jour: number) {
+  const p = d.programme
+  if (!p) return []
+  const cat = catalogue(d.perso)
+  return etatSemaine(p, d.historique, Date.now(), jour)
+    .filter(({ c, etat }) => c.t === jour && (etat === 'aujourdhui' || etat === 'prevu'))
+    .map(({ c }) => ({ id: c.id, nom: nomCase(c, p, cat) }))
+}
+
 /** Le mois. Toucher un jour ouvre le même panneau que dans la semaine. */
 export const LeMois = ({ suite, ...c }: Contexte & { suite: string[] }) => {
   const date = lireDate(suite[0]), base = 'salle/mois'
   return (
     <>
-      <Ecran titre="Mois" retour="salle"><Calendrier mois={moisDe(c.prog, c.d)} depart={date ? jourDe(date) : Date.now()} toucher={(j) => aller(`${base}/${enDate(j)}`)} /></Ecran>
+      <Ecran titre="Mois" classe="mois-commun" retour="salle"><MoisCommun d={c.d} depart={date ? jourDe(date) : Date.now()} toucher={(j) => aller(`${base}/${enDate(j)}`)} /></Ecran>
       {date && <UnJour key={date} {...c} suite={suite.slice(1)} base={base} ici={`${base}/${date}`} date={date} />}
     </>
   )

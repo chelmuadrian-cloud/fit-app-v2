@@ -3,6 +3,7 @@ import { PREFIXE } from './identite'
 /** Trois lignes au plus, courtes, dites du côté de la personne. La plus récente en premier. À compléter quand une publication change quelque chose de visible. */
 export type Nouveaute = { version: string; lignes: [string, string?, string?] }
 export const NOUVEAUTES: Nouveaute[] = [
+  { version: '2.49.0', lignes: ['Planning pour prévoir, Historique pour retrouver tes séances.', 'Touche la durée pour saisir les minutes exactes.', 'Sur le mois, affiche la salle, le sport ou les deux.'] },
   { version: '2.48.0', lignes: ['Le planning et le profil gardent leurs boutons à portée de main.', 'Tu peux ouvrir les mesures facultatives quand tu en as besoin.'] },
   { version: '2.47.0', lignes: ['Retour retrouve le jour, la liste ou la fiche que tu consultais.', 'Une fois ton profil créé, les questions ne reviennent plus.'] },
   { version: '2.46.0', lignes: ['Ma salle affiche tes séances au jour où tu les as faites.', 'Une séance décalée reste indiquée à la date prévue.'] },
