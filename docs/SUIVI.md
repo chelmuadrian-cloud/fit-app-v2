@@ -2,6 +2,8 @@
 
 ## Où on en est
 
+**2.53.0** — Hiérarchie visuelle du calendrier, du programme, des essayages et du profil. Navigation active et panneaux harmonisés.
+
 **2.52.0** — Profil réorganisé, mentions en pied de page et réglages du personnage sur une page.
 
 **2.51.0** — Portraits, essayages en boutique et informations de confidentialité accessibles depuis Mon profil.

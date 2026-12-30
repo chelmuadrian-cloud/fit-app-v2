@@ -84,7 +84,7 @@ export function Boutique({ d, page, ecrire }: { d: Donnees; page?: string; ecrir
                     <li key={y.id}><button type="button" aria-pressed={y.id === choisi} onClick={() => toucher(y)}>
                       {rayon === 'bulle' ? <i className="vignette"><Bulle nom="Toi" b={porter({ ...mienne, bulle: { c: null, contour: '', symbole: '' } }, y).bulle} moi /></i> : <img className="vignette" src={`${BASE}boutique/${y.id}.webp`} alt="" width="160" height="160" loading="lazy" />}
                       <b>{y.nom}</b>
-                      {mien ? <small className="acquis">{porte(mienne, y) ? <><Icone n="fait" />Porté</> : 'À toi'}</small> : y.trophee ? <small className="gagne"><Icone n="coupe" />À gagner</small> : <small className="prix">{n(y.prix)}</small>}
+                      {mien ? <small className={porte(mienne, y) ? "acquis porte" : "acquis"}>{porte(mienne, y) ? <><Icone n="fait" />Porté</> : 'À toi'}</small> : y.trophee ? <small className="gagne"><Icone n="coupe" />À gagner</small> : <small className="prix">{n(y.prix)}</small>}
                     </button></li>
                   )
                 })}
