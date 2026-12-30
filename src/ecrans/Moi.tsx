@@ -13,10 +13,9 @@ import { donner } from '../partager'
 import { useSynchro } from '../synchro/moteur'
 import { lireTiroirs } from '../synchro/stock'
 import { Ecran, Feuille, Ligne, Vide } from './Cadre'
-import { Compte } from './Compte'
+import { Compte, TesDonnees } from './Compte'
 import { Genes } from './Genes'
 import { Personnage } from './Personnage'
-import { Moi as MoiEnImage } from './Salle'
 import { installee, Installer } from './Installer'
 import { MonPoids } from './Poids'
 import { UneReponse } from './Questions'
@@ -74,7 +73,7 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
   return (
     <>
       <Ecran titre="Mon profil" classe="accueil compact" action={<BulleAvis />}>
-        {p ? <MoiEnImage d={d} /> : <Vide n="cible" action={<a className="principal" href="#/salle/mode">Commencer</a>}>Quelques questions pour te connaître.</Vide>}
+        {!p && <Vide n="cible" action={<a className="principal" href="#/salle/mode">Commencer</a>}>Quelques questions pour te connaître.</Vide>}
         <div className="cadre-profil defile">
           {p && (
             <ul className="liste">
@@ -92,6 +91,11 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
             {(p || d.historique.length > 0) && <Ligne nom="Tout effacer" ton="danger" vers="moi/effacer" />}
           </ul>
           <LigneSoutien />
+          <ul className="liste"><Ligne nom="Données et confidentialité" vers="moi/confidentialite" /></ul>
+          <footer className="credits-profil">
+            <span>© 2026 Outils numériques · <a href="https://www.chelmu.ch" target="_blank" rel="noopener noreferrer">www.chelmu.ch</a></span>
+            <span>Code sous <a href="https://github.com/chelmuadrian-cloud/fit-app-v2/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">licence MIT</a> · <a href="https://github.com/chelmuadrian-cloud/fit-app-v2/blob/main/LICENCE-IMAGES.md" target="_blank" rel="noopener noreferrer">Licences des images</a></span>
+          </footer>
         </div>
         <input ref={fichier} type="file" accept=".json,application/json" hidden aria-label="Fichier de sauvegarde" onChange={(e) => { void ouvrir(e.target.files?.[0]); e.target.value = '' }} />
       </Ecran>
@@ -99,6 +103,7 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
       {page[0] === 'sauvegarde' && !lue && <Sauvegarde d={d} dire={dire} restaurer={() => fichier.current?.click()} />}
       {page[0] === 'installer' && <Feuille titre="Installer" fermer="moi"><Installer /></Feuille>}
       {page[0] === 'soutenir' && <Soutenir />}
+      {page[0] === 'confidentialite' && <Feuille titre="Données et confidentialité" bouton="Fermer" fermer="moi"><TesDonnees parTheme /></Feuille>}
       {page[0] === 'effacer' && <Effacer d={d} connexion={connexion} effacer={effacer} dire={dire} />}
       {lue && <Restaurer d={d} lue={lue} fermer={() => setLue(null)} restaurer={async () => {
         await enregistrer({ profil: lue.profil, programme: lue.programme, autres: lue.autres, pesees: reunirPesees(d.pesees, lue.pesees), perso: [...lue.perso, ...d.perso.filter((x) => !lue.perso.some((y) => y.id === x.id))], seances: lue.historique, boutique: reunir(d.boutique, lue.boutique), buts: reunirButs(d.buts, lue.buts), ...(lue.genes.length > 0 && { genes: lue.genes }), ...(lue.sport.principal && { sport: lue.sport }) }).then(() => dire('Sauvegarde restaurée.'), () => {})

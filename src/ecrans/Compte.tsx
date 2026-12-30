@@ -380,10 +380,13 @@ function Supprimer({ c }: { c: Connexion }) {
 }
 
 /** Ce que la personne accepte. Si ce texte change vraiment, augmenter ACCORD dans codes.ts. */
-export function TesDonnees() {
-  const p = (titre: string, texte: ReactNode) => <div><h3>{titre}</h3><p>{texte}</p></div>
+export function TesDonnees({ parTheme = false }: { parTheme?: boolean }) {
+  const p = (titre: string, texte: ReactNode) => parTheme
+    ? <details className="groupe repli"><summary className="ligne"><span className="nom-ligne">{titre}</span><Icone n="bas" /></summary><div><p>{texte}</p></div></details>
+    : <div><h3>{titre}</h3><p>{texte}</p></div>
   return (
     <div className="tes-donnees">
+      {p('Invitations et partage', 'Dans Ma ville, tu peux envoyer un lien à la personne que tu souhaites inviter. Tant que l’invitation est en attente, tu peux l’annuler. Quand vous avez tous les deux accepté, tes réglages de partage déterminent ce que la personne voit. Tu peux la retirer de ta ville. Pour vous retrouver ensuite, il faudra une nouvelle invitation.')}
       {p('Ce qui est gardé', 'Tes séances avec tes notes, programmes, exercices créés ou renommés, réponses du profil, achats et trophées. Ton surnom, que tu peux changer, les personnes de ta ville, tes bravos, les avis que tu envoies, tes dates de création et d’accord, tes téléphones connectés. De tes codes, seulement une empreinte illisible. De ta clé, seulement la partie publique, qui ne permet pas d’entrer, et le jour où elle a servi. Ni e-mail, ni nom.')}
       {p('Ta ville', 'Seulement si vous avez dit oui tous les deux. Les personnes de ta ville voient ton surnom, ton personnage, tes trophées (ceux de force aussi) et tes cinq dernières séances : le jour, les exercices et le nombre de séries, ou le sport et sa durée. Jamais l’endroit, les poids d’une séance, tes notes, tes gênes, ton âge ni ton poids. Tu choisis ce que tu montres. Tu peux te cacher ou retirer quelqu’un à tout moment.')}
       {p('Âge, taille et poids', 'Ils restent sur ton téléphone, sauf si tu choisis de les envoyer. Tes gênes et douleurs, elles, ne partent jamais.')}
