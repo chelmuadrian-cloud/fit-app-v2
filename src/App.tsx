@@ -67,7 +67,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
   /** « Quoi de neuf », une fois après une mise à jour. */
   const [neuf, setNeuf] = useState<Nouveaute | null>(null)
   const brouillon = useRef<Brouillon>({})
-  const { pret, nouvelle } = useHorsLigne()
+  const { pret, nouvelle, phase, installer } = useHorsLigne()
   /** Quelqu'un qui vient d'accepter une invitation voit la ville, même avant de répondre aux questions. */
   const connecte = !!useConnexion()
 
@@ -264,9 +264,11 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
   return (
     <>
       {nouvelle && (
-        <div className="nouvelle" role="status">
-          <span>Nouvelle version</span>
-          <button onClick={() => nouvelle.postMessage('installer')}>Mettre à jour</button>
+        <div className="nouvelle" role="status" aria-atomic="true">
+          <span>{phase === 'erreur' ? 'Échec de la mise à jour' : phase === 'attente' ? 'Mise à jour en attente' : 'Nouvelle version'}</span>
+          <button type="button" onClick={installer} disabled={phase === 'installation'}>
+            {phase === 'installation' ? 'Installation…' : phase === 'disponible' ? 'Mettre à jour' : 'Réessayer'}
+          </button>
         </div>
       )}
       {alerte}

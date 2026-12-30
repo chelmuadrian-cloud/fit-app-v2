@@ -19,7 +19,7 @@ const toutGarder=()=>garder(CACHE,FICHIERS).then(()=>garder(CACHE3D,TROISD));
 self.addEventListener('install',e=>e.waitUntil(toutGarder()));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(n=>Promise.all(n.filter(k=>k.startsWith(PREFIXE)&&k!==CACHE&&k!==CACHE3D&&k!==PREFIXE+'portraits').map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('message',e=>{
-  if(e.data==='installer')self.skipWaiting();
+  if(e.data==='installer')e.waitUntil(self.skipWaiting());
   if(e.data==='verifier')e.waitUntil(toutGarder().catch(()=>{}));
 });
 self.addEventListener('fetch',e=>{

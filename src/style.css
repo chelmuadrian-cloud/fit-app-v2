@@ -286,7 +286,11 @@ ol.liste { list-style: none; padding: 0; margin: 0; }
 .message p { position: absolute; left: 12px; right: 12px; bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 5px 6px 5px 18px; border-radius: 26px; background: var(--encre); color: var(--profond); font-weight: 600; box-shadow: 0 6px 24px #0008; animation: venir 0.2s; }
 .message button { flex: none; min-height: 42px; padding: 0 18px; border: 0; border-radius: 21px; background: var(--profond); color: var(--jaune); font-weight: 650; }
 .nouvelle { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(6px + var(--haut)) 8px 6px 16px; background: var(--turquoise); color: var(--profond); font-weight: 650; }
-.nouvelle button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: var(--profond); color: var(--encre); font-weight: 600; }
+.nouvelle button { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; min-width: 152px; padding: 0 12px; border: 0; border-radius: 24px; background: var(--profond); color: var(--encre); font-weight: 600; transition: transform .1s, background-color .15s; }
+.nouvelle button:enabled:active { transform: scale(.95); background: var(--touche); }
+.nouvelle button:disabled { background: var(--carte); cursor: progress; }
+.nouvelle button:disabled::before { content: ''; width: 14px; height: 14px; border: 2px solid #ffffff66; border-top-color: currentColor; border-radius: 50%; animation: tourner .8s linear infinite; }
+@media (max-width: 360px) { .nouvelle { gap: 6px; padding-inline: 10px; font-size: 14px; } .nouvelle button { min-width: 140px; } }
 .en-cours { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 8px 10px 8px 16px; border: 0; border-top: 1px solid var(--jaune); background: #2b3a34; text-align: left; }
 .en-cours > span { display: grid; line-height: 1.25; }
 .en-cours b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
