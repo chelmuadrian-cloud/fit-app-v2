@@ -2,6 +2,8 @@
 
 ## Où on en est
 
+**2.50.0** — Fiche exercice simplifiée, panneaux pour les quantités, poids, options et supersets. Les exercices personnalisés se créent sans ressaisir la charge. Les réglages existants, les identifiants et le format de sauvegarde sont conservés.
+
 **2.49.0** — Historique commun et cinq dernières séances du planning. Le mois réunit les deux modes. Les heures excluent la musculation. Durées précises et activités nommées réutilisables depuis les données existantes.
 
 **2.48.0** — Cadres de défilement séparés pour les listes, le profil, les réglages du personnage et le matériel. Ajustements du calendrier, des commandes et des formats compacts.
