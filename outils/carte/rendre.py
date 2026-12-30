@@ -1,7 +1,7 @@
 """Dessine les décors livrés avec l'app (public/3d/lieux) et la carte (public/carte).
-   python3 rendre.py lieux [nom,nom] | carte | machines | assembler | avion ; PASSAGES=24 par défaut. Il faut Playwright et Pillow.
+   python3 rendre.py lieux [nom,nom] | depart | carte | machines | assembler | avion ; PASSAGES=24 par défaut. Il faut Playwright et Pillow.
    La carte : « carte » dessine les 20 morceaux (une heure), « machines » les machines vides, « assembler » écrit les images de l'app et src/amis/planche.json."""
-import base64, http.server, io, json, os, subprocess, sys, threading, time
+import base64, http.server, io, json, math, os, subprocess, sys, threading, time
 from PIL import Image
 from playwright.sync_api import sync_playwright
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); N = int(os.environ.get('PASSAGES', 24)); BRUT = os.environ.get('BRUT', '/tmp/brut'); os.makedirs(BRUT, exist_ok=True)
@@ -10,7 +10,7 @@ class S(http.server.SimpleHTTPRequestHandler):
     def translate_path(self, p): return R + p.split('?')[0]
 def ouvrir(monde=True):
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), S); threading.Thread(target=srv.serve_forever, daemon=True).start()
-    b = sync_playwright().start().chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+    b = sync_playwright().start().chromium.launch(executable_path=os.environ.get('CHROMIUM'), args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     g = b.new_page(); g.set_default_timeout(7200000); g.on('pageerror', lambda e: print('ERREUR', e, flush=True)); g.goto(f'http://localhost:{srv.server_port}/outils/carte/monde.html'); monde and g.evaluate('init()'); return g
 image = lambda u: Image.open(io.BytesIO(base64.b64decode(u.split(',')[1])))
 VUE = {'az': 42, 'el': 36, 'd': 150, 'f': 9300, 'fb': 3600, 'cible': [17.2, -.2, 10.2], 'elf': 19.2, 'x0': -95, 'y0': -190, 'W': 3500, 'H': 4100}
@@ -49,7 +49,7 @@ def assembler():
 if __name__ == '__main__':
     quoi = sys.argv[1]
     if quoi == 'assembler': assembler(); sys.exit()
-    g = ouvrir(quoi not in ('machines', 'avion')); t = time.time()
+    g = ouvrir(quoi not in ('machines', 'avion', 'depart')); t = time.time()
     if quoi == 'avion':
         image(g.evaluate('avionImage()')).save(R + '/public/3d/avion.webp', quality=88, method=6); sys.exit()
     if quoi == 'machines':
@@ -58,7 +58,25 @@ if __name__ == '__main__':
         for i, r, z in l:
             u = g.evaluate("async i => { const q = Carte.MACHINES.find(q => q.id === i), A = await Atelier.ouvrir(); return (await A.place({ ...q, vide: true, rect: Carte.rectDe(q), k: 2, n: 24 })).toDataURL() }", i); image(u).save(f'{BRUT}/machine-{i}.png'); print(i, flush=True)
         json.dump([[i, r] for i, r, z in sorted(l, key=lambda a: a[2])], open(f'{BRUT}/machines.json', 'w'))
+    if quoi == 'depart':
+        # La photo d'accueil est composée avec le même décor que les portraits,
+        # et deux personnages de l'atelier, à leurs places sur la terrasse.
+        L = g.evaluate('Atelier.LIEUX.salle'); v = L['vue']; w, h = v['W'], v['H']
+        fond = Image.open(R + '/public/3d/lieux/salle.webp').convert('RGBA')
+        a = math.radians(v['az'])
+        for k, geste, ecart, tenue in [
+            ('f', 'droit', -.62, dict(cheveux='queue', haut='debardeur', chaut='turquoise', bas='legging', cbas='noir')),
+            ('h', 'croises', .62, dict(cheveux='court', haut='tshirt', chaut='noir', bas='short', cbas='noir')),
+        ]:
+            look = dict(perso=k, peau=3, teinte='chatain', pieds='blanches', cpieds='blanc', acc=[], **tenue)
+            o = dict(look=look, id=geste, ph=0, w=w, h=h, n=max(8,N), vue=v, x=L['x']+ecart*math.cos(a), y=L['y'], z=L['z']-ecart*math.sin(a), r=v['az']-15)
+            fond.alpha_composite(image(g.evaluate('async o=>(await (await Atelier.ouvrir()).rendre(o)).toDataURL()', o)).convert('RGBA'))
+        fond.convert('RGB').save(R + '/public/3d/lieux/depart.webp', quality=82, method=6)
+        print('depart', round(time.time() - t), 's', flush=True); sys.exit()
     if quoi == 'lieux':
+        # À hauteur des personnages, une carte d'ombres de 4096 suffit.
+        # Les lumières fixes de la ville n'ont pas besoin de recalculer leur ombre à chaque passage.
+        g.evaluate("()=>{HS.traverse(o=>{if(o.isDirectionalLight&&o.castShadow)o.shadow.mapSize.set(4096,4096)});FB.traverse(o=>{if(o.isDirectionalLight&&o.castShadow){o.shadow.autoUpdate=false;o.shadow.needsUpdate=true}})}")
         L = g.evaluate('Atelier.LIEUX'); os.makedirs(R + '/public/3d/lieux', exist_ok=True)
         for nom in (sys.argv[2].split(',') if len(sys.argv) > 2 else L):
             o = L[nom]; v = dict(o['vue'])

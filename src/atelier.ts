@@ -10,7 +10,7 @@ import { ouvertureFinie } from './ouverture'
 import { chargerScripts, mouvement } from './scene3d'
 
 /** À changer quand la 3D ou les décors changent : les images gardées sont alors refaites. */
-const VERSION = 4
+const VERSION = 5
 /** Le nom en 3D, quand il n'est pas celui de l'article. */
 export const EN_3D: Record<string, string> = { bicyclette: 'velo', jongle: 'ballon' }
 const en3d = (id: string) => EN_3D[id] ?? id
