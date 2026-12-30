@@ -20,11 +20,25 @@ function cc(p){const o=lin(p,3),fp=i=>(N0+NE+i)*3,R=new Float32Array(N0*3),S=new
  E.forEach(([a,b,f,g],e)=>{for(let k=0;k<3;k++){const m=(p[a*3+k]+p[b*3+k])/2;S[a*3+k]+=m;S[b*3+k]+=m;if(g>=0)o[(N0+e)*3+k]=(m*2+o[fp(f)+k]+o[fp(g)+k])/4}n[a]++;n[b]++;if(g<0)bd[a]=bd[b]=1});
  for(let f=0;f<NF;f++)for(let q=0;q<4;q++)for(let k=0;k<3;k++)R[Q[f*4+q]*3+k]+=o[fp(f)+k];
  for(let i=0;i<N0;i++)if(!bd[i]&&n[i])for(let k=0;k<3;k++)o[i*3+k]=(R[i*3+k]/n[i]+2*S[i*3+k]/n[i]+(n[i]-3)*p[i*3+k])/n[i];return o}
-const nb=new Uint8Array(N0);E.forEach(([a,b])=>{nb[a]++;nb[b]++});const soft=(s,n,k=2)=>{let a=s;while(k--){const t=new Float32Array(N0*n);E.forEach(([p,q])=>{for(let j=0;j<n;j++){t[p*n+j]+=a[q*n+j];t[q*n+j]+=a[p*n+j]}});const o=new Float32Array(N0*n);for(let i=0;i<N0;i++)for(let j=0;j<n;j++)o[i*n+j]=nb[i]?a[i*n+j]*.4+t[i*n+j]/nb[i]*.6:a[i*n+j];a=o}return a};
+const nb=new Uint8Array(N0);E.forEach(([a,b])=>{nb[a]++;nb[b]++});
+// Alterner deux tableaux pour toutes les passes. Garder la source intacte et le même ordre d’addition.
+const soft=(s,n,k=2)=>{
+ let a=s,t=new Float32Array(N0*n);
+ while(k--){
+  t.fill(0);
+  for(let i=0;i<NE;i++){
+   const p=E[i][0]*n,q=E[i][1]*n;
+   for(let j=0;j<n;j++){t[p+j]+=a[q+j];t[q+j]+=a[p+j]}
+  }
+  for(let i=0;i<N0;i++)for(let j=i*n;j<(i+1)*n;j++)t[j]=nb[i]?a[j]*.4+t[j]/nb[i]*.6:a[j];
+  const ancien=a;a=t;if(k)t=ancien===s?new Float32Array(N0*n):ancien;
+ }
+ return a
+};
 const groove=new Float32Array(N0);E.forEach(([a,b])=>{if(lab[a]!=lab[b]&&(lab[a]||lab[b]))groove[a]=groove[b]=1});
 const dense=new Float32Array(N0*NB);for(let i=0;i<N0;i++)for(let k=0;k<4;k++)dense[i*NB+si[i*4+k]]+=sw[i*4+k]/255;
 {const ph=dec(C.ph,Int16Array),hy=C.jh[bi.thighL][1];for(let i=0;i<N0;i++){let k=(ph[i*3+1]/8000-hy-.005)/.075;k=Math.max(0,Math.min(1,k));k=k*k*(3-2*k);for(const S of'LR'){const j=i*NB+bi['thigh'+S],m=dense[j]*k;dense[j]-=m;dense[i*NB+bi.pelvis]+=m}}}
-{const ph=dec(C.ph,Int16Array),hy=C.jh[bi.thighL][1],d2=soft(dense,NB,26),d3=soft(dense,NB,40),f=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};for(let i=0;i<N0;i++){const x=Math.abs(ph[i*3]/8000),y=ph[i*3+1]/8000,k=f(hy-.20,hy-.13,y)*(1-f(hy-.02,hy+.05,y))*(1-f(.05,.11,x));const k3=f(hy-.24,hy-.15,y)*(1-f(hy+.06,hy+.13,y));if(k3>0&&x<.27)for(let j=0;j<NB;j++)dense[i*NB+j]+=(d3[i*NB+j]-dense[i*NB+j])*k3;if(k>0)for(let j=0;j<NB;j++)dense[i*NB+j]+=(d2[i*NB+j]-dense[i*NB+j])*k}}
+{const ph=dec(C.ph,Int16Array),hy=C.jh[bi.thighL][1],d2=soft(dense,NB,26),d3=soft(d2,NB,14),f=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};for(let i=0;i<N0;i++){const x=Math.abs(ph[i*3]/8000),y=ph[i*3+1]/8000,k=f(hy-.20,hy-.13,y)*(1-f(hy-.02,hy+.05,y))*(1-f(.05,.11,x));const k3=f(hy-.24,hy-.15,y)*(1-f(hy+.06,hy+.13,y));if(k3>0&&x<.27)for(let j=0;j<NB;j++)dense[i*NB+j]+=(d3[i*NB+j]-dense[i*NB+j])*k3;if(k>0)for(let j=0;j<NB;j++)dense[i*NB+j]+=(d2[i*NB+j]-dense[i*NB+j])*k}}
 const W=lin(dense,NB),SI=new Uint8Array(NT*4),SW=new Float32Array(NT*4);
 for(let i=0;i<NT;i++){const a=[];for(let b=0;b<NB;b++)if(W[i*NB+b]>.004)a.push([W[i*NB+b],b]);a.sort((x,y)=>y[0]-x[0]);a.length=Math.min(4,a.length);const s=a.reduce((x,y)=>x+y[0],0);a.forEach(([w,b],k)=>{SI[i*4+k]=b;SW[i*4+k]=w/s})}
 const SIr=spread(SI,4),SWr=spread(SW,4);
@@ -70,7 +84,7 @@ const quat=(d,h,d0,h0)=>new T.Quaternion().setFromRotationMatrix(mat3(d,h).multi
 const qa=(a,g)=>new T.Quaternion().setFromAxisAngle(a,g*Math.PI/180);
 const GR={a:9,b:104,c:86,t:25,t1:75,l:.86,p:.038};
 const TAIL=[1.443,-.085];
-const lisse=(s,p)=>{const J=C['j'+s],sy=J[bi.uarmL][1],sx=J[bi.uarmL][0],q=soft(p,3,5),q2=soft(p,3,16),o=p.slice(),f=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},ar=new Float32Array(N0),rg=[];for(let i=0;i<NF;i++){const g=n=>[0,1,2].map(j=>p[Q[i*4+n]*3+j]),a=g(0),b=g(1),c=g(2),d=g(3),u=c.map((x,j)=>x-a[j]),v2=d.map((x,j)=>x-b[j]),S2=Math.hypot(u[1]*v2[2]-u[2]*v2[1],u[2]*v2[0]-u[0]*v2[2],u[0]*v2[1]-u[1]*v2[0])/8;for(let n=0;n<4;n++)ar[Q[i*4+n]]+=S2}for(let i=0;i<N0;i++)if(p[i*3+2]>0&&p[i*3+1]>sy-.30&&p[i*3+1]<sy+.05&&Math.abs(p[i*3])<sx+.03)rg.push(i);for(let i=0;i<N0;i++){const x=Math.abs(p[i*3]),y=p[i*3+1],k=f(sy-.24,sy-.19,y)*(1-f(sy-.075,sy-.035,y))*(1-f(sx-.010,sx+.02,x))*(p[i*3+2]>0?1:0);if(s=='f'&&k>0){let a=0,b=0,c=0,t=0;const X0=p[i*3],Y0=p[i*3+1],Z0=p[i*3+2];for(const j of rg){const dx=p[j*3]-X0,dy=p[j*3+1]-Y0,dz=p[j*3+2]-Z0,w=ar[j]*Math.exp(-(dx*dx+dy*dy+dz*dz)/.00125);a+=w*p[j*3];b+=w*p[j*3+1];c+=w*p[j*3+2];t+=w}q[i*3]=a/t;q[i*3+1]=b/t;q[i*3+2]=c/t+.004}{const hy=J[bi.thighL][1],z=p[i*3+2],c=f(hy-.13,hy-.07,y)*(1-f(hy+.15,hy+.20,y))*(1-f(.035,.075,x))*(z<.02?.5:0);for(let j=0;j<3;j++)o[i*3+j]+=(q2[i*3+j]-p[i*3+j])*c}for(let j=0;j<3;j++)o[i*3+j]+=(q[i*3+j]-p[i*3+j])*k}return o};
+const lisse=(s,p)=>{const J=C['j'+s],sy=J[bi.uarmL][1],sx=J[bi.uarmL][0],q=soft(p,3,5),q2=soft(q,3,11),o=p.slice(),f=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},ar=new Float32Array(N0),rg=[];for(let i=0;i<NF;i++){const g=n=>[0,1,2].map(j=>p[Q[i*4+n]*3+j]),a=g(0),b=g(1),c=g(2),d=g(3),u=c.map((x,j)=>x-a[j]),v2=d.map((x,j)=>x-b[j]),S2=Math.hypot(u[1]*v2[2]-u[2]*v2[1],u[2]*v2[0]-u[0]*v2[2],u[0]*v2[1]-u[1]*v2[0])/8;for(let n=0;n<4;n++)ar[Q[i*4+n]]+=S2}for(let i=0;i<N0;i++)if(p[i*3+2]>0&&p[i*3+1]>sy-.30&&p[i*3+1]<sy+.05&&Math.abs(p[i*3])<sx+.03)rg.push(i);for(let i=0;i<N0;i++){const x=Math.abs(p[i*3]),y=p[i*3+1],k=f(sy-.24,sy-.19,y)*(1-f(sy-.075,sy-.035,y))*(1-f(sx-.010,sx+.02,x))*(p[i*3+2]>0?1:0);if(s=='f'&&k>0){let a=0,b=0,c=0,t=0;const X0=p[i*3],Y0=p[i*3+1],Z0=p[i*3+2];for(const j of rg){const dx=p[j*3]-X0,dy=p[j*3+1]-Y0,dz=p[j*3+2]-Z0,w=ar[j]*Math.exp(-(dx*dx+dy*dy+dz*dz)/.00125);a+=w*p[j*3];b+=w*p[j*3+1];c+=w*p[j*3+2];t+=w}q[i*3]=a/t;q[i*3+1]=b/t;q[i*3+2]=c/t+.004}{const hy=J[bi.thighL][1],z=p[i*3+2],c=f(hy-.13,hy-.07,y)*(1-f(hy+.15,hy+.20,y))*(1-f(.035,.075,x))*(z<.02?.5:0);for(let j=0;j<3;j++)o[i*3+j]+=(q2[i*3+j]-p[i*3+j])*c}for(let j=0;j<3;j++)o[i*3+j]+=(q[i*3+j]-p[i*3+j])*k}return o};
 class Corps{constructor(s){const p16=dec(C['p'+s],Int16Array),p=lisse(s,Float32Array.from(p16,x=>x/8000)),cl=dec(C['c'+s]),g=new T.BufferGeometry(),c4=new Float32Array(N0*4);
  for(let i=0;i<N0;i++){if(cl[i])c4[i*4+cl[i]-1]=1;c4[i*4+3]=groove[i]}
  const P=cc(p),gn=new T.BufferGeometry();gn.setAttribute('position',new T.BufferAttribute(P,3));gn.setIndex(new T.BufferAttribute(idx,1));gn.computeVertexNormals();const Nn=gn.attributes.normal.array,A=(n,a,k)=>g.setAttribute(n,new T.BufferAttribute(a,k));

@@ -53,8 +53,18 @@ export function chargerScripts(noms: string[]): Promise<void> {
     document.head.append(s)
   })
   const tout = suite.then(async () => {
-    for (const nom of [...COMMUNS, ...noms]) {
-      if (!charges.has(nom)) charges.set(nom, un(nom))
+    // Transferts en parallèle, exécution dans l’ordre des dépendances.
+    const manquants = [...COMMUNS, ...noms].filter((nom) => !charges.has(nom))
+    for (const nom of manquants.slice(1)) {
+      const lien = document.createElement('link')
+      lien.rel = 'preload'
+      lien.as = 'script'
+      lien.href = `${f.FIT3D_BASE}${nom}.js`
+      lien.onload = lien.onerror = () => lien.remove()
+      document.head.append(lien)
+    }
+    for (const nom of manquants) {
+      charges.set(nom, un(nom))
       await charges.get(nom)
     }
   })

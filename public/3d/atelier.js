@@ -8,7 +8,7 @@ const ciels=(i,n)=>{/* ordre mélangé : chaque début de suite couvre déjà to
 const teinteCiel=d=>{const h=Math.pow(1-d.y,1.4),s=Math.max(0,d.x*SOLEIL.x+d.z*SOLEIL.z)*1.2;return lin('#a9c3ee').lerp(lin('#f0d9cf'),Math.min(1,h*.8)).lerp(lin('#ffd2a0'),Math.min(.8,s*h))};
 const eclairer=(s,{t=2.7,carte=2048,loin=7,biais=-.0005,normal=.012}={})=>{const l=(c,i)=>{const k=new T.DirectionalLight(c,i);k.castShadow=true;k.shadow.mapSize.set(carte,carte);Object.assign(k.shadow.camera,{left:-t,right:t,top:t,bottom:-t,near:.1,far:loin*2});k.shadow.bias=biais;k.shadow.normalBias=normal;k.shadow.radius=1.5;s.add(k,k.target);return k},so=l('#ffd29a',2.55),ci=l('#b8cdf2',1.65),h=new T.HemisphereLight('#b9cbe8','#7a6a50',.26);s.add(h);
  return(i,n,Q,c=v(),studio=false)=>{
-  // Deux boîtes à lumière qui suivent le point de vue, y compris de dos.
+  // Deux boîtes à lumière pour la silhouette du profil.
   const r=.36*Math.sqrt((i+.5)/n),x=r*Math.cos(i*OR),y=r*Math.sin(i*OR);
   const a=studio?v(-.82+x,.84+y,.9).normalize():soleils(i,n);
   const b=studio?v(.84-x,.56-y,-.69).normalize():ciels(i,n);
@@ -26,7 +26,7 @@ const LUT=Float32Array.from({length:256},(_,i)=>{const x=i/255;return x<=.04045?
 const souffle=()=>new Promise(r=>setTimeout(r,0));
 /** passe(i, n, dx, dy) dessine un passage. Rend une toile. */
 const moyenne=async(r,w,h,n,passe,opaque=false)=>{const cible=new T.WebGLRenderTarget(w,h,{encoding:T.sRGBEncoding,minFilter:T.LinearFilter,magFilter:T.LinearFilter,generateMipmaps:false}),A=new Float32Array(w*h*4),b=new Uint8Array(w*h*4);cible.texture.encoding=T.sRGBEncoding;
- try{for(let i=0;i<n;i++){const dx=((i*.7548776662)%1)-.5,dy=((i*.5698402909)%1)-.5;passe(i,n,dx,dy,cible);r.readRenderTargetPixels(cible,0,0,w,h,b);for(let k=0;k<b.length;k+=4){const a=b[k+3];if(!a)continue;A[k]+=LUT[b[k]];A[k+1]+=LUT[b[k+1]];A[k+2]+=LUT[b[k+2]];A[k+3]+=a}if(i%3==2)await souffle()}}finally{r.setRenderTarget(null);cible.dispose()}
+ try{for(let i=0;i<n;i++){const dx=((i*.7548776662)%1)-.5,dy=((i*.5698402909)%1)-.5;passe(i,n,dx,dy,cible);r.readRenderTargetPixels(cible,0,0,w,h,b);for(let k=0;k<b.length;k+=4){const a=b[k+3];if(!a)continue;A[k]+=LUT[b[k]];A[k+1]+=LUT[b[k+1]];A[k+2]+=LUT[b[k+2]];A[k+3]+=a}if(i+1<n)await souffle()}}finally{r.setRenderTarget(null);cible.dispose()}
  if(r.getContext().isContextLost()||!A.some(x=>x>0)){AT=null;throw new Error('image vide')}
  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),im=g.createImageData(w,h),o=im.data;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=((h-1-y)*w+x)*4,j=(y*w+x)*4;let a=opaque?1:A[k+3]/(255*n);if(a<=.002)continue;const R=A[k]/n,G=A[k+1]/n,B=A[k+2]/n,m=Math.max(R,G,B);const q=1/a;/* bruit d'un demi-niveau contre les paliers */const d=(((x*37+y*57)%64)/64-.5)*1.2;
@@ -40,7 +40,7 @@ const LIEUX={salle:vu(9.2,.03,8.1,70,{f:1500,d:3.6,yk:.42}),basket:vu(8.2,-.375,
 const GESTES={basket:['dribble',-6],foot:['foot',20],unihockey:['unihockey',6],course:['run',-52],velo:['cycliste',-50],raquettes:['raquettes',6]};
 /* la carte vue de haut : les mêmes nombres que src/amis/carte.ts et outils/carte/rendre.py */const CARTE={az:42,el:36,d:150,f:9300,cible:[17.2,-.2,10.2],W:3500,H:4100,x0:-95,y0:-190};
 /* ---- Une personne, son geste, son matériel ---- */
-let AT=null;const ouvrir=()=>{AT??=(async()=>{const S=new F.Scene();Salle.ambiance(S);const s=S.s;/* les lumières de la scène de séance ne servent pas ici */[...s.children].forEach(o=>{if(o.isLight)s.remove(o)});S.fl.visible=S.ring.visible=S.dash.visible=false;const regler=eclairer(s),sol=solOmbre();s.add(sol);const objets=new T.Group();s.add(objets);S.r.toneMappingExposure=.80;S.c.near=.5;S.c.far=60;
+let AT=null;const ouvrir=()=>{AT??=(async()=>{const S=new F.Scene();Salle.ambiance(S);const s=S.s;/* les lumières de la scène de séance ne servent pas ici */[...s.children].forEach(o=>{if(o.isLight)s.remove(o)});S.fl.visible=S.ring.visible=S.dash.visible=false;const regler=eclairer(s,{carte:1024}),sol=solOmbre();s.add(sol);const objets=new T.Group();s.add(objets);S.r.toneMappingExposure=.80;S.c.near=.5;S.c.far=60;
  /* un sac à dos ne se porte pas allongé ou sur une machine ; en montagne, on prête un jogging à qui est en short */const adapter=(l,id)=>{const dehors=/^(droit|pouce|croises|biceps|victoire|selfie|ballon|run|marche|raquettes|cycliste)$/.test(id);return{...l,casque:id==='cycliste',acc:(l.acc||[]).filter(([a])=>a!=='sac'||dehors),...(id==='raquettes'&&/^short/.test(l.bas)&&{bas:'jogging'}),...(id==='raquettes'&&/^(debardeur|basket)$/.test(l.haut)&&{haut:'veste'})}};
  /** o : { look, id, ph, w, h, n, vue:{az, el, d, cible, f, W, H, x0, y0}, x, y, z, r, objets, vide, sol } */
  const rendre=async o=>{const Vq=o.vue,c=S.c,r=S.r,M=MOUV[o.id]||MOUV.sqc;let B,mise=null;
@@ -59,24 +59,13 @@ let AT=null;const ouvrir=()=>{AT??=(async()=>{const S=new F.Scene();Salle.ambian
  const PLACES={gourde:[-.60,.42,0],serviette:[-.98,.30,.25],ballon:[.60,.46,0],ballonor:[.86,.70,0],sacsport:[1.02,.05,-.35],canne:[-1.18,-.10,.2],raquettes:[1.20,-.55,-.25],disques:[-.92,-.35,0],velo:[.05,-.80,1.5708],veloor:[.10,-1.25,1.5708]};
  /** L'image d'une personne dans un lieu : seulement elle, son matériel et son ombre, à poser sur le décor.
      o : { look, lieu, geste, rect:[x, y, largeur, hauteur] dans le décor de 1200 x 1320, w, h, materiel, dos, n } */
- // Hauteurs en mètres dans la pose debout. Le champ horizontal protège les épaules sur écran étroit.
+ // Le profil montre uniquement la silhouette de face. La boutique utilise la vue de la salle.
  const studio=o=>{
-  const femme=o.look.perso==='f',k=femme?.895:1;
-  const plans={
-   visage:[femme?1.421:1.572,.52,.47,19,2],
-   silhouette:[.91*k,2.09*k,.97*k,17,3],
-   haut:[1.29*k,1.13*k,.90*k,16,1],
-   bas:[.59*k,1.13*k,.84*k,17,0],
-   pieds:[.156,.45,.58,36,13],
-   taille:[1.02*k,.55,.67,25,1],
-   mains:[.81*k,.55,.93*k,27,3],
-   poignet:[.945*k,.30,.39,66,10]
-  };
-  const [y,H,L,az,el]=plans[o.studio]||plans.silhouette,d=4.6;
-  return rendre({look:o.look,id:'droit',ph:0,w:o.w,h:o.h,n:o.n||10,studio:true,sol:['silhouette','pieds','bas'].includes(o.studio),
-   vue:{az:o.dos?180-az:az,el,d,cible:[o.studio==='poignet'?.32*k:0,y,o.studio==='pieds'?.05:o.studio==='poignet'?.045:0],f:d*o.h/Math.max(H,L*o.h/o.w),W:o.w,H:o.h}});
+  const k=o.look.perso==='f'?.895:1,d=4.6;
+  return rendre({look:o.look,id:'droit',ph:0,w:o.w,h:o.h,n:o.n||10,studio:true,sol:true,
+   vue:{az:17,el:3,d,cible:[0,.91*k,0],f:d*o.h/Math.max(2.09*k,.97*k*o.h/o.w),W:o.w,H:o.h}});
  };
- const portrait=async o=>{if(o.studio)return studio(o);const L=LIEUX[o.lieu]||LIEUX.salle,sport=GESTES[o.lieu],id=MOUV[o.geste]?o.geste:sport?sport[0]:'droit',M=MOUV[id],pose=/^(droit|pouce|croises|biceps|victoire|selfie|ballon)$/.test(id),az0=sport&&id===sport[0]?sport[1]:pose?20:Math.max(-60,Math.min(66,M.vue?.[0]??50)),A=(o.dos?200:az0),V=L.vue,k=o.w/o.rect[2],y=L.neige?SOL_NEIGE:L.y;
+ const portrait=async o=>{if(o.studio)return studio(o);const L=LIEUX[o.lieu]||LIEUX.salle,sport=GESTES[o.lieu],id=MOUV[o.geste]?o.geste:sport?sport[0]:'droit',M=MOUV[id],pose=/^(droit|pouce|croises|biceps|victoire|selfie|ballon)$/.test(id),A=sport&&id===sport[0]?sport[1]:pose?20:Math.max(-60,Math.min(66,M.vue?.[0]??50)),V=L.vue,k=o.w/o.rect[2],y=L.neige?SOL_NEIGE:L.y;
   const ci=[...V.cible];if(L.neige)ci[1]+=SOL_NEIGE-L.y;let mat=o.materiel||[];const a=A*Math.PI/180;
   /* une machine prend la place : on ne garde que ce qui tient devant */if(!pose&&!sport){S.load(id,o.look.perso);const b=new T.Box3().setFromObject(S.prop);if(b.max.x-b.min.x>1.3||b.max.z-b.min.z>1.3)mat=mat.filter(m=>/^(gourde|serviette|ballon)/.test(m))}
   const objets=mat.filter(m=>PLACES[m]).map(m=>{const[u,w,r]=PLACES[m];return[m,u*Math.cos(a)+w*Math.sin(a),-u*Math.sin(a)+w*Math.cos(a),a+r]});

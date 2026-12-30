@@ -50,9 +50,10 @@ describe('boutique', () => {
   const un = (id: string) => article(id)!
   it('achète une seule fois, seulement avec assez de points, et porte tout de suite', () => {
     expect(acheter(BOUTIQUE_VIDE, un('tshirt'), [], 1)).toBe(BOUTIQUE_VIDE)
-    const b = acheter(BOUTIQUE_VIDE, un('tshirt'), h, 1, porter(TENUE, un('tshirt'), 'rouge'))
+    const b = acheter(BOUTIQUE_VIDE, un('tshirt'), h, 1)
     expect(solde(h, b)).toBe(totalGagne(h) - 40)
-    expect(b.tenue.haut).toEqual({ id: 'tshirt', c: 'rouge' })
+    expect(b.tenue.haut).toEqual({ id: 'tshirt', c: 'turquoise' })
+    expect(porter(b.tenue, un('tshirt'), 'rouge').haut.c).toBe('rouge')
     expect(acheter(b, un('tshirt'), h, 2)).toBe(b)
     // ce qui se gagne ne s'achète pas
     expect(acheter(BOUTIQUE_VIDE, un('laurier'), h, 1)).toBe(BOUTIQUE_VIDE)
@@ -62,7 +63,7 @@ describe('boutique', () => {
     expect(solde([], b)).toBe(0)
     expect(possede(b, un('gourde'), rien)).toBe(true)
   })
-  it('un essai non acheté ne reste pas', () => {
+  it('seuls les articles acquis peuvent être portés', () => {
     let t = TENUE
     for (const [id, c] of [['sweat', 'jaune'], ['jogging', 'rouge'], ['montantes', 'vert'], ['casquette', 'blanc'], ['gourde'], ['selfie'], ['bullecouleur', 'rouge'], ['bulleor'], ['bulleflamme']] as [string, 'jaune'?][]) t = porter(t, un(id), c)
     expect(permise(BOUTIQUE_VIDE, rien, t)).toEqual({ ...TENUE, bulle: { c: null, contour: '', symbole: '' } })
