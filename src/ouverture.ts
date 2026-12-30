@@ -1,14 +1,15 @@
 /**
  * L'ouverture de l'app : le drapeau ondule, la lumière passe de case en case, la case jaune brille, « Fit App » arrive,
- * puis l'écran devient un damier qui s'efface en diagonale sur l'accueil. Deux secondes, tout en code ; un toucher la passe.
+ * puis l'écran devient un damier qui s'efface en diagonale sur l'accueil. Un toucher permet de passer l’animation.
  * La page (index.html) montre le drapeau immobile avant même que l'app soit chargée ; l'animation repart exactement de là.
  */
 import { peindreDrapeau, NUIT } from './drapeau'
 import { NOM, PREFIXE } from './identite'
 
-export const DUREE = 2000
+export const DUREE = 3500
 /** Le nom est en place : l'accueil n'apparaît pas avant d'être prêt. */
-export const DAMIER = 1500
+export const DAMIER = DUREE - 500
+export const LOGO_FIXE = 1240
 /** Points d'écran par unité du drapeau, au départ : la taille qu'il a sur l'écran d'ouverture d'Android. */
 export const TAILLE = 1.6
 const DEJA = `${PREFIXE}ouverte`
@@ -33,6 +34,10 @@ export const moment = (t: number) => ({
 let finir = () => {}
 /** Se règle quand l'accueil est découvert : rien ne s'ouvre par-dessus l'animation. */
 export const ouvertureFinie = new Promise<void>((ok) => { finir = ok })
+/** Le portrait peut se calculer pendant que le logo est immobile, ou dès que l’ouverture est passée. */
+let lancerPortrait = () => {}
+export const placeAuPortrait = new Promise<void>((ok) => { lancerPortrait = ok })
+void ouvertureFinie.then(lancerPortrait)
 let accueilPret = false, couper = () => {}
 /** L'app a lu ses données. Une séance est en cours : pas d'animation, on y va. */
 export function direPret(seance: boolean) {
@@ -68,20 +73,26 @@ export function ouvrirApp() {
   }
   const toile = document.createElement('canvas'), g = toile.getContext('2d')
   if (!g) return couper()
-  const dpr = Math.min(2.5, devicePixelRatio || 1)
-  let l = 0, h = 0, dy = 0
-  const mesurer = () => { l = voile.clientWidth; h = voile.clientHeight; dy = decalage(h); toile.width = l * dpr; toile.height = h * dpr }
+  const dpr = Math.min(2, devicePixelRatio || 1)
+  let l = 0, h = 0, dy = 0, fixe = false
+  const mesurer = () => { fixe = false; l = voile.clientWidth; h = voile.clientHeight; dy = decalage(h); toile.width = l * dpr; toile.height = h * dpr }
   mesurer()
   addEventListener('resize', mesurer)
+  void ouvertureFinie.then(() => removeEventListener('resize', mesurer))
   void document.fonts?.load('700 46px "Inter"').catch(() => {})
-  let depart = 0
+  let depart = 0, dernier = -Infinity
   const image = (m: number) => {
     depart ||= m
     // pas encore prête : on reste sur le nom, le damier attend
     if (!accueilPret && m - depart > DAMIER - 1) depart = m - DAMIER + 1
     const t = m - depart
-    if (t >= DUREE) { removeEventListener('resize', mesurer); return couper() }
-    peindre(g, l, h, dpr, t, dy)
+    if (t >= DUREE) return couper()
+    // Aucun dessin répété pendant la pause du logo.
+    if (t >= DAMIER || (!fixe && (t >= LOGO_FIXE || t - dernier >= 1000 / 30))) {
+      peindre(g, l, h, dpr, t, dy)
+      dernier = t
+    }
+    if (!fixe && t >= LOGO_FIXE) { fixe = true; lancerPortrait() }
     if (!toile.isConnected) { voile.replaceChildren(toile); voile.classList.add('peinte') }
     id = requestAnimationFrame(image)
   }

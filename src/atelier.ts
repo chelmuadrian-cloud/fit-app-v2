@@ -6,7 +6,7 @@ import { parDate } from './donnees/progres'
 import { SPORTS, type LieuSport } from './donnees/sport'
 import { trophees } from './donnees/trophees'
 import { PREFIXE } from './identite'
-import { ouvertureFinie } from './ouverture'
+import { ouvertureFinie, placeAuPortrait } from './ouverture'
 import { chargerScripts, mouvement } from './scene3d'
 
 /** À changer quand la 3D ou les décors changent : les images gardées sont alors refaites. */
@@ -49,13 +49,13 @@ export function maTenue(d: Mien): Tenue {
 }
 
 /** Ce qu'il faut dessiner. rect : le morceau de décor montré ; l, h : la taille de l'image en vrais points. */
-export type PlanStudio = 'silhouette' | 'visage' | 'haut' | 'bas' | 'pieds' | 'poignet' | 'mains' | 'taille'
-export type Demande = Ou & { look: Look; materiel: string[]; rect: [number, number, number, number]; l: number; h: number; dos?: boolean; studio?: PlanStudio; n?: number }
+export type Demande = Ou & { look: Look; materiel: string[]; rect: [number, number, number, number]; l: number; h: number; studio?: 'silhouette'; n?: number }
 type Atelier = { ouvrir: () => Promise<{ portrait: (o: object) => Promise<HTMLCanvasElement>; place: (o: object) => Promise<HTMLCanvasElement> }> }
 
 const CACHE = `${PREFIXE}portraits`, MAX = 260
 const memoire = new Map<string, string>()
-const cleDe = (d: Demande) => JSON.stringify([VERSION, d.lieu, d.geste, d.look, d.materiel, d.rect.map(Math.round), d.l, d.h, d.dos ?? false, d.studio])
+// Garder la case « de dos » à faux pour réutiliser les portraits existants.
+const cleDe = (d: Demande) => JSON.stringify([VERSION, d.lieu, d.geste, d.look, d.materiel, d.rect.map(Math.round), d.l, d.h, false, d.studio])
 const adresse = (cle: string) => { let a = 5381, b = 52711; for (let i = 0; i < cle.length; i++) { const c = cle.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31) ^ c } return `${import.meta.env.BASE_URL}portrait/${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}` }
 const ouvrirCache = () => ('caches' in globalThis ? caches.open(CACHE).catch(() => null) : Promise.resolve(null))
 
@@ -76,21 +76,21 @@ async function tourner() {
   occupe = false
 }
 /** encore : faux si plus personne ne l'attend. apres : rien ne presse. */
-export const dessiner = (d: Demande, encore: () => boolean = () => true, apres = false) => uneFois(cleDe(d), encore, apres, undefined, (a) => a.portrait({ look: d.look, lieu: d.lieu, geste: en3d(d.geste), materiel: d.materiel.map(en3d), rect: d.rect, w: d.l, h: d.h, dos: d.dos, studio: d.studio, n: d.n }))
-function uneFois(cle: string, encore: () => boolean, apres: boolean, pret: Promise<void> | undefined, faire: (a: Awaited<ReturnType<Atelier['ouvrir']>>) => Promise<HTMLCanvasElement>): Promise<string | null> {
+export const dessiner = (d: Demande, encore: () => boolean = () => true, apres = false) => uneFois(cleDe(d), encore, apres, apres ? ouvertureFinie : placeAuPortrait, (a) => a.portrait({ look: d.look, lieu: d.lieu, geste: en3d(d.geste), materiel: d.materiel.map(en3d), rect: d.rect, w: d.l, h: d.h, studio: d.studio, n: d.n }))
+async function uneFois(cle: string, encore: () => boolean, apres: boolean, pret: Promise<unknown>, faire: (a: Awaited<ReturnType<Atelier['ouvrir']>>) => Promise<HTMLCanvasElement>): Promise<string | null> {
   const deja = memoire.get(cle)
-  if (deja) return Promise.resolve(deja)
+  if (deja) return deja
+  // Une lecture en cache ou l’attente de la carte ne bloque jamais la file de rendu 3D.
+  const c = await ouvrirCache(), gardee = await c?.match(adresse(cle)).catch(() => undefined)
+  if (gardee) return retenir(cle, await gardee.blob())
+  if (!encore()) return null
+  // Charger le moteur pendant le drapeau, puis dessiner dès que le logo est fixe.
+  await Promise.all([pret, chargerScripts(['tenue', 'vestiaire', 'atelier'])])
+  if (!encore()) return null
   const suite = async () => {
     const la = memoire.get(cle)
     if (la) return la
-    const c = await ouvrirCache(), gardee = await c?.match(adresse(cle)).catch(() => undefined)
-    if (gardee) return retenir(cle, await gardee.blob())
     if (!encore()) return null
-    // dessiner occupe le téléphone : l'animation d'ouverture passe avant
-    await ouvertureFinie
-    await pret
-    if (!encore()) return null
-    await chargerScripts(['tenue', 'vestiaire', 'atelier'])
     const a = await (window as unknown as { Atelier: Atelier }).Atelier.ouvrir()
     if (!encore()) return null
     const blob = await enBlob(await faire(a))
@@ -106,7 +106,11 @@ export type SurCarte = { geste: string; look: Look; place: { id: string; x: numb
 const clePlace = (d: SurCarte) => JSON.stringify(['carte', VERSION, d.geste, d.look, d.place, d.rect, d.k])
 export const dejaLaPlace = (d: SurCarte): string | null => memoire.get(clePlace(d)) ?? null
 /** pret : une image gardée arrive tout de suite ; en dessiner une nouvelle attend ce moment. */
-export const dessinerPlace = (d: SurCarte, encore: () => boolean = () => true, pret?: Promise<void>) => uneFois(clePlace(d), encore, false, pret, (a) => a.place({ ...d.place, geste: en3d(d.geste), look: d.look, rect: d.rect, k: d.k, n: d.k > 1 ? 12 : 9 }))
-const retenir = (cle: string, b: Blob) => { const u = URL.createObjectURL(b); memoire.set(cle, u); return u }
+export const dessinerPlace = (d: SurCarte, encore: () => boolean = () => true, pret?: Promise<void>) => uneFois(clePlace(d), encore, false, Promise.all([ouvertureFinie, pret]), (a) => a.place({ ...d.place, geste: en3d(d.geste), look: d.look, rect: d.rect, k: d.k, n: d.k > 1 ? 12 : 9 }))
+function retenir(cle: string, b: Blob) {
+  const url = memoire.get(cle) ?? URL.createObjectURL(b)
+  memoire.set(cle, url)
+  return url
+}
 const enBlob = (t: HTMLCanvasElement) => new Promise<Blob>((ok, non) => t.toBlob((b) => (b ? ok(b) : non(new Error('image vide'))), 'image/webp', 0.92))
 export const decorDe = (lieu: Lieu) => `${import.meta.env.BASE_URL}3d/lieux/${lieu}.webp`

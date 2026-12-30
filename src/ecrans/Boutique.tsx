@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { gagnesDe, lookDe, maTenue, ouEst, type PlanStudio } from '../atelier'
+import { gagnesDe, lookDe, maTenue } from '../atelier'
 import type { Donnees, Ecriture } from '../donnees/base'
-import { acheter, article, ARTICLES, COULEURS, couleurDe, ETOILES, etoiles, POINTS, porte, porter, possede, solde, SYMBOLES, totalGagne, TROPHEE_OR, type Article, type Couleur, type Rayon, type Tenue } from '../donnees/boutique'
+import { acheter, article, ARTICLES, COULEURS, couleurDe, ETOILES, etoiles, POINTS, porte, porter, possede, solde, SYMBOLES, totalGagne, TROPHEE_OR, type Couleur, type Rayon, type Tenue } from '../donnees/boutique'
 import { trophees } from '../donnees/trophees'
 import { useConnexion } from '../compte/client'
 import { Bulle, Symbole, TISSUS } from './Bulle'
 import { Ecran, Feuille, Icone, Segments } from './Cadre'
-import { CADRAGES, Essayage, Portrait } from './Portrait'
+import { CADRAGES, Portrait } from './Portrait'
 
 const BASE = import.meta.env.BASE_URL
 const n = (x: number) => x.toLocaleString('fr-CH')
@@ -27,52 +27,37 @@ export function NiveauEtoiles({ k }: { k: number }) {
 const RAYONS = [['habits', 'Habits'], ['acc', 'Accessoires'], ['materiel', 'Matériel'], ['style', 'Style']] as const
 type Onglet = (typeof RAYONS)[number][0]
 const CONTENU: Record<Onglet, [Rayon, string][]> = { habits: [['haut', 'Haut'], ['bas', 'Bas'], ['pieds', 'Chaussures']], acc: [['acc', 'Sur toi']], materiel: [['materiel', 'Autour de toi']], style: [['pose', 'Ma pose'], ['bulle', 'Ma bulle, sur la carte']] }
-/** On regarde de près ce qu'on essaie. */
-function planDe(x?: Article): PlanStudio {
-  if (!x) return 'silhouette'
-  if (x.rayon === 'haut' || x.rayon === 'bas' || x.rayon === 'pieds') return x.rayon
-  if (x.place === 'tete' || x.id === 'lunettes') return 'visage'
-  if (x.id === 'montre') return 'poignet'
-  if (x.id === 'gants') return 'mains'
-  if (x.id === 'ceinture') return 'taille'
-  return 'haut'
-}
 
-/** Une rangée par rayon, qu'on balaie du pouce. On touche un article : il s'essaie tout de suite, puis on l'achète ou non. Un essai ne coûte rien et ne reste pas. */
+/** Le portrait reste le même jusqu’à un achat ou un changement de tenue. */
 export function Boutique({ d, page, ecrire }: { d: Donnees; page?: string; ecrire: (x: Ecriture, annulable?: { texte: string; refaire?: Ecriture }) => void }) {
   const [onglet, setOnglet] = useState<Onglet>('habits')
   const [choisi, setChoisi] = useState<string | null>(null)
-  const [essai, setEssai] = useState<Tenue | null>(null)
-  const b = d.boutique, points = solde(d.historique, b), gagnes = gagnesDe(d), mienne = maTenue(d)
-  const x = choisi ? article(choisi) : undefined, a = !!x && possede(b, x, gagnes), t = essai ?? mienne
+  const b = d.boutique, points = solde(d.historique, b), gagnes = gagnesDe(d), t = maTenue(d)
+  const x = choisi ? article(choisi) : undefined
+  const acquis = !!x && possede(b, x, gagnes), actif = acquis && porte(t, x)
   const garder = (tenue: Tenue) => ecrire({ boutique: { ...b, tenue } })
-  const toucher = (y: Article) => {
-    setChoisi(y.id)
-    if (possede(b, y, gagnes)) { setEssai(null); if (!porte(mienne, y)) garder(porter(mienne, y)) } else setEssai(porter(mienne, y))
-  }
-  const teindre = (c: Couleur) => (a ? garder(porter(mienne, x!, c)) : setEssai(porter(mienne, x!, c)))
-  const marquer = (symbole: string) => { const s = { ...t, bulle: { ...t.bulle, symbole } }; if (a) garder(s); else setEssai(s) }
   const couleurs: Couleur[] = [...(Object.keys(COULEURS) as Couleur[]), ...(gagnes.has(TROPHEE_OR) ? ['or' as const] : [])]
-  const pied = !x ? <p className="petit-texte centre">Touche un article pour l’essayer.</p>
-    : a ? <div className="a-moi"><b>{x.nom}</b>{['haut', 'bas', 'pieds'].includes(x.rayon) ? <span className="acquis"><Icone n="fait" />Porté</span> : <button type="button" className="secondaire" onClick={() => garder(porter(mienne, x, undefined, porte(mienne, x)))}>{porte(mienne, x) ? 'Enlever' : 'Mettre'}</button>}</div>
-    : x.trophee ? <p className="petit-texte centre">{x.nom} : ça se gagne, avec le trophée « {trophees([], []).find((y) => y.id === x.trophee)!.nom} ».</p>
-    : <button type="button" className="principal" disabled={points < x.prix} onClick={() => { ecrire({ boutique: acheter(b, x, d.historique, Date.now(), t) }, { texte: `${x.nom}\u00a0: à toi.`, refaire: { boutique: b } }); setEssai(null) }}>{points < x.prix ? `Encore ${n(x.prix - points)} points` : `Acheter pour ${n(x.prix)} points`}</button>
+  const pied = !x ? <p className="petit-texte centre">Choisis un article.</p>
+    : acquis ? <div className="a-moi"><b>{x.nom}</b>{actif && ['haut', 'bas', 'pieds'].includes(x.rayon)
+      ? <span className="acquis"><Icone n="fait" />Porté</span>
+      : <button type="button" className="secondaire" onClick={() => garder(porter(t, x, undefined, actif))}>{actif ? 'Enlever' : 'Mettre'}</button>}</div>
+    : x.trophee ? <p className="petit-texte centre">{x.nom} se gagne avec le trophée « {trophees([], []).find((y) => y.id === x.trophee)!.nom} ».</p>
+    : <button type="button" className="principal" disabled={points < x.prix} onClick={() => ecrire({ boutique: acheter(b, x, d.historique, Date.now()) }, { texte: `${x.nom}\u00a0: à toi.`, refaire: { boutique: b } })}>{points < x.prix ? `Encore ${n(x.prix - points)} points` : `Acheter pour ${n(x.prix)} points`}</button>
   const surnom = useConnexion()?.compte.surnom
-  const look = lookDe(t, d.profil!.personnage), nom = x ? `Ton personnage avec ${x.nom}` : 'Ton personnage'
-  const options = (
+  const options = actif && (
     <>
-      {x?.rayon === 'bulle' && <span className="sa-bulle"><Bulle nom={surnom ?? 'Toi'} b={t.bulle} moi /></span>}
-      {x?.id === 'bullesymbole' ? <div className="couleurs" role="group" aria-label="Symbole">{SYMBOLES.map((s) => <button type="button" key={s} aria-label={s} aria-pressed={t.bulle.symbole === s} onClick={() => marquer(s)}><i className="fond"><Symbole n={s} /></i></button>)}</div>
-        : x && !x.fixe && <div className="couleurs" role="group" aria-label="Couleur">{couleurs.map((c) => <button type="button" key={c} aria-label={c === 'or' ? 'Or' : COULEURS[c]} aria-pressed={couleurDe(t, x) === c} onClick={() => teindre(c)}><i style={{ background: TISSUS[c] }} /></button>)}</div>}
+      {x.rayon === 'bulle' && <span className="sa-bulle"><Bulle nom={surnom ?? 'Toi'} b={t.bulle} moi /></span>}
+      {x.id === 'bullesymbole' ? <div className="couleurs" role="group" aria-label="Symbole">{SYMBOLES.map((s) => <button type="button" key={s} aria-label={s} aria-pressed={t.bulle.symbole === s} onClick={() => garder({ ...t, bulle: { ...t.bulle, symbole: s } })}><i className="fond"><Symbole n={s} /></i></button>)}</div>
+        : !x.fixe && <div className="couleurs" role="group" aria-label="Couleur">{couleurs.map((c) => <button type="button" key={c} aria-label={c === 'or' ? 'Or' : COULEURS[c]} aria-pressed={couleurDe(t, x) === c} onClick={() => garder(porter(t, x, c))}><i style={{ background: TISSUS[c] }} /></button>)}</div>}
     </>
   )
   return (
     <>
       <Ecran fixe titre="Boutique" retour="salle" classe="magasin" pied={pied} action={<a className="points" href="#/salle/boutique/points" aria-label={`${points} points. Comment en gagner`}>{n(points)}<Icone n="info" /></a>}>
-        {onglet === 'habits' || onglet === 'acc'
-          ? <Essayage key={x?.id} plan={planDe(x)} look={look} deDos={x?.id === 'sac'} nom={nom}>{options}</Essayage>
-          : <Portrait ou={{ ...ouEst(d), geste: t.pose || 'droit' }} look={look} materiel={t.materiel} cadrage={onglet === 'materiel' ? CADRAGES.plein : CADRAGES.corps} nom={nom}>{options}</Portrait>}
-        <Segments nom="Rayon" valeur={onglet} choix={RAYONS} choisir={(o) => { setOnglet(o); setChoisi(null); setEssai(null) }} />
+        <Portrait ou={{ lieu: 'salle', geste: t.pose || 'droit' }} look={lookDe(t, d.profil!.personnage)} materiel={t.materiel} cadrage={CADRAGES.plein} nom="Ton personnage dans la salle">
+          {options}
+        </Portrait>
+        <Segments nom="Rayon" valeur={onglet} choix={RAYONS} choisir={(o) => { setOnglet(o); setChoisi(null) }} />
         <div className="etal" key={onglet}>
           {CONTENU[onglet].map(([rayon, nom]) => (
             <section key={rayon}>
@@ -81,10 +66,10 @@ export function Boutique({ d, page, ecrire }: { d: Donnees; page?: string; ecrir
                 {ARTICLES.filter((y) => y.rayon === rayon).map((y) => {
                   const mien = possede(b, y, gagnes)
                   return (
-                    <li key={y.id}><button type="button" aria-pressed={y.id === choisi} onClick={() => toucher(y)}>
-                      {rayon === 'bulle' ? <i className="vignette"><Bulle nom="Toi" b={porter({ ...mienne, bulle: { c: null, contour: '', symbole: '' } }, y).bulle} moi /></i> : <img className="vignette" src={`${BASE}boutique/${y.id}.webp`} alt="" width="160" height="160" loading="lazy" />}
+                    <li key={y.id}><button type="button" aria-pressed={y.id === choisi} onClick={() => setChoisi(y.id)}>
+                      {rayon === 'bulle' ? <i className="vignette"><Bulle nom="Toi" b={porter({ ...t, bulle: { c: null, contour: '', symbole: '' } }, y).bulle} moi /></i> : <img className="vignette" src={`${BASE}boutique/${y.id}.webp`} alt="" width="160" height="160" loading="lazy" />}
                       <b>{y.nom}</b>
-                      {mien ? <small className={porte(mienne, y) ? "acquis porte" : "acquis"}>{porte(mienne, y) ? <><Icone n="fait" />Porté</> : 'À toi'}</small> : y.trophee ? <small className="gagne"><Icone n="coupe" />À gagner</small> : <small className="prix">{n(y.prix)}</small>}
+                      {mien ? <small className={porte(t, y) ? "acquis porte" : "acquis"}>{porte(t, y) ? <><Icone n="fait" />Porté</> : 'À toi'}</small> : y.trophee ? <small className="gagne"><Icone n="coupe" />À gagner</small> : <small className="prix">{n(y.prix)}</small>}
                     </button></li>
                   )
                 })}

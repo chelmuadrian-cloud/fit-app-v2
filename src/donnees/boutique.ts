@@ -222,12 +222,12 @@ export function porte(t: Tenue, x: Article): boolean {
 }
 export const couleurDe = (t: Tenue, x: Article): Couleur => (x.rayon === 'haut' || x.rayon === 'bas' || x.rayon === 'pieds' ? (t[x.rayon].id === x.id ? t[x.rayon].c : COULEUR[x.id] ?? 'noir') : x.rayon === 'bulle' ? t.bulle.c ?? 'turquoise' : t.acc.find((a) => a.id === x.id)?.c ?? COULEUR[x.id] ?? 'turquoise')
 
-/** Achète. Sans assez de points, ou déjà à soi : rien ne change. La tenue essayée est portée tout de suite. */
-export function acheter(b: Boutique, x: Article, h: SeanceFaite[], t: number, tenue: Tenue = porter(b.tenue, x)): Boutique {
+/** Achète. Sans assez de points, ou déjà à soi : rien ne change. L’article acheté est porté tout de suite. */
+export function acheter(b: Boutique, x: Article, h: SeanceFaite[], t: number): Boutique {
   if (x.trophee || !x.prix || b.achats.some((a) => a.id === x.id) || solde(h, b) < x.prix) return b
-  return { ...b, achats: [...b.achats, { id: x.id, prix: x.prix, le: t }], tenue }
+  return { ...b, achats: [...b.achats, { id: x.id, prix: x.prix, le: t }], tenue: porter(b.tenue, x) }
 }
-/** Ce qu'on a le droit de porter : un essai non acheté s'enlève tout seul. */
+/** Ce qu'on a le droit de porter : seuls les articles acquis sont conservés. */
 export function permise(b: Boutique, gagnes: ReadonlySet<string>, t: Tenue = b.tenue): Tenue {
   const ok = (id: string, r: Rayon) => { const x = article(id); return !!x && x.rayon === r && possede(b, x, gagnes) }
   const c = (x: Choix, d: Choix): Choix => (x.c === 'or' && !gagnes.has(TROPHEE_OR) ? { id: x.id, c: d.c } : x)

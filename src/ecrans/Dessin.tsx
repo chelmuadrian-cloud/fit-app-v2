@@ -6,7 +6,7 @@ import type { Profil } from '../donnees/profil'
 export const Personnage = createContext<Profil['personnage']>('homme')
 
 const HALTERE = 'M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10'
-/** Le dessin d'un exercice, dans un rond. Un exercice créé par la personne reçoit une haltère. taille : grand pour un panneau ou une série. */
+/** Le même dessin sur fond transparent dans la liste et dans la fiche. Un exercice créé par la personne reçoit une haltère. taille : grand pour un panneau ou une série. */
 export function Dessin({ id, taille = '' }: { id: string; taille?: 'grand' | 'petit' | '' }) {
   const perso = useContext(Personnage)
   const place = placeDessin(id)
