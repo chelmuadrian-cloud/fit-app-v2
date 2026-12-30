@@ -187,3 +187,20 @@ it('la vitrine se relit telle quelle, et une abîmée est refusée', () => {
   expect(lireVitrine('x')).toBeNull()
   expect(Object.values(CHOIX)).toEqual([true, true, true, true])
 })
+
+it('à capacité, protège la dernière inscription et conserve le lien pour deux comptes existants', async () => {
+  const moi = await entrer(ADMIN), lea = await entrer(await inviter(moi, 'Léa')), sam = await entrer(await inviter(moi, 'Sam'))
+  await env.BASE.prepare(`WITH RECURSIVE serie(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM serie WHERE i < ?)
+    INSERT INTO comptes(id, surnom, cree_le, accord, accord_le) SELECT 'membre-' || i, 'Test', 1, 3, 1 FROM serie`).bind(LIMITES.comptes - 4).run()
+  const liens = [await inviter(lea, 'A'), await inviter(lea, 'B')]
+  const essai = (invitation: string) => demander(null, 'POST', '/v1/inscription', { invitation, secours: nouveauCode('secours'), accord: 3 })
+  const resultats = await Promise.all(liens.map(essai))
+  expect(resultats.map((r) => r.statut).sort()).toEqual([200, 409])
+  const libre = liens[resultats.findIndex((r) => r.statut === 409)]
+  expect(await essai(libre)).toMatchObject({ statut: 409, x: { erreur: 'inscriptions-pleines' } })
+  expect(await env.BASE.prepare('SELECT COUNT(*) AS n FROM essais').first()).toEqual({ n: 0 })
+  expect(await env.BASE.prepare('SELECT COUNT(*) AS n FROM comptes').first()).toEqual({ n: LIMITES.comptes })
+  expect((await demander(sam, 'POST', '/v1/cercle/rejoindre', { invitation: libre })).statut).toBe(200)
+  expect((await noms(lea))).toContain('Sam')
+  expect(await inviter(lea, 'Autre')).toBeTruthy()
+})

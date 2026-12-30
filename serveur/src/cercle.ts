@@ -44,8 +44,9 @@ export async function cacher({ base, qui }: Contexte) {
 export const SANS_NOM = 'Invité'
 export async function inviterAmi({ base, t, qui, corps }: Contexte) {
   const surnom = corps.surnom === undefined ? SANS_NOM : lireSurnom(corps.surnom), e = await empreinte('invitation', code(corps.invitation, 'invitation'))
-  const n = await base.prepare('SELECT (SELECT COUNT(*) FROM invitations WHERE par = ?1 AND expire_le > ?2 AND empreinte <> ?3) AS i, (SELECT COUNT(*) FROM amities WHERE a = ?1) AS a, (SELECT COUNT(*) FROM comptes) AS c').bind(qui.compte, t, e).first<{ i: number; a: number; c: number }>()
-  if (n!.i >= LIMITES.invitations || n!.a >= LIMITES.amis || n!.c >= LIMITES.comptes) throw new Refus(409, 'complet')
+  const n = await base.prepare('SELECT (SELECT COUNT(*) FROM invitations WHERE par = ?1 AND expire_le > ?2 AND empreinte <> ?3) AS i, (SELECT COUNT(*) FROM amities WHERE a = ?1) AS a').bind(qui.compte, t, e).first<{ i: number; a: number }>()
+  if (n!.i >= LIMITES.invitations) throw new Refus(409, 'complet')
+  if (n!.a >= LIMITES.amis) throw new Refus(409, 'cercle-plein')
   // la même demande envoyée deux fois ne fait qu'une invitation
   await base.prepare('INSERT INTO invitations (id, empreinte, surnom, cree_le, expire_le, par) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (empreinte) DO NOTHING').bind(crypto.randomUUID(), e, surnom, t, t + DUREES.invitation, qui.compte).run()
   return { expireLe: t + DUREES.invitation }

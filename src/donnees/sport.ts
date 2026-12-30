@@ -3,7 +3,7 @@
  * avec ce nom de séance et ce qui suit dans « sport ». Rien n'est vérifié : on se fait confiance.
  */
 import { agenda, DATES_MAX, debutJour, jourDe, joursDuMois, lireDate, lireExceptions, lundi, numeroJour, plusJours, type Exception, type Fois, type Pose, type Revient } from './agenda'
-import { nouvelId } from './programme'
+import { nouvelId } from './id'
 import type { SeanceFaite } from './seance'
 
 export const SPORT = 'sport'

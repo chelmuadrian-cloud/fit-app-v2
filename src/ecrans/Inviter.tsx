@@ -6,7 +6,7 @@ import { dateCourte } from '../donnees/progres'
 import { remplacerPar } from '../navigation'
 import { COTE, qr } from '../qr'
 import { Feuille, Ligne } from './Cadre'
-import { ChampCode, Envoyer, Erreur, useDemande } from './Compte'
+import { ChampCode, Envoyer, Erreur, useDemande } from './FormulaireCompte'
 
 /** Le même lien, à scanner. Noir sur blanc avec une marge : c'est ce que les appareils photo lisent le mieux. */
 function CodeQr({ texte }: { texte: string }) {

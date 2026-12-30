@@ -342,3 +342,23 @@ it('un exercice remplacé dans le programme ne garde pas le drop set de l’anci
   const p = changerLigne(quatre(), 's1', 'b', { drop: { baisses: 2 } })
   expect(ex(remplacerLigne(p, 's1', 'b', { exercice: 'curl-marteau' }))[1].drop).toBeUndefined()
 })
+
+it('compte les six changements d’exercice du superset guidé, sans modifier le mode libre', () => {
+  const seance = (entre?: number) => prog(['curl', 'developpe', 'pompes'].map((id) => ligne(id, id, { groupe: 'g', entre }))).seances[0]
+  expect(duree(seance(120), cat, 'guide') - duree(seance(5), cat, 'guide')).toBe(690)
+  expect(duree(seance(), cat, 'guide') - duree(seance(), cat)).toBe(6 * ENTRE.depart)
+  expect(duree(seance(120), cat)).toBe(duree(seance(5), cat))
+})
+
+it('demande le poids réel en cas de dépassement, puis conserve les séries après relecture', () => {
+  const s = prog([ligne('a', 'curl', { series: 2, ecarts: [0, 10], poids: { kg: 995, le: T } })]).seances[0]
+  for (const mode of ['libre', 'guide'] as const) {
+    let e = commencer(s, cat, [], 'a', T, { mode, tempo: 3 })
+    e = seriefinie(e, [], T + 1000)
+    expect(e.poids).toBeNull()
+    e = reposFini(e, e.finRepos)
+    expect(e.chrono).toBeNull()
+    e = seriefinie(poidsSuivant(e, 990), [], T + 90_000)
+    expect(lireSeanceFaite(terminer(e, T + 91_000))?.exercices[0].series.map((s) => s.poids)).toEqual([995, 990])
+  }
+})

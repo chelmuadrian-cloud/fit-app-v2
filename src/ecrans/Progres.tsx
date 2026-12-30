@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import type { Donnees, Ecriture } from '../donnees/base'
+import { useMemo, useState } from 'react'
+import { chargesARevoir, type Donnees, type Ecriture } from '../donnees/base'
+import { POIDS_MAX } from '../donnees/charges'
 import { bilan, bilanDu } from '../donnees/coach'
 import { catalogue } from '../donnees/exercices'
 import {
@@ -17,17 +18,31 @@ import { Dessin } from './Dessin'
 import { MesObjectifs, UnObjectif } from './Objectifs'
 import { MonPoids } from './Poids'
 import { HeuresDeSport, UneSeanceDeSport } from './Sport'
-import { MinutesEtKm, Nombre, PAS_KG, pasNombre, Ressentis, UNITES } from './Seance'
+import { MinutesEtKm, Nombre, PAS_KG, pasNombre, UNITES } from './Nombre'
+import { Ressentis } from './Seance'
 
 type Props = { d: Donnees; page: string[]; ecrire: (x: Ecriture, annulable?: { texte: string; refaire?: Ecriture }) => void; enregistrer: (x: Ecriture) => Promise<void> }
 const VUES = [['progres', 'Objectifs'], ['progres/seances', 'Historique'], ['progres/exercices', 'Exercices']] as const
 /** Avec « Mon sport », les heures d'abord ; les exercices restent là pour qui en a. */
 const VUES_SPORT = [['progres', 'Heures'], ['progres/seances', 'Historique']] as const
 
+const PAR_PAGE = 30
+
+function Historique({ historique }: Pick<Donnees, 'historique'>) {
+  const [limite, montrer] = useChoix<number>('historique-limite', PAR_PAGE)
+  return (
+    <ul className={`liste ${defile(historique.length)}`}>
+      {parDate(historique).slice(0, limite).map((x) => <li key={x.id}><a className="ligne" href={`#/progres/seance/${x.id}`}><span className="deux-lignes"><b>{x.nom}</b><small>{dateCourte(x.debut)} · {resumeSeance(x)}</small></span><Icone n="droite" /></a></li>)}
+      {limite < historique.length && <li><button className="ligne" onClick={() => montrer((n) => n + PAR_PAGE)}>Voir les séances précédentes</button></li>}
+    </ul>
+  )
+}
+
 export function Progres(props: Props) {
   const { d, page, ecrire, enregistrer } = props
   const [nom, a, b, k] = page
-  const liste = suivis(d.historique)
+  const avecSuivi = nom === 'exercices' || nom === 'exercice'
+  const liste = useMemo(() => avecSuivi ? suivis(d.historique) : [], [avecSuivi, d.historique])
   const f = nom === 'seance' && d.historique.find((x) => x.id === a)
   if (f && f.sport) return <UneSeanceDeSport key={f.id} d={d} f={f} ecrire={ecrire} />
   if (f) {
@@ -43,18 +58,15 @@ export function Progres(props: Props) {
   const rien = <Vide n="calendrier">Rien pour l’instant. Ta première séance s’affichera ici.</Vide>
   const plein = !!d.profil && !resteAViser(d.profil.cibles)
   const sportif = !!d.profil && d.sport.mode === 'sport'
-  const choix: readonly (readonly [string, string])[] = sportif ? (liste.length ? [...VUES_SPORT, VUES[2]] : VUES_SPORT) : VUES
+  const avecExercices = sportif && (avecSuivi ? liste.length > 0 : d.historique.some((f) => f.exercices.some((e) => e.series.length)))
+  const choix: readonly (readonly [string, string])[] = sportif ? (avecExercices ? [...VUES_SPORT, VUES[2]] : VUES_SPORT) : VUES
   return (
     <>
       <Ecran key={vue} fixe titre="Progrès" retour={provenance() === 'programme' && vue === 'seances' && sportif ? 'programme' : undefined} action={vue === 'objectifs' && d.profil && !plein && !sportif ? <Rond n="plus" nom="Nouvel objectif" vers="progres/objectif" ton="fort" /> : undefined}
         entete={<Segments nom="Affichage" valeur={vue === 'objectifs' ? 'progres' : `progres/${vue}`} choix={choix} choisir={remplacerPar} />}>
         {!sportif && bilanDu(d.historique, d.bilan, Date.now()) && <a className="rappel" href="#/progres/bilan"><b>Ton bilan de deux mois</b><Icone n="droite" /></a>}
         {vue === 'objectifs' && (sportif ? <HeuresDeSport d={d} /> : d.profil ? <MesObjectifs d={d} /> : <Vide n="cible" action={<a className="principal" href="#/questions/1">Commencer</a>}>Crée d’abord ton profil.</Vide>)}
-        {vue === 'seances' && (d.historique.length === 0 ? rien : (
-          <ul className={`liste ${defile(d.historique.length)}`}>
-            {parDate(d.historique).map((x) => <li key={x.id}><a className="ligne" href={`#/progres/seance/${x.id}`}><span className="deux-lignes"><b>{x.nom}</b><small>{dateCourte(x.debut)} · {resumeSeance(x)}</small></span><Icone n="droite" /></a></li>)}
-          </ul>
-        ))}
+        {vue === 'seances' && (d.historique.length ? <Historique historique={d.historique} /> : rien)}
         {vue === 'exercices' && (!liste.length ? <Vide n="haltere" action={!sportif && <a className="secondaire" href="#/programme">Programme</a>}>Tes exercices apparaîtront ici après ta première séance en salle.</Vide> : (
           <ul className={`liste ${defile(liste.length)}`}>
             {liste.map((x) => <li key={x.id}><a className="ligne" href={`#/progres/exercice/${x.id}`}><Dessin id={x.id} /><span className="deux-lignes"><b>{x.nom}</b><small>{texteSeries(x.seances[x.seances.length - 1].series, x.unite, x.seances[x.seances.length - 1].deux)}</small></span><Icone n="droite" /></a></li>)}
@@ -97,6 +109,7 @@ function UneSeanceFaite({ d, f, ecrire }: Props & { f: SeanceFaite }) {
   return (
     <Ecran fixe titre={f.nom} retour={origineSeance('progres/seances')} action={<Rond n="poubelle" nom="Supprimer" ton="danger" onClick={() => { ecrire({ supprimer: [f.id] }, { texte: `« ${f.nom} » supprimée.`, refaire: { seances: [f] } }); retour(origineSeance('progres/seances', true)) }} />}>
       <p className="petit-texte">{texteDate(f.debut)} · {resumeSeance(f)}</p>
+      {chargesARevoir(f)?.map(({ exercice, serie, kg }) => <a key={`${exercice}-${serie}`} className="rappel" href={`#/progres/seance/${f.id}/serie/${exercice}-${serie}`}>Poids à corriger · {f.exercices[exercice].nom}, série {serie + 1} ({texteNombre(kg)} kg hors limite)</a>)}
       <Ressentis f={f} changer={(x) => ecrire({ seances: [x] })} />
       {f.course ? <TempsCourse f={f} historique={d.historique} /> : (
         <ul className={`liste ${defile(f.exercices.length)} ${f.exercices.length > 6 ? 'serree' : ''}`}>
@@ -134,7 +147,7 @@ function UneSerie({ d, f, i, k, ecrire }: Props & { f: SeanceFaite; i: number; k
       {estCardio(f) ? <MinutesEtKm secondes={s.nombre} metres={s.distance} changer={(x) => ecrire({ seances: [corrigerSerie(f, i, k, x)] })} /> : (
         <>
           {tous.length > 1 && <Segments nom="Palier" valeur={String(b)} choix={tous.map((_, x) => [String(x), x ? `Baisse${tous.length > 2 ? ` ${x}` : ''}` : 'Série'] as const)} choisir={(x) => setB(Number(x))} />}
-          {charge && <Nombre key={`p${b}`} nom="Poids" unite="kg" deux={e.deux} valeur={s.poids} pas={PAS_KG} max={1000} vide changer={(poids) => ecrire({ seances: [corrigerSerie(f, i, k, { poids }, b)] })} />}
+          {charge && <Nombre key={`p${b}`} nom="Poids" unite="kg" deux={e.deux} valeur={s.poids} pas={PAS_KG} max={POIDS_MAX} vide changer={(poids) => ecrire({ seances: [corrigerSerie(f, i, k, { poids }, b)] })} />}
           <Nombre key={`n${b}`} nom="Nombre" unite={UNITES[e.unite] + parCote(e)} valeur={s.nombre} pas={pasNombre(e.unite, s.nombre)} max={10_000} changer={(nombre) => nombre !== null && ecrire({ seances: [corrigerSerie(f, i, k, { nombre }, b)] })} />
         </>
       )}

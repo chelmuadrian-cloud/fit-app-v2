@@ -13,7 +13,14 @@ type Resume = { le: number; seance: string; series: Serie[]; volume: number; tot
 /** cotes : au moins une fois compté par jambe, par bras ou par côté. deux : au moins une fois avec deux haltères. baisses : au moins un drop set. */
 export type Suivi = { id: string; nom: string; unite: ExerciceFait['unite']; charge: boolean; cotes?: true; deux?: true; baisses?: true; seances: Resume[] }
 
-export const parDate = (h: SeanceFaite[]) => [...h].sort((a, b) => b.debut - a.debut)
+const tris = new WeakMap<SeanceFaite[], readonly SeanceFaite[]>()
+export function parDate(h: SeanceFaite[]): readonly SeanceFaite[] {
+  const tri = tris.get(h)
+  if (tri) return tri
+  const liste = [...h].sort((a, b) => b.debut - a.debut)
+  tris.set(h, liste)
+  return liste
+}
 
 /** Un suivi par exercice fait : d'abord ceux de la dernière séance, dans son ordre. Les séances d'un suivi vont de la plus ancienne à la plus récente. */
 export function suivis(h: SeanceFaite[]): Suivi[] {
@@ -29,9 +36,11 @@ export function suivis(h: SeanceFaite[]): Suivi[] {
       if (e.deux) r.get(e.exercice)!.deux = true
       if (e.series.some((s) => s.baisses)) r.get(e.exercice)!.baisses = true
     }
-    for (const [id, v] of vus) if (v.series.length) r.get(id)!.seances.unshift({ le: f.debut, seance: f.id, ...v })
+    for (const [id, v] of vus) if (v.series.length) r.get(id)!.seances.push({ le: f.debut, seance: f.id, ...v })
   }
-  return [...r.values()].filter((s) => s.seances.length)
+  const liste = [...r.values()].filter((s) => s.seances.length)
+  for (const s of liste) s.seances.reverse()
+  return liste
 }
 
 export const mesures = (s: Suivi): Mesure[] => (s.unite !== 'rep' ? ['nombre', 'total'] : s.charge ? ['poids', 'volume', 'force'] : ['nombre', 'total'])
@@ -116,7 +125,8 @@ export function enleverSerie(f: SeanceFaite, i: number, k: number): SeanceFaite 
 
 /* ---- Textes ---- */
 export const texteDate = (t: number) => new Date(t).toLocaleDateString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(',', '')
-export const dateCourte = (t: number) => new Date(t).toLocaleDateString('fr-CH', { day: 'numeric', month: 'short', year: '2-digit' })
+const dateLocale = new Intl.DateTimeFormat('fr-CH', { day: 'numeric', month: 'short', year: '2-digit' })
+export const dateCourte = (t: number) => dateLocale.format(t)
 export function resumeSeance(f: SeanceFaite): string {
   const n = nombreSeries(f), v = volume(f)
   if (f.sport) return [nomGenre(f.sport), texteMinutes(f.sport.minutes), f.sport.metres ? texteDistance(f.sport.metres) : ''].filter(Boolean).join(', ')

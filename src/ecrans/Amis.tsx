@@ -16,7 +16,8 @@ import { Etoiles, NiveauEtoiles } from './Boutique'
 import { Bulle } from './Bulle'
 import { Carte } from './Carte'
 import { Case, Ecran, Feuille, Icone, Ligne, Segments, Vide } from './Cadre'
-import { Erreur, nomInvitation, TesDonnees, useDemande } from './Compte'
+import { nomInvitation, TesDonnees } from './Compte'
+import { Erreur, useDemande } from './FormulaireCompte'
 import { Inviter, LienRecu } from './Inviter'
 import { CADRAGES, Portrait } from './Portrait'
 import { Medaille } from './Trophees'
@@ -58,8 +59,13 @@ export function MesAmis({ d, page, titre }: { d: Donnees; page: string[]; titre:
   const ami = page[0] === 'ami' && cercle?.amis.find((a) => a.id === page[1]), attente = page[0] === 'attente' && cercle?.invitations.find((i) => i.id === page[1])
   // les derniers entraînés d'abord
   const amis = useMemo(() => [...(cercle?.amis ?? [])].sort((a, b) => (b.vitrine?.dernier ?? '').localeCompare(a.vitrine?.dernier ?? '')), [cercle])
-  const poses = useMemo(() => { const v = maVitrine(d), gens: Quelquun[] = [...(v ? [{ id: 'moi', nom: 'Toi', vitrine: v, moi: true as const }] : []), ...amis.flatMap((a) => (a.vitrine ? [{ id: a.id, nom: a.surnom, vitrine: a.vitrine }] : []))]; return placer(gens) }, [d, amis])
   const [centre, setCentre] = useState<{ id: string; n: number } | null>(null)
+  const gens = useMemo(() => {
+    const v = maVitrine(d), liste: Quelquun[] = v ? [{ id: 'moi', nom: 'Toi', vitrine: v, moi: true }] : []
+    for (const a of amis) if (a.vitrine?.carte) liste.push({ id: a.id, nom: a.surnom, vitrine: a.vitrine })
+    return liste
+  }, [d, amis])
+  const poses = useMemo(() => placer(gens, Date.now(), centre?.id), [gens, centre?.id])
   const tete = { titre, choix: 'salle/mode', action: <Vue ici="amis" d={d} /> }
   if (!c || !oui) {
     // sans compte, ou avant d'avoir dit oui : la ville est là quand même, avec moi dedans. Rien ne part du téléphone.
@@ -80,7 +86,7 @@ export function MesAmis({ d, page, titre }: { d: Donnees; page: string[]; titre:
         {erreur && <p role="status" className="sur-carte">{erreur}</p>}
         <ul className="rangee">
           <li><a href={`#/${ICI}/inviter`}><span className="visage plus"><Icone n="plus" /></span><b>Inviter</b></a></li>
-          {amis.map((a) => <li key={a.id}>{poses.some((q) => q.id === a.id) ? <button type="button" onClick={() => setCentre({ id: a.id, n: Date.now() })}><Visage a={a} /><b>{a.surnom}</b><small>{court(a)}</small></button> : <a href={`#/${ICI}/ami/${a.id}`}><Visage a={a} /><b>{a.surnom}</b><small>{court(a)}</small></a>}</li>)}
+          {amis.map((a) => <li key={a.id}>{a.vitrine?.carte ? <button type="button" onClick={() => setCentre({ id: a.id, n: Date.now() })}><Visage a={a} /><b>{a.surnom}</b><small>{court(a)}</small></button> : <a href={`#/${ICI}/ami/${a.id}`}><Visage a={a} /><b>{a.surnom}</b><small>{court(a)}</small></a>}</li>)}
           {cercle?.invitations.map((x) => <li key={x.id}><a href={`#/${ICI}/attente/${x.id}`}><span className="visage vide-visage" aria-hidden="true">{x.surnom === 'Invité' ? '?' : x.surnom.slice(0, 1).toUpperCase()}</span><b>{x.surnom === 'Invité' ? 'En attente' : x.surnom}</b><small>{x.surnom === 'Invité' ? dateCourte(x.expireLe - 14 * 86_400_000).slice(0, -3) : 'Invité'}</small></a></li>)}
           {cercle && !cercle.amis.length && !cercle.invitations.length && <li className="mot">Vous vous verrez ici dès que la personne aura dit oui.</li>}
         </ul>

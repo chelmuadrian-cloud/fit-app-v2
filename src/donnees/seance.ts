@@ -1,3 +1,5 @@
+import { arrondi as rond, poidsSerie, poidsValide } from './charges'
+export { ecart } from './charges'
 import type { Conseil } from './coach'
 import { EXERCICES, pasPoids, type Catalogue, type Exercice } from './exercices'
 import { estPret, leVrai } from './pret'
@@ -94,21 +96,49 @@ const TROU_MAX = 15 * 60_000
 /* ---- Choix de la séance et valeurs de départ ---- */
 /** Le même exercice, à la même place : quand il revient dans une séance, chaque place a sa mémoire. */
 export const laMeme = (e: Pick<ExerciceFait, 'exercice' | 'place'>, exercice: string, place?: string) => e.exercice === exercice && e.place === place
-export function derniereFois(exercice: string, faites: SeanceFaite[], place?: string): { le: number; series: Serie[]; deux?: boolean } | null {
-  let r: { le: number; series: Serie[]; deux?: boolean } | null = null
-  for (const f of faites) {
-    if (r && f.debut <= r.le) continue
-    const ceux = f.exercices.filter((e) => laMeme(e, exercice, place)), series = ceux.flatMap((e) => e.series)
-    if (series.length) r = { le: f.debut, series, ...(ceux.some((e) => e.deux) && { deux: true }) }
+type Derniere = { le: number; series: Serie[]; deux?: boolean }
+type Fois = Derniere & { ressenti: Ressenti | null }
+type Memoire = { derniere?: Derniere; coach: Fois[] }
+
+// appliquer() remplace la liste à chaque modification. Un seul parcours par historique,
+// sans confondre deux places d'un même exercice. Le coach n'utilise que deux séances.
+const memoires = new WeakMap<SeanceFaite[], Map<string, Memoire>>()
+const clePlace = (id: string, place?: string) => JSON.stringify([id, place])
+function indexer(h: SeanceFaite[]) {
+  const index = new Map<string, Memoire>()
+  for (const f of [...h].sort((a, b) => b.debut - a.debut)) {
+    const seance = new Map<string, Derniere>()
+    for (const e of f.exercices) {
+      const cle = clePlace(e.exercice, e.place)
+      if (index.get(cle)?.coach.length === 2) continue
+      const v: Derniere = seance.get(cle) ?? { le: f.debut, series: [] }
+      for (const s of e.series) v.series.push(s)
+      if (e.deux) v.deux = true
+      seance.set(cle, v)
+    }
+    for (const [cle, v] of seance) {
+      if (!v.series.length) continue
+      const m: Memoire = index.get(cle) ?? { coach: [] }
+      m.derniere ??= v
+      if (!estCardio(f) && !f.course) m.coach.push({ ...v, ressenti: f.ressenti })
+      index.set(cle, m)
+    }
   }
-  return r
+  memoires.set(h, index)
+  return index
 }
 
-/** Le poids de cette série par rapport à la première. Au-delà de ce qui est réglé, comme la dernière. */
-export const ecart = (l: Pick<Ligne, 'ecarts'>, k: number): number => l.ecarts?.[Math.min(k, l.ecarts.length - 1)] ?? 0
-const rond = (x: number) => Math.round(x * 100) / 100
-/** Après une série à ce poids, celui de la suivante : si on a changé le poids, tout se décale d'autant. */
-const decale = (l: Pick<Ligne, 'ecarts'>, k: number, poids: number | null) => (poids === null ? null : Math.max(0, rond(poids + ecart(l, k + 1) - ecart(l, k))))
+const memoireDe = (id: string, h: SeanceFaite[], place?: string) =>
+  (memoires.get(h) ?? indexer(h)).get(clePlace(id, place))
+export const derniereFois = (id: string, h: SeanceFaite[], place?: string) => memoireDe(id, h, place)?.derniere ?? null
+export const foisPrecedentes = (id: string, h: SeanceFaite[], place?: string): readonly Fois[] => memoireDe(id, h, place)?.coach ?? []
+
+const decale = (l: Pick<Ligne, 'ecarts'>, k: number, poids: number | null) => poidsSerie(l, k + 1, poids, k)
+/** L'écart sur le poids réellement noté dépasse la limite. Attendre une saisie, même en mode guidé. */
+export function chargeARevoir(e: EnCours): boolean {
+  const l = e.lignes[e.i], derniere = l.faites.at(-1)
+  return e.poids === null && !e.baisse && !!derniere && derniere.poids !== null && decale(l, l.faites.length - 1, derniere.poids) === null
+}
 
 /** La moitié du poids, les trois quarts, puis presque tout, avec de moins en moins de répétitions. */
 export const PARTS_CHAUFFE = [{ part: 0.5, nombre: 8 }, { part: 0.75, nombre: 4 }, { part: 0.9, nombre: 2 }] as const
@@ -298,7 +328,7 @@ export function reposFini(e: EnCours, t: number): EnCours {
   if (automatique(e)) chrono = t - e.finRepos < 1500 ? e.finRepos : t + PREPARATION
   // guidé, premier poids encore inconnu après l'échauffement : on attend que la personne le choisisse
   const l = e.lignes[e.i]
-  if (automatique(e) && l.charge && e.poids === null && !l.faites.length) chrono = null
+  if (automatique(e) && l.charge && e.poids === null && (!l.faites.length || chargeARevoir(e))) chrono = null
   return { ...e, phase: 'serie', chrono, finRepos: 0 }
 }
 /** En mode Guidé, on garde de quoi se mettre en place. */
@@ -434,18 +464,17 @@ export const volume = (f: { exercices: ExerciceFait[] }): number => f.exercices.
 /* ---- Relecture ---- */
 const nombre = (x: unknown, min: number, max: number): x is number => typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max
 const texte = (x: unknown): x is string => typeof x === 'string' && x.length > 0 && x.length < 200
-const POIDS_MAX = 1000
 
 /** Une baisse illisible est laissée de côté, jamais la série. */
 const lireBaisses = (x: unknown): { baisses?: Baisse[] } => {
-  const l = (Array.isArray(x) ? x : []).flatMap((b): Baisse[] => (b && (b.poids === null || nombre(b.poids, 0, POIDS_MAX)) && nombre(b.nombre, 0, 100_000) && nombre(b.le, 1, 1e14) ? [{ poids: b.poids, nombre: b.nombre, le: b.le }] : [])).slice(0, BAISSES)
+  const l = (Array.isArray(x) ? x : []).flatMap((b): Baisse[] => (b && (b.poids === null || poidsValide(b.poids)) && nombre(b.nombre, 0, 100_000) && nombre(b.le, 1, 1e14) ? [{ poids: b.poids, nombre: b.nombre, le: b.le }] : [])).slice(0, BAISSES)
   return l.length ? { baisses: l } : {}
 }
 function lireSeries(x: unknown): Serie[] | null {
   if (!Array.isArray(x)) return null
   const r: Serie[] = []
   for (const s of x) {
-    if (!s || !(s.poids === null || nombre(s.poids, 0, POIDS_MAX)) || !nombre(s.nombre, 0, 100_000) || !nombre(s.le, 1, 1e14)) return null
+    if (!s || !(s.poids === null || poidsValide(s.poids)) || !nombre(s.nombre, 0, 100_000) || !nombre(s.le, 1, 1e14)) return null
     if (s.distance !== undefined && !nombre(s.distance, 1, 1_000_000)) return null
     r.push({ poids: s.poids, nombre: s.nombre, le: s.le, ...(s.distance !== undefined && { distance: s.distance }), ...(Number.isInteger(s.difficulte) && s.difficulte in DIFFICULTES && { difficulte: s.difficulte }), ...lireBaisses(s.baisses) })
   }

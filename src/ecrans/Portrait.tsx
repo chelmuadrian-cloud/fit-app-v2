@@ -51,17 +51,26 @@ export function Portrait({ ou, look, materiel, cadrage = CADRAGES.corps, studio,
     if (!demande) return
     const la = dejaLa(demande)
     if (la) { setImage({ url: la, cadre }); setEtat(''); return }
-    let actif = true
+    let actif = true, termine = false, provisoire = ''
+    // Deux des huit passages suffisent pour une première image. Seul le rendu
+    // complet entre dans le cache et il reste prioritaire si le décodage tarde.
+    const apercu = !image && !studio && !apres ? (toile: HTMLCanvasElement) => {
+      if (actif) toile.toBlob((b) => {
+        if (!actif || termine || !b) return
+        provisoire = URL.createObjectURL(b)
+        setImage({ url: provisoire, cadre })
+      }, 'image/webp', 0.9)
+    } : undefined
     const charger = () => {
       setEtat('attend')
-      dessiner(demande, () => actif, apres)
-        .then((url) => { if (url && actif) { setImage({ url, cadre }); setEtat('') } })
+      dessiner(demande, () => actif, apres, apercu)
+        .then((url) => { if (url && actif) { termine = true; setImage({ url, cadre }); setEtat('') } })
         .catch((e) => { if (actif) { console.warn('fit-app : portrait impossible', e); setEtat('erreur') } })
     }
     // Premier portrait immédiat. Regrouper les changements rapides de tenue ou de couleur.
     const delai = image ? setTimeout(charger, 60) : undefined
     if (!image) charger()
-    return () => { actif = false; clearTimeout(delai) }
+    return () => { actif = false; clearTimeout(delai); if (provisoire) URL.revokeObjectURL(provisoire) }
   }, [cle, apres])
   const s = rect && taille ? taille[0] / rect[2] : 0
   // l'ancienne image reste pendant que la nouvelle se dessine, sauf si le cadre a changé

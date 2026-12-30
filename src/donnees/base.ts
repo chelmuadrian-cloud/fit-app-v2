@@ -1,3 +1,4 @@
+import { POIDS_MAX } from './charges'
 import { BOUTIQUE_VIDE, lireBoutique, type Boutique } from './boutique'
 import { catalogue, EXERCICES, lirePerso, nomDOrigine, type Perso } from './exercices'
 import { lireGenes, type Gene } from './genes'
@@ -110,14 +111,72 @@ export function lireDonnees(x: { profil?: unknown; programme?: unknown; autres?:
 const lireEnCours = (x: unknown): EnCours | null => {
   const e = x as EnCours | null | undefined
   const ok = e && Array.isArray(e.lignes) && e.lignes[e.i] && ['serie', 'repos', 'bilan'].includes(e.phase) && e.lignes.every((l) => Array.isArray(l.faites))
+  if (ok && e && typeof e.poids === 'number' && e.poids > POIDS_MAX) {
+    e.poids = null
+    e.chrono = null
+  }
   return ok ? { ...e, lignes: e.lignes.map((l) => (estPret(l.exercice) ? { ...l, exercice: leVrai(l.exercice), nom: EXERCICES.find((y) => y.id === leVrai(l.exercice))!.nom } : l)) } : null
 }
 
+// Anciennes charges décalées au-delà de la limite. Ne travailler que sur la copie
+// renvoyée par IndexedDB, sans modifier le lecteur strict des imports ou du serveur.
+type AVerifier = { exercice: number; serie: number; kg: number }
+const anomalies = new WeakMap<SeanceFaite, AVerifier[]>()
+export const chargesARevoir = (f: SeanceFaite) => anomalies.get(f)
+
+function retrouverCharges(h: SeanceFaite[]) {
+  const problemes = new Map<string, AVerifier[]>()
+  for (const f of h) {
+    if (!Array.isArray(f?.exercices)) continue
+    const liste: AVerifier[] = []
+    f.exercices.forEach((e, exercice) => {
+      if (!Array.isArray(e?.series)) return
+      e.series.forEach((s, serie) => {
+        if (typeof s?.poids === 'number' && Number.isFinite(s.poids) && s.poids > POIDS_MAX) {
+          liste.push({ exercice, serie, kg: s.poids })
+          s.poids = null
+        }
+      })
+    })
+    if (liste.length) problemes.set(f.id, liste)
+  }
+  return problemes
+}
+
+// Une correction ne doit pas cacher les autres séries de la même séance.
+function garderAlertes(f: SeanceFaite, avant: SeanceFaite, liste: AVerifier[]) {
+  const reste = liste.filter(({ exercice: i, serie: j }) => {
+    const a = avant.exercices[i], e = f.exercices[i]
+    return e?.exercice === a?.exercice && e?.series[j]?.poids === null && e.series[j].le === a?.series[j]?.le
+  })
+  if (reste.length) anomalies.set(f, reste)
+}
+
 export async function charger(): Promise<Donnees> {
-  const [profil, programme, autres, pesees, perso, encours, preferences, bilan, boutique, buts, photo, sauts, genes, sport, historique] = await avec('readonly', (r, s) =>
-    Promise.all([attendre(r.get('profil')), attendre(r.get('programme')), attendre(r.get('autres')), attendre(r.get('pesees')), attendre(r.get('perso')), attendre(r.get('encours')), attendre(r.get('preferences')), attendre(r.get('bilan')), attendre(r.get('boutique')), attendre(r.get('buts')), attendre(r.get('photo')), attendre(r.get('sauts')), attendre(r.get('genes')), attendre(r.get('sport')), attendre(s.getAll())]))
-  const d = lireDonnees({ profil, programme, autres, pesees, perso, historique, boutique, buts, genes, sport })
+  const [profil, programme, autres, pesees, perso, encours, preferences, bilan, boutique, buts, photo, sauts, genes, sport, historique, originaux] = await avec('readonly', (r, s) =>
+    Promise.all([attendre(r.get('profil')), attendre(r.get('programme')), attendre(r.get('autres')), attendre(r.get('pesees')), attendre(r.get('perso')), attendre(r.get('encours')), attendre(r.get('preferences')), attendre(r.get('bilan')), attendre(r.get('boutique')), attendre(r.get('buts')), attendre(r.get('photo')), attendre(r.get('sauts')), attendre(r.get('genes')), attendre(r.get('sport')), attendre(s.getAll()),
+      attendre(r.getAll(IDBKeyRange.bound('avant-charge/', 'avant-charge/\uffff')))]))
+  const lus = { profil, programme, autres, pesees, perso, historique, boutique, buts, genes, sport }
+  let d = lireDonnees(lus)
+  if (!d) {
+    const problemes = retrouverCharges(historique)
+    if (problemes.size) {
+      d = lireDonnees(lus)
+      for (const f of d?.historique ?? []) {
+        const liste = problemes.get(f.id)
+        if (liste) anomalies.set(f, liste)
+      }
+    }
+  }
   if (!d) throw new Error('Données enregistrées illisibles')
+  if (originaux.length) {
+    const listes = retrouverCharges(originaux)
+    const actuelles = new Map(d.historique.map((f) => [f.id, f]))
+    for (const avant of originaux) {
+      const f = actuelles.get(avant.id), liste = listes.get(avant.id)
+      if (f && liste && !anomalies.has(f)) garderAlertes(f, avant, liste)
+    }
+  }
   // jusqu'à la version 2.28, les séances sautées restaient à part, sur ce téléphone
   if (Array.isArray(sauts) && sauts.length) {
     const p = d.programme && reprendreSauts(d.programme, sauts)
@@ -161,6 +220,8 @@ export const ecrireListes = (r: IDBObjectStore, l: Partial<Listes>) => Promise.a
  */
 export function enregistrer({ seances, supprimer, ...x }: Ecriture, avant?: Listes, t = Date.now()): Promise<void> {
   return enFile(() => avec('readwrite', async (r, s, m) => {
+    // Refuser le lot entier, y compris la fermeture de la séance, si sa relecture échouerait.
+    for (const f of seances ?? []) if (!lireSeanceFaite(f)) throw new Error('Séance illisible')
     const listes = Object.fromEntries(Object.entries(x).filter(([k]) => (LISTES as readonly string[]).includes(k))) as Partial<Listes>
     if (Object.keys(listes).length) {
       const ici = await lireListes(r)
@@ -185,12 +246,15 @@ export function enregistrer({ seances, supprimer, ...x }: Ecriture, avant?: List
     for (const [cle, valeur] of Object.entries(x)) if (!(cle in listes)) await attendre(r.put(valeur, cle))
     for (const f of seances ?? []) {
       const deja = await attendre(s.get(f.id))
+      // Avant la première correction, conserver l'original hors des listes synchronisées.
+      if (deja && !lireSeanceFaite(deja)) await attendre(r.put(deja, `avant-charge/${f.id}`))
       await attendre(s.put(f))
       if (canon(deja) !== canon(f)) await marquer(m, cleSeance(f.id), t, false)
     }
     for (const id of supprimer ?? []) {
       const deja = await attendre(s.get(id))
       await attendre(s.delete(id))
+      await attendre(r.delete(`avant-charge/${id}`))
       if (deja) await marquer(m, cleSeance(id), t, true)
     }
   }))
@@ -227,5 +291,20 @@ export function renommerExercice(d: Donnees, id: string, nom: string): Ecriture 
 export function appliquer(d: Donnees, { seances = [], supprimer = [], ...x }: Ecriture): Donnees {
   if (!seances.length && !supprimer.length) return { ...d, ...x }
   const partent = new Set([...seances.map((f) => f.id), ...supprimer])
-  return { ...d, ...x, historique: [...d.historique.filter((f) => !partent.has(f.id)), ...seances] }
+  const gardees = d.historique.filter((f) => {
+    if (!partent.has(f.id)) return true
+    const liste = anomalies.get(f)
+    if (liste) {
+      const nouvelle = seances.find((s) => s.id === f.id)
+      if (nouvelle) garderAlertes(nouvelle, f, liste)
+    }
+    return false
+  })
+  return { ...d, ...x, historique: [...gardees, ...seances] }
+}
+
+/** Toujours dans l'ordre de création : cocher un programme ne le fait pas sauter de place. */
+export const tousLesProgrammes = (d: Donnees): Programme[] => {
+  const rang = (p: Programme) => (p.id === 'principal' ? '' : p.id)
+  return [...(d.programme ? [d.programme] : []), ...d.autres].sort((a, b) => (rang(a) < rang(b) ? -1 : 1))
 }

@@ -20,6 +20,7 @@ function horsLigne(): Plugin {
       const empreinte3d = createHash('sha256')
       const fichiers: string[] = []
       const trois: string[] = []
+      const contenus: Record<string, string> = {}
       for (const [nom, f] of Object.entries(bundle)) {
         fichiers.push(nom)
         empreinte.update(nom).update(f.type === 'chunk' ? f.code : f.source)
@@ -30,13 +31,16 @@ function horsLigne(): Plugin {
         const est3d = chemin.startsWith('public/3d/') || chemin.startsWith('public/carte/')
         // les coiffures et la carte ne se chargent que quand on s'en sert, puis restent sur le téléphone
         if (!A_LA_DEMANDE.test(chemin)) (est3d ? trois : fichiers).push(chemin.replace(/^public\//, ''))
-        ;(est3d ? empreinte3d : empreinte).update(chemin).update(readFileSync(chemin))
+        const contenu = readFileSync(chemin)
+        if (est3d && !A_LA_DEMANDE.test(chemin)) contenus[chemin.slice('public/'.length)] = createHash('sha256').update(contenu).digest('hex')
+        const lot = est3d ? empreinte3d : empreinte
+        lot.update(chemin).update(contenu)
       }
       // seuls les alphabets latins servent à l'app
       const utiles = fichiers.filter((n) => !/-(cyrillic|greek|vietnamese)/.test(n)).sort()
       const v3d = empreinte3d.digest('hex').slice(0, 10)
       const v = empreinte.update(v3d).digest('hex').slice(0, 10)
-      this.emitFile({ type: 'asset', fileName: 'sw.js', source: ecrireServiceWorker(CHEMIN, v, utiles, { version: v3d, fichiers: trois.sort() }) })
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: ecrireServiceWorker(CHEMIN, v, utiles, { version: v3d, fichiers: trois.sort(), contenus }) })
     },
   }
 }

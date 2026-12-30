@@ -4,7 +4,7 @@ import { aRedemander, changerGene, cleGene, concernes, encoreLa, geneDe, nomGene
 import { CORPS } from '../corps'
 import { enArriere, retour } from '../navigation'
 import { Ecran, Feuille, Icone, Segments } from './Cadre'
-import { tousLesProgrammes } from './Programme'
+import { tousLesProgrammes } from '../donnees/base'
 
 const PAGE = 'moi/genes'
 const MOTS = { rien: 'Rien', gene: 'Gêne', evite: 'J’évite' } as const

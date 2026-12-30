@@ -6,7 +6,7 @@ import { dateCourte } from '../donnees/progres'
 import { retour } from '../navigation'
 import { envoyerTexte } from '../partager'
 import { Case, defile, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
-import { Erreur, useDemande } from './Compte'
+import { Erreur, useDemande } from './FormulaireCompte'
 
 const GENRES = Object.entries(GENRES_AVIS) as [GenreAvis, string][]
 

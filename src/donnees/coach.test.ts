@@ -82,3 +82,8 @@ describe('bilan', () => {
     expect(b.parSemaine).toBeCloseTo(5 / (60 / 7))
   })
 })
+
+it('ne propose pas de progression au-delà de la limite, même avec des écarts par série', () => {
+  expect(c('squat', f(1, 'squat', 1000, [12, 12, 12]))?.poids).toBe(1000)
+  expect(conseiller({ ...l, ecarts: [0, 10, 5] }, cat.get('curl')!, [f(1, 'curl', 990, [12, 12, 12])], T)?.poids).toBe(990)
+})

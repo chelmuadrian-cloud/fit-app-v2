@@ -16,7 +16,8 @@ const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const densite = () => Math.min(3, devicePixelRatio || 1)
 const PIECES = planche as unknown as Record<string, [number, number, number, number, number, number, number, number]>
 
-/** Les personnes déjà dessinées, prêtes à poser. Gardées tant que l'app est ouverte. */
+// Les versions normales et détaillées visibles survivent aux déplacements.
+const MAX_IMAGES = 80
 const dessinees = new Map<string, { image: Image; le: number }>()
 const cleDe = (d: SurCarte) => JSON.stringify([d.geste, d.look, d.place, d.k])
 const demandeDe = (q: Pose, k: number): SurCarte => ({ geste: q.geste, look: q.look, place: q.place, rect: rectDe(q.place), k })
@@ -31,7 +32,7 @@ export function Carte({ poses, centre, ouvrir }: { poses: Pose[]; centre: { id: 
   const [etat, setEtat] = useState<'attend' | 'la' | 'non'>(() => (image(VILLE) ? 'la' : 'attend'))
   const [toute, setToute] = useState(false)
   /** De près, les personnes se redessinent deux fois plus finement. */
-  const [pres, setPres] = useState(false)
+  const [zone, setZone] = useState<Vue | null>(null)
   /** On est arrivé : dessiner quelqu'un prend tout le téléphone, et ferait sauter la descente. */
   const arrivee = useRef<{ p: Promise<void>; ok: () => void }>(undefined as never)
   if (!arrivee.current) { let ok = () => {}; arrivee.current = { p: new Promise<void>((r) => { ok = r }), ok } }
@@ -128,7 +129,7 @@ export function Carte({ poses, centre, ouvrir }: { poses: Pose[]; centre: { id: 
     clearTimeout(repos.current)
     repos.current = setTimeout(() => {
       setToute(vue.current.s <= mini() * 1.04)
-      setPres(vue.current.s * densite() > 1.15)
+      setZone({ ...vue.current })
     }, 140)
   }, [tetes, redessiner, charger])
   /** Glisse jusqu'à une autre vue. */
@@ -160,17 +161,38 @@ export function Carte({ poses, centre, ouvrir }: { poses: Pose[]; centre: { id: 
   // les noms arrivent après la carte : ils prennent leur place dès qu'ils sont là
   useLayoutEffect(() => { mesures.current.clear(); if (vue.current.s) peindre(vue.current) }, [etat, poses, peindre])
   useEffect(() => ecouterImages(() => { setEtat(image(VILLE) ? 'la' : manque(VILLE) ? 'non' : 'attend'); redessiner() }), [redessiner])
-  // chacun, avec sa tenue : d'abord à la taille de la salle, puis plus fin si l'on s'approche
+  // Charger d'abord les personnes visibles, puis la finesse utile après le geste.
   useEffect(() => {
+    if (!scene.current?.clientWidth || !vue.current.s) return
     let la = true
-    for (const q of poses) for (const k of pres ? [1, 2] : [1]) {
-      const d = demandeDe(q, k), cle = cleDe(d)
-      if (dessinees.has(cle)) continue
-      dessinerPlace(d, () => la, arrivee.current.p).then(async (u) => { if (u && !dessinees.has(cle)) { const i = await lire(u); dessinees.set(cle, { image: i, le: k > 1 ? 0 : performance.now() }) } if (la) redessiner() })
-        .catch((e) => console.warn('fit-app : personne impossible à dessiner', e))
+    const v = zone ?? chezMoi(), [x, y, w, h] = cadre(v)
+    const visibles = poses.filter((q) => {
+      const [a, b, l, t] = rectDe(q.place)
+      return a <= x + w && a + l >= x && b <= y + h && b + t >= y
+    })
+    const garder = (cle: string, image: Image, le: number) => {
+      dessinees.delete(cle)
+      dessinees.set(cle, { image, le })
+      if (dessinees.size > MAX_IMAGES) {
+        const ancienne = dessinees.keys().next().value!, i = dessinees.get(ancienne)!.image
+        dessinees.delete(ancienne)
+        if ('close' in i) i.close()
+      }
     }
+    const charger = async (q: Pose, k: number) => {
+      const d = demandeDe(q, k), cle = cleDe(d), deja = dessinees.get(cle)
+      if (deja) return garder(cle, deja.image, deja.le)
+      const u = await dessinerPlace(d, () => la, arrivee.current.p)
+      if (!u || !la || dessinees.has(cle)) return
+      const i = await lire(u)
+      if (!la || dessinees.has(cle)) { if ('close' in i) i.close(); return }
+      garder(cle, i, k > 1 ? 0 : performance.now())
+      redessiner()
+    }
+    const lancer = (k: number) => Promise.all(visibles.map((q) => charger(q, k).catch((e) => console.warn('fit-app : personne impossible à dessiner', e))))
+    void lancer(1).then(() => { if (la && v.s * densite() > 1.15) void lancer(2) })
     return () => { la = false }
-  }, [poses, pres, redessiner])
+  }, [poses, zone, redessiner])
   useEffect(() => () => { cancelAnimationFrame(anim.current); cancelAnimationFrame(image1.current); clearTimeout(repos.current); quitter() }, [])
   useEffect(() => {
     const t = centre && tetes.find((x) => x.q.id === centre.id)

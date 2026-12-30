@@ -8,7 +8,7 @@ import { aller, retour as revenir } from '../navigation'
 import { Ecran, Feuille, Icone, Ligne, Segments, Vide } from './Cadre'
 import { graduations, useHauteur } from './Graphique'
 import { Peser } from './Objectifs'
-import { Nombre } from './Seance'
+import { Nombre } from './Nombre'
 
 const kilos = (n: number) => `${texteNombre(n)}\u00a0kg`
 const VUES = Object.entries(VUES_POIDS) as [VuePoids, string][]

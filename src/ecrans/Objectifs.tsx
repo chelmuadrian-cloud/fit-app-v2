@@ -9,7 +9,7 @@ import { retour } from '../navigation'
 import { defile, Feuille, Icone, LigneCible, Segments, Vide } from './Cadre'
 import { CompteARebours } from './Hyrox'
 import { Dessin } from './Dessin'
-import { Nombre } from './Seance'
+import { Nombre } from './Nombre'
 
 const unite = (q: But['quoi']) => BUTS[q].unite.replace('répétitions', 'rép.').replace('secondes', 's').replace('minutes', 'min')
 const avec = (n: number, q: But['quoi']) => `${texteNombre(n)}\u00a0${unite(q)}`

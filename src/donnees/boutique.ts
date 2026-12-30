@@ -23,8 +23,14 @@ const cleSemaine = (t: number) => {
   return d.getTime()
 }
 
+// Ces résultats ne sont jamais synchronisés. Une nouvelle liste ou un changement
+// de fuseau relance le calcul des journées et des semaines.
+const parHistorique = new WeakMap<SeanceFaite[], { decalage: number; gains: Map<string, Gain> }>()
+
 /** Ce que rapporte chaque séance. Une seule compte par jour : celle qui rapporte le plus. Le cardio a ses propres points, plus petits, une fois par jour aussi. */
 export function gains(h: SeanceFaite[]): Map<string, Gain> {
+  const cache = parHistorique.get(h), decalage = new Date().getTimezoneOffset()
+  if (cache?.decalage === decalage) return cache.gains
   const r = new Map<string, Gain>()
   const meilleurs = new Map<string, number>()
   const parJour = new Map<number, SeanceFaite>()
@@ -91,6 +97,7 @@ export function gains(h: SeanceFaite[]): Map<string, Gain> {
     }
     semaines.set(c, s)
   }
+  parHistorique.set(h, { decalage, gains: r })
   return r
 }
 export const totalGagne = (h: SeanceFaite[]) => [...gains(h).values()].reduce((n, g) => n + g.total, 0)

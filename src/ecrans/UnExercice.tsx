@@ -1,6 +1,7 @@
 /** Réglages courants et panneaux adressables. Les changements sont enregistrés immédiatement. */
 import { useState, type ReactNode } from 'react'
 import { signaler } from '../coche'
+import { arrondi, maximumInitial, poidsSerie, POIDS_MAX } from '../donnees/charges'
 import { poidsPropose, proposer } from '../donnees/coach'
 import { estCree, MUSCLES, nomDOrigine, pasPoids, precisionsDe, unOuDeux, type Cree, type Exercice, type Perso } from '../donnees/exercices'
 import { geneDe } from '../donnees/genes'
@@ -13,10 +14,9 @@ import { Case, Compteur, Ecran, Feuille, Icone, Ligne as Lien, Rond, Segments } 
 import { Dessin } from './Dessin'
 import { ChoixPartie } from './Exercices'
 import type { Contexte } from './Programme'
-import { Nombre, PAS_KG } from './Seance'
+import { Nombre, PAS_KG } from './Nombre'
 import { majuscule } from './Semaine'
 
-const arrondi = (x: number) => Math.round(x * 100) / 100
 
 /** Ce que donne le premier « + » quand aucun poids n'est connu. */
 const departDe = (e: Pick<Exercice, 'maison'>) => (e.maison?.[0]?.[0] === 'barre' ? 20 : 5)
@@ -41,14 +41,14 @@ function PoidsDesSeries({ l, e, kg, mot, poser }: { l: Ligne; e: Exercice; kg: n
   }
   return (
     <div className="groupe poids-series defile">
-      {series.map((k) => <Nombre key={k} rang nom={`Poids, ${mot} ${k + 1}`} court={`${majuscule(mot)} ${k + 1}`} unite="kg" vide={k === 0} valeur={kg === null ? null : Math.max(0, arrondi(kg + ecart(l, k)))} pas={PAS_KG} max={1000} depart={departDe(e)} changer={(v) => regler(k, v)} />)}
+      {series.map((k) => <Nombre key={k} rang nom={`Poids, ${mot} ${k + 1}`} court={`${majuscule(mot)} ${k + 1}`} unite="kg" vide={k === 0} valeur={poidsSerie(l, k, kg)} pas={PAS_KG} max={k === 0 ? maximumInitial(l) : POIDS_MAX} depart={departDe(e)} changer={(v) => regler(k, v)} />)}
     </div>
   )
 }
 
 export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, renommer, changerPerso, d, racine }: Contexte & { seance: Seance; ligne: Ligne }) {
   const e = cat.get(l.exercice)!, base = `${racine}/seance/${s.id}`, r = reglable(l, e)
-  const t = Date.now(), conseil = proposer(l, e, d, t, cat), kg = poidsPropose(l, e, d, t, cat), gene = geneDe(e, d.genes)
+  const t = Date.now(), conseil = proposer(l, e, d, t, cat), kg = poidsPropose(l, e, d, t, cat, conseil), gene = geneDe(e, d.genes)
   const poser = (x: Partial<Ligne>) => changer(changerLigne(prog, s.id, l.id, x))
   const groupe = l.groupe ? s.exercices.filter((x) => x.groupe === l.groupe) : [l], lies = groupe.length > 1
   const valider = () => {
@@ -63,7 +63,7 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
 
   const n = l.echauffement ?? 0, b = l.drop?.baisses ?? 0, cote = coteDe(e), saut = l.saut ?? pasPoids(e), sauts = SAUTS as readonly number[]
   // la baisse part du poids de la dernière série, qui peut avoir le sien
-  const depart = kg === null ? null : Math.max(0, arrondi(kg + ecart(l, l.series - 1)))
+  const depart = poidsSerie(l, l.series - 1, kg)
   const parts = PARTS_CHAUFFE.slice(0, n).map((x) => `${x.part * 100}\u00a0%`).join(', ')
   const texteChauffe = !n ? 'Aucun' : kg === null ? `${parts} du poids` : chauffes(n, kg, e).map((c, i) => `${texteNombre(c.poids!)}${i ? '' : '\u00a0kg'}\u00a0×\u00a0${c.nombre}`).join(', ')
   const texteDrop = !b ? 'Aucun' : depart ? `${poidsDesBaisses(depart, b).map(texteNombre).join(', puis ')}\u00a0kg` : 'Plus léger'
@@ -76,7 +76,7 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
     e.consigne,
   ].filter(Boolean)
 
-  const indication = gene || l.kg ? aide[0] : e.consigne || aide[0]
+  const indication = kg !== null && kg > maximumInitial(l) ? 'Vérifie les poids par série. Une charge dépasse la limite.' : gene || l.kg ? aide[0] : e.consigne || aide[0]
   const transition = <Compteur nom={'Entre les exercices, en\u00a0Guidé'} classe="large" texte={texteRepos(l.entre ?? ENTRE.depart)} valeur={l.entre ?? ENTRE.depart} min={ENTRE.min} max={ENTRE.max} pas={ENTRE.pas} changer={(entre) => poser({ entre })} />
   const ici = `${racine}/ligne/${s.id}/${l.id}`, volet = page[4]
   const variable = !!l.ecarts?.slice(0, l.series).some((x) => x !== 0)
@@ -152,7 +152,7 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
         <div className="groupe essentiels">
           <Compteur nom={lies ? 'Tours' : 'Séries'} texte={String(l.series)} valeur={l.series} min={1} max={LIMITES.series} pas={1} changer={(series) => poser({ series })} />
           <a className="quantite-exo" href={`#/${ici}/quantite`}><span>{mot}</span><b>{texteQuantite(l.min, l.max, u)}<Icone n="crayon" /></b></a>
-          {e.charge && <Nombre rang nom={l.deux ? 'Par main' : variable ? 'Poids initial' : 'Poids'} unite="kg" valeur={kg} pas={PAS_KG} max={1000} vide depart={departDe(e)} changer={(kg) => poser({ poids: kg ? { kg, le: Date.now() } : undefined })} />}
+          {e.charge && <Nombre rang nom={l.deux ? 'Par main' : variable ? 'Poids initial' : 'Poids'} unite="kg" valeur={kg} pas={PAS_KG} max={maximumInitial(l)} vide depart={departDe(e)} changer={(kg) => poser({ poids: kg ? { kg, le: Date.now() } : undefined })} />}
           <Compteur nom={lies ? 'Repos du tour' : 'Repos'} texte={texteRepos(l.repos)} valeur={l.repos} min={0} max={LIMITES.repos} pas={15} changer={(repos) => poser({ repos })} />
         </div>
         <h2>Personnaliser</h2>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Donnees } from '../donnees/base'
+import { tousLesProgrammes, type Donnees } from '../donnees/base'
 import { poidsPropose } from '../donnees/coach'
 import { catalogue, MUSCLES, type Catalogue, type Muscle, type Perso } from '../donnees/exercices'
 import { LIEUX, type Profil } from '../donnees/profil'
@@ -10,7 +10,7 @@ import { versionMaison, type Hyrox } from '../donnees/hyrox'
 import { TEMPO, texteNombre, type Preferences } from '../donnees/seance'
 import { CARDIO_MINUTES, cardiosDe, court, datesAVenir, enleverCardio, joursDe, nomCardio, nomCase, poserSeance, proposerJours, recuperation, sansJour, seanceCardio, texteJourCourt, texteQuand, type Quoi } from '../donnees/semaine'
 import { remplacerPar, retour } from '../navigation'
-import { defile, Compteur, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
+import { Nom, defile, Compteur, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
 import { Apercu, aUnApercu } from './Apercu'
 import { LancerCourse } from './CourseHyrox'
 import { Dessin } from './Dessin'
@@ -103,12 +103,6 @@ export function Programme(props: Props) {
   )
 }
 
-/** Toujours dans l'ordre de création : cocher un programme ne le fait pas sauter de place. */
-export const tousLesProgrammes = (d: Donnees): Prog[] => {
-  const rang = (p: Prog) => (p.id === 'principal' ? '' : p.id)
-  return [...(d.programme ? [d.programme] : []), ...d.autres].sort((a, b) => (rang(a) < rang(b) ? -1 : 1))
-}
-
 /** Le nom du programme en cours, avec sa flèche : toucher ouvre la liste. */
 const EnCours = ({ prog }: { prog?: Prog }) => <a className="en-cours-prog" href="#/programme/choisir" aria-haspopup="listbox" aria-label={prog ? `Programme en cours : ${prog.nom}. Changer` : 'Choisir un programme'}><span>{prog && <small>En cours</small>}<b>{prog?.nom ?? 'Choisis un programme'}</b></span><Icone n="bas" /></a>
 
@@ -167,10 +161,6 @@ function Nouveau({ d, cat, profil, ajouter, surHyrox }: Props & { cat: Catalogue
   )
 }
 
-/** Un nom qu'on change en le touchant. garder : appelé quand on a fini d'écrire. */
-export function Nom({ valeur, changer, garder }: { valeur: string; changer: (x: string) => void; garder?: () => void }) {
-  return <input className="nom" aria-label="Nom" value={valeur} maxLength={40} autoComplete="off" enterKeyHint="done" onChange={(e) => changer(e.target.value)} onBlur={garder} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
-}
 function NomGarde({ nom, garder }: { nom: string; garder: (x: string) => void }) {
   const [x, setX] = useState(nom)
   return <Nom valeur={x} changer={setX} garder={() => {
@@ -218,7 +208,7 @@ function UnProgramme({ ouvert, ...c }: Contexte & { ouvert: AEnlever }) {
       {n > 0 && <h2>Mes séances</h2>}
       {n > 0 && (
         <ul className="liste defile">
-          {prog.seances.map((s) => rang(s.id, s.nom, { seance: s.id }, [s.exercices.length ? `${minutes(s, cat)}\u00a0min` : 'Vide', sans({ seance: s.id }) && 'sans jour'].filter(Boolean).join(', '), `seance/${s.id}`, s.exercices.filter((l) => geneDe(cat.get(l.exercice)!, d.genes)).length))}
+          {prog.seances.map((s) => rang(s.id, s.nom, { seance: s.id }, [s.exercices.length ? `${minutes(s, cat, d.preferences.mode)}\u00a0min` : 'Vide', sans({ seance: s.id }) && 'sans jour'].filter(Boolean).join(', '), `seance/${s.id}`, s.exercices.filter((l) => geneDe(cat.get(l.exercice)!, d.genes)).length))}
           {machines.map((x) => rang(x.cardio, nomCardio(cat.get(x.cardio)!.nom), x, `${x.minutes}\u00a0min`, `cardio/${x.cardio}`))}
           {prog.hyrox && <CourseComplete {...c} />}
         </ul>
