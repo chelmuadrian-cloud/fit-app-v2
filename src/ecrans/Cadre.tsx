@@ -255,3 +255,8 @@ export const defile = (n: number) => (n > 3 ? 'defile' : '')
 
 /** Rien à montrer : un dessin, trois mots, et ce qu'on peut faire. */
 export const Vide = ({ n, children, action }: { n: Trace; children: ReactNode; action?: ReactNode }) => <div className="vide"><Icone n={n} /><p>{children}</p>{action}</div>
+
+/** Un nom qu'on change en le touchant. garder : appelé quand on a fini d'écrire. */
+export function Nom({ valeur, changer, garder }: { valeur: string; changer: (x: string) => void; garder?: () => void }) {
+  return <input className="nom" aria-label="Nom" value={valeur} maxLength={40} autoComplete="off" enterKeyHint="done" onChange={(e) => changer(e.target.value)} onBlur={garder} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+}

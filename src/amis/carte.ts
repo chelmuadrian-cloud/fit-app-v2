@@ -60,10 +60,10 @@ export type Pose = Quelquun & { place: Place; geste: string; look: Look; repos: 
  * Chacun là où il a fait sa dernière séance. Moi d'abord, puis du plus récent au plus ancien : le premier garde la place.
  * Machine prise : l'exercice d'avant ; sinon, une place libre. Toujours le même résultat pour les mêmes données.
  */
-export function placer(gens: Quelquun[], t = Date.now()): Pose[] {
+export function placer(gens: Quelquun[], t = Date.now(), centre?: string): Pose[] {
   const pris = new Set<string>(), libre = (l: Place[]) => l.find((x) => !pris.has(x.id))
   const ordre = gens.filter((g) => g.vitrine.carte || g.moi).sort((a, b) => Number(!!b.moi) - Number(!!a.moi) || (b.vitrine.dernier ?? '').localeCompare(a.vitrine.dernier ?? '') || a.id.localeCompare(b.id))
-  return ordre.flatMap((g): Pose[] => {
+  const poses = ordre.flatMap((g): Pose[] => {
     const v = g.vitrine, repos = reposDe(v, t), c = v.carte ?? { lieu: 'salle', geste: 'droit' }
     const poser = (place: Place | undefined, geste: string, machine = false): Pose[] => { if (!place) return []; pris.add(place.id); return [{ ...g, place, geste, look: lookVu(v), repos, machine }] }
     if (repos !== null && repos >= REPOS) { const s = libre(CANAPES); if (s) return poser(s, s.geste!) }
@@ -78,6 +78,14 @@ export function placer(gens: Quelquun[], t = Date.now()): Pose[] {
     }
     return poser(libre([...PLATEAU, ...ALLEES]), v.pose || 'droit')
   })
+  // À guichets fermés, le contact choisi depuis la rangée peut occuper une
+  // place libre de matériel. Ne jamais déplacer la personne qui ouvre la carte.
+  if (centre && !poses.some((q) => q.id === centre)) {
+    const g = ordre.find((x) => x.id === centre)
+    const place = [...poses].reverse().find((q) => !q.moi && !q.place.geste)
+    if (g && place) poses[poses.indexOf(place)] = { ...g, place: place.place, geste: g.vitrine.pose || 'droit', look: lookVu(g.vitrine), repos: reposDe(g.vitrine, t), machine: false }
+  }
+  return poses
 }
 /** Le morceau de carte où tient quelqu'un, son matériel et son ombre. */
 export function rectDe(q: Place): [number, number, number, number] {

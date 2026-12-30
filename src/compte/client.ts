@@ -21,7 +21,7 @@ export type Compte = { id: string; surnom: string; admin: boolean; accord?: numb
 export type Connexion = { compte: Compte; jeton: string; renouvellement: string; fin: number; vuLe: number; aNoter?: string; aEnvoyer?: string }
 type Recu = { compte: Compte; jeton: string; renouvellement: string; fin: number }
 
-export type Raison = 'reseau' | 'code-inconnu' | 'trop-d-essais' | 'deconnecte' | 'acces-expire' | 'autre-compte' | 'accord' | 'complet' | 'trop-d-avis' | 'invalide' | 'panne'
+export type Raison = 'reseau' | 'code-inconnu' | 'trop-d-essais' | 'deconnecte' | 'acces-expire' | 'autre-compte' | 'accord' | 'complet' | 'inscriptions-pleines' | 'cercle-plein' | 'trop-d-avis' | 'invalide' | 'panne'
   | 'cle-inconnue' | 'defi-expire' | 'trop-de-cles' | 'cle-annulee' | 'cle-deja' | 'cle-impossible'
 export class Echec extends Error {
   constructor(readonly raison: Raison) { super(raison) }
@@ -35,6 +35,8 @@ export const MESSAGES: Record<Raison, string> = {
   'autre-compte': 'Ce téléphone a changé de compte. Réessaie.',
   accord: 'Accepte d’abord le texte « Tes données ».',
   complet: 'Tu as déjà dix invitations en attente. Annules-en une.',
+  'inscriptions-pleines': 'Les inscriptions sont complètes. Ton invitation reste valable jusqu’à son expiration.',
+  'cercle-plein': 'Ta ville a atteint sa limite de contacts.',
   'trop-d-avis': 'Cinq avis par jour, c’est le maximum. Celui-ci partira demain.',
   invalide: 'Le serveur n’a pas compris. Mets l’app à jour, puis réessaie.',
   panne: 'Le serveur a un problème. Réessaie plus tard.',

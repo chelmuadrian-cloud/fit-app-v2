@@ -1,10 +1,11 @@
+import { maximumInitial } from './charges'
 import { pasPoids, possible, VARIANTES, type Catalogue, type Exercice } from './exercices'
 import type { Donnees } from './base'
 import { geneDe } from './genes'
 import { enDouceur, type Profil } from './profil'
 import { nouvelId, type Ligne } from './programme'
 import { points, suivis, type Suivi } from './progres'
-import { derniereFois, estCardio, laMeme, texteKilos, texteNombre, type Ressenti, type SeanceFaite, type Serie } from './seance'
+import { derniereFois, estCardio, foisPrecedentes, texteKilos, texteNombre, type Ressenti, type SeanceFaite, type Serie } from './seance'
 import { estSport } from './sport'
 
 const JOUR = 86_400_000
@@ -14,15 +15,6 @@ export const PERIODE_BILAN = 56 * JOUR
 export type Conseil = { texte: string; poids: number | null; nombres: number[]; variante?: string; depart?: true }
 
 type Fois = { le: number; series: Serie[]; ressenti: Ressenti | null }
-function foisPrecedentes(id: string, h: SeanceFaite[], place?: string): Fois[] {
-  return h
-    // 20 minutes de vélo ne disent rien des 3 minutes d'une séance, et 50 répétitions en pleine course non plus
-    .filter((f) => !estCardio(f) && !f.course)
-    .map((f) => ({ le: f.debut, ressenti: f.ressenti, series: f.exercices.filter((e) => laMeme(e, id, place)).flatMap((e) => e.series) }))
-    .filter((f) => f.series.length)
-    .sort((a, b) => b.le - a.le)
-}
-
 /** La plus longue pause sans aucune séance depuis la dernière fois que cet exercice a été fait. */
 export function absence(depuis: number, h: SeanceFaite[], t: number): number {
   const dates = [...h.map((f) => f.debut).filter((d) => d >= depuis), t].sort((a, b) => a - b)
@@ -61,6 +53,7 @@ export function conseiller(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'eca
     }
     if (haut) {
       if (d.ressenti === 'dur' || limite) return { poids, nombres: nombres((n) => n), texte: `Tout est réussi, mais c’était ${limite ? 'très ' : ''}dur\u00a0: garde ${kg(poids)} cette fois.` }
+      if (poids + pas > maximumInitial(l)) return { poids, nombres: nombres((n) => n), texte: 'Vérifie les poids par série avant d’augmenter la charge.' }
       return { poids: poids + pas, nombres: nombres(() => l.min), texte: `${l.max} répétitions réussies partout\u00a0: passe de ${kg(poids)} à ${kg(poids + pas)}.` }
     }
     const pAvant = avant ? reference(avant, l) : null
@@ -151,8 +144,8 @@ function proposerSansGene(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'poid
   return p && { poids: p.kg, nombres, depart: true, texte: `Départ prudent\u00a0: ${kg(p.kg)}${PAR_HALTERE.has(e.id) && !l.deux ? ' par haltère' : e.maison?.[0]?.[0] === 'barre' ? ' avec la barre' : ''} (${p.formule}). À ajuster.` }
 }
 /** Le poids affiché dans le programme : exactement celui de la première série de la prochaine séance. */
-export const poidsPropose = (l: Ligne, e: Exercice, d: Connu, t: number, cat?: Catalogue): number | null =>
-  !e.charge ? null : proposer(l, e, d, t, cat)?.poids ?? derniereFois(e.id, d.historique, l.place)?.series[0].poids ?? l.kg ?? l.poids?.kg ?? null
+export const poidsPropose = (l: Ligne, e: Exercice, d: Connu, t: number, cat?: Catalogue, conseil = e.charge ? proposer(l, e, d, t, cat) : null): number | null =>
+  !e.charge ? null : conseil?.poids ?? derniereFois(e.id, d.historique, l.place)?.series[0].poids ?? l.kg ?? l.poids?.kg ?? null
 
 /** Un exercice qui revient dans la même séance : il part du poids de l'autre, avec les mêmes haltères et le même côté, puis chacun suit son chemin. autres : les exercices déjà dans la séance. */
 export function revenant(e: Exercice, autres: Ligne[], d: Connu, t: number, cat?: Catalogue): Partial<Ligne> {

@@ -17,7 +17,8 @@ import { useChoix, Ecran, Feuille, Icone, Rond, Segments, Vide, type Trace } fro
 import { useHauteur } from './Graphique'
 import { BandeSemaine, MoisCommun, sallePrevue, frequence, Jours, majuscule, Marques, PanneauDeplacer, type JourBande, type MoisDe } from './Semaine'
 import { Moi } from './Salle'
-import { Nombre, Ressentis } from './Seance'
+import { Nombre } from './Nombre'
+import { Ressentis } from './Seance'
 
 type Ecrire = (x: Ecriture, annulable?: { texte: string; refaire?: Ecriture }) => void
 type Props = { d: Donnees; page: string[]; ecrire: Ecrire }

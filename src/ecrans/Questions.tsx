@@ -4,7 +4,7 @@ import { POIDS } from '../donnees/objectifs'
 import { texteNombre } from '../donnees/seance'
 import { NOMBRE_QUESTIONS } from '../navigation'
 import { Ecran, Feuille, Icone } from './Cadre'
-import { Nombre } from './Seance'
+import { Nombre } from './Nombre'
 
 const cles = <T extends object>(o: T) => Object.keys(o) as (keyof T)[]
 

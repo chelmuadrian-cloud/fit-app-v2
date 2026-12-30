@@ -2,7 +2,7 @@
  * Un calendrier : ce qui revient chaque semaine (plan), ce qui est prévu une fois (dates), et ce qui change une seule semaine (exceptions).
  * Les mêmes règles pour « Ma salle » (semaine.ts) et « Mon sport » (sport.ts). Une semaine commence le lundi, à l'heure du téléphone.
  */
-import { nouvelId } from './programme'
+import { nouvelId } from './id'
 
 /** Chaque semaine, le même jour (0 = lundi). le : à partir de quand, pour ne rien dire d'un jour d'avant. */
 export type Revient = { id: string; jour: number; le: number }

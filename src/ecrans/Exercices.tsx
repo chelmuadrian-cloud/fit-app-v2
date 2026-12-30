@@ -6,11 +6,11 @@ import { MATERIEL } from '../donnees/profil'
 import { ajouterLignes, equivalents, joindre, LIMITES, nouvelId, nouvelleLigne, remplacerLigne, type Ligne, type Seance } from '../donnees/programme'
 import { ouvrirDepuis, remplacerPar, retour } from '../navigation'
 import { Apercu, aUnApercu, VoirDessin } from './Apercu'
-import { Case, defile, Ecran, Icone, Rond, Segments, Vide } from './Cadre'
+import { Nom, Case, defile, Ecran, Icone, Rond, Segments, Vide } from './Cadre'
 import { Dessin } from './Dessin'
 import { Marque } from './Genes'
 import { ParMuscle } from './ParMuscle'
-import { Nom, type Contexte } from './Programme'
+import type { Contexte } from './Programme'
 
 type Groupe = Muscle | 'cardio' | null
 const detail = (e: Exercice) => [(e.muscles[0] && nomMuscle(e.muscles[0], e.precis)) || 'Cardio', texteMaterielExercice(e)].filter(Boolean).join(' · ')

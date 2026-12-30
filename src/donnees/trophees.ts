@@ -34,9 +34,14 @@ export function comptees(h: SeanceFaite[]): SeanceFaite[] {
   return h.filter((f) => !estCardio(f) && !g.get(f.id)!.refus).sort((a, b) => a.debut - b.debut)
 }
 
+// La carte des gains change avec l'historique. Les objectifs peuvent changer séparément.
+const parGains = new WeakMap<ReturnType<typeof gains>, { buts: ButAtteint[]; liste: Trophee[] }>()
+
 /** Tous les trophées, gagnés (avec leur date) ou non (avec ce qui manque). Le temps qui passe n'en retire jamais. */
 export function trophees(h: SeanceFaite[], buts: ButAtteint[]): Trophee[] {
-  const g = gains(h), l = comptees(h)
+  const g = gains(h), cache = parGains.get(g)
+  if (cache?.buts === buts) return cache.liste
+  const l = comptees(h)
   const tenues = [...h].sort((a, b) => a.debut - b.debut).filter((f) => g.get(f.id)!.semaine > 0)
   const r: Trophee[] = buts.map((b) => ({ id: `but-${b.quoi}-${b.valeur}`, famille: 'but', niveau: 'diamant', chiffre: String(b.valeur).replace('.', ','), nom: `${BUTS[b.quoi].nom}, ${String(b.valeur).replace('.', ',')} ${BUTS[b.quoi].unite}`, le: b.le, manque: '' }))
   for (const [n, niveau] of SEANCES) r.push({ id: `seances-${n}`, famille: 'seances', niveau, chiffre: String(n), nom: n === 1 ? '1re séance' : pluriel(n, 'séance'), le: l[n - 1]?.debut ?? null, manque: `Encore ${pluriel(n - l.length, 'séance')}` })
@@ -57,6 +62,7 @@ export function trophees(h: SeanceFaite[], buts: ButAtteint[]): Trophee[] {
     const f = l.find((x) => avancement(but, [x]).atteint >= valeur)
     r.push({ id: `${quoi}-${valeur}`, famille: 'force', niveau, chiffre: String(quoi === 'gainage' ? 2 : valeur), nom, le: f?.debut ?? null, manque: `Meilleur : ${String(avancement(but, l).atteint).replace('.', ',')}\u00a0${BUTS[quoi].unite === 'kg' ? 'kg' : quoi === 'gainage' ? 's' : 'rép.'}` })
   }
+  parGains.set(g, { buts, liste: r })
   return r
 }
 

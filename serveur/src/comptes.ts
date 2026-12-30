@@ -3,7 +3,7 @@
  * Il ne crée, ne renvoie et ne garde aucun code en clair : l'app les fabrique, il n'en garde que l'empreinte.
  */
 import { ACCORD_AMIS, ACCORD_SYNCHRO, lireCode, SURNOM_MAX, type Genre } from '../../src/compte/codes.ts'
-import { annulerMonInvitation, bravo, cacher, effacerCercle, inviterAmi, lier, lireCercle, lireInvitation, montrer as montrerVitrine, nettoyerCercle, rejoindre, retirer } from './cercle.ts'
+import { annulerMonInvitation, bravo, cacher, effacerCercle, inviterAmi, lier, LIMITES, lireCercle, lireInvitation, montrer as montrerVitrine, nettoyerCercle, rejoindre, retirer } from './cercle.ts'
 import { compterAvis, effacerAvis, envoyerAvis, lireLesAvis, marquerLus, mesAvis, supprimerAvis, traiterAvis } from './avis.ts'
 import { ajouterCle, connexionCle, effacerCles, enleverCle, lireCles, mesCles, nettoyerDefis, noterSecours, poserDefi } from './cles.ts'
 import { enleverSoutien, lireSoutien, poserSoutien } from './soutien.ts'
@@ -101,23 +101,32 @@ async function inscription(c: Contexte) {
   if (!Number.isInteger(accord) || (accord as number) < 1) throw new Refus(400, 'invalide')
   const id = crypto.randomUUID(), appareil = crypto.randomUUID(), j = await nouveauxJetons(t, appareil)
   const admin = lireCode(env.CODE_ADMIN, 'invitation')
-  return essayer(c, async () => {
+  const resultat = await essayer(c, async () => {
     // tout ou rien : un code ne crée jamais deux comptes, et n'est jamais perdu sans créer le sien
     const r = await base.batch<Compte>([
       ...(admin && (await empreinte('invitation', admin)) === invitation ? [base.prepare(`INSERT INTO invitations (id, empreinte, surnom, admin, cree_le, expire_le)
         SELECT ?, ?, 'Moi', 1, ?, ? WHERE NOT EXISTS (SELECT 1 FROM comptes WHERE admin = 1)`).bind(crypto.randomUUID(), invitation, t, t + MINUTE)] : []),
-      base.prepare('INSERT INTO comptes (id, surnom, admin, cree_le, accord, accord_le) SELECT ?, COALESCE(?, surnom), admin, ?, ?, ? FROM invitations WHERE empreinte = ? AND expire_le > ?').bind(id, surnom, t, accord, t, invitation, t),
+      // Le plafond s'applique à l'inscription dans la transaction. Un lien reste utilisable
+      // par deux membres existants, même si la dernière place vient d'être prise.
+      base.prepare(`INSERT INTO comptes (id, surnom, admin, cree_le, accord, accord_le)
+        SELECT ?, COALESCE(?, surnom), admin, ?, ?, ? FROM invitations WHERE empreinte = ? AND expire_le > ?
+        AND (admin = 1 OR (SELECT COUNT(*) FROM comptes) < ?)`).bind(id, surnom, t, accord, t, invitation, t, LIMITES.comptes),
       // invité par quelqu'un : les deux deviennent amis
       ...lier(base, invitation, id, t),
-      base.prepare('DELETE FROM invitations WHERE empreinte = ?').bind(invitation),
+      base.prepare('DELETE FROM invitations WHERE empreinte = ? AND EXISTS (SELECT 1 FROM comptes WHERE id = ?)').bind(invitation, id),
       base.prepare("INSERT INTO acces (id, compte, genre, empreinte, cree_le) SELECT ?, id, 'secours', ?, ? FROM comptes WHERE id = ?").bind(crypto.randomUUID(), secours, t, id),
       base.prepare('INSERT INTO appareils (id, compte, jeton, jeton_fin, renouvellement, cree_le, renouvele_le, expire_le) SELECT ?, id, ?, ?, ?, ?, ?, ? FROM comptes WHERE id = ?')
         .bind(appareil, j.e.jeton, t + DUREES.jeton, j.e.renouvellement, t, t, t + DUREES.appareil, id),
       base.prepare(`SELECT ${COMPTE} FROM comptes c WHERE c.id = ?`).bind(id),
     ])
     const cree = r.at(-1)!.results[0]
+    if (!cree && await base.prepare('SELECT 1 FROM invitations WHERE empreinte = ? AND expire_le > ? AND (SELECT COUNT(*) FROM comptes) >= ?').bind(invitation, t, LIMITES.comptes).first()) {
+      return 'complet' as const
+    }
     return cree ? { compte: montrer(cree), ...j.rendre } : null
   })
+  if (resultat === 'complet') throw new Refus(409, 'inscriptions-pleines')
+  return resultat
 }
 
 /** Un nouveau téléphone sur ce compte. À n'appeler qu'une fois la personne reconnue. */

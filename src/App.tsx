@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { appliquer, charger, enFile, enregistrer as garder, renommerExercice, toutEffacer, VIDE, type Donnees, type Ecriture } from './donnees/base'
+import { appliquer, charger, chargesARevoir, enFile, enregistrer as garder, renommerExercice, toutEffacer, VIDE, type Donnees, type Ecriture } from './donnees/base'
 import { proposer } from './donnees/coach'
 import { commencerCourse } from './donnees/course'
 import { catalogue } from './donnees/exercices'
@@ -101,6 +101,8 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
   const actuelles = useRef(d)
   actuelles.current = d
   const ecritures = useRef(0)
+  const persistanceDemandee = useRef(false)
+  const aVerifier = useMemo(() => d?.historique.find(chargesARevoir), [d?.historique])
   /** Remontre ce que garde le téléphone, après tout ce qui attend d'être écrit. */
   const relire = useCallback(async () => {
     for (;;) {
@@ -132,7 +134,10 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       if (!vue && !muet && aDire(demande)) signaler()
       if (voyage(x)) { apresEcriture(); bientot(() => actuelles.current ?? null) }
       // demande au téléphone de ne pas effacer les données quand il manque de place
-      void navigator.storage?.persist?.()
+      if (!persistanceDemandee.current && navigator.storage?.persist) {
+        persistanceDemandee.current = true
+        void navigator.storage.persist().catch(() => { persistanceDemandee.current = false })
+      }
     } catch (e) {
       setProbleme('L’enregistrement n’a pas marché. Vérifie qu’il reste de la place sur ton téléphone, puis réessaie.')
       await relire().catch(() => {})
@@ -272,6 +277,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
         </div>
       )}
       {alerte}
+      {aVerifier && ecran === 'salle' && !page.length && <a className="bandeau" href={`#/progres/seance/${aVerifier.id}`}>Poids hors limite à vérifier · {aVerifier.nom}</a>}
       {ecran === 'salle' && (page[0] === 'trophees' ? <Trophees d={d} /> : page[0] === 'boutique' && profil ? <Boutique d={d} page={page[1]} ecrire={ecrire} /> : page[0] === 'sport' ? <ChoisirSport d={d} ecrire={ecrire} /> : page[0] === 'amis' && (profil || connecte) && SERVEUR ? <MesAmis d={d} page={page.slice(1)} titre={sportif ? 'Mon sport' : 'Ma salle'} />
         : <>{sportif ? <AccueilSport d={d} page={page} ecrire={ecrire} /> : <Salle {...gestes} />}{page[0] === 'mode' && <ChoisirMode d={d} ecrire={ecrire} />}</>)}
       {ecran === 'programme' && sportif && <SeancesSport d={d} page={page} ecrire={ecrire} />}

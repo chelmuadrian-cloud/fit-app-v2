@@ -3,7 +3,7 @@
  * si la personne a changé entre-temps, rien n'est lu ni écrit.
  */
 import { attendre, avec, ecrireListes, enFile, lireDonnees, lireListes, type Marque } from '../donnees/base'
-import type { SeanceFaite } from '../donnees/seance'
+import { lireSeanceFaite, type SeanceFaite } from '../donnees/seance'
 import { assembler, canon, cleSeance, dateParDefaut, duCorps, enFiches, genreDe, lireFiche, resoudre, type Fiches, type Issue, type Listes } from './fiches'
 
 export type Personne = { id: string; surnom: string }
@@ -67,7 +67,7 @@ export const aEnvoyer = (id: string, corps: boolean, format: number, nombre = 60
   for (const x of sales) {
     const y = x.supprime ? null : genreDe(x.cle) === 'seance' ? await attendre(s.get(x.cle.slice(7))) : f.get(x.cle)
     // une marque sans sa fiche ne doit pas arriver ; surtout, elle ne veut pas dire « supprimée »
-    if (y === undefined) { restent--; continue }
+    if (y === undefined || (y !== null && genreDe(x.cle) === 'seance' && !lireSeanceFaite(y))) { restent--; continue }
     const contenu = y === null ? null : JSON.stringify(y)
     if (!place(contenu)) break
     poids += (contenu?.length ?? 0) + 100

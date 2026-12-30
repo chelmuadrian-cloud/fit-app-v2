@@ -87,7 +87,7 @@ function Plan({ d }: { d: Donnees }) {
     // ce qui reste à faire d'abord : s'il y en a trop, c'est ce qu'il faut voir
     ...reste.map(({ c, etat }) => {
       const s = 'seance' in c && p.seances.find((x) => x.id === c.seance)
-      return <span key={c.id}><b>{'seance' in c ? nomCase(c, p, cat) : nomCardio(cat.get(c.cardio)?.nom ?? 'Cardio')}</b>{DIT[etat] ? <em>{DIT[etat]}</em> : <small>{s ? minutes(s, cat) : 'cardio' in c && c.minutes}{'\u00a0'}min</small>}</span>
+      return <span key={c.id}><b>{'seance' in c ? nomCase(c, p, cat) : nomCardio(cat.get(c.cardio)?.nom ?? 'Cardio')}</b>{DIT[etat] ? <em>{DIT[etat]}</em> : <small>{s ? minutes(s, cat, d.preferences.mode) : 'cardio' in c && c.minutes}{'\u00a0'}min</small>}</span>
     }),
     ...[...faites].map(([nom, n]) => <span key={`fait-${nom}`}><b>{nom}</b>{n > 1 && <small>{n} fois</small>}<em className="fini">fait</em></span>),
     ...decalees.map(({ c, f }) => <span key={c.id}><b>{nomCase(c, p, cat)}</b><em>{faitQuand(f!)}</em></span>),

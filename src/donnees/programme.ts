@@ -1,9 +1,12 @@
+import { nouvelId } from './id'
+export { nouvelId } from './id'
 import { possible, SANS_AVIS, VARIANTES, type Catalogue, type Exercice, type Muscle, MUSCLES, type Role } from './exercices'
 import { geneDe, type Gene } from './genes'
 import { leVrai } from './pret'
 import { enDouceur, type Profil } from './profil'
-import { aCharge, lireHyrox, texteKg, type Hyrox } from './hyrox'
-import { ecart, ENTRE, texteCote, type Cote } from './seance'
+import { aCharge, lireHyrox, texteKg, type Hyrox } from './ateliers'
+import { ENTRE, texteCote, type Cote, type Preferences } from './seance'
+import { maximumInitial, POIDS_MAX, poidsSerie } from './charges'
 import { lireDates, lireExceptions, lirePlan, proposerJours, type Case, type Exception, type UneFois } from './semaine'
 
 /**
@@ -37,9 +40,6 @@ export type Programme = { id: string; nom: string; base: string; seances: Seance
 
 export const NOM_PROGRAMME = 'Mon programme'
 export const LIMITES = { programmes: 10, series: 10, repos: 600, quantite: { rep: 100, s: 10_800, m: 10_000 }, seances: 14, exercices: 30, superset: 3 } as const
-
-let compteur = 0
-export const nouvelId = () => `${Date.now().toString(36)}${(compteur++).toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
 export const signature = (p: Profil) => [p.objectif, p.niveau, p.lieu, p.lieu === 'maison' ? p.materiel.join('+') : '', p.jours, p.duree].join('|')
 
@@ -76,17 +76,20 @@ export function nouvelleLigne(e: Exercice, p: Pick<Profil, 'objectif' | 'niveau'
 /* ---- Durée estimée ---- */
 export const ECHAUFFEMENT = 8 * 60
 const INSTALLATION = 120
-export function duree(s: Seance, cat: Catalogue): number {
+export function duree(s: Seance, cat: Catalogue, mode: Preferences['mode'] = 'libre'): number {
   return s.exercices.reduce((t, l, i) => {
     const e = cat.get(l.exercice)
     // dans un superset, on ne se repose qu'après le dernier
     const repos = enchaine(s.exercices, i) ? 0 : l.repos
+    // Comme preparation(), compter le délai à l'entrée de chaque exercice suivant du tour.
+    const transitions = mode === 'guide' && i > 0 && enchaine(s.exercices, i - 1) && e?.unite !== 'm'
+      ? l.series * (l.entre ?? ENTRE.depart) : 0
     const q = (l.min + l.max) / 2
     const effort = e?.unite === 's' ? q : e?.unite === 'm' ? q * (e.id === 'course' ? 0.33 : e.fixe && e.fixe[0] >= 100 ? 0.27 : 1.2) : q * 3.5
-    return t + l.series * effort * (l.cote ? 2 : 1) + (l.series - 1) * repos + (l.echauffement ?? 0) * 80 + (l.drop ? (l.drop.chaque ? l.series : 1) * l.drop.baisses * (effort * (l.cote ? 2 : 1) + 10) : 0) + INSTALLATION
+    return t + transitions + l.series * effort * (l.cote ? 2 : 1) + (l.series - 1) * repos + (l.echauffement ?? 0) * 80 + (l.drop ? (l.drop.chaque ? l.series : 1) * l.drop.baisses * (effort * (l.cote ? 2 : 1) + 10) : 0) + INSTALLATION
   }, s.exercices.length ? ECHAUFFEMENT : 0)
 }
-export const minutes = (s: Seance, cat: Catalogue) => Math.max(5, Math.round(duree(s, cat) / 60 / 5) * 5)
+export const minutes = (s: Seance, cat: Catalogue, mode: Preferences['mode'] = 'libre') => Math.max(5, Math.round(duree(s, cat, mode) / 60 / 5) * 5)
 
 /* ---- Programme proposé ---- */
 const MODELES: Record<string, { nom: string; roles: Role[] }> = {
@@ -302,7 +305,7 @@ const id = (x: unknown): x is string => typeof x === 'string' && /^[a-z0-9]+$/.t
 
 /** Une option illisible est laissée de côté : elle ne doit pas faire perdre le programme. */
 const lireOptions = (l: Ligne): Pick<Ligne, 'ecarts' | 'echauffement' | 'saut' | 'cote' | 'deux' | 'groupe' | 'drop' | 'entre' | 'place'> => ({
-  ...(Array.isArray(l.ecarts) && l.ecarts.length > 0 && l.ecarts.length <= LIMITES.series && l.ecarts.every((x) => Number.isFinite(x) && Math.abs(x) <= 1000) && { ecarts: [...l.ecarts] }),
+  ...(Array.isArray(l.ecarts) && l.ecarts.length > 0 && l.ecarts.length <= LIMITES.series && l.ecarts.every((x) => Number.isFinite(x) && Math.abs(x) <= POIDS_MAX) && { ecarts: [...l.ecarts] }),
   ...(entier(l.echauffement, 1, ECHAUFFEMENTS) && { echauffement: l.echauffement }),
   ...(SAUTS.includes(l.saut as 1) && { saut: l.saut }),
   ...((l.cote === 'jambe' || l.cote === 'bras' || l.cote === 'cote') && { cote: l.cote }),
@@ -323,8 +326,8 @@ export function lireProgramme(x: unknown, cat: Catalogue): Programme | null {
       const l = brut && { ...brut, exercice: leVrai(brut.exercice) }, e = l && cat.get(l.exercice)
       if (!e || !id(l.id) || !entier(l.series, 1, LIMITES.series) || !entier(l.repos, 0, LIMITES.repos)) return null
       if (!entier(l.min, 1, LIMITES.quantite[e.unite]) || !entier(l.max, l.min, LIMITES.quantite[e.unite])) return null
-      if (l.kg !== undefined && !(typeof l.kg === 'number' && l.kg > 0 && l.kg <= 1000)) return null
-      if (l.poids !== undefined && !(l.poids && typeof l.poids.kg === 'number' && l.poids.kg > 0 && l.poids.kg <= 1000 && Number.isFinite(l.poids.le))) return null
+      if (l.kg !== undefined && !(typeof l.kg === 'number' && l.kg > 0 && l.kg <= POIDS_MAX)) return null
+      if (l.poids !== undefined && !(l.poids && typeof l.poids.kg === 'number' && l.poids.kg > 0 && l.poids.kg <= POIDS_MAX && Number.isFinite(l.poids.le))) return null
       // avant la version 0.17, un exercice mis à la place d'un atelier Hyrox gardait sa charge officielle
       exercices.push({ id: l.id, exercice: l.exercice, series: l.series, min: l.min, max: l.max, repos: l.repos, ...(l.kg !== undefined && aCharge(l.exercice) && { kg: l.kg }), ...(l.poids && { poids: { kg: l.poids.kg, le: l.poids.le } }), ...lireOptions(l) })
     }
@@ -352,7 +355,8 @@ export const texteQuantite = (min: number, max: number, u: Exercice['unite']): s
 }
 /** 20 kg, ou 20 à 24 kg quand chaque série a son poids. kg : celui de la première. */
 const texteCharge = (l: Ligne, kg: number) => {
-  const tous = Array.from({ length: l.series }, (_, k) => Math.max(0, kg + ecart(l, k))), [a, b] = [Math.min(...tous), Math.max(...tous)]
+  if (kg > maximumInitial(l)) return 'poids à vérifier'
+  const tous = Array.from({ length: l.series }, (_, k) => poidsSerie(l, k, kg) ?? kg), [a, b] = [Math.min(...tous), Math.max(...tous)]
   return `${l.deux ? '2\u00a0×\u00a0' : ''}${a === b ? texteKg(l.exercice, a) : `${String(a).replace('.', ',')} à ${texteKg(l.exercice, b)}`}`
 }
 /** kg : le poids que la séance proposera. */

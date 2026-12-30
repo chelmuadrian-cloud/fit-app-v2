@@ -1,7 +1,8 @@
 import { agenda, DATES_MAX, debutJour, enDate, jourDe, joursDuMois, lireDate, lundi, numeroJour, plusJours, type Exception, type Fois, type Pose, type Revient } from './agenda'
 import { MUSCLES, SANS_AVIS, type Catalogue, type Muscle } from './exercices'
 import type { Profil } from './profil'
-import { nouvelId, type Programme, type Seance } from './programme'
+import { nouvelId } from './id'
+import type { Programme, Seance } from './programme'
 import { CARDIO, estCardio, type SeanceFaite } from './seance'
 import { estSport } from './sport'
 

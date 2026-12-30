@@ -63,3 +63,14 @@ describe('la carte', () => {
     }
   })
 })
+
+it('permet de centrer chacune des 60 personnes sans écraser ma place ni dévoiler une place masquée', () => {
+  const gens = [g('moi', v('salle', 'droit'), true), ...Array.from({ length: 60 }, (_, i) => g('p' + i, v('salle', 'droit'))), g('masquee', v(null))]
+  for (const { id } of gens) {
+    const poses = placer(gens, T, id)
+    expect(poses[0].id).toBe('moi')
+    expect(poses.some((q) => q.id === id)).toBe(id !== 'masquee')
+    expect(new Set(poses.map((q) => q.place.id)).size).toBe(poses.length)
+    expect(poses.some((q) => q.id === 'masquee')).toBe(false)
+  }
+})

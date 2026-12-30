@@ -6,7 +6,7 @@ import { dateCourte } from '../donnees/progres'
 import { NOM } from '../identite'
 import { remplacerPar, retour } from '../navigation'
 import { Ecran, Feuille, Ligne } from './Cadre'
-import { CodeAffiche, Erreur, useDemande } from './Compte'
+import { CodeAffiche, Erreur, useDemande } from './FormulaireCompte'
 import { Drapeau } from './Drapeau'
 
 const COMPTE = 'moi/compte'

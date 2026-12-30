@@ -3,7 +3,7 @@ import { enDate, lundi, numeroJour, plusJours, prevusSemaine } from './semaine'
 import { IDBFactory } from 'fake-indexeddb'
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { appliquer, charger, enregistrer, lireCle, MIGRATIONS, ouvrir, VIDE, type Donnees, toutEffacer } from './base'
+import { appliquer, attendre, avec, charger, chargesARevoir, enregistrer, lireCle, MIGRATIONS, ouvrir, VIDE, type Donnees, toutEffacer } from './base'
 import { catalogue, type Perso } from './exercices'
 import { lireBut, lireProfil, texteBut, type Profil } from './profil'
 import { creerProgramme } from './programme'
@@ -190,4 +190,64 @@ describe('sauvegarde', () => {
     // un exercice à soi manque : le programme ne serait plus lisible
     expect(erreur({ ...s, perso: [] })).toMatch(/abîmée/)
   })
+})
+
+it('isole une ancienne charge hors limite, préserve la valeur brute et permet la correction', async () => {
+  const f = faite('a', 1000), autre = faite('b', 9000)
+  f.exercices[0].series[0].poids = 1005
+  await enregistrer({ seances: [autre], encours: ouverte })
+  await expect(enregistrer({ seances: [f], encours: null })).rejects.toThrow()
+  expect((await charger()).encours).toEqual(ouverte)
+  await avec('readwrite', (_, s) => attendre(s.put(f)))
+  const { historique } = await charger()
+  expect(historique).toHaveLength(2)
+  expect(historique[1]).toEqual(autre)
+  expect(historique[0].exercices[0].series[0].poids).toBeNull()
+  expect(chargesARevoir(historique[0])).toEqual([{ exercice: 0, serie: 0, kg: 1005 }])
+  expect(await avec('readonly', (_, s) => attendre(s.get('a')))).toEqual(f)
+  historique[0].exercices[0].series[0].poids = 25
+  await enregistrer({ seances: [historique[0]] })
+  expect(await lireCle('avant-charge/a')).toEqual(f)
+  expect((await charger()).historique).toEqual(historique)
+})
+
+it('conserve le signalement des autres séries après correction et réouverture', async () => {
+  const f = faite('a', 1000), series = f.exercices[0].series
+  series[0].poids = 1005
+  series.push({ ...series[0], poids: 1010, le: 2200 })
+  await avec('readwrite', (r, s) => Promise.all([attendre(s.put(f)), attendre(r.put({ ...ouverte, poids: 1005, chrono: 50 }, 'encours'))]))
+  const d = await charger(), corrigee = structuredClone(d.historique[0])
+  expect(d.encours).toMatchObject({ poids: null, chrono: null })
+  corrigee.exercices[0].series[0].poids = 26
+  const maj = { seances: [corrigee] }, reste = [{ exercice: 0, serie: 1, kg: 1010 }]
+  expect(chargesARevoir(appliquer(d, maj).historique[0])).toEqual(reste)
+  await enregistrer(maj)
+  expect(chargesARevoir((await charger()).historique[0])).toEqual(reste)
+  await enregistrer({ supprimer: ['a'] })
+  expect(await lireCle('avant-charge/a')).toBeUndefined()
+})
+
+it('renouvelle les calculs après correction, suppression ou retour d’une synchronisation', async () => {
+  const { gains } = await import('./boutique')
+  const { trophees } = await import('./trophees')
+  const { derniereFois } = await import('./seance')
+  const f = faite('x', 1000), ex = f.exercices[0], id = ex.exercice
+  const d = appliquer(VIDE, { seances: [f] }), h = d.historique
+  const g = gains(h), t = trophees(h, d.buts)
+  expect(gains(h)).toBe(g)
+  expect(trophees(h, d.buts)).toBe(t)
+  expect(trophees(h, complet.buts)).not.toBe(t)
+  expect(derniereFois(id, h)?.series).toEqual(ex.series)
+  const modifie = { ...f, exercices: [{ ...ex, series: [{ ...ex.series[0], poids: 75 }] }] }
+  const apres = appliquer(d, { seances: [modifie] })
+  expect(derniereFois(id, apres.historique)?.series[0].poids).toBe(75)
+  expect(derniereFois(id, h)?.series).toEqual(ex.series)
+  expect(gains(apres.historique)).not.toBe(g)
+  const vide = appliquer(apres, { supprimer: [f.id] })
+  expect(derniereFois(id, vide.historique)).toBeNull()
+  expect(gains(vide.historique).size).toBe(0)
+  await enregistrer({ seances: [modifie] })
+  const nouveau = (await charger()).historique
+  expect(gains(nouveau)).toEqual(gains(apres.historique))
+  expect(gains(nouveau)).not.toBe(gains(apres.historique))
 })
