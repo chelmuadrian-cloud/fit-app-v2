@@ -27,7 +27,7 @@ function enPlace(B,id,u,tm){const M=MOUV[id];if(M.sol)return auSol(B,id,u,tm);if
 
 let pret=null;const calme=matchMedia('(prefers-reduced-motion: reduce)').matches;
 window.Scene3D={ouvrir:()=>pret??=(async()=>{
- const S=new Fit3D.Scene(),cv=S.r.domElement;cv.style.cssText='width:100%;height:100%;display:block;background:#231c18';S.corps('h');Salle.ambiance(S);const room=Salle.salle([]);S.s.add(room);await Promise.race([Salle.logo,new Promise(r=>setTimeout(r,2500))]);
+ const S=new Fit3D.Scene(),cv=S.r.domElement;cv.style.cssText='width:100%;height:100%;display:block;background:#231c18';S.corps('h');Salle.ambiance(S);const room=Salle.salle([]);S.s.add(room);
  S.s.fog=new T.Fog(new T.Color('#0b1f33').convertSRGBToLinear(),6,13);S.r.setClearColor('#0b1f33',1);S.fl.material.visible=false;S.s.children.forEach(l=>{if(l.isHemisphereLight)l.intensity=.06});
  S.k.intensity=2;S.k.shadow.mapSize.set(2048,2048);S.k.shadow.radius=3;Object.assign(S.k.shadow.camera,{left:-2.2,right:2.2,top:2.4,bottom:-1.6,near:.5,far:12});S.k.shadow.camera.updateProjectionMatrix();S.rim.intensity=1.5;S.fil.intensity=.25;
  const av0=S.s.children.length,ct=Salle.contacts(S),ombres=S.s.children.slice(av0);S.avant=()=>{ct();S.k.position.set(1.9,3.7,2.7);S.k.target.position.set(0,.7,0);S.rim.position.set(-2.3,2.6,-1.8);S.fil.position.set(-2.5,1.6,2.5)};
