@@ -13,7 +13,7 @@ describe('les images de la carte', () => {
       expect(l.filter(([n]) => !la(n))).toEqual([])
       expect(l.reduce((s, [, , , a, b]) => s + a * b, 0)).toBeCloseTo(MONDE.l * MONDE.h, 3)
     }
-    expect([VILLE, MACHINES_VIDES].every(la)).toBe(true)
+    expect([VILLE, MACHINES_VIDES, '3d/avion'].every(la)).toBe(true)
   })
   it('la vue d’ensemble arrive toujours en premier, et fait partie de l’app', () => {
     for (const px of [0.3, 0.72, 2.4]) expect(utiles(px, 900, 1300, 1400, 1700)[0]).toBe(VILLE)

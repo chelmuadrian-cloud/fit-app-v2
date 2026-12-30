@@ -67,3 +67,25 @@ function cathedrale(add,X,Y,Z){const pt=toile(256,256,(c,n)=>{c.fillStyle='#fff'
  w(new T.CylinderGeometry(6.5,6.5,17,8),p,[58,8.5,0]);w(new T.ConeGeometry(7.4,11,8),toit,[58,22.4,0]);w(new T.ConeGeometry(.9,12,8),cu,[40,33,0]);n.rotation.y=-.42;g.add(n);
  g.scale.setScalar(.94);g.position.set(X,Y,Z);g.rotation.y=.42;add(g)}
 function pinacleN(n,x,y,z,l,h,q,F){n.add(F(new T.BoxGeometry(l,h*.5,l),q,[x,y+h*.25,z]),F(new T.ConeGeometry(l*.72,h*.55,4),q,[x,y+h*.77,z],[0,R90/2,0]))}
+
+
+/* Un petit avion publicitaire au loin, nez à gauche ; la bannière reprend l'enseigne originale. */
+async function avion(s){
+ const g=new T.Group(),clair=mat({color:'#e0e6e7',roughness:.72}),bleu=mat({color:'#527582'}),vitre=mat({color:'#354b65',roughness:.4});
+ const ovale=(m,p,k)=>{const o=M3(new T.SphereGeometry(1,20,12),m,p,null,false);o.scale.set(...k);g.add(o)};
+ ovale(clair,[0,0,0],[4.9,.88,.83]);ovale(bleu,[-4.4,0,0],[.8,.68,.68]);ovale(vitre,[-1.65,.8,.12],[1.48,.58,.7]);
+ g.add(M3(new T.BoxGeometry(2.0,.20,10.3),clair,[-.45,.28,0],[.10,0,.06],false));
+ g.add(M3(new T.BoxGeometry(1.8,.16,3.8),clair,[3.75,.16,0],null,false));
+ g.add(M3(new T.BoxGeometry(1.45,1.66,.17),bleu,[3.75,1.1,0],[0,0,-.25],false));
+ ovale(bleu,[-5.1,0,0],[.16,1.26,.11]);ovale(clair,[-5.23,0,0],[.25,.24,.24]);
+ for(const z of[-.72,.72])ovale(bleu,[-1.1,-.98,z],[.36,.39,.23]);
+ const im=new Image();im.src='/public/3d/enseigne.webp';await im.decode();
+ const t=toile(1776,480,(c,w,h)=>{c.fillStyle='#294052';c.fillRect(0,0,w,h);c.strokeStyle='#e2e4df';c.lineWidth=12;c.strokeRect(6,6,w-12,h-12);c.drawImage(im,38,10,w-76,h-20)});
+ t.wrapS=t.wrapT=T.ClampToEdgeWrapping;
+ const largeur=34,hauteur=9.2,b=new T.PlaneGeometry(largeur,hauteur,40,8),p=b.attributes.position;
+ for(let i=0;i<p.count;i++){const x=p.getX(i),u=(x+largeur/2)/largeur;p.setZ(i,Math.sin(u*13)*u*.64);p.setY(i,p.getY(i)+Math.sin(u*9)*u*.36-u*.65)}b.computeVertexNormals();
+ g.add(M3(b,new T.MeshBasicMaterial({map:t,side:T.DoubleSide,toneMapped:false}),[26,-.9,0],null,false));
+ const cable=new T.LineBasicMaterial({color:lin('#8d9294')});
+ for(const y of[-4.6,4.6])g.add(new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(4.4,0,0),new T.Vector3(7.4,-.6,0),new T.Vector3(9,y-.9,0)]),cable));
+ g.position.set(-125,174,-600);s.add(g);return g
+}

@@ -25,6 +25,7 @@ const VENUE = 260
 
 /** centre : la personne à montrer ; n change à chaque demande, même pour la même personne. */
 export function Carte({ poses, centre, ouvrir }: { poses: Pose[]; centre: { id: string; n: number } | null; ouvrir: (q: Pose) => void }) {
+  const ciel = useRef<HTMLDivElement>(null)
   const scene = useRef<HTMLDivElement>(null), toile = useRef<HTMLCanvasElement>(null), bulles = useRef(new Map<string, HTMLElement>()), mesures = useRef(new Map<string, [number, number]>())
   const vue = useRef<Vue>({ s: 0, x: 0, y: 0 }), anim = useRef(0), image1 = useRef(0), repos = useRef<ReturnType<typeof setTimeout>>(undefined)
   const [etat, setEtat] = useState<'attend' | 'la' | 'non'>(() => (image(VILLE) ? 'la' : 'attend'))
@@ -97,6 +98,7 @@ export function Carte({ poses, centre, ouvrir }: { poses: Pose[]; centre: { id: 
     const b = scene.current
     if (!b?.clientWidth) return
     vue.current = v = borner(v)
+    if (ciel.current) ciel.current.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.s})`
     redessiner()
     if (b.classList.toggle('loin', v.s < LOIN) !== loin.current) { loin.current = !loin.current; mesures.current.clear() }
     // un nom caché par un autre monte d'un cran, au bout de sa tige
@@ -218,6 +220,7 @@ export function Carte({ poses, centre, ouvrir }: { poses: Pose[]; centre: { id: 
   return (
     <div className="scene" ref={scene} onPointerDown={poser} onPointerMove={bouger} onPointerUp={lever} onPointerCancel={lever} onClick={toucher}>
       <canvas ref={toile} role="img" aria-label="Une carte vue de haut, à Fribourg : la salle en plein air, le basket, le foot, le unihockey, la piste de course, la route à vélo et la montagne enneigée." />
+      {etat === 'la' && <div className="ciel-ville" ref={ciel} aria-hidden="true"><img src={`${import.meta.env.BASE_URL}3d/avion.webp`} alt="" draggable={false} /></div>}
       {etat === 'la' && poses.map((q) => (
         <button type="button" key={q.id} className={`qui ${q.moi ? 'toi' : ''}`} ref={(el) => { if (el) bulles.current.set(q.id, el); else bulles.current.delete(q.id) }} aria-label={q.moi ? 'Moi' : `Voir ${q.nom}`} onClick={() => { if (!glisse.current) ouvrir(q) }}>
           <Bulle nom={q.nom} b={q.vitrine.bulle} moi={q.moi} />

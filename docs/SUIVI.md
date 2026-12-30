@@ -2,6 +2,8 @@
 
 ## Où on en est
 
+**2.54.0 (proposée)** — Ma ville : retrait du mur et de son enseigne ; petit avion animé vers la gauche, avec une bannière Outils numériques dans le ciel. La carte conserve ses cadrages et ses places.
+
 **2.53.0** — Hiérarchie visuelle du calendrier, du programme, des essayages et du profil. Navigation active et panneaux harmonisés.
 
 **2.52.0** — Profil réorganisé, mentions en pied de page et réglages du personnage sur une page.
@@ -406,7 +408,6 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 
 ## Idées
 - « Pause » dans « Mon sport », du … au …, pour les vacances : ce qui revient chaque semaine s'arrête puis reprend. Le propriétaire a dit « pas maintenant » le 29 décembre 2026 ; ses règles sont écrites dans sa liste 3 du projet. À reprendre avec lui.
-- L'avion et sa bannière dans « Ma ville », à la place du mur (liste 3 du projet, maquette « claude/maquette-avion.html ») : à faire avec le lot 3, qui redessine la même carte.
 - Un compte sans invitation, avec un bouton pour l'ouvrir ou le fermer dans « Comptes ». Le propriétaire craint les inscriptions en masse : pas pour maintenant. Il faudrait d'abord une page qui dit qui gère les données.
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.
 - Compte à rebours pour un autre événement que Hyrox (semi-marathon, compétition).

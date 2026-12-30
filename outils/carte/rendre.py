@@ -1,5 +1,5 @@
 """Dessine les décors livrés avec l'app (public/3d/lieux) et la carte (public/carte).
-   python3 rendre.py lieux [nom,nom] | carte | machines | assembler ; PASSAGES=24 par défaut. Il faut Playwright et Pillow.
+   python3 rendre.py lieux [nom,nom] | carte | machines | assembler | avion ; PASSAGES=24 par défaut. Il faut Playwright et Pillow.
    La carte : « carte » dessine les 20 morceaux (une heure), « machines » les machines vides, « assembler » écrit les images de l'app et src/amis/planche.json."""
 import base64, http.server, io, json, os, subprocess, sys, threading, time
 from PIL import Image
@@ -49,7 +49,9 @@ def assembler():
 if __name__ == '__main__':
     quoi = sys.argv[1]
     if quoi == 'assembler': assembler(); sys.exit()
-    g = ouvrir(quoi != 'machines'); t = time.time()
+    g = ouvrir(quoi not in ('machines', 'avion')); t = time.time()
+    if quoi == 'avion':
+        image(g.evaluate('avionImage()')).save(R + '/public/3d/avion.webp', quality=88, method=6); sys.exit()
     if quoi == 'machines':
         g.evaluate(places() + ';window.Carte = Carte')
         l = g.evaluate('Carte.MACHINES.map(q => [q.id, Carte.rectDe(q), Carte.devant(q)])')
