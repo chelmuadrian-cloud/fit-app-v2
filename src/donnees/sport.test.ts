@@ -10,9 +10,16 @@ import { journee, lundi, plusJours } from './semaine'
 import { enDate, jourDe, numeroJour } from './agenda'
 import {
   aConfirmer, changerRendezVous, corrigerSport, dejaPrevu, deplacerSport, enleverRendezVous, enleverSport, GENRES, journeeSport, joursSport, LES_SPORTS, lireMonSport, lireSport, mesSports, moisSport, noterSport, parSemaine, parSport, passer, poserDate, poserRendezVous,
-  premiereFois, prochainSport, rendezVous, sansDistance, semaineSport, SPORT_VIDE, sportDe, SPORTS, texteMinutes, trouverSport, type MonSport, type UnSport,
+  premiereFois, prochainSport, rendezVous, sansDistance, semaineSport, SPORT_VIDE, sportDe, SPORTS, sportsPersonnels, texteMinutes, trouverSport, type MonSport, type UnSport,
 } from './sport'
 import { comptees, trophees } from './trophees'
+
+it('retrouve la dernière durée de chaque activité nommée, sans arrondir les minutes', () => {
+  const exemple = (titre: string, minutes: number, t: number) => noterSport({ ...sportDe('autre'), titre, minutes }, t, t, 1)
+  const faits = [exemple('Pilates', 30, LUNDI), exemple('Paddle', 75, LUNDI + 86400000), exemple('Pilates', 47, LUNDI + 172800000)]
+  expect(sportsPersonnels(faits, SPORT_VIDE).map((s) => [s.titre, s.minutes])).toEqual([['Pilates', 47], ['Paddle', 75]])
+  expect(lireSport(faits[2].sport)?.minutes).toBe(47)
+})
 
 // un lundi à 20 h, à l'heure du téléphone
 const LUNDI = new Date(2026, 11, 28, 20).getTime()

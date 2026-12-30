@@ -2,6 +2,8 @@
 
 ## Où on en est
 
+**2.49.0** — Historique commun et cinq dernières séances du planning. Le mois réunit les deux modes. Les heures excluent la musculation. Durées précises et activités nommées réutilisables depuis les données existantes.
+
 **2.48.0** — Cadres de défilement séparés pour les listes, le profil, les réglages du personnage et le matériel. Ajustements du calendrier, des commandes et des formats compacts.
 
 **2.47.0** — La flèche suit le point d’entrée. Les deux listes et les choix locaux sont mémorisés par visite. Le parcours initial se referme après validation. Les panneaux restent ouverts en développement.

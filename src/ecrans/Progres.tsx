@@ -8,7 +8,7 @@ import {
 import { resteAViser } from '../donnees/objectifs'
 import { estCardio, paliers, texteCote, texteNombre, texteSeries, type ExerciceFait, type SeanceFaite } from '../donnees/seance'
 import { joursPrevus } from '../donnees/semaine'
-import { origineSeance, remplacerPar, retour } from '../navigation'
+import { origineSeance, provenance, remplacerPar, retour } from '../navigation'
 import { ChoixDifficulte, Etoiles, FeuilleNote } from './Avis'
 import { useChoix, defile, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
 import { Graphique } from './Graphique'
@@ -20,9 +20,9 @@ import { HeuresDeSport, UneSeanceDeSport } from './Sport'
 import { MinutesEtKm, Nombre, PAS_KG, pasNombre, Ressentis, UNITES } from './Seance'
 
 type Props = { d: Donnees; page: string[]; ecrire: (x: Ecriture, annulable?: { texte: string; refaire?: Ecriture }) => void; enregistrer: (x: Ecriture) => Promise<void> }
-const VUES = [['progres', 'Objectifs'], ['progres/seances', 'Séances'], ['progres/exercices', 'Exercices']] as const
+const VUES = [['progres', 'Objectifs'], ['progres/seances', 'Historique'], ['progres/exercices', 'Exercices']] as const
 /** Avec « Mon sport », les heures d'abord ; les exercices restent là pour qui en a. */
-const VUES_SPORT = [['progres', 'Heures'], ['progres/seances', 'Séances']] as const
+const VUES_SPORT = [['progres', 'Heures'], ['progres/seances', 'Historique']] as const
 
 export function Progres(props: Props) {
   const { d, page, ecrire, enregistrer } = props
@@ -46,7 +46,7 @@ export function Progres(props: Props) {
   const choix: readonly (readonly [string, string])[] = sportif ? (liste.length ? [...VUES_SPORT, VUES[2]] : VUES_SPORT) : VUES
   return (
     <>
-      <Ecran key={vue} fixe titre="Progrès" action={vue === 'objectifs' && d.profil && !plein && !sportif ? <Rond n="plus" nom="Nouvel objectif" vers="progres/objectif" ton="fort" /> : undefined}
+      <Ecran key={vue} fixe titre="Progrès" retour={provenance() === 'programme' && vue === 'seances' && sportif ? 'programme' : undefined} action={vue === 'objectifs' && d.profil && !plein && !sportif ? <Rond n="plus" nom="Nouvel objectif" vers="progres/objectif" ton="fort" /> : undefined}
         entete={<Segments nom="Affichage" valeur={vue === 'objectifs' ? 'progres' : `progres/${vue}`} choix={choix} choisir={remplacerPar} />}>
         {!sportif && bilanDu(d.historique, d.bilan, Date.now()) && <a className="rappel" href="#/progres/bilan"><b>Ton bilan de deux mois</b><Icone n="droite" /></a>}
         {vue === 'objectifs' && (sportif ? <HeuresDeSport d={d} /> : d.profil ? <MesObjectifs d={d} /> : <Vide n="cible" action={<a className="principal" href="#/questions/1">Commencer</a>}>Crée d’abord ton profil.</Vide>)}

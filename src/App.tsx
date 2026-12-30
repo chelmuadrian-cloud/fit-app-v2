@@ -253,7 +253,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
   /** « Mon sport » : l'accueil et l'onglet Programme changent, le reste s'adapte. */
   const sportif = !!profil && d.sport.mode === 'sport'
   // le rappel de la séance ouverte : à l'accueil et dans Programme, là où on la reprend. Ailleurs, un point sur l'onglet suffit.
-  const bandeau = ecran === 'salle' ? !page.length : ecran === 'programme' && !['creer', 'ajouter', 'remplacer', 'mois', 'reglages', 'hyrox'].includes(page[1])
+  const bandeau = ecran === 'salle' ? !page.length : ecran === 'programme' && page[0] !== 'mois' && !['creer', 'ajouter', 'remplacer', 'mois', 'reglages', 'hyrox'].includes(page[1])
 
   const gestes = {
     d, page, changer: changerProgramme, ajouter: ajouterProgramme, utiliser, supprimer: supprimerProgramme, changerPreferences, demarrer, lancerCourse,
@@ -292,8 +292,8 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
         </div>
       )}
       {d.encours && bandeau && (
-        <button className="en-cours" onClick={() => { void reveillerSon(); enregistrer({ encours: revenirEnSeance(d.encours!, Date.now()) }).catch(() => {}); aller('seance') }}>
-          <span><small>Séance en cours</small><b>{d.encours.nom}</b></span><i><Icone n="jouer" />Reprendre</i>
+        <button className={sportif ? 'en-cours salle-en-pause' : 'en-cours'} onClick={() => { void reveillerSon(); enregistrer({ encours: revenirEnSeance(d.encours!, Date.now()) }).catch(() => {}); aller('seance') }}>
+          <span><small>{sportif ? 'Salle en pause' : 'Séance en cours'}</small><b>{d.encours.nom}</b></span><i><Icone n="jouer" />Reprendre</i>
         </button>
       )}
       <nav aria-label="Menu">
@@ -305,7 +305,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
             retour(e.id)
           }}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d={sportif && e.id === 'salle' ? TRACES[d.sport.principal ?? 'basket'] : TRAITS[e.id]} /></svg>
-            <span>{sportif && e.id === 'salle' ? 'Mon sport' : sportif && e.id === 'programme' ? 'Séances' : e.nom}</span>
+            <span>{sportif && e.id === 'salle' ? 'Mon sport' : sportif && e.id === 'programme' ? 'Planning' : e.nom}</span>
             {e.id === 'programme' && d.encours && !bandeau && <i className="point-seance" role="img" aria-label="séance en cours" />}
           </a>
         ))}
