@@ -10,7 +10,7 @@ import { ouvertureFinie } from './ouverture'
 import { chargerScripts, mouvement } from './scene3d'
 
 /** À changer quand la 3D ou les décors changent : les images gardées sont alors refaites. */
-const VERSION = 3
+const VERSION = 4
 /** Le nom en 3D, quand il n'est pas celui de l'article. */
 export const EN_3D: Record<string, string> = { bicyclette: 'velo', jongle: 'ballon' }
 const en3d = (id: string) => EN_3D[id] ?? id
@@ -49,12 +49,13 @@ export function maTenue(d: Mien): Tenue {
 }
 
 /** Ce qu'il faut dessiner. rect : le morceau de décor montré ; l, h : la taille de l'image en vrais points. */
-export type Demande = Ou & { look: Look; materiel: string[]; rect: [number, number, number, number]; l: number; h: number; dos?: boolean; n?: number }
+export type PlanStudio = 'silhouette' | 'visage' | 'haut' | 'bas' | 'pieds' | 'poignet' | 'mains' | 'taille'
+export type Demande = Ou & { look: Look; materiel: string[]; rect: [number, number, number, number]; l: number; h: number; dos?: boolean; studio?: PlanStudio; n?: number }
 type Atelier = { ouvrir: () => Promise<{ portrait: (o: object) => Promise<HTMLCanvasElement>; place: (o: object) => Promise<HTMLCanvasElement> }> }
 
 const CACHE = `${PREFIXE}portraits`, MAX = 260
 const memoire = new Map<string, string>()
-const cleDe = (d: Demande) => JSON.stringify([VERSION, d.lieu, d.geste, d.look, d.materiel, d.rect.map(Math.round), d.l, d.h, d.dos ?? false])
+const cleDe = (d: Demande) => JSON.stringify([VERSION, d.lieu, d.geste, d.look, d.materiel, d.rect.map(Math.round), d.l, d.h, d.dos ?? false, d.studio])
 const adresse = (cle: string) => { let a = 5381, b = 52711; for (let i = 0; i < cle.length; i++) { const c = cle.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31) ^ c } return `${import.meta.env.BASE_URL}portrait/${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}` }
 const ouvrirCache = () => ('caches' in globalThis ? caches.open(CACHE).catch(() => null) : Promise.resolve(null))
 
@@ -75,7 +76,7 @@ async function tourner() {
   occupe = false
 }
 /** encore : faux si plus personne ne l'attend. apres : rien ne presse. */
-export const dessiner = (d: Demande, encore: () => boolean = () => true, apres = false) => uneFois(cleDe(d), encore, apres, undefined, (a) => a.portrait({ look: d.look, lieu: d.lieu, geste: en3d(d.geste), materiel: d.materiel.map(en3d), rect: d.rect, w: d.l, h: d.h, dos: d.dos, n: d.n }))
+export const dessiner = (d: Demande, encore: () => boolean = () => true, apres = false) => uneFois(cleDe(d), encore, apres, undefined, (a) => a.portrait({ look: d.look, lieu: d.lieu, geste: en3d(d.geste), materiel: d.materiel.map(en3d), rect: d.rect, w: d.l, h: d.h, dos: d.dos, studio: d.studio, n: d.n }))
 function uneFois(cle: string, encore: () => boolean, apres: boolean, pret: Promise<void> | undefined, faire: (a: Awaited<ReturnType<Atelier['ouvrir']>>) => Promise<HTMLCanvasElement>): Promise<string | null> {
   const deja = memoire.get(cle)
   if (deja) return Promise.resolve(deja)

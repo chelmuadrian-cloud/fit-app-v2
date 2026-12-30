@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { gagnesDe, lookDe, maTenue, ouEst } from '../atelier'
+import { gagnesDe, lookDe, maTenue, ouEst, type PlanStudio } from '../atelier'
 import type { Donnees, Ecriture } from '../donnees/base'
 import { acheter, article, ARTICLES, COULEURS, couleurDe, ETOILES, etoiles, POINTS, porte, porter, possede, solde, SYMBOLES, totalGagne, TROPHEE_OR, type Article, type Couleur, type Rayon, type Tenue } from '../donnees/boutique'
 import { trophees } from '../donnees/trophees'
 import { useConnexion } from '../compte/client'
 import { Bulle, Symbole, TISSUS } from './Bulle'
 import { Ecran, Feuille, Icone, Segments } from './Cadre'
-import { CADRAGES, Portrait, type Cadrage } from './Portrait'
+import { CADRAGES, Essayage, Portrait } from './Portrait'
 
 const BASE = import.meta.env.BASE_URL
 const n = (x: number) => x.toLocaleString('fr-CH')
@@ -28,12 +28,14 @@ const RAYONS = [['habits', 'Habits'], ['acc', 'Accessoires'], ['materiel', 'Mat�
 type Onglet = (typeof RAYONS)[number][0]
 const CONTENU: Record<Onglet, [Rayon, string][]> = { habits: [['haut', 'Haut'], ['bas', 'Bas'], ['pieds', 'Chaussures']], acc: [['acc', 'Sur toi']], materiel: [['materiel', 'Autour de toi']], style: [['pose', 'Ma pose'], ['bulle', 'Ma bulle, sur la carte']] }
 /** On regarde de près ce qu'on essaie. */
-const vueDe = (x: Article | undefined): { cadrage: Cadrage; dos?: boolean } => {
-  if (!x || x.rayon === 'materiel') return { cadrage: CADRAGES.plein }
-  if (x.rayon === 'pose' || x.rayon === 'bulle') return { cadrage: CADRAGES.corps }
-  if (x.id === 'sac') return { cadrage: CADRAGES.haut, dos: true }
-  if (x.rayon === 'acc') return { cadrage: x.place === 'tete' || x.id === 'lunettes' ? CADRAGES.tete : CADRAGES.haut }
-  return { cadrage: x.rayon === 'haut' ? CADRAGES.haut : x.rayon === 'pieds' ? { x: 600, y: 1010, l: 520 } : CADRAGES.bas }
+function planDe(x?: Article): PlanStudio {
+  if (!x) return 'silhouette'
+  if (x.rayon === 'haut' || x.rayon === 'bas' || x.rayon === 'pieds') return x.rayon
+  if (x.place === 'tete' || x.id === 'lunettes') return 'visage'
+  if (x.id === 'montre') return 'poignet'
+  if (x.id === 'gants') return 'mains'
+  if (x.id === 'ceinture') return 'taille'
+  return 'haut'
 }
 
 /** Une rangée par rayon, qu'on balaie du pouce. On touche un article : il s'essaie tout de suite, puis on l'achète ou non. Un essai ne coûte rien et ne reste pas. */
@@ -56,15 +58,20 @@ export function Boutique({ d, page, ecrire }: { d: Donnees; page?: string; ecrir
     : x.trophee ? <p className="petit-texte centre">{x.nom} : ça se gagne, avec le trophée « {trophees([], []).find((y) => y.id === x.trophee)!.nom} ».</p>
     : <button type="button" className="principal" disabled={points < x.prix} onClick={() => { ecrire({ boutique: acheter(b, x, d.historique, Date.now(), t) }, { texte: `${x.nom}\u00a0: à toi.`, refaire: { boutique: b } }); setEssai(null) }}>{points < x.prix ? `Encore ${n(x.prix - points)} points` : `Acheter pour ${n(x.prix)} points`}</button>
   const surnom = useConnexion()?.compte.surnom
-  const vue = vueDe(x), lieu = ouEst(d).lieu
+  const look = lookDe(t, d.profil!.personnage), nom = x ? `Ton personnage avec ${x.nom}` : 'Ton personnage'
+  const options = (
+    <>
+      {x?.rayon === 'bulle' && <span className="sa-bulle"><Bulle nom={surnom ?? 'Toi'} b={t.bulle} moi /></span>}
+      {x?.id === 'bullesymbole' ? <div className="couleurs" role="group" aria-label="Symbole">{SYMBOLES.map((s) => <button type="button" key={s} aria-label={s} aria-pressed={t.bulle.symbole === s} onClick={() => marquer(s)}><i className="fond"><Symbole n={s} /></i></button>)}</div>
+        : x && !x.fixe && <div className="couleurs" role="group" aria-label="Couleur">{couleurs.map((c) => <button type="button" key={c} aria-label={c === 'or' ? 'Or' : COULEURS[c]} aria-pressed={couleurDe(t, x) === c} onClick={() => teindre(c)}><i style={{ background: TISSUS[c] }} /></button>)}</div>}
+    </>
+  )
   return (
     <>
       <Ecran fixe titre="Boutique" retour="salle" classe="magasin" pied={pied} action={<a className="points" href="#/salle/boutique/points" aria-label={`${points} points. Comment en gagner`}>{n(points)}<Icone n="info" /></a>}>
-        <Portrait ou={{ lieu, geste: t.pose || 'droit' }} look={lookDe(t, d.profil!.personnage)} materiel={t.materiel} {...vue} nom={x ? `Ton personnage avec : ${x.nom}` : 'Ton personnage'}>
-          {x?.rayon === 'bulle' && <span className="sa-bulle"><Bulle nom={surnom ?? 'Toi'} b={t.bulle} moi /></span>}
-          {x?.id === 'bullesymbole' ? <div className="couleurs" role="group" aria-label="Symbole">{SYMBOLES.map((s) => <button type="button" key={s} aria-label={s} aria-pressed={t.bulle.symbole === s} onClick={() => marquer(s)}><i className="fond"><Symbole n={s} /></i></button>)}</div>
-            : x && !x.fixe && <div className="couleurs" role="group" aria-label="Couleur">{couleurs.map((c) => <button type="button" key={c} aria-label={c === 'or' ? 'Or' : COULEURS[c]} aria-pressed={couleurDe(t, x) === c} onClick={() => teindre(c)}><i style={{ background: TISSUS[c] }} /></button>)}</div>}
-        </Portrait>
+        {onglet === 'habits' || onglet === 'acc'
+          ? <Essayage key={x?.id} plan={planDe(x)} look={look} deDos={x?.id === 'sac'} nom={nom}>{options}</Essayage>
+          : <Portrait ou={{ ...ouEst(d), geste: t.pose || 'droit' }} look={look} materiel={t.materiel} cadrage={onglet === 'materiel' ? CADRAGES.plein : CADRAGES.corps} nom={nom}>{options}</Portrait>}
         <Segments nom="Rayon" valeur={onglet} choix={RAYONS} choisir={(o) => { setOnglet(o); setChoisi(null); setEssai(null) }} />
         <div className="etal" key={onglet}>
           {CONTENU[onglet].map(([rayon, nom]) => (

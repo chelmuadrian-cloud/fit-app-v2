@@ -18,14 +18,18 @@ OBJ = dict(gourde='gourde', serviette='serviette', ballon='ballon', sacsport='sa
 POSES = dict(pouce='pouce', croises='croises', biceps='biceps', victoire='victoire', selfie='selfie', jongle='ballon')
 TETE = {'bandeau', 'casquette', 'bonnet', 'lunettes', 'casque', 'laurier'}
 L = dict(perso='h', peau=4, cheveux='court', teinte='chatain', haut='tshirt', chaut='blanc', bas='jogging', cbas='marine', pieds='blanches', cpieds='blanc', acc=[])
-def vue(az, el, h, f, d=6.0, x=0): return dict(az=az, el=el, d=d, cible=[x, h, 0], f=f, W=640, H=640)
+def vue(az, el, h, f, d=6.0, x=0, z=0): return dict(az=az, el=el, d=d, cible=[x, h, z], f=f, W=640, H=640)
 def travaux():
     for i, c in HAUTS.items(): yield i, dict(look={**L, 'haut': i, 'chaut': c}, id='droit', seul='haut', sol=False, vue=vue(16, 6, 1.21 if i not in ('sweat', 'veste', 'manches') else 1.19, 4700 if i not in ('sweat', 'veste', 'manches') else 4300))
     for i, c in BAS.items(): yield i, dict(look={**L, 'bas': i, 'cbas': c}, id='droit', seul='bas', sol=False, vue=vue(24, 5, {'short': .90, 'shortbasket': .80}.get(i, .58), {'short': 6600, 'shortbasket': 5200}.get(i, 3700)))
-    for i, c in PIEDS.items(): yield i, dict(look={**L, 'bas': 'short', 'pieds': i, 'cpieds': c}, id='droit', seul='pieds', sol=True, vue=vue(48, 20, .10, 8200))
+    for i, c in PIEDS.items(): yield i, dict(look={**L, 'bas': 'short', 'pieds': i, 'cpieds': c}, id='droit', seul='pieds', studio=True, sol=False, vue=vue(48, 20, .10, 8200))
     for i, c in ACC.items():
         t = i in TETE
-        yield i, dict(look={**L, 'acc': [[i, c]], 'cheveux': 'court'}, id='droit', **({} if t else {'seul': i}), sol=False, r=180 if i == 'sac' else 0, vue=vue(26, 5, 1.63, 8600) if t else vue(0 if i == 'sac' else 30, 8, {'sac': 1.24, 'ceinture': 1.08, 'montre': .955, 'gants': .875}[i], {'sac': 6800, 'ceinture': 9000, 'montre': 25000, 'gants': 13500}[i], x={'montre': .325, 'gants': .325}.get(i, 0)))
+        cadre = vue(27, 6, 1.604, 8560) if t else {
+            'sac': vue(165, 6, 1.27, 5800), 'montre': vue(55, 6, .951, 26900, x=.321, z=.03),
+            'ceinture': vue(30, 8, 1.08, 9000), 'gants': vue(30, 8, .875, 13500, x=.325)
+        }[i]
+        yield i, dict(look={**L, 'acc': [[i, c]]}, id='droit', seul=None if t else i, sol=False, studio=t or i in ('sac', 'montre'), vue=cadre)
     G = dict(gourde=(.13, 10500), serviette=(.05, 8000), ballon=(.12, 10500), sacsport=(.17, 5200), canne=(.5, 3300), raquettes=(.28, 5000), disques=(.10, 6300), bicyclette=(.5, 2100), ballonor=(.12, 10500), veloor=(.5, 2100))
     for i, o in OBJ.items(): yield i, dict(look=L, id='droit', vide=True, objets=[[o, -.12 if i == 'canne' else 0, 0, 0]], sol=True, vue=vue(68 if 'velo' in o else 28, 14, *G[i]))
     for i, o in POSES.items(): yield i, dict(look={**L, 'chaut': 'turquoise'}, id=o, r=18, sol=False, vue=vue(38, 4, 1.42 if i not in ('victoire', 'jongle') else 1.55, 3000 if i not in ('victoire', 'jongle') else 2350))

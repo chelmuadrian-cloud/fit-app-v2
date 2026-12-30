@@ -1,10 +1,10 @@
-import { lookDe, maTenue, ouEst } from '../atelier'
+import { lookDe, maTenue } from '../atelier'
 import type { Donnees, Ecriture } from '../donnees/base'
 import { COIFFURES, TEINTES, type Teinte, type Tenue } from '../donnees/boutique'
 import { PERSONNAGES, type Profil } from '../donnees/profil'
 import { provenance, remplacerPar, retour } from '../navigation'
 import { Ecran, Segments } from './Cadre'
-import { Portrait } from './Portrait'
+import { Essayage } from './Portrait'
 
 /** Les teintes montrées dans le nuancier : telles qu'on les voit sur l'image. */
 const PEAU = ['#efcab2', '#e4b496', '#d79e7a', '#c68760', '#af6e48', '#945637', '#78422a', '#5d3221', '#452518', '#311a12']
@@ -16,7 +16,7 @@ export function Personnage({ d, ecrire, depart }: { d: Donnees; ecrire: (x: Ecri
   const changer = (x: Partial<Tenue>) => ecrire({ boutique: { ...d.boutique, tenue: { ...d.boutique.tenue, ...x } } })
   return (
     <Ecran titre="Mon personnage" retour={depart || provenance() === 'salle' ? 'salle' : 'moi'} classe="accueil mon-perso" pied={depart ? <button className="principal" onClick={() => d.sport.mode === 'sport' ? retour('salle') : remplacerPar('programme')}>C’est moi</button> : undefined}>
-      <Portrait ou={{ ...ouEst(d), geste: 'droit' }} look={look} materiel={[]} cadrage={{ x: 600, y: 505, l: 560 }} nom="Ton personnage" />
+      <Essayage plan="visage" look={look} nom="Ton personnage" />
       <div className="reglages-perso defile">
         <Segments nom="Personnage" valeur={p.personnage} choix={Object.entries(PERSONNAGES) as [Profil['personnage'], string][]} choisir={(personnage) => ecrire({ profil: { ...p, personnage } })} />
         <h2>Peau</h2>

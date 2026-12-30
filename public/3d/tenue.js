@@ -44,10 +44,15 @@ const tissu=(c1,c2,o={})=>{const m=new T.MeshStandardMaterial({color:'#fff',roug
  q.fragmentShader='varying vec4 vB;varying vec3 vR;varying float vD;uniform vec3 c1,c2,c3;uniform sampler2D mo;uniform float uM,uF,uCo,uL;uniform vec4 uY;uniform vec2 uTr;'+BRUIT+'\n'+q.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
  if(vB.x<0.)discard;float fw=fwidth(vB.y)+1e-5;vec3 b=mix(c1,c2,smoothstep(-fw,fw,vB.y));float f3=fwidth(vB.z)+1e-5,d3=abs(abs(vB.z)-uTr.x)-uTr.y;if(f3<.02)b=mix(b,c3,smoothstep(f3*.7,-f3*.7,d3));
  if(uM>.5){vec2 uv=vec2((vR.x-uY.x)/(uY.y-uY.x),(vR.y-uY.z)/(uY.w-uY.z));if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){vec4 t=texture2D(mo,vec2(vD>0.?uv.x*.5:1.-uv.x*.5,uv.y));t.rgb=pow(t.rgb,vec3(2.2));b=mix(b,t.rgb,t.a);}}
- float co=abs(vB.x-.0155),fx=fwidth(vB.x);b*=1.-.38*smoothstep(.0011+fx*.5,.0004,co)*clamp(1.6-fx*500.,0.,1.);b*=mix(.62,1.,smoothstep(0.,.0032,vB.x));
+ // Double surpiqûre, filtrée à distance pour éviter le crénelage.
+ float fx=max(.0001,fwidth(vB.x)),co=min(abs(vB.x-.0045),abs(vB.x-.0085));
+ float fil=(1.-smoothstep(.0002,.0009+fx*.55,co))*(1.-smoothstep(.001,.004,fx));
+ b*=1.-.17*fil;b*=mix(.62,1.,smoothstep(0.,.0032,vB.x));
+ float maille=dot(vR,vec3(1.,1.,.65))*2450.;
+ b*=1.+.052*sin(maille)*(1.-smoothstep(1.,3.,fwidth(maille)));
  float grain=n3(vR*900.);b*=.95+.10*mix(.5,grain,clamp(1.5-fwidth(vR.y)*700.,0.,1.));b*=1.-.10*smoothstep(.45,.85,n3(vR*vec3(16.,9.,16.)+3.))*uF;
  if(!gl_FrontFacing)b*=.42;diffuseColor.rgb=b;`)
- .replace('#include <normal_fragment_maps>','{float px=fwidth(vR.y)+1e-6;float por=n3(vR*vec3(26.,15.,26.))*.0042*uF+n3(vR*vec3(70.,38.,70.)+5.)*.0011*uF+n3(vR*700.)*.00011*clamp(1.4-px*700.*.6,0.,1.);if(uCo>0.){float r=smoothstep(uCo,uCo-.002,vB.x)*clamp(1.5-px*260.,0.,1.);por+=r*.0009*sin(atan(vR.x,vR.z)*(vR.x*vR.x+vR.z*vR.z>.02?210.:70.));}por-=smoothstep(.0022,.0,abs(vB.x-.0155))*.0006;'+BOSSE+'}')
+ .replace('#include <normal_fragment_maps>','{float px=fwidth(vR.y)+1e-6;float por=n3(vR*vec3(26.,15.,26.))*.0042*uF+n3(vR*vec3(70.,38.,70.)+5.)*.0011*uF+n3(vR*700.)*.00011*clamp(1.4-px*700.*.6,0.,1.);if(uCo>0.){float r=smoothstep(uCo,uCo-.002,vB.x)*clamp(1.5-px*260.,0.,1.);por+=r*.0009*sin(atan(vR.x,vR.z)*(vR.x*vR.x+vR.z*vR.z>.02?210.:70.));}por+=fil*.00014;'+BOSSE+'}')
  .replace('#include <emissivemap_fragment>','float fr=pow(1.-saturate(dot(normalize(vViewPosition),normal)),2.5);totalEmissiveRadiance+=diffuseColor.rgb*fr*(.10+uL);')};m.customProgramCacheKey=()=>'tissu1';return m};
 const profondeur=()=>{const m=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,skinning:true,side:T.DoubleSide});m.onBeforeCompile=q=>{q.vertexShader='attribute vec4 aB;varying float vX;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvX=aB.x;');q.fragmentShader='varying float vX;\n'+q.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif(vX<0.)discard;')};m.customProgramCacheKey=()=>'tissuP';return m};let PROF=null;
 /* La maille : seulement les triangles utiles, attachée au squelette du corps. */
