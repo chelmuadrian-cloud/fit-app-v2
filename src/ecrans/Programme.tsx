@@ -291,7 +291,7 @@ function UneSeance({ prog, cat, seance: s, changer, d, racine, ordre, ouvert }: 
   const visee = s.exercices.find((l) => l.id === ouvert?.id), nomVise = visee && cat.get(visee.exercice)!.nom
   const deplacer = (i: number, sens: 1 | -1) => changer(changerSeance(prog, s.id, (y) => ({ ...y, exercices: bouger(y.exercices, i, sens) })))
   return (
-    <Ecran fixe titre={s.nom} retour={ordre ? base : 'programme'} classe="compact"
+    <Ecran fixe titre={s.nom} retour={ordre ? base : 'programme'} classe="compact exercices-programme"
       action={ordre ? <button className="ok" onClick={() => retour(base)}>OK</button> : <Rond n="points" nom="Options de la séance" vers={`${base}/plus`} />}
       pied={n > 0 && !d.encours && !ordre && <a className="principal" href={`#/${base}/lancer`}><Icone n="jouer" />Commencer</a>}>
       {!ordre && <ChaqueSemaine prog={prog} quoi={{ seance: s.id }} basculer={(j, jours) => changer(poserSeance(prog, s.id, j, !jours.includes(j), Date.now()))} />}

@@ -1209,3 +1209,46 @@ textarea.code { display: block; resize: none; padding: 11px 14px; line-height: 1
 .mon-perso .nuancier [aria-pressed=true] i { width: 24px; height: 24px; }
 .choix-coiffure { display: flex; gap: 12px; align-items: center; font-weight: 600; }
 .choix-coiffure select { flex: 1; min-width: 0; min-height: 40px; background: var(--carte); border: 1px solid var(--trait); color: var(--encre); border-radius: 12px; padding: 0 10px; font: inherit; }
+
+/* Surfaces et hiérarchie communes aux deux modes. */
+:root {
+  --bord-carte: #345873;
+  --surface-carte: linear-gradient(135deg, #1a3e57, #142f47);
+}
+.barre { border-bottom-color: var(--bord-carte); }
+nav { border-top-color: var(--bord-carte); }
+nav a[aria-current] { background: #17384b; border-radius: 14px; font-weight: 720; }
+nav a[aria-current] svg { stroke-width: 2.4; }
+.segments { border-color: var(--bord-carte); }
+.segments [aria-pressed='true'] { box-shadow: 0 1px 4px #04101c40; }
+.principal:not(:disabled):not(.rouge) { box-shadow: inset 0 1px 0 #ffffff33, 0 2px 6px #07192b33; }
+
+.plan { border-color: var(--bord-carte); background: var(--surface-carte); }
+.plan .semaine-nav .rond { border-color: var(--bord-carte); background: var(--profond); }
+.plan .bande button:not([aria-current]):not(.fini):not(.rate) { border-color: transparent; background: #19394e; }
+.plan .bande button.libre:not([aria-current]):not(.fini):not(.rate) { background: transparent; }
+.plan .bande [aria-pressed='true'] { outline: 2px solid var(--turquoise); outline-offset: -2px; box-shadow: none; }
+.plan .bande button:focus-visible { outline: 3px solid var(--encre); outline-offset: -3px; }
+.plan-bas { background: linear-gradient(105deg,#1d4357,#18364c 72%); border-top-color: var(--bord-carte); }
+.plan-bas .plan-jour { color: var(--turquoise); font-weight: 650; }
+.plan-quoi b { font-weight: 725; letter-spacing: -.018em; }
+.plan time, .valeur, .exercices-programme small, .fiche-exercice { font-variant-numeric: tabular-nums; }
+
+:is(.mon-programme,.exercices-programme,.fiche-exercice,.cadre-profil) .liste,
+.feuille .groupe { border-color: var(--bord-carte); background: var(--surface-carte); }
+:is(.mon-programme,.exercices-programme,.fiche-exercice,.cadre-profil) .liste > li + li { border-top-color: #365469; }
+:is(.mon-programme,.exercices-programme) .deux-lignes b { font-weight: 720; letter-spacing: -.015em; }
+.exercices-programme .deux-lignes small { color: var(--doux); }
+.exercices-programme .ligne > .dessin { flex-shrink: 0; background: var(--profond); border-radius: 12px; }
+.fiche-exercice h2 { color: var(--turquoise); font-weight: 680; }
+.feuille { border-color: var(--bord-carte); box-shadow: 0 -12px 44px #05152455; }
+.feuille header::before { height: 4px; width: 32px; left: calc(50% - 16px); }
+.cadre-profil .liste:has(a[href="#/moi/soutenir"]) { background: #17394c; border-color: #346675; }
+.cadre-profil .ligne > em { font-weight: 500; }
+.magasin .articles button { border-color: var(--bord-carte); background: var(--surface-carte); }
+.magasin .articles button[aria-pressed=true] { border-color: var(--turquoise); background: #1a4054; }
+.articles .vignette { transform: scale(1.08); }
+.articles small { justify-self: stretch; justify-content: center; border-radius: 8px; font-variant-numeric: tabular-nums; }
+.articles .prix { background: #112a3c; }
+.articles .acquis { color: var(--doux); }
+.articles .porte { color: var(--turquoise); background: #123643; }
