@@ -1,17 +1,15 @@
-/**
- * Un exercice de la séance, avec tous ses réglages sur un seul écran. Un superset aussi : ses exercices sont en haut, les tours et le repos leur sont communs.
- * Rien à ouvrir, et rien à faire défiler en 385 × 752. Chaque réglage est gardé dès qu'on le touche ; « Valider » ferme.
- */
+/** Réglages courants et panneaux adressables. Les changements sont enregistrés immédiatement. */
+import { useState, type ReactNode } from 'react'
 import { signaler } from '../coche'
 import { poidsPropose, proposer } from '../donnees/coach'
-import { estCree, nomDOrigine, pasPoids, precisionsDe, unOuDeux, type Cree, type Exercice, type Perso } from '../donnees/exercices'
+import { estCree, MUSCLES, nomDOrigine, pasPoids, precisionsDe, unOuDeux, type Cree, type Exercice, type Perso } from '../donnees/exercices'
 import { geneDe } from '../donnees/genes'
 import { texteKg } from '../donnees/hyrox'
 import { changerLigne, coteDe, ECHAUFFEMENTS, enchainer, enleverLigne, LIMITES, reglable, SAUTS, texteQuantite, texteRepos, type Ligne, type Seance } from '../donnees/programme'
 import { BAISSES, chauffes, ecart, ENTRE, PARTS_CHAUFFE, poidsDesBaisses, texteCote, texteNombre } from '../donnees/seance'
 import { remplacerPar, retour } from '../navigation'
-import { aUnApercu, VoirDessin } from './Apercu'
-import { Compteur, Ecran, Icone } from './Cadre'
+import { aUnApercu } from './Apercu'
+import { Case, Compteur, Ecran, Feuille, Icone, Ligne as Lien, Rond, Segments } from './Cadre'
 import { Dessin } from './Dessin'
 import { ChoixPartie } from './Exercices'
 import type { Contexte } from './Programme'
@@ -20,15 +18,8 @@ import { majuscule } from './Semaine'
 
 const arrondi = (x: number) => Math.round(x * 100) / 100
 
-/** Un seul poids, ou un dans chaque main. */
-const Fois = ({ deux, changer }: { deux?: boolean; changer: (x: true | undefined) => void }) => <button type="button" className="fois" aria-pressed={!!deux} aria-label="Un poids dans chaque main" onClick={() => changer(deux ? undefined : true)}>{deux ? 2 : 1}&nbsp;×</button>
 /** Ce que donne le premier « + » quand aucun poids n'est connu. */
 const departDe = (e: Pick<Exercice, 'maison'>) => (e.maison?.[0]?.[0] === 'barre' ? 20 : 5)
-/** Le poids de la prochaine séance. Vidé, l'app propose à nouveau le sien. */
-export function PoidsPrevu({ e, valeur, changer, deux, changerDeux }: { e: Pick<Exercice, 'maison'>; valeur: number | null; changer: (x: Ligne['poids']) => void; deux?: boolean; changerDeux?: (x: true | undefined) => void }) {
-  return <Nombre rang plus={changerDeux && <Fois deux={deux} changer={changerDeux} />} nom="Poids" unite="kg" valeur={valeur} pas={PAS_KG} max={1000} vide depart={departDe(e)} changer={(kg) => changer(kg ? { kg, le: Date.now() } : undefined)} />
-}
-
 /** Un exercice créé avant : on peut dire plus tard quelle partie il travaille. */
 function SaPartie({ e, perso, changer }: { e: Exercice; perso: Perso[]; changer: (l: Perso[]) => Promise<void> }) {
   if (!e.perso || !precisionsDe(e.muscles[0]).length) return null
@@ -37,7 +28,7 @@ function SaPartie({ e, perso, changer }: { e: Exercice; perso: Perso[]; changer:
 }
 
 /**
- * Le poids de chaque série, sur deux colonnes. Changer la première change toutes les autres, qui gardent leur écart avec elle ;
+ * Le poids de chaque série dans son propre cadre. Changer la première change toutes les autres, qui gardent leur écart avec elle ;
  * changer une autre ne change qu'elle. Quand on progresse, elles montent donc ensemble.
  */
 function PoidsDesSeries({ l, e, kg, mot, poser }: { l: Ligne; e: Exercice; kg: number | null; mot: string; poser: (x: Partial<Ligne>) => void }) {
@@ -48,16 +39,14 @@ function PoidsDesSeries({ l, e, kg, mot, poser }: { l: Ligne; e: Exercice; kg: n
     const ecarts = series.map((i) => (i === k ? arrondi(v - kg) : ecart(l, i)))
     poser({ ecarts: ecarts.some((x) => x !== 0) ? ecarts : undefined })
   }
-  // « 102,5 kg » prend plus de place que « 40 kg »
-  const signes = kg === null ? 0 : Math.max(...series.map((k) => texteNombre(Math.max(0, arrondi(kg + ecart(l, k)))).length))
   return (
-    <div className={`poids-series ${signes > 4 ? 'tres-long' : signes > 3 ? 'long' : ''}`}>
-      {series.map((k) => <Nombre key={k} rang nom={`Poids, ${mot} ${k + 1}`} court={String(k + 1)} unite="kg" vide={k === 0} valeur={kg === null ? null : Math.max(0, arrondi(kg + ecart(l, k)))} pas={PAS_KG} max={1000} depart={departDe(e)} changer={(v) => regler(k, v)} />)}
+    <div className="groupe poids-series defile">
+      {series.map((k) => <Nombre key={k} rang nom={`Poids, ${mot} ${k + 1}`} court={`${majuscule(mot)} ${k + 1}`} unite="kg" vide={k === 0} valeur={kg === null ? null : Math.max(0, arrondi(kg + ecart(l, k)))} pas={PAS_KG} max={1000} depart={departDe(e)} changer={(v) => regler(k, v)} />)}
     </div>
   )
 }
 
-export function UnExercice({ prog, cat, seance: s, ligne: l, changer, renommer, changerPerso, d, racine }: Contexte & { seance: Seance; ligne: Ligne }) {
+export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, renommer, changerPerso, d, racine }: Contexte & { seance: Seance; ligne: Ligne }) {
   const e = cat.get(l.exercice)!, base = `${racine}/seance/${s.id}`, r = reglable(l, e)
   const t = Date.now(), conseil = proposer(l, e, d, t, cat), kg = poidsPropose(l, e, d, t, cat), gene = geneDe(e, d.genes)
   const poser = (x: Partial<Ligne>) => changer(changerLigne(prog, s.id, l.id, x))
@@ -78,7 +67,7 @@ export function UnExercice({ prog, cat, seance: s, ligne: l, changer, renommer, 
   const parts = PARTS_CHAUFFE.slice(0, n).map((x) => `${x.part * 100}\u00a0%`).join(', ')
   const texteChauffe = !n ? 'Aucun' : kg === null ? `${parts} du poids` : chauffes(n, kg, e).map((c, i) => `${texteNombre(c.poids!)}${i ? '' : '\u00a0kg'}\u00a0×\u00a0${c.nombre}`).join(', ')
   const texteDrop = !b ? 'Aucun' : depart ? `${poidsDesBaisses(depart, b).map(texteNombre).join(', puis ')}\u00a0kg` : 'Plus léger'
-  // ce qui aide à choisir : montré tant qu'il reste de la place, le plus utile d'abord
+  // La fiche garde une seule indication. Les explications détaillées restent dans Options.
   const aide = [
     conseil ? conseil.texte : gene ? `${gene.zones}\u00a0: ${gene.evite ? 'à éviter' : 'vas-y doucement'}.` : '',
     l.kg ? `Charge officielle\u00a0: ${texteKg(e.id, l.kg)}.` : '',
@@ -87,42 +76,111 @@ export function UnExercice({ prog, cat, seance: s, ligne: l, changer, renommer, 
     e.consigne,
   ].filter(Boolean)
 
-  return (
-    <Ecran fixe classe="un-exercice" titre={lies ? 'Superset' : e.nom} retour={base} nomme={{ nom: e.nom, origine: nomDOrigine(e.id), changer: (x) => renommer(e.id, x) }}
-      logo={aUnApercu(e.id) && <VoirDessin e={e} vers={`${racine}/ligne/${s.id}/${l.id}/apercu`} />}
-      pied={<button className="principal" onClick={valider}><Icone n="fait" />Valider</button>}>
-      {lies && (
-        <div className="onglets" role="group" aria-label="Exercices du superset">
-          {groupe.map((x) => <button type="button" key={x.id} aria-pressed={x.id === l.id} onClick={() => remplacerPar(`${racine}/ligne/${s.id}/${x.id}`)}>{groupe.length < LIMITES.superset && <Dessin id={x.exercice} />}<span>{cat.get(x.exercice)!.nom}</span></button>)}
-          {groupe.length < LIMITES.superset && <a className="secondaire" href={`#/${racine}/superset/${s.id}/${l.id}`} aria-label="Ajouter au superset"><Icone n="plus" /></a>}
-        </div>
-      )}
-      <div className="groupe series">
-        <Compteur nom={lies ? 'Tours' : 'Séries'} classe="tete" texte={String(l.series)} valeur={l.series} min={1} max={LIMITES.series} pas={1} changer={(series) => poser({ series })} plus={r && <>
-          {r.charge && unOuDeux(e) && <Fois deux={l.deux} changer={(deux) => poser({ deux })} />}
-          <button type="button" className="fois" aria-pressed={!!l.cote} aria-label={`Compter ${texteCote(cote)}`} onClick={() => poser({ cote: l.cote ? undefined : cote })}>{majuscule(texteCote(cote))}</button>
-        </>} />
-        {r?.charge ? <PoidsDesSeries l={l} e={e} kg={kg} mot={lies ? 'tour' : 'série'} poser={poser} />
-          : e.charge && <PoidsPrevu e={e} valeur={kg} changer={(poids) => poser({ poids })} deux={l.deux} changerDeux={unOuDeux(e) && !l.kg ? (deux) => poser({ deux }) : undefined} />}
-        {r?.charge && <Compteur nom="Échauffement" detail={texteChauffe} texte={String(n)} valeur={n} min={0} max={ECHAUFFEMENTS} pas={1} changer={(x) => poser({ echauffement: x || undefined })} />}
-        {r?.charge && <Compteur nom="Drop set" detail={texteDrop} texte={String(b)} valeur={b} min={0} max={BAISSES} pas={1} changer={(x) => poser({ drop: x ? { ...l.drop, baisses: x as 1 | 2 } : undefined })}
-          plus={b > 0 && l.series > 1 && <button type="button" className="fois" aria-pressed={!!l.drop!.chaque} aria-label={`Drop set après chaque ${lies ? 'tour' : 'série'}`} onClick={() => poser({ drop: { baisses: b as 1 | 2, ...(!l.drop!.chaque && { chaque: true as const }) } })}>{l.drop!.chaque ? 'À chaque' : 'À la fin'}</button>} />}
-      </div>
-      <div className="groupe cases-reglage">
-        <Compteur nom={`${mot}, min`} texte={q(l.min)} valeur={l.min} min={bas} max={max} pas={pas} changer={(min) => poser({ min, max: Math.max(min, l.max) })} />
-        <Compteur nom={`${mot}, max`} texte={q(l.max)} valeur={l.max} min={bas} max={max} pas={pas} changer={(x) => poser({ max: x, min: Math.min(x, l.min) })} />
-        <Compteur nom={lies ? 'Repos du tour' : 'Repos'} classe={r?.charge ? '' : 'large'} texte={texteRepos(l.repos)} valeur={l.repos} min={0} max={LIMITES.repos} pas={15} changer={(repos) => poser({ repos })} />
-        {r?.charge && <Compteur nom="Quand tu progresses" texte={`+${texteNombre(saut)}\u00a0kg`} valeur={sauts.indexOf(saut)} min={0} max={sauts.length - 1} pas={1} changer={(i) => poser({ saut: sauts[i] === pasPoids(e) ? undefined : sauts[i] })} />}
-        {lies && <Compteur nom={'Entre les exercices, en\u00a0Guidé'} classe="large" texte={texteRepos(l.entre ?? ENTRE.depart)} valeur={l.entre ?? ENTRE.depart} min={ENTRE.min} max={ENTRE.max} pas={ENTRE.pas} changer={(entre) => poser({ entre })} />}
-      </div>
-      <SaPartie e={e} perso={d.perso} changer={changerPerso} />
-      <div className="outils">
-        {lies ? <button type="button" className="secondaire" onClick={() => { changer(enchainer(prog, s.id, l.id, []), 'Exercices séparés.'); retour(base) }}><Icone n="lien" />Séparer</button>
-          : <a className="secondaire" href={`#/${racine}/superset/${s.id}/${l.id}`}><Icone n="lien" />Superset</a>}
-        <a className="secondaire" href={`#/${racine}/remplacer/${s.id}/${l.id}`}><Icone n="echange" />Remplacer</a>
-        <button type="button" className="secondaire danger" onClick={() => { changer(enleverLigne(prog, s.id, l.id), `${e.nom} enlevé.`); retour(base) }}><Icone n="poubelle" />Enlever</button>
-      </div>
-      <div className="aide">{aide.map((x) => <p key={x}>{x}</p>)}</div>
+  const indication = gene || l.kg ? aide[0] : e.consigne || aide[0]
+  const transition = <Compteur nom={'Entre les exercices, en\u00a0Guidé'} classe="large" texte={texteRepos(l.entre ?? ENTRE.depart)} valeur={l.entre ?? ENTRE.depart} min={ENTRE.min} max={ENTRE.max} pas={ENTRE.pas} changer={(entre) => poser({ entre })} />
+  const ici = `${racine}/ligne/${s.id}/${l.id}`, volet = page[4]
+  const variable = !!l.ecarts?.slice(0, l.series).some((x) => x !== 0)
+  const parMain = e.charge && unOuDeux(e) && !l.kg
+  const options = !!(r || parMain || lies || (e.perso && precisionsDe(e.muscles[0]).length))
+  const resume = [
+    n && `${n} échauff.`, b && `${b} baisse${b > 1 ? 's' : ''}`, l.cote && texteCote(l.cote),
+    l.deux && '2 poids', l.saut && `+${texteNombre(l.saut)} kg`,
+  ].filter(Boolean)
+  const detail = e.muscles.length ? e.muscles.map((m) => MUSCLES[m]).join(' · ') : 'Cardio'
+  const poids = lies ? 'Poids par tour' : 'Poids par série'
+  const fin = <button type="button" className="principal" onClick={() => retour(ici)}>Terminé</button>
+  const sousPage = (titre: string, contenu: ReactNode) => (
+    <Ecran key={titre} fixe classe="un-exercice detail-exercice" titre={titre} retour={ici} pied={fin}>
+      <b className="titre-mouvement">{e.nom}</b>
+      {contenu}
     </Ecran>
   )
+  if (volet === 'poids' && r?.charge) return sousPage(poids, <>
+    <p className="precision-exo">La première charge décale les suivantes. Les autres se règlent séparément.{l.deux && ' Poids par main.'}</p>
+    <PoidsDesSeries l={l} e={e} kg={kg} mot={lies ? 'tour' : 'série'} poser={poser} />
+    <button className="secondaire" disabled={!variable} onClick={() => changer(changerLigne(prog, s.id, l.id, { ecarts: undefined }), 'Même poids partout.')}>Même poids partout</button>
+  </>)
+  if (volet === 'quantite') return sousPage(mot, <>
+    <div className="groupe">
+      <Compteur nom={`${mot}, min`} texte={q(l.min)} valeur={l.min} min={bas} max={max} pas={pas} changer={(min) => poser({ min, max: Math.max(min, l.max) })} />
+      <Compteur nom={`${mot}, max`} texte={q(l.max)} valeur={l.max} min={bas} max={max} pas={pas} changer={(x) => poser({ max: x, min: Math.min(x, l.min) })} />
+    </div>
+    <p className="precision-exo">Choisis la même valeur pour le minimum et le maximum si tu veux un nombre fixe.</p>
+  </>)
+  if (volet === 'options' && (options || aide.length)) return sousPage('Options', <div className="options-exo defile">
+    {r?.charge && <>
+      <div className="groupe">
+        <Compteur nom="Échauffement" texte={String(n)} valeur={n} min={0} max={ECHAUFFEMENTS} pas={1} changer={(x) => poser({ echauffement: x || undefined })} />
+        {!!n && <p className="precision-exo">{texteChauffe} · Hors résultats</p>}
+        <Compteur nom="Drop set" texte={String(b)} valeur={b} min={0} max={BAISSES} pas={1} changer={(x) => poser({ drop: x ? { ...l.drop, baisses: x as 1 | 2 } : undefined })} />
+        {!!b && <p className="precision-exo">{texteDrop} · Sans repos</p>}
+        {b > 0 && l.series > 1 && <Segments nom="Quand faire le drop set" valeur={l.drop!.chaque ? 'chaque' : 'fin'} choix={[['fin', 'À la fin'], ['chaque', lies ? 'À chaque tour' : 'À chaque série']]} choisir={(x) => poser({ drop: { baisses: b as 1 | 2, ...(x === 'chaque' && { chaque: true as const }) } })} />}
+        <Compteur nom="Quand tu progresses" texte={`+${texteNombre(saut)}\u00a0kg`} valeur={sauts.indexOf(saut)} min={0} max={sauts.length - 1} pas={1} changer={(i) => poser({ saut: sauts[i] === pasPoids(e) ? undefined : sauts[i] })} />
+      </div>
+    </>}
+    {(r || parMain) && <div className="groupe">
+      {r && <button className="ligne" type="button" aria-pressed={!!l.cote} onClick={() => poser({ cote: l.cote ? undefined : cote })}><span className="nom-ligne">Compter {texteCote(cote)}</span><Case oui={!!l.cote} /></button>}
+      {parMain && <button className="ligne" type="button" aria-pressed={!!l.deux} onClick={() => poser({ deux: l.deux ? undefined : true })}><span className="nom-ligne">Un poids dans chaque main</span><Case oui={!!l.deux} /></button>}
+    </div>}
+    {lies && <div className="groupe">{transition}</div>}
+    <SaPartie e={e} perso={d.perso} changer={changerPerso} />
+    {aide.map((x) => <p className="petit-texte" key={x}>{x}</p>)}
+  </div>)
+  if (volet === 'superset') return sousPage('Superset', <div className="options-exo defile">
+    <p className="precision-exo">Enchaîne deux ou trois exercices. Ils partagent le nombre de tours et le repos de fin de tour.</p>
+    {lies && <>
+      <ul className="liste">{groupe.map((x) => <li key={x.id}><span className="ligne"><Dessin id={x.exercice} /><span>{cat.get(x.exercice)!.nom}</span></span></li>)}</ul>
+      <div className="groupe">{transition}</div>
+    </>}
+    {groupe.length < LIMITES.superset && <button type="button" className="secondaire" onClick={() => remplacerPar(`${racine}/superset/${s.id}/${l.id}`)}><Icone n="plus" />{lies ? 'Ajouter un troisième' : 'Associer un exercice'}</button>}
+    {lies && <button type="button" className="secondaire danger" onClick={() => { changer(enchainer(prog, s.id, l.id, []), 'Exercices séparés.'); retour(base) }}>Séparer</button>}
+  </div>)
+
+  const identite = <><Dessin id={e.id} /><span><b>{e.nom}</b><small>{detail}</small></span><Icone n={aUnApercu(e.id) ? 'info' : 'crayon'} /></>
+  return (
+    <>
+      <Ecran key="fiche" fixe classe="un-exercice fiche-exercice" titre={lies ? 'Superset' : 'Mon exercice'} retour={base}
+        action={<Rond n="points" nom="Actions de l’exercice" vers={`${ici}/actions`} />}
+        pied={<button className="principal" onClick={valider}><Icone n="fait" />Terminé</button>}>
+        {lies && (
+          <div className="onglets" role="group" aria-label="Exercices du superset">
+            {groupe.map((x) => <button type="button" key={x.id} aria-pressed={x.id === l.id} onClick={() => remplacerPar(`${racine}/ligne/${s.id}/${x.id}`)}>{groupe.length < LIMITES.superset && <Dessin id={x.exercice} />}<span>{cat.get(x.exercice)!.nom}</span></button>)}
+            {groupe.length < LIMITES.superset && <a className="secondaire" href={`#/${racine}/superset/${s.id}/${l.id}`} aria-label="Ajouter au superset"><Icone n="plus" /></a>}
+          </div>
+        )}
+        <a className="identite-exo" href={`#/${ici}/${aUnApercu(e.id) ? 'apercu' : 'actions'}`} aria-label={`${aUnApercu(e.id) ? 'Voir le mouvement' : 'Modifier'} : ${e.nom}`}>{identite}</a>
+        <div className="groupe essentiels">
+          <Compteur nom={lies ? 'Tours' : 'Séries'} texte={String(l.series)} valeur={l.series} min={1} max={LIMITES.series} pas={1} changer={(series) => poser({ series })} />
+          <a className="quantite-exo" href={`#/${ici}/quantite`}><span>{mot}</span><b>{texteQuantite(l.min, l.max, u)}<Icone n="crayon" /></b></a>
+          {e.charge && <Nombre rang nom={l.deux ? 'Par main' : variable ? 'Poids initial' : 'Poids'} unite="kg" valeur={kg} pas={PAS_KG} max={1000} vide depart={departDe(e)} changer={(kg) => poser({ poids: kg ? { kg, le: Date.now() } : undefined })} />}
+          <Compteur nom={lies ? 'Repos du tour' : 'Repos'} texte={texteRepos(l.repos)} valeur={l.repos} min={0} max={LIMITES.repos} pas={15} changer={(repos) => poser({ repos })} />
+        </div>
+        <h2>Personnaliser</h2>
+        <ul className="liste perso-exo">
+          {r?.charge && <Lien nom={poids} vers={`${ici}/poids`} tete={<Icone n="haltere" />} valeur={variable ? <strong>Variables</strong> : 'Identiques'} />}
+          {(options || aide.length > 0) && <Lien nom="Options" vers={`${ici}/options`} tete={<Icone n="reglage" />} valeur={resume.length ? <strong>{resume.join(' · ')}</strong> : options ? 'Réglages' : 'Conseils'} />}
+          <Lien nom="Superset" vers={`${ici}/superset`} tete={<Icone n="lien" />} valeur={lies ? `${groupe.length} exercices` : 'Associer'} />
+        </ul>
+        {indication && <div className="conseil-exo defile">{indication}</div>}
+      </Ecran>
+      {volet === 'actions' && <Feuille titre={e.nom} fermer={ici} bouton="Fermer">
+        <ul className="liste">
+          <Lien nom="Renommer" tete={<Icone n="crayon" />} onClick={() => remplacerPar(`${ici}/nom`)} />
+          <Lien nom="Remplacer" tete={<Icone n="echange" />} onClick={() => remplacerPar(`${racine}/remplacer/${s.id}/${l.id}`)} />
+          <Lien nom="Enlever" tete={<Icone n="poubelle" />} ton="danger" onClick={() => { changer(enleverLigne(prog, s.id, l.id), `${e.nom} enlevé.`); retour(base) }} />
+        </ul>
+      </Feuille>}
+      {volet === 'nom' && <Renommer e={e} ici={ici} renommer={renommer} />}
+    </>
+  )
+}
+
+function Renommer({ e, ici, renommer }: { e: Exercice; ici: string; renommer: Contexte['renommer'] }) {
+  const [nom, setNom] = useState(e.nom)
+  const origine = nomDOrigine(e.id)
+  const garder = () => { if (nom.trim() || origine) { renommer(e.id, nom.trim()); retour(ici) } }
+  return <Feuille titre="Renommer" bouton="Annuler" fermer={ici} pied={<button type="button" className="principal" disabled={!nom.trim() && !origine} onClick={garder}>Enregistrer</button>}>
+    <input className="nom" aria-label="Nom de l’exercice" value={nom} placeholder={origine} maxLength={40} onChange={(x) => setNom(x.target.value)} onKeyDown={(x) => x.key === 'Enter' && garder()} />
+    {origine && nom !== origine && <button type="button" className="secondaire" onClick={() => setNom(origine)}>Reprendre le nom d’origine</button>}
+  </Feuille>
 }

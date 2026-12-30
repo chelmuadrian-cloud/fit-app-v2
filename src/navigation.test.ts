@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { demarrerNavigation, finirQuestions, noterNavigation, origineSeance, provenance, visite } from './navigation'
+import { demarrerNavigation, finirQuestions, noterNavigation, ouvrirDepuis, origineSeance, provenance, visite } from './navigation'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -41,6 +41,18 @@ it('conserve deux défilements par visite et oublie la branche remplacée', () =
   ouvrir('progres/seance/abc')
   expect(visite().size).toBe(0)
   expect(provenance()).toBe('programme')
+})
+
+it('ouvre le réglage d’un exercice créé sans empiler les écrans de sélection', () => {
+  const { h, l, ouvrir } = navigateur()
+  const parent = 'programme/p/seance/a'
+  const etat = ouvrir(parent)
+  ouvrir('programme/p/ajouter/a')
+  ouvrir('programme/p/ajouter/a/exo')
+  ouvrirDepuis(parent, 'programme/p/ligne/a/b')
+  expect(h.go).toHaveBeenCalledWith(-2)
+  ouvrir(parent, etat)
+  expect(l.hash).toBe('#/programme/p/ligne/a/b')
 })
 
 it('ne remonte les questions qu’à la validation du profil', () => {

@@ -58,15 +58,25 @@ const marquer = () => {
   history.replaceState({ n: place, avant: avant?.startsWith('rejoindre/') ? undefined : avant }, '')
 }
 
-/** Après validation, pousser la destination depuis le début du parcours remplace la branche des questions. */
-let apresQuestions = ''
+let apresRetour: { suite: string; remplacer: boolean } | undefined
+
+/** Rouvrir une fiche après un ajout sans revenir sur les sélecteurs déjà validés. */
+export function ouvrirDepuis(parent: string, suite: string) {
+  if (!place) return remplacerPar(suite)
+  const i = pile.lastIndexOf('#/' + parent, place - 1)
+  if (i < 0) return remplacerPar(suite)
+  apresRetour = { suite, remplacer: false }
+  history.go(i - place)
+}
+
+/** Une fois le profil validé, la destination remplace la branche des questions. */
 export function finirQuestions() {
   const suite = 'moi/personnage/depart'
   let debut = place
   while (debut > 0 && pile[debut - 1]?.startsWith('#/questions/')) debut--
   if (debut > 0 && pile[debut - 1]) debut--
   if (debut === place) return remplacerPar(suite)
-  apresQuestions = suite
+  apresRetour = { suite, remplacer: pile[debut]?.startsWith('#/questions/') ?? false }
   history.go(debut - place)
 }
 
@@ -101,10 +111,10 @@ export function noterNavigation() {
   remplace = false
   pile[place] = ici
   sens = comparer(avant, ici)
-  if (apresQuestions) {
-    const suite = apresQuestions
-    apresQuestions = ''
-    if (ici.startsWith('#/questions/')) remplacerPar(suite)
+  if (apresRetour) {
+    const { suite, remplacer } = apresRetour
+    apresRetour = undefined
+    if (remplacer) remplacerPar(suite)
     else aller(suite)
   }
 }
