@@ -2,7 +2,9 @@
 
 ## Où on en est
 
-**2.54.0 (proposée)** — Ma ville : retrait du mur et de son enseigne ; petit avion animé vers la gauche, avec une bannière Outils numériques dans le ciel. La carte conserve ses cadrages et ses places.
+**2.54.1** — Décors des portraits en plein air et photo de bienvenue régénérés sans le mur, avec les mêmes cadrages. Cache des portraits renouvelé.
+
+**2.54.0** — Ma ville : retrait du mur et de son enseigne ; petit avion animé vers la gauche, avec une bannière Outils numériques dans le ciel. La carte conserve ses cadrages et ses places.
 
 **2.53.0** — Hiérarchie visuelle du calendrier, du programme, des essayages et du profil. Navigation active et panneaux harmonisés.
 
