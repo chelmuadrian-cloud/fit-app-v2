@@ -1196,3 +1196,5 @@ textarea.code { display: block; resize: none; padding: 11px 14px; line-height: 1
   .magasin .vignette { max-width: 46px; }
   .magasin .pied { min-height: 64px; }
 }
+.credits-profil { display: grid; gap: 4px; padding: 5px 8px 12px; text-align: center; color: var(--doux); font-size: 13px; line-height: 1.5; }
+.credits-profil a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }

@@ -2,6 +2,8 @@
 
 ## Où on en est
 
+**2.51.0** — Portraits, essayages en boutique et informations de confidentialité accessibles depuis Mon profil.
+
 **2.50.0** — Fiche exercice simplifiée, panneaux pour les quantités, poids, options et supersets. Les exercices personnalisés se créent sans ressaisir la charge. Les réglages existants, les identifiants et le format de sauvegarde sont conservés.
 
 **2.49.0** — Historique commun et cinq dernières séances du planning. Le mois réunit les deux modes. Les heures excluent la musculation. Durées précises et activités nommées réutilisables depuis les données existantes.
