@@ -50,7 +50,9 @@ export function Nombre({ nom, unite, valeur, pas, min = 0, max, vide, rang, cour
   const valider = () => {
     if (texte === null) return
     const n = Number(texte.trim().replace(',', '.'))
-    if (texte.trim() === '' ? vide : false) changer(null)
+    // Consulter un champ puis le quitter ne doit pas enregistrer un nouveau choix.
+    if (texte === (valeur === null ? '' : texteNombre(valeur))) { setTexte(null); return }
+    if (texte.trim() === '' && vide) changer(null)
     // hors des bornes, c'est une faute de frappe : on garde la valeur d'avant
     else if (texte.trim() !== '' && Number.isFinite(n) && n >= min && n <= max) poser(n)
     setTexte(null)

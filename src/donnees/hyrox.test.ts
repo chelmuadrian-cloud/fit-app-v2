@@ -72,14 +72,16 @@ describe('programme Hyrox', () => {
     for (const a of ATELIERS) for (const id of a.sinon) expect(EXERCICES.some((e) => e.id === id)).toBe(true)
   })
 
-  it('propose la charge officielle la première fois, puis la dernière notée ; la distance reste celle du palier', () => {
+  it('conserve la charge officielle ou le choix explicite et la distance du palier après une séance allégée', () => {
     const s = seance(prog, 'Ateliers')
     expect(commencer(s, cat, [], 'x', T).poids).toBeNull()
     const push = { ...s, exercices: [s.exercices[1]] }
     expect(commencer(push, cat, [], 'x', T).poids).toBe(152)
     const faite: SeanceFaite = { id: 'a', seance: s.id, nom: 'Ateliers', debut: T, fin: T + 1, ressenti: null, exercices: [{ exercice: 'sled-push', nom: 'Sled push', unite: 'm', series: [{ poids: 120, nombre: 25, le: T }] }] }
     const e = commencer({ ...push, exercices: [{ ...push.exercices[0], min: 50, max: 50 }] }, cat, [faite], 'x', T)
-    expect([e.poids, e.nombre]).toEqual([120, 50])
+    expect([e.poids, e.nombre]).toEqual([152, 50])
+    const adapte = { ...push, exercices: [{ ...push.exercices[0], poids: { kg: 90, le: T - 1 } }] }
+    expect(commencer(adapte, cat, [faite], 'x', T + 1).poids).toBe(90)
     expect(conseiller(s.exercices[7], cat.get('wall-balls')!, [faite], T)).toBeNull()
     // enchaîné : aucun repos entre la course et l'atelier
     const c = commencer(seance(prog, 'Course et ateliers'), cat, [], 'x', T)

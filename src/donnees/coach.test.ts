@@ -91,6 +91,13 @@ describe('progression à confirmer', () => {
     const petit = [3, 6].map((j) => note(j, 'curl', 5, 2, [100, 100, 100]))
     expect(conseiller({ ...l, max: 100 }, cat.get('curl')!, petit, T, cat, profil)?.proposition).toBeUndefined()
   })
+  it('deux séances faciles à un autre poids ne déclenchent ni changement ni confirmation', () => {
+    const historique = [note(3, 'squat', 60), note(6, 'squat', 60)]
+    const avis = (kg: number) => proposer({ ...l, poids: { kg, le: T - 10 * J } }, cat.get('squat')!, { historique, profil }, T)
+    expect(avis(65)).toBeNull()
+    expect(avis(55)).toBeNull()
+    expect(avis(60)?.proposition).toEqual({ poids: 62.5 })
+  })
   it('mesure la pause de cet exercice, et respecte la reprise réglée à la main', () => {
     const historique = [note(15), note(3, 'curl'), note(8, 'curl')]
     expect(c('squat', ...historique)).toMatchObject({ poids: 60, proposition: { poids: 55 }, depart: true })

@@ -1,5 +1,9 @@
 import type { Ligne } from './programme'
 
+/** La fiche et la liste ne lisent que le programme. Une charge absente reste vide. */
+export const poidsProgramme = (l: Pick<Ligne, 'poids' | 'kg'>, charge: boolean) =>
+  charge ? l.poids?.kg ?? l.kg ?? null : null
+
 /** Une même limite pour la saisie, les propositions et les données persistées. */
 export const POIDS_MAX = 1000
 export const poidsValide = (n: unknown): n is number => typeof n === 'number' && n >= 0 && n <= POIDS_MAX

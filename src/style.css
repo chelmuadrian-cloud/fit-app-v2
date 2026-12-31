@@ -813,9 +813,9 @@ section { display: grid; gap: 10px; }
 .perso-exo .ligne .nom-ligne { flex: 1 0 auto; }
 .perso-exo .ligne em { text-align: right; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .un-exercice .corps > .conseil-exo.defile { flex: 1; min-height: 0; padding-inline: 4px; color: var(--doux); font-size: 14px; }
-.suggestion-exo { display: flex; gap: 8px; align-items: center; justify-content: space-between; min-height: 44px; padding: 4px 10px; border-radius: 12px; border: 1px solid var(--turquoise); background: var(--carte); font-size: 13px; text-align: left; color: var(--doux); }
-.suggestion-exo b { color: var(--turquoise); flex: none; max-width: 46%; text-align: right; }
-.suggestion-exo:active { filter: brightness(1.2); }
+.suggestion-exo { display: flex; flex: none; gap: 8px; align-items: center; justify-content: space-between; padding: 4px 4px 4px 10px; border-radius: 12px; background: var(--carte); font-size: 13px; color: var(--doux); }
+.suggestion-exo button { flex: none; min-height: 44px; max-width: 46%; padding: 4px 8px; border: 1px solid var(--turquoise); border-radius: 10px; background: var(--touche); color: var(--turquoise); font-weight: 700; }
+.suggestion-exo button:active { filter: brightness(1.2); }
 .fiche-exercice .corps:has(.suggestion-exo) > .perso-exo { flex: 0 1 auto; overflow-y: auto; min-height: 46px; }
 .conseil-exo p + p { margin-top: 6px; }
 .precision-exo { padding: 5px 10px; border-left: 3px solid var(--turquoise); color: var(--doux); font-size: 14px; }
@@ -837,6 +837,11 @@ section { display: grid; gap: 10px; }
   .fiche-exercice:has(.onglets) h2 { display: none; }
   .fiche-exercice .onglets button, .fiche-exercice .onglets .secondaire { min-height: 44px; padding-block: 2px; }
   .fiche-exercice .onglets .dessin { display: none; }
+}
+@media (max-height: 600px) {
+  .fiche-exercice .corps { padding-block: 4px; gap: 4px; }
+  .fiche-exercice .corps:has(.suggestion-exo) > .conseil-exo { display: none; }
+  .suggestion-exo { line-height: 1.2; }
 }
 @media (max-width: 370px) {
   .un-exercice .corps { padding-inline: 10px; }

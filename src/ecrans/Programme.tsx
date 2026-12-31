@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { tousLesProgrammes, type Donnees } from '../donnees/base'
-import { poidsPropose, repereDebutant } from '../donnees/coach'
+import { repereDebutant } from '../donnees/coach'
 import { catalogue, MUSCLES, type Catalogue, type Muscle, type Perso } from '../donnees/exercices'
 import { LIEUX, type Profil } from '../donnees/profil'
 import { bouger, changerSeance, creerProgramme, enchaine, enleverLigne, enleverSeance, lieuDe, LIMITES, minutes, musclesOublies, NOM_PROGRAMME, programmeVide, REGLAGES, texteLigne, texteRepos, toutRegler, type Reglage, type Programme as Prog, type Seance } from '../donnees/programme'
@@ -300,7 +300,6 @@ export function Lancer({ d, prog, cat, seance: s, cardio, fermer, demarrer, chan
 function UneSeance({ prog, cat, seance: s, changer, d, racine, ordre, ouvert }: Contexte & { seance: Seance; ordre: boolean; ouvert: AEnlever }) {
   const base = `${racine}/seance/${s.id}`
   const n = s.exercices.length
-  const t = Date.now()
   const visee = s.exercices.find((l) => l.id === ouvert?.id), nomVise = visee && cat.get(visee.exercice)!.nom
   const deplacer = (i: number, sens: 1 | -1) => changer(changerSeance(prog, s.id, (y) => ({ ...y, exercices: bouger(y.exercices, i, sens) })))
   return (
@@ -315,7 +314,7 @@ function UneSeance({ prog, cat, seance: s, changer, d, racine, ordre, ouvert }: 
           // un superset : une barre à gauche relie ses exercices, et son titre dit les tours et le repos
           const suit = enchaine(s.exercices, i), premier = !!l.groupe && s.exercices[i - 1]?.groupe !== l.groupe, lie = l.groupe ? `lie${suit ? ' suit' : ''}` : ''
           const tete = premier && `Superset · ${l.series} tour${l.series > 1 ? 's' : ''}${l.repos ? ` · repos ${texteRepos(l.repos)}` : ''}`
-          const texte = <><Dessin id={e.id} /><span className="deux-lignes"><b>{e.nom}{n > 5 && <Marque t={geneDe(e, d.genes)} court />}</b><small>{ordre && premier && <em className="superset">Superset · </em>}{texteLigne(l.groupe ? { ...l, repos: 0 } : l, e, poidsPropose(l, e, d, t, cat))}</small>{n <= 5 && <Marque t={geneDe(e, d.genes)} />}</span></>
+          const texte = <><Dessin id={e.id} /><span className="deux-lignes"><b>{e.nom}{n > 5 && <Marque t={geneDe(e, d.genes)} court />}</b><small>{ordre && premier && <em className="superset">Superset · </em>}{texteLigne(l.groupe ? { ...l, repos: 0 } : l, e)}</small>{n <= 5 && <Marque t={geneDe(e, d.genes)} />}</span></>
           if (ordre) {
             return (
               <li key={l.id} className={lie}>

@@ -1,8 +1,8 @@
 /** Réglages courants et panneaux adressables. Les changements sont enregistrés immédiatement. */
 import { useState, type ReactNode } from 'react'
 import { signaler } from '../coche'
-import { arrondi, chargesPossibles, maximumInitial, poidsSerie, POIDS_MAX } from '../donnees/charges'
-import { poidsPropose, proposer } from '../donnees/coach'
+import { arrondi, chargesPossibles, maximumInitial, poidsProgramme, poidsSerie, POIDS_MAX } from '../donnees/charges'
+import { proposer } from '../donnees/coach'
 import { estCree, MUSCLES, nomDOrigine, pasPoids, precisionsDe, unOuDeux, type Cree, type Exercice, type Perso } from '../donnees/exercices'
 import { geneDe } from '../donnees/genes'
 import { texteKg } from '../donnees/hyrox'
@@ -47,7 +47,7 @@ function PoidsDesSeries({ l, kg, mot, poser }: { l: Ligne; kg: number | null; mo
 
 export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, renommer, changerPerso, d, racine }: Contexte & { seance: Seance; ligne: Ligne }) {
   const e = cat.get(l.exercice)!, base = `${racine}/seance/${s.id}`, r = reglable(l, e)
-  const t = Date.now(), conseil = proposer(l, e, d, t, cat), kg = poidsPropose(l, e, d, t, cat, conseil), gene = geneDe(e, d.genes)
+  const conseil = proposer(l, e, d, Date.now(), cat), kg = poidsProgramme(l, e.charge), gene = geneDe(e, d.genes)
   const poser = (x: Partial<Ligne>) => changer(changerLigne(prog, s.id, l.id, x))
   const groupe = l.groupe ? s.exercices.filter((x) => x.groupe === l.groupe) : [l], lies = groupe.length > 1
   const valider = () => {
@@ -75,20 +75,24 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
     e.consigne,
   ].filter(Boolean)
 
+  const variable = !!l.ecarts?.slice(0, l.series).some((x) => x !== 0)
   const indication = kg !== null && !chargesPossibles(l, kg) ? 'Vérifie les poids par série.'
     : gene || l.kg || conseil?.depart ? aide[0]
+    : kg === null && conseil?.poids && !conseil.proposition ? `Dernière charge en séance · ${texteKilos(conseil.poids, l.deux)}`
     : d.profil?.niveau === 'debutant' && e.charge && kg === null ? 'Touche le tiret pour saisir ta charge de départ. Tu peux aussi la noter en séance.'
     : e.consigne || aide[0]
   const proposition = conseil?.proposition
-  const suggestion = proposition && <button type="button" className="suggestion-exo" onClick={() => {
-    poser('poids' in proposition ? { poids: { kg: proposition.poids, le: Date.now() } } : reglerReps(proposition.repetitions))
-  }}>
-    <span>{conseil.texte}</span>
-    <b>{'poids' in proposition ? `Essayer ${texteKilos(proposition.poids, l.deux)}` : lies ? '+1 rép. au dernier tour' : '+1 rép. en dernière série'}</b>
-  </button>
+  const suggestion = proposition && <div className="suggestion-exo">
+    <span>{conseil.texte}{'poids' in proposition && variable && ' Écarts conservés.'}</span>
+    <button type="button" onClick={() => {
+      poser('poids' in proposition ? { poids: { kg: proposition.poids, le: Date.now() } } : reglerReps(proposition.repetitions))
+    }}>
+      Programmer {'poids' in proposition ? texteKilos(proposition.poids, l.deux) :
+        `${proposition.repetitions.at(-1)} rép.${l.series === 1 ? '' : lies ? ' au dernier tour' : ' à la fin'}`}
+    </button>
+  </div>
   const transition = <Compteur nom={'Entre les exercices, en\u00a0Guidé'} classe="large" texte={texteRepos(l.entre ?? ENTRE.depart)} valeur={l.entre ?? ENTRE.depart} min={ENTRE.min} max={ENTRE.max} pas={ENTRE.pas} changer={(entre) => poser({ entre })} />
   const ici = `${racine}/ligne/${s.id}/${l.id}`, volet = page[4]
-  const variable = !!l.ecarts?.slice(0, l.series).some((x) => x !== 0)
   const parMain = e.charge && unOuDeux(e) && !l.kg
   const options = !!(r || parMain || lies || (e.perso && precisionsDe(e.muscles[0]).length))
   const resume = [

@@ -113,7 +113,7 @@ describe('mode Guidé', () => {
     const p = passerRepos(e, T + 50_000)
     expect([p.phase, p.finRepos]).toEqual(['repos', T + 55_000])
   })
-  it('reprend pour chaque série le temps conseillé, du dernier bip au résultat enregistré', () => {
+  it('garde les deux bornes programmées et leurs bips malgré les temps conseillés', () => {
     const l = { ...ligne('g', 'gainage', 2), min: 30, max: 45 }
     const h: SeanceFaite[] = [{ ...passee, exercices: [{ exercice: 'gainage', nom: 'Gainage', unite: 's', series: [35, 43].map((nombre) => ({ poids: null, nombre, le: 1100 })) }] }]
     const ouvrir = () => lancerGuide(commencer({ ...s, exercices: [l] }, cat, h, 'g', T, { mode: 'guide', tempo: 3 },
@@ -121,14 +121,16 @@ describe('mode Guidé', () => {
     let e = ouvrir()
     for (const n of [35, 43]) {
       const a = aFaireIci(e)
-      expect([a.min, a.max, e.nombre, bipsChrono(0, a.min, a.max).at(-1)!.dans]).toEqual([n, n, n, n])
-      expect(finPrevue(e)).toBe(e.chrono! + n * 1000)
+      expect(e.lignes[0].conseil?.nombres[a.k]).toBe(n)
+      expect([a.min, a.max, e.nombre]).toEqual([30, 45, 45])
+      expect(bipsChrono(0, a.min, a.max).slice(-2).map((b) => b.dans)).toEqual([30, 45])
+      expect(finPrevue(e)).toBe(e.chrono! + 45_000)
       e = seriefinie(e, h, finPrevue(e)!)
-      expect(e.lignes[0].faites.at(-1)!.nombre).toBe(n)
+      expect(e.lignes[0].faites.at(-1)!.nombre).toBe(45)
       e = reposFini(e, e.finRepos)
     }
     h[0].exercices[0].series[0].difficulte = 5
-    expect(ouvrir().nombre).toBe(35)
+    expect(ouvrir().nombre).toBe(45)
     l.min = l.max = 25
     expect(ouvrir().nombre).toBe(25)
   })
@@ -141,11 +143,11 @@ describe('mode Guidé', () => {
     expect(lancerGuide(suite, T).chrono).toBe(T + 8000)
   })
   it('attend aussi la confirmation d’une charge à revoir après un repos', () => {
-    const x = { ...s, exercices: [ligne('a', 'pompes', 1), ligne('b', 'developpe', 1)] }
+    const x = { ...s, exercices: [ligne('a', 'pompes', 1), { ...ligne('b', 'developpe', 1), poids: { kg: 40, le: 1 } }] }
     const e = commencer(x, cat, [], 'e', T, { mode: 'guide', tempo: 3 }, (l) =>
       l.id === 'b' ? { poids: 20, nombres: [12], texte: 'Départ', depart: true } : null)
     const repos = seriefinie(e, [], T + 1000), suite = reposFini(repos, repos.finRepos)
-    expect([suite.poids, suite.chrono, choisirPoids(suite)]).toEqual([20, null, true])
+    expect([suite.poids, suite.chrono, choisirPoids(suite)]).toEqual([40, null, true])
     expect(lancerGuide(suite, T).chrono).toBe(T + 8000)
   })
   it('attend le poids réel quand un écart donnerait une charge négative', () => {

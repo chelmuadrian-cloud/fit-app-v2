@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { CORPS } from '../corps'
-import { poidsPropose, proposer } from './coach'
+import { proposer } from './coach'
+import { poidsProgramme } from './charges'
 import { catalogue, EXERCICES, pasPoids, type Perso } from './exercices'
 import { aRedemander, changerGene, cleGene, concernes, encoreLa, geneDe, lireGenes, menager, nomGene, PLACES, REDEMANDER, texteTouche, ZONES, type Gene } from './genes'
 import { creerProgramme, equivalents, modeles, nouvelleLigne } from './programme'
@@ -140,9 +141,9 @@ describe('suspendre les hausses', () => {
     const z = d([faite('squat', 60, T - 3 * J)], [G('genou', true)])
     const c = proposer(x, ex('squat'), z, T + J, cat)!
     expect(c.texte).toContain('à éviter')
-    expect([c.poids, poidsPropose(x, ex('squat'), z, T + J, cat)]).toEqual([55, 55])
+    expect([c.poids, poidsProgramme(x, ex('squat').charge)]).toEqual([55, 55])
   })
-  it('jamais plus lourd qu’avant, jamais zéro, et l’écran montre ce que la séance proposera', () => {
+  it('jamais plus lourd qu’avant, jamais zéro, et une gêne ne fixe pas de charge dans le programme', () => {
     for (const p of PLACES) for (const e of EXERCICES) for (const h of [[], [faite(e.id, 2.5, T - 2 * J)], [faite(e.id, 40, T - 2 * J)], [faite(e.id, 40, T + J)]]) {
       const x = nouvelleLigne(e, profil), g = [{ ...p, evite: false, le: T }], t = T + 2 * J
       const sans = proposer(x, e, d(h, []), t, cat), avec = proposer(x, e, d(h, g), t, cat)
@@ -151,7 +152,8 @@ describe('suspendre les hausses', () => {
       if (avec?.poids != null) expect(avec.poids).toBeGreaterThanOrEqual(Math.min(pasPoids(e), 2.5))
       if (e.charge) {
         const s = commencer({ id: 's', nom: 'S', exercices: [x] }, cat, h, 'z', t, undefined, (y) => proposer(y, e, d(h, g), t, cat))
-        expect(poidsPropose(x, e, d(h, g), t, cat), `${e.id} ${cleGene(p)}`).toBe(s.poids)
+        expect(poidsProgramme(x, e.charge)).toBeNull()
+        expect(avec?.poids, `${e.id} ${cleGene(p)}`).toBe(s.poids)
       }
     }
   })

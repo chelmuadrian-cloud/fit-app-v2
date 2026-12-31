@@ -83,7 +83,8 @@ describe('pendant la séance', () => {
     e = corriger(e, { nombre: 6 }, d, 2)
     e = corriger(e, { poids: 15 }, d, 1)
     expect([e.poids, e.lignes[0].faites[0].baisses]).toEqual([20, [{ poids: 15, nombre: 12, le: T + 2 }, { poids: 13, nombre: 6, le: T + 3 }]])
-    expect(corriger(e, { poids: 22 }, d).poids).toBe(22)
+    const corrige = corriger(e, { poids: 22 }, d)
+    expect([corrige.lignes[0].faites[0].poids, corrige.poids]).toEqual([22, 20])
     expect(enleverBaisse(e, d, 1).lignes[0].faites[0].baisses).toEqual([{ poids: 13, nombre: 6, le: T + 3 }])
     expect(enleverBaisse(enleverBaisse(e, d, 1), d, 1).lignes[0].faites[0]).toEqual({ poids: 20, nombre: 12, le: T + 1 })
   })
@@ -199,7 +200,7 @@ describe('le programme', () => {
     for (const drop of [{ baisses: 3 }, 'x', { chaque: true }, null]) expect(lireProgramme(p(ligne('curl', { drop: drop as never })), cat)!.seances[0].exercices[0].drop).toBeUndefined()
   })
   it('se lit dans la liste', () => {
-    expect(normal(texteLigne(ligne('curl', { drop: D(1) }), cat.get('curl')!, 20))).toBe('2 × 12, 20 kg, drop set, repos 1 min 30')
+    expect(normal(texteLigne(ligne('curl', { drop: D(1) }), cat.get('curl')!))).toBe('2 × 12, 20 kg, drop set, repos 1 min 30')
     expect(texteLigne(ligne('pompes', { drop: D(1) }), cat.get('pompes')!)).not.toContain('drop')
   })
 })

@@ -6,13 +6,13 @@ import { conseilGene, geneDe } from './genes'
 import type { Profil } from './profil'
 import { LIMITES, nouvelId, type Ligne, type Seance } from './programme'
 import { suivis, type Suivi } from './progres'
-import { derniereFois, estCardio, foisPrecedentes, poidsChoisi, poidsInitial, poidsReference, texteCote, texteKilos, type Fois, type SeanceFaite, type Serie } from './seance'
+import { derniereFois, estCardio, foisPrecedentes, poidsInitial, poidsReference, texteCote, texteKilos, type Fois, type SeanceFaite, type Serie } from './seance'
 import { estSport } from './sport'
 
 const JOUR = 86_400_000
 export const PERIODE_BILAN = 56 * JOUR
 
-/** poids reste la charge effective. Seule une action dans la fiche applique la proposition. */
+/** Les repères du coach servent à expliquer son avis. La séance ne lit aucune de ces valeurs comme cible. */
 export type Conseil = {
   texte: string
   poids: number | null
@@ -22,7 +22,7 @@ export type Conseil = {
   proposition?: { poids: number } | { repetitions: number[] }
 }
 
-type Objectif = Pick<Ligne, 'series' | 'min' | 'max' | 'repetitions' | 'kg' | 'ecarts' | 'saut' | 'deux' | 'cote' | 'place'>
+type Objectif = Pick<Ligne, 'series' | 'min' | 'max' | 'repetitions' | 'poids' | 'kg' | 'ecarts' | 'saut' | 'deux' | 'cote' | 'place'>
 type Connu = Pick<Donnees, 'historique' | 'profil'> & Partial<Pick<Donnees, 'genes' | 'pesees'>>
 const objectifs = (l: Objectif, e: Exercice) => e.unite === 'rep' ? objectifsRep(l) : Array.from({ length: l.series }, () => l.min)
 
@@ -58,7 +58,8 @@ export function conseiller(l: Objectif, e: Exercice, h: SeanceFaite[], t: number
     return { poids: null, nombres, texte: `Vise ${nombres[0]} s${l.series > 1 ? ' pour la première série' : ''}.` }
   }
 
-  const poids = e.charge ? poidsReference(d, l) : null
+  // Un effort à une autre charge ne justifie pas une progression sur la charge programmée.
+  const poids = poidsInitial(l, e.charge, d)
   if (e.charge && !poids) return null
   const nombres = objectifsRep(l)
   const garder = (texte: string): Conseil => ({ poids, nombres, texte })
@@ -75,7 +76,13 @@ export function conseiller(l: Objectif, e: Exercice, h: SeanceFaite[], t: number
     return { ...avis, proposition: { poids: cible } }
   }
   if (pause >= PAUSE) return revoir(poids ? 'Reprise après une pause. Essaie plus léger.' : 'Reprends progressivement après cette pause.', pause >= REPRISE ? 0.2 : 0.1)
-  if (!comparable(d, l, poids)) return poids ? { ...garder('Vérifie les poids et les répétitions de chaque série.'), depart: true } : null
+  if (!comparable(d, l, poids)) {
+    if (!poids) return null
+    // Une séance faite à une autre charge ne suffit pas à imposer une confirmation en Guidé.
+    const dernier = poidsReference(d, l)
+    if (dernier !== null && comparable(d, l, dernier) && !difficile(d)) return null
+    return { ...garder('Vérifie le poids de chaque série.'), depart: true }
+  }
 
   const deux = avant && d.le - avant.le >= REPOS && d.le - avant.le < PAUSE && comparable(avant, l, poids)
   if (deux && poids && manqueNet(d, nombres) && manqueNet(avant, nombres)) return revoir('Deux séances nettement sous l’objectif. Essaie plus léger.', 0.1)
@@ -96,34 +103,31 @@ export function conseiller(l: Objectif, e: Exercice, h: SeanceFaite[], t: number
       repetitions[repetitions.length - 1]++
       return { ...garder(texte), proposition: { repetitions } }
     }
-    return { ...garder('Deux séances maîtrisées à la même charge.'), proposition: { poids: suivant } }
+    return { ...garder('Deux séances maîtrisées.'), proposition: { poids: suivant } }
   }
   const v = cat && profil ? VARIANTES[e.id]?.map((id) => cat.get(id)).find((x) => x && proposable(x, profil) && !technique(x, profil) && !geneDe(x, genes)) : undefined
   return v ? { ...garder(`Tu peux essayer ${v.nom}.`), variante: v.id } : garder('Tu peux ajuster la cible dans Programme.')
 }
 
 /** Pas d’estimation à partir du poids du corps. La charge choisie et les gênes ont priorité. */
-export function proposer(l: Objectif & Pick<Ligne, 'poids'>, e: Exercice, d: Connu, t: number, cat?: Catalogue): Conseil | null {
+export function proposer(l: Objectif, e: Exercice, d: Connu, t: number, cat?: Catalogue): Conseil | null {
   const avant = derniereFois(e.id, d.historique, l.place)
   const gene = geneDe(e, d.genes)
-  if (gene) return { poids: e.charge ? poidsInitial(l, avant) : null, nombres: objectifs(l, e), texte: conseilGene(gene), depart: true }
-  const choix = e.charge ? poidsChoisi(l, avant) : null
-  if (choix !== null) {
+  if (gene) return { poids: poidsInitial(l, e.charge, avant), nombres: objectifs(l, e), texte: conseilGene(gene), depart: true }
+  // La date sert seulement à ne pas reproposer un changement déjà accepté.
+  if (e.charge && l.poids && (!avant || l.poids.le >= avant.le)) {
+    const choix = l.poids.kg
     const dernier = avant && poidsReference(avant, l)
     return { poids: choix, nombres: objectifs(l, e), texte: `Tu as choisi ${texteKilos(choix, l.deux)}.${dernier ? ` Dernière fois\u00a0: ${texteKilos(dernier, avant?.deux)}.` : ''}` }
   }
   return conseiller(l, e, d.historique, t, cat, d.profil, d.genes)
 }
 
-/** Le poids affiché dans le programme : exactement celui de la première série de la prochaine séance. */
-export const poidsPropose = (l: Ligne, e: Exercice, d: Connu, t: number, cat?: Catalogue, conseil = e.charge ? proposer(l, e, d, t, cat) : null): number | null =>
-  e.charge ? poidsInitial(l, derniereFois(e.id, d.historique, l.place), conseil) : null
-
-/** Un exercice qui revient dans la même séance : il part du poids de l'autre, avec les mêmes haltères et le même côté, puis chacun suit son chemin. autres : les exercices déjà dans la séance. */
-export function revenant(e: Exercice, autres: Ligne[], d: Connu, t: number, cat?: Catalogue): Partial<Ligne> {
+/** Un exercice ajouté une seconde fois reprend les réglages explicites de l’autre, jamais son historique. */
+export function revenant(e: Exercice, autres: Ligne[], t: number): Partial<Ligne> {
   const l = autres.find((x) => x.exercice === e.id && !x.place)
   if (!l) return {}
-  const kg = l.kg ? null : poidsPropose(l, e, d, t, cat)
+  const kg = e.charge && !l.kg && l.poids?.kg
   return { place: nouvelId(), ...(l.deux && { deux: true as const }), ...(l.cote && { cote: l.cote }), ...(kg && { poids: { kg, le: t } }) }
 }
 

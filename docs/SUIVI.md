@@ -2,6 +2,15 @@
 
 ## Où on en est
 
+**2.64.0 sur la branche locale `essai`, à partir de 2.63.0** — Le coach reste intégré. **Aucune valeur programmée ne change sans une action explicite de l’utilisateur.** Les résultats et les conseils sont distincts des objectifs. Dans la fiche, seul le bouton « Programmer » applique une suggestion. Les réglages manuels restent disponibles. Aucun changement du format 27, des migrations ou des programmes enregistrés.
+
+- En Libre et en Guidé, la charge choisie reste prioritaire, y compris pour calculer l’échauffement. Sans choix personnel, la charge officielle d’un atelier Hyrox reste prévue. Sans aucune charge définie, la fiche reste vide et la dernière charge comparable peut préremplir la séance uniquement.
+- Les répétitions par série et les plages de durée ou de distance restent celles du programme. En Guidé, le chrono signale les deux bornes de la durée et se termine à la borne haute.
+- Pour vérifier, programmer 3 × 12 à 40 kg et noter 3 × 10 à 35 kg. L’historique indique 35 kg et 10 répétitions. La séance suivante commence à 40 kg et 12 répétitions. Consulter un conseil sans utiliser « Programmer » ne change rien.
+- Les deux fonctions IA en bêta, création et analyse, restent pour une étape ultérieure. Aucune publication dans cette étape.
+
+**2.63.0** — Favoris, exercices écartés, recherche par muscle et matériel, repères pour débuter. La 2.62.0 avait introduit les propositions de progression à confirmer.
+
 **2.57.0 en essai** — « Ma ville » reprend la lumière du soir à Fribourg. Les décors du plateau, du parc et de la vieille ville sont assemblés avant publication. Les appareils, les amis et l’avion restent indépendants. Sur la version d’essai, le lien #/salle/amis ouvre la carte sans compte, même avant la création du profil.
 
 **2.56.0** — Historique par 30 séances, calculs partagés pour le coach, les trophées et les points. Limite commune pour les charges, correction locale des anciennes valeurs hors limite, transitions des supersets incluses en mode guidé. Chargement 3D progressif et réutilisation des ressources inchangées. Sur le serveur, le plafond des comptes s’applique à l’inscription et laisse deux membres se lier.
@@ -143,8 +152,8 @@ Retours du 28 décembre 2026, 18 h 12 (version 2.9.0) :
 
 Étape E (règles validées le 28 décembre 2026, 18 h 48 ; format 13) : tout est facultatif, dans la page d'un exercice (« Options » jusqu'à la version 2.44). Sans y toucher, rien ne change.
 - Échauffement : 0 à 3 séries avant un exercice qui se charge. 50 % × 8, 75 % × 4, 90 % × 2 du poids de la première vraie série, arrondi vers le bas, jamais sous la barre vide (20 kg). Repos d'une minute au plus. « Passer l'échauffement » mène aux vraies séries. Gardé à part des séries (`echauffement` dans l'exercice fait) : aucun calcul ne peut le compter. Un exercice où seul l'échauffement est fait n'est pas gardé.
-- Un poids par série : gardé en écarts avec la première (`ecarts`), pour que la progression, une gêne ou une reprise déplacent toutes les séries ensemble. Pendant la séance, changer un poids décale les séries suivantes d'autant.
-- Saut de poids : +1, 2, 2,5 ou 5 kg quand on progresse. Les boutons − et + restent à 1 kg.
+- Les poids des séries sont gardés en écarts avec la première (`ecarts`). Depuis la 2.64.0, modifier la charge de départ dans la fiche décale les charges ensemble. Corriger un résultat en séance laisse intactes les charges programmées des séries suivantes.
+- Le palier de 1, 2, 2,5 ou 5 kg sert aux suggestions du coach.
 - Par jambe, par bras ou par côté : le mot vient du muscle. On note par côté, le volume et le total prennent les deux. En Guidé, une série fait les deux côtés (24 répétitions pour « 12 par bras »), et l'écran compte le tout.
 - RIR abandonné : cinq étoiles à chaque série veut dire « très dur », et le poids ne monte pas la fois suivante.
 - L'écran de repos dit le poids de la série qui vient.

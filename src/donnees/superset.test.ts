@@ -141,7 +141,7 @@ describe('deux haltères', () => {
   })
   it('se voit partout, et passe du programme à la séance gardée', () => {
     const l = ligne('b', 'curl', { deux: true, poids: { kg: 15, le: 1 } })
-    expect(normal(texteLigne(l, cat.get('curl')!, 15))).toContain('2 × 15 kg')
+    expect(normal(texteLigne(l, cat.get('curl')!))).toContain('2 × 15 kg')
     expect(normal(texteSeries(faite().exercices[0].series, 'rep', true))).toBe('2 × 15 kg × 10')
     expect(normal(proposer(l, cat.get('curl')!, { historique: [], pesees: [], profil: null }, T)!.texte)).toBe('Tu as choisi 2 × 15 kg.')
     const f = terminer(seriefinie(commencer(prog([l]).seances[0], cat, [], 'x', T), [], T + 1), T + 2)!

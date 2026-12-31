@@ -7,15 +7,15 @@ import { leVrai } from './pret'
 import { enDouceur, type Profil } from './profil'
 import { aCharge, lireHyrox, texteKg, type Hyrox } from './ateliers'
 import { ENTRE, texteCote, type Cote, type Preferences } from './seance'
-import { chargesPossibles, POIDS_MAX, poidsSerie } from './charges'
+import { chargesPossibles, POIDS_MAX, poidsProgramme, poidsSerie } from './charges'
 import { lireDates, lireExceptions, lirePlan, proposerJours, type Case, type Exception, type UneFois } from './semaine'
 
 /**
- * kg : la charge officielle d'un atelier Hyrox. Proposée la première fois, puis c'est le dernier poids noté qui compte.
- * poids : celui que la personne a choisi, et quand. Il l'emporte tant que l'exercice n'a pas été refait depuis.
+ * kg : la charge officielle d'un atelier Hyrox.
+ * poids : celui que la personne a choisi, et quand. Ce choix reste prioritaire jusqu’à sa modification.
  * Tout ce qui suit est facultatif, et absent tant que la personne n'y touche pas :
  * repetitions : objectifs distincts par série. Sans cette liste, le maximum historique sert de cible.
- * ecarts : « un poids par série », en kg par rapport à la première. Ainsi la progression, une gêne ou une reprise déplacent toutes les séries ensemble.
+ * ecarts : « un poids par série », en kg par rapport à la première. Modifier la base dans la fiche décale toutes les séries.
  * echauffement : nombre de séries légères avant, de 1 à 3. saut : palier disponible pour une proposition de charge.
  * cote : les répétitions se comptent par jambe, par bras ou par côté.
  * deux : le poids est celui d'un haltère, et on en prend deux (2 × 15 kg).
@@ -375,5 +375,8 @@ const texteSeriesPrevues = (l: Ligne, e: Exercice) => {
   const quantite = e.unite === 'rep' ? String(l.max) : texteQuantite(l.min, l.max, e.unite)
   return l.series > 1 ? `${l.series}\u00a0×\u00a0${quantite}` : quantite + (e.unite === 'rep' ? '\u00a0répétitions' : '')
 }
-/** kg : le poids que la séance proposera. */
-export const texteLigne = (l: Ligne, e: Exercice, kg: number | null = null) => `${texteSeriesPrevues(l, e)}${l.cote ? ` ${texteCote(l.cote)}` : ''}${l.kg && (kg === null || kg === l.kg) ? ` à ${texteKg(l.exercice, l.kg)}` : kg ? `, ${texteCharge(l, kg)}` : ''}${l.drop && reglable(l, e)?.charge ? ', drop set' : ''}${l.repos ? `, repos\u00a0${texteRepos(l.repos)}` : ''}`
+export function texteLigne(l: Ligne, e: Exercice) {
+  const kg = poidsProgramme(l, e.charge)
+  const charge = kg === null ? '' : kg === l.kg ? ` à ${texteKg(l.exercice, kg)}` : `, ${texteCharge(l, kg)}`
+  return `${texteSeriesPrevues(l, e)}${l.cote ? ` ${texteCote(l.cote)}` : ''}${charge}${l.drop && reglable(l, e)?.charge ? ', drop set' : ''}${l.repos ? `, repos\u00a0${texteRepos(l.repos)}` : ''}`
+}

@@ -57,11 +57,11 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; avec?:
       : ([['Vise ce muscle', 'vise'], ['L’aide', 'aide']] as const).map(([t, q]) => [t, tous.filter((e) => travaille(e, muscle, partie ?? undefined) === q)])
   const liste = groupes.flatMap(([, l]) => l)
 
-  const neuve = (e: Exercice): Ligne => ({ ...nouvelleLigne(e, profil), ...revenant(e, s?.exercices.filter((l) => l !== ligne) ?? [], d, Date.now(), cat) })
+  const neuve = (e: Exercice): Ligne => ({ ...nouvelleLigne(e, profil), ...revenant(e, s?.exercices.filter((l) => l !== ligne) ?? [], Date.now()) })
   const prendre = (e: Exercice) => {
     // même genre d'exercice : on garde les réglages choisis
     const garde = ancien!.unite === e.unite && ancien!.gros === e.gros && !ancien!.fixe && !e.fixe && ancien!.charge === e.charge
-    changer(remplacerLigne(prog, s!.id, ligne!.id, { ...(garde ? { exercice: e.id, ...(ligne!.echauffement && { echauffement: ligne!.echauffement }), ...revenant(e, ailleurs, d, Date.now(), cat) } : { ...neuve(e), id: ligne!.id }) }), `${ancien!.nom} remplacé.`)
+    changer(remplacerLigne(prog, s!.id, ligne!.id, { ...(garde ? { exercice: e.id, ...(ligne!.echauffement && { echauffement: ligne!.echauffement }), ...revenant(e, ailleurs, Date.now()) } : { ...neuve(e), id: ligne!.id }) }), `${ancien!.nom} remplacé.`)
     retour(base)
   }
   const garder = () => {

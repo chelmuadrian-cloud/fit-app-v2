@@ -1,4 +1,4 @@
-import { arrondi as rond, poidsSerie, poidsValide } from './charges'
+import { arrondi as rond, poidsProgramme, poidsSerie, poidsValide } from './charges'
 export { ecart } from './charges'
 import type { Conseil } from './coach'
 import { objectifRep } from './repetitions'
@@ -140,19 +140,25 @@ export const foisPrecedentes = (id: string, h: SeanceFaite[], place?: string): r
 export const poidsReference = (f: Derniere, l: Pick<Ligne, 'ecarts'>) =>
   l.ecarts ? f.series[0].poids : f.series.reduce<number | null>((kg, s) => s.poids ?? kg, null)
 
-export const poidsChoisi = (l: Pick<Ligne, 'poids'>, avant: Derniere | null) =>
-  l.poids && l.poids.le > (avant?.le ?? 0) ? l.poids.kg : null
-
-/** Même valeur dans le programme, à l’échauffement et au début de la séance. */
-export function poidsInitial(l: Pick<Ligne, 'poids' | 'kg' | 'ecarts'>, avant: Derniere | null, conseil?: Conseil | null) {
-  return poidsChoisi(l, avant) ?? conseil?.poids ?? (avant && poidsReference(avant, l)) ?? l.kg ?? l.poids?.kg ?? null
+/** En séance seulement, sans charge programmée, reprendre la dernière valeur comparable. */
+export function poidsInitial(l: Pick<Ligne, 'poids' | 'kg' | 'ecarts' | 'cote' | 'deux'>, charge: boolean, avant: Derniere | null) {
+  const kg = poidsProgramme(l, charge)
+  if (kg !== null || !charge || !avant || !!avant.deux !== !!l.deux || avant.cote !== l.cote) return kg
+  return poidsReference(avant, l)
 }
 
-const decale = (l: Pick<Ligne, 'ecarts'>, k: number, poids: number | null) => poidsSerie(l, k + 1, poids, k)
-/** L'écart sur le poids réellement noté dépasse la limite. Attendre une saisie, même en mode guidé. */
+/** Une correction de résultat ne décale pas les charges programmées des autres séries. */
+function poidsApres(l: LigneEnCours, k: number, poids: number | null) {
+  if (!l.charge) return null
+  const kg = poidsProgramme(l, l.charge)
+  return kg === null ? poidsSerie(l, k + 1, poids, k) : poidsSerie(l, k + 1, kg)
+}
+/** Un écart dépasse la limite. Attendre une saisie, même en mode guidé. */
 export function chargeARevoir(e: EnCours): boolean {
   const l = e.lignes[e.i], derniere = l.faites.at(-1)
-  return e.poids === null && !e.baisse && !!derniere && derniere.poids !== null && decale(l, l.faites.length - 1, derniere.poids) === null
+  if (e.poids !== null || e.baisse || !l.charge || !derniere) return false
+  if (derniere.poids === null && poidsProgramme(l, l.charge) === null) return false
+  return poidsApres(l, l.faites.length - 1, derniere.poids) === null
 }
 
 /** Le même contrôle avant une série guidée, avec ou sans repos avant elle. */
@@ -174,9 +180,7 @@ const enChauffe = (l: LigneEnCours) => !!l.chauffe && l.faites.length === 0 && l
 export function aFaire(l: LigneEnCours): { chauffe: boolean; k: number; n: number; min: number; max: number } {
   if (!enChauffe(l)) {
     const k = l.faites.length
-    const temps = l.unite === 's' && l.conseil?.nombres
-    const secondes = temps ? temps[Math.min(k, temps.length - 1)] : undefined
-    const q = l.unite === 'rep' ? objectifRep(l, k) : secondes === undefined ? undefined : Math.max(l.min, Math.min(l.max, secondes))
+    const q = l.unite === 'rep' ? objectifRep(l, k) : undefined
     return { chauffe: false, k, n: l.series, min: q ?? l.min, max: q ?? l.max }
   }
   const k = l.chauffe!.faites.length, c = l.chauffe!.prevues[k]
@@ -186,23 +190,19 @@ export function aFaire(l: LigneEnCours): { chauffe: boolean; k: number; n: numbe
 function preremplir({ baisse: _, ...e }: EnCours, faites: SeanceFaite[]): EnCours {
   const l = e.lignes[e.i]
   if (enChauffe(l)) return { ...e, ...l.chauffe!.prevues[l.chauffe!.faites.length] }
-  const avant = derniereFois(l.exercice, faites, l.place)
   const { k, min, max } = aFaire(l)
-  const memeSerie = avant?.series[Math.min(k, avant.series.length - 1)]
   const juste = l.faites[k - 1]
   return {
     ...e,
-    // le poids de la série d'avant l'emporte : c'est celui qui est sur la barre
-    poids: l.charge ? (juste ? decale(l, k - 1, juste.poids) : poidsInitial(l, avant, l.conseil)) : null,
-    // Une cible précise a la priorité sur la dernière valeur notée.
-    nombre: min === max || (l.unite === 's' && automatique(e)) ? max : memeSerie?.nombre ?? juste?.nombre ?? min,
+    poids: juste ? poidsApres(l, k - 1, juste.poids) : poidsInitial(l, l.charge, derniereFois(l.exercice, faites, l.place)),
+    nombre: l.unite === 's' && automatique(e) ? max : min,
   }
 }
 
 /** Prépare l'échauffement d'un exercice, d'après le poids que sa première série proposera. */
 function echauffer(l: LigneEnCours, x: Exercice, faites: SeanceFaite[]): LigneEnCours {
   if (!l.echauffement || !x.charge || x.unite !== 'rep' || l.kg) return l
-  const kg = poidsInitial(l, derniereFois(l.exercice, faites, l.place), l.conseil)
+  const kg = poidsInitial(l, l.charge, derniereFois(l.exercice, faites, l.place))
   return { ...l, chauffe: { prevues: chauffes(l.echauffement, kg, x), faites: [] } }
 }
 
@@ -391,8 +391,10 @@ export const corriger = (e: EnCours, x: Correction, d: { i: number; k: number } 
   const r = maj(e, d.i, { faites: e.lignes[d.i].faites.map((s, k) => (k === d.k ? corrigee(s, x, b) : s)) })
   // une baisse ne change rien à la série suivante
   if (b) return r
-  // la série suivante du même exercice reprend le poids corrigé
-  return x.poids !== undefined && r.phase !== 'bilan' && r.i === d.i ? { ...r, poids: decale(r.lignes[d.i], d.k, x.poids) } : r
+  // Sans charge programmée, la correction peut aussi servir à la série suivante.
+  const l = r.lignes[d.i]
+  return x.poids !== undefined && r.phase !== 'bilan' && r.i === d.i && poidsProgramme(l, l.charge) === null
+    ? { ...r, poids: poidsApres(l, d.k, x.poids) } : r
 }
 
 /** La remarque sur l'exercice qu'on vient de faire. */
