@@ -206,7 +206,7 @@ export function Feuille({ titre, fermer, bouton = 'OK', pied, renommer, origine,
 }
 
 /** Deux ou trois vues d'un même écran. */
-export function Segments<T extends string>({ nom, choix, valeur, choisir }: { nom: string; choix: readonly (readonly [T, string])[]; valeur: T; choisir: (x: T) => void }) {
+export function Segments<T extends string | number>({ nom, choix, valeur, choisir }: { nom: string; choix: readonly (readonly [T, string])[]; valeur: T; choisir: (x: T) => void }) {
   return (
     <div className="segments" role="group" aria-label={nom}>
       {choix.map(([k, t]) => <button type="button" key={k} aria-pressed={k === valeur} onClick={() => choisir(k)}>{t}</button>)}

@@ -4,23 +4,26 @@ import { catalogueIA, correctionIA, lieuIA, lireReponseIA, nomIA, promptIA } fro
 import type { Catalogue } from '../donnees/exercices'
 import { NIVEAUX, OBJECTIFS, type Profil } from '../donnees/profil'
 import { changerLigne, LIMITES, minutes, texteLigne, texteRepos, type Programme } from '../donnees/programme'
-import { aller } from '../navigation'
+import { aller, retour } from '../navigation'
 import { Compteur, Ecran, Icone, Nom } from './Cadre'
 import { CopierIA } from './CopierIA'
 import { Dessin } from './Dessin'
 import { Nombre } from './Nombre'
+import { ParametresIA } from './ParametresIA'
 
 const RACINE = 'programme/nouveau/ia'
+const PROMPT = `${RACINE}/prompt`
 type Props = {
   d: Donnees
   profil: Profil
   cat: Catalogue
   nomVoulu: string
-  apercu: boolean
+  etape?: string
+  enregistrerProfil: (p: Profil) => Promise<void>
   importer: (p: Programme) => Promise<void>
 }
 
-export function CreationIA({ d, profil, cat, nomVoulu, apercu, importer }: Props) {
+export function CreationIA({ d, profil, cat, nomVoulu, etape, enregistrerProfil, importer }: Props) {
   const [info, montrerInfo] = useState(false)
   const [texte, ecrire] = useState('')
   const [erreur, signaler] = useState('')
@@ -54,7 +57,15 @@ export function CreationIA({ d, profil, cat, nomVoulu, apercu, importer }: Props
     <p>Tu as atteint la limite de {LIMITES.programmes} programmes.</p>
   </Ecran>
 
-  if (apercu && projet) {
+  if (etape !== 'prompt' && etape !== 'apercu') return <ParametresIA profil={profil} reponse={!!texte.trim()} valider={async (p, modifie) => {
+    if (modifie) {
+      await enregistrerProfil(p)
+      changerTexte('')
+    }
+    if (location.hash === '#/' + RACINE) aller(PROMPT)
+  }} />
+
+  if (etape === 'apercu' && projet) {
     const nom = projet.nom.trim()
     const souci = !nomIA(nom) ? 'Donne un nom au programme.' : existe(nom) ? 'Ce nom existe déjà. Choisis un autre nom.' : ''
     const creer = async () => {
@@ -63,7 +74,7 @@ export function CreationIA({ d, profil, cat, nomVoulu, apercu, importer }: Props
       try { await importer({ ...projet, nom }) }
       catch { attendre(false); afficherEchec(true) }
     }
-    return <Ecran key="apercu" fixe titre="Aperçu" retour={RACINE} classe="outil-ia" action={<small className="ia-beta">Bêta</small>}
+    return <Ecran key="apercu" fixe titre="Aperçu" retour={PROMPT} classe="outil-ia" action={<small className="ia-beta">Bêta</small>}
       pied={<>
         {!enregistrement && (souci || echec) && <p className="erreur" role="alert">{souci || 'Création impossible. Réessaie.'}</p>}
         <button className="principal" disabled={enregistrement || !!souci} onClick={creer}>{enregistrement ? 'Création…' : 'Créer ce programme'}</button>
@@ -100,25 +111,28 @@ export function CreationIA({ d, profil, cat, nomVoulu, apercu, importer }: Props
     </Ecran>
   }
 
-  const changerTexte = (valeur: string) => {
+  function changerTexte(valeur: string) {
     ecrire(valeur)
     signaler('')
     modifier(null)
     afficherEchec(false)
   }
-  return <Ecran key="preparer" fixe titre="Créer avec une IA" retour="programme" classe="outil-ia"
+  return <Ecran key="preparer" fixe titre="Créer avec une IA" retour={RACINE} classe="outil-ia"
     action={<button className="ia-info" aria-label="À propos de la bêta" aria-expanded={info} onClick={() => montrerInfo(!info)}><span className="ia-beta">Bêta</span><Icone n="info" /></button>}
     pied={choix.size > 0 && <button className="principal" disabled={!texte.trim() || !!erreur} onClick={verifier}>Voir le programme<Icone n="droite" /></button>}>
     <div className="ia-flux defile">
-      {info && <p className="precision-exo">Fonction en test. Les réponses varient selon l’IA. Vérifie les exercices et les quantités avant de créer ton programme. Fit App ne transmet rien automatiquement.</p>}
+      {info && <p className="precision-exo">Fit App ne transmet rien automatiquement. Si l’IA affiche une erreur avant de répondre, colle le prompt dans une nouvelle conversation. Vérifie le résultat avant de créer ton programme.</p>}
       {!choix.size ? <p>Il ne reste aucun exercice compatible. Vérifie ton matériel et les exercices écartés dans ton profil.</p> : <>
         <section className="carte">
           <h2><span>1</span>Demande ton programme</h2>
-          <div className="ia-profil">
-            <b>{OBJECTIFS[profil.objectif].nom} · {profil.jours} séances de {profil.duree} min</b>
-            <small>{NIVEAUX[profil.niveau].nom} · {lieuIA(profil)}</small>
-          </div>
-          <p>Colle le prompt dans l’IA de ton choix. Il contient ces réglages et {choix.size === 1 ? 'un exercice compatible' : `${choix.size} exercices compatibles`}{[...choix.values()].some((e) => e.preference === 'favori') && ', avec tes favoris indiqués'}.</p>
+          <button className="ia-modifier" aria-label="Modifier les réglages" onClick={() => retour(RACINE)}>
+            <span className="ia-profil">
+              <b>{OBJECTIFS[profil.objectif].nom} · {profil.jours} séances de {profil.duree} min</b>
+              <small>{NIVEAUX[profil.niveau].nom} · {lieuIA(profil)}</small>
+            </span>
+            <Icone n="crayon" />
+          </button>
+          <p>Colle le prompt dans l’IA de ton choix. Il contient {choix.size === 1 ? 'un exercice compatible' : `${choix.size} exercices compatibles`}.</p>
           <CopierIA texte={promptIA(profil, choix, d.preferences)} />
         </section>
         <section className="carte">
@@ -127,7 +141,7 @@ export function CreationIA({ d, profil, cat, nomVoulu, apercu, importer }: Props
             {texte && <button type="button" className="texte-lien" onClick={() => { changerTexte(''); zone.current?.focus() }}>Effacer</button>}
           </div>
           <textarea ref={zone} aria-label="Réponse de l’IA" rows={4} spellCheck={false} autoCapitalize="off" autoComplete="off" autoCorrect="off"
-            placeholder="Colle ici le bloc JSON complet fourni par l’IA." value={texte} onChange={(x) => changerTexte(x.target.value)} />
+            placeholder="Colle ici le bloc complet fourni par l’IA." value={texte} onChange={(x) => changerTexte(x.target.value)} />
           {erreur && <div className="ia-erreur" ref={probleme}>
             <p role="alert" className="erreur">{erreur}</p>
             <p>Envoie cette demande à la même IA, puis remplace la réponse ci-dessus.</p>

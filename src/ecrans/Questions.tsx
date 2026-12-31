@@ -16,13 +16,23 @@ const TITRES = ['Ton but', 'Ton niveau', 'Ton lieu', 'Jours par semaine', 'Duré
 export const complete = (n: number, b: Brouillon): boolean =>
   [b.objectif, b.niveau, b.lieu, b.jours, b.duree, b.personnage][n - 1] !== undefined
 
+export function Materiel({ materiel, changer }: { materiel: Profil['materiel']; changer: (m: Profil['materiel']) => void }) {
+  const basculer = (m: Profil['materiel'][number]) => changer(materiel.includes(m) ? materiel.filter((x) => x !== m) : [...materiel, m])
+  const cases = (l: readonly Profil['materiel'][number][]) => <div className="cases">{l.map((m) => <Choix key={m} multiple actif={materiel.includes(m)} onClick={() => basculer(m)}>{MATERIEL[m]}</Choix>)}</div>
+  return (
+    <div className="materiel defile">
+      <h3>Mes machines</h3>
+      {cases(MACHINES)}
+      <h3>Mon matériel</h3>
+      {cases(cles(MATERIEL).filter((m) => !MACHINES.includes(m)))}
+    </div>
+  )
+}
+
 /** Les réponses possibles à une question. choisir reçoit ce qui change. */
 function Reponses({ n, b, choisir }: { n: number; b: Brouillon; choisir: (x: Brouillon) => void }) {
   const liste = <T extends Record<string, { nom: string; aide: string }>>(de: T, valeur: keyof T | undefined, poser: (x: keyof T) => void) =>
     cles(de).map((k) => <Choix key={String(k)} actif={valeur === k} onClick={() => poser(k)}><b>{de[k].nom}</b><span>{de[k].aide}</span></Choix>)
-  const materiel = b.materiel ?? []
-  const basculer = (m: Profil['materiel'][number]) => choisir({ materiel: materiel.includes(m) ? materiel.filter((x) => x !== m) : [...materiel, m] })
-  const cases = (l: readonly Profil['materiel'][number][]) => <div className="cases">{l.map((m) => <Choix key={m} multiple actif={materiel.includes(m)} onClick={() => basculer(m)}>{MATERIEL[m]}</Choix>)}</div>
   return (
     <>
       <div role="radiogroup" aria-label={TITRES[n - 1]} className={n === 4 || n === 5 ? 'grille' : n === 6 ? 'personnages' : 'pile'}>
@@ -38,14 +48,7 @@ function Reponses({ n, b, choisir }: { n: number; b: Brouillon; choisir: (x: Bro
           </Choix>
         ))}
       </div>
-      {n === 3 && b.lieu === 'maison' && (
-        <div className="materiel defile">
-          <h3>Mes machines</h3>
-          {cases(MACHINES)}
-          <h3>Mon matériel</h3>
-          {cases(cles(MATERIEL).filter((m) => !MACHINES.includes(m)))}
-        </div>
-      )}
+      {n === 3 && b.lieu === 'maison' && <Materiel materiel={b.materiel ?? []} changer={(materiel) => choisir({ materiel })} />}
     </>
   )
 }

@@ -2,6 +2,12 @@
 
 ## Où on en est
 
+**2.67.0 sur `essai` uniquement** — « Créer avec une IA » s’ouvre sur les réglages préremplis du profil. « Valider et voir le prompt » enregistre les changements de but, niveau, lieu, matériel, fréquence et durée dans le profil. Quitter cet écran avant validation conserve les valeurs précédentes. Le crayon permet de revoir les réglages depuis le prompt.
+
+- Le prompt regroupe les identifiants par unité. L’IA renvoie un bloc de texte avec une ligne `PROGRAMME nom`, puis une ligne `SEANCE nom` par séance et une ligne `identifiant séries quantité repos` par exercice. La quantité suit l’unité du catalogue et le repos est en secondes. Les anciennes réponses JSON `fit-programme-1` restent acceptées, avec les mêmes contrôles.
+- La validation du profil ne crée et ne modifie aucun programme. Seul « Créer ce programme » dans l’aperçu ajoute un nouveau programme. Aucun changement au format 27 ni aux migrations.
+- Pour vérifier, changer le matériel à la maison et le nombre de jours, valider puis contrôler le profil. Modifier le but dans « Mon entraînement » et rouvrir la création. Essayer une réponse en texte puis une ancienne réponse JSON. Une erreur dans le service d’IA avant toute réponse reste indépendante de l’import dans Fit App.
+
 **2.66.0 sur `essai` uniquement** — « Progrès → Analyser mes progrès » en bêta (`#/progres/ia`). Dans « Mon profil → Mon entraînement », âge, taille, poids et gênes sont directement accessibles.
 
 - Le prompt d’analyse se consulte et se copie à tout moment. Il reprend le profil sportif, les objectifs actuels et au maximum les 12 dernières séances du programme actif avec des résultats comparables. Les exercices écartés ou concernés par une gêne sont filtrés localement. Les noms personnalisés, les notes, les mesures corporelles et les dates exactes restent dans l’app.

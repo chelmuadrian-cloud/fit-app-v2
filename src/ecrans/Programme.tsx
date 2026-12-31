@@ -30,6 +30,7 @@ export type Props = {
   changer: (p: Prog, annulable?: string) => void
   ajouter: (p: Prog) => void
   importerIA: (p: Prog) => Promise<void>
+  validerProfilIA: (profil: Profil) => Promise<void>
   utiliser: (id: string) => void
   dupliquer: (p: Prog) => void
   supprimer: (p: Prog) => void
@@ -50,7 +51,7 @@ export function Programme(props: Props) {
   if (!d.profil) return <Ecran titre="Programme"><Vide n="calendrier" action={<a className="principal" href="#/questions/1">Commencer</a>}>Quelques questions, et ton programme est prêt.</Vide></Ecran>
   const cat = catalogue(d.perso), profil = d.profil, tous = tousLesProgrammes(d), prog = d.programme
   const neuf = { ...props, profil, cat, choisirNom: setNomVoulu }, [ou, ...suite] = props.page
-  if (ESSAI && ou === 'nouveau' && suite[0] === 'ia') return <CreationIA d={d} profil={profil} cat={cat} nomVoulu={nomVoulu} apercu={suite[1] === 'apercu'} importer={props.importerIA} />
+  if (ESSAI && ou === 'nouveau' && suite[0] === 'ia') return <CreationIA d={d} profil={profil} cat={cat} nomVoulu={nomVoulu} etape={suite[1]} enregistrerProfil={props.validerProfilIA} importer={props.importerIA} />
   if (ou === 'nouveau' && suite[0] === 'hyrox' && tous.length < LIMITES.programmes) return <NouvelHyrox profil={profil} cat={cat} genes={d.genes} nomVoulu={nomVoulu} noms={tous.map((p) => p.nom)} ajouter={props.ajouter} ateliers={suite[1] === 'ateliers'} />
   if (!tous.length) return <Ecran titre="Programme"><div className="milieu-page"><Nouveau {...neuf} /></div></Ecran>
   const dessus = (

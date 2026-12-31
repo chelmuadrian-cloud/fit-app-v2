@@ -271,6 +271,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
 
   const gestes = {
     d, page, changer: changerProgramme, ajouter: ajouterProgramme, importerIA, utiliser, supprimer: supprimerProgramme, changerPreferences, demarrer, lancerCourse,
+    validerProfilIA: (profil: Profil) => enregistrer({ profil }, undefined, true),
     dupliquer: (p: Prog) => ajouterProgramme(dupliquer(p, `${p.nom.slice(0, 32)} (copie)`, Date.now())),
     changerPerso: (perso: Donnees['perso']) => enregistrer({ perso }), renommer: (id: string, nom: string) => ecrire(renommerExercice(d, id, nom)),
   }

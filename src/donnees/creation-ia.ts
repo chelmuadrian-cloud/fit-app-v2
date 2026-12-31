@@ -25,29 +25,64 @@ export const profilIA = (p: Profil) =>
 export function promptIA(p: Profil, choix: Catalogue, preferences: Preferences): string {
   const liste = [...choix.values()]
   if (!liste.length) return ''
-  const exemples = ['rep', 's'].flatMap((u) => {
-    const e = liste.find((x) => x.unite === u)
-    return e ? [{ id: e.id, series: 2, [unite(e)]: u === 's' ? 30 : 10, repos: 60 }] : []
-  })
-  const modele = { format: FORMAT_IA, nom: 'Mon programme', seances: [{ nom: 'Séance A', exercices: exemples }] }
+  const reps = liste.filter((e) => e.unite === 'rep'), secondes = liste.filter((e) => e.unite === 's')
+  const favoris = liste.filter((e) => e.preference === 'favori')
+  const ids = (exercices: Exercice[]) => exercices.map((e) => e.id).join(', ')
   const tempo = preferences.mode === 'guide' ? preferences.tempo : 3.5
   return [
-    'Crée un programme hebdomadaire simple et équilibré pour Fit App. Réponds en français.',
+    `Crée pour moi exactement ${p.jours} séances différentes de ${p.duree} min par semaine. Équilibre les groupes musculaires et adapte l’effort à mon niveau.`,
     profilIA(p),
-    `Crée exactement ${p.jours} séances d’environ ${p.duree} minutes chacune. Adapte le volume à mon niveau, varie les groupes musculaires et prévois la récupération. Privilégie mes favoris quand ils conviennent.`,
-    `Pour la durée, compte ${ECHAUFFEMENT / 60} min au début de chaque séance, puis 2 min par exercice, ${tempo} s par répétition ou la durée des séries en secondes. Ajoute le repos entre les séries du même exercice uniquement.`,
-    'Réponds uniquement avec un objet JSON valide, sans commentaire, Markdown ou champ supplémentaire. Je choisirai mes jours et mes charges dans Fit App.',
-    'Voici un exemple de structure pour une seule séance. Remplace son contenu et complète la semaine.',
-    JSON.stringify(modele),
-    `Conserve le format "${FORMAT_IA}". Donne un nom court au programme et un nom distinct à chacune des ${p.jours} séances (1 à 40 caractères chacun).`,
-    `Par séance, choisis de 1 à ${LIMITES.exercices} exercices sans répéter un id. Utilise des entiers uniquement. Chaque exercice contient "id", "series" (1 à ${LIMITES.series}), "repos" (0 à ${LIMITES.repos} secondes) et la clé indiquée dans le catalogue, "repetitions" (1 à ${LIMITES.quantite.rep}) ou "secondes" (1 à ${LIMITES.quantite.s}) par série.`,
-    'Utilise exclusivement ces identifiants exacts. Chaque ligne indique id | nom | clé de quantité | favori éventuel.',
-    ...liste.map((e) => `${e.id} | ${e.origine ?? e.nom} | ${unite(e)}${e.preference === 'favori' ? ' | favori' : ''}`),
-  ].join('\n')
+    `Compte ${ECHAUFFEMENT / 60} min d’échauffement, 2 min par exercice, ${tempo} s par répétition et le repos entre séries. N’écris pas l’échauffement.`,
+    'Choisis uniquement parmi ces identifiants, sans doublon dans une séance.',
+    reps.length && `En répétitions — ${ids(reps)}`,
+    secondes.length && `En secondes — ${ids(secondes)}`,
+    favoris.length && `Mes favoris — ${ids(favoris)}`,
+    'Réponds dans un seul bloc de code texte, sans explication ni poids. Noms courts, séances nommées différemment.',
+    `Chaque ligne d’exercice contient l’identifiant exact puis 3 entiers séparés par des espaces (séries de 1 à ${LIMITES.series}, répétitions ou secondes par série, repos en secondes de 0 à ${LIMITES.repos}).`,
+    `Modèle à adapter. Écris PROGRAMME une fois et SEANCE ${p.jours} fois avec les exercices de chaque séance.`,
+    'PROGRAMME Ma semaine',
+    'SEANCE A',
+    reps.length && `${reps[0].id} 3 10 60`,
+    secondes.length && `${secondes[0].id} 2 30 45`,
+  ].filter(Boolean).join('\n')
 }
 
 export const correctionIA = (erreur: string) =>
-  `Corrige ta dernière réponse pour Fit App. ${erreur} Garde les éléments valides. Vérifie toutes les séances avec le catalogue et les règles du premier message. Renvoie uniquement l’objet JSON complet au format "${FORMAT_IA}", sans autre texte.`
+  `Corrige ta dernière réponse pour Fit App. ${erreur} Garde les éléments valides. Renvoie tout le programme dans un seul bloc de texte, avec PROGRAMME puis chaque SEANCE et ses exercices. Une ligne par exercice avec son identifiant exact, le nombre de séries, la quantité par série et le repos en secondes, séparés par des espaces. Aucun poids ni commentaire.`
+
+/** Les deux formats passent ensuite par les mêmes contrôles, sans accepter d'unité inventée. */
+function lireBloc(texte: string, choix: Catalogue): { valeur: unknown } | { erreur: string } {
+  const bloc = /^```(?:json|text|txt|plaintext)?([\s\S]*)```$/i.exec(texte)
+  const brut = (bloc?.[1] ?? texte).trim()
+  if (brut.startsWith('{')) {
+    // Les réponses aux prompts déjà copiés en 2.65 et 2.66 restent utilisables.
+    try { return { valeur: JSON.parse(brut) } }
+    catch { return { erreur: 'Le JSON est incomplet ou illisible. Copie le bloc entier.' } }
+  }
+
+  const [titre, ...lignes] = brut.split(/\r?\n/).map((s) => s.trim()).filter(Boolean)
+  const nom = /^programme\b[\s:|-]+(.+)$/i.exec(titre)?.[1]
+  if (!nom) return { erreur: 'Copie le bloc de réponse complet, à partir de la ligne PROGRAMME.' }
+  const seances: { nom: string; exercices: Objet[] }[] = []
+  for (const ligne of lignes) {
+    const debut = /^s[eé]ance\b[\s:|-]+(.+)$/i.exec(ligne)
+    if (debut) {
+      seances.push({ nom: debut[1], exercices: [] })
+      continue
+    }
+    const s = seances.at(-1)
+    if (!s) return { erreur: 'Commence chaque séance par SEANCE suivi de son nom.' }
+    const ou = `Séance ${seances.length}, exercice ${s.exercices.length + 1} · `
+    const [id, ...valeurs] = ligne.split(/\s+/)
+    const e = choix.get(id)
+    if (!e) return { erreur: ou + 'Choisis un identifiant de la liste fournie.' }
+    if (valeurs.length !== 3 || !valeurs.every((v) => /^\d{1,5}$/.test(v)))
+      return { erreur: ou + 'Indique seulement l’identifiant, les séries, la quantité et le repos en secondes.' }
+    const [series, n, repos] = valeurs.map(Number)
+    s.exercices.push({ id, series, [unite(e)]: n, repos })
+  }
+  return { valeur: { format: FORMAT_IA, nom, seances } }
+}
 
 type Objet = Record<string, unknown>
 const objet = (x: unknown): x is Objet => !!x && typeof x === 'object' && !Array.isArray(x)
@@ -57,12 +92,10 @@ export const nomIA = (x: unknown): x is string => typeof x === 'string' && x.tri
 
 /** Construire un programme neuf, sans jamais étaler le JSON reçu sur les données de l'app. */
 export function lireReponseIA(texte: string, profil: Profil, choix: Catalogue): { programme: Programme } | { erreur: string } {
-  if (texte.length > MAX_TEXTE) return { erreur: 'Réponse trop longue. Renvoie seulement le programme en JSON compact.' }
-  const brut = texte.trim()
-  const bloc = /^```(?:json)?([\s\S]*)```$/i.exec(brut)
-  let p: unknown
-  try { p = JSON.parse(bloc?.[1] ?? brut) }
-  catch { return { erreur: 'Réponse illisible. Il faut le bloc JSON complet entre les accolades.' } }
+  if (texte.length > MAX_TEXTE) return { erreur: 'Réponse trop longue. Garde seulement le programme.' }
+  const lu = lireBloc(texte.trim(), choix)
+  if ('erreur' in lu) return lu
+  const p = lu.valeur
   if (!objet(p) || !exact(p, 'format', 'nom', 'seances') || p.format !== FORMAT_IA)
     return { erreur: `Utilise uniquement les clés format, nom et seances, au format ${FORMAT_IA}.` }
   if (!nomIA(p.nom)) return { erreur: 'Donne au programme un nom de 1 à 40 caractères sur une ligne.' }
