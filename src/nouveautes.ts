@@ -3,7 +3,7 @@ import { PREFIXE } from './identite'
 /** Trois lignes au plus, courtes, dites du côté de la personne. La plus récente en premier. À compléter quand une publication change quelque chose de visible. */
 export type Nouveaute = { version: string; lignes: [string, string?, string?] }
 export const NOUVEAUTES: Nouveaute[] = [
-  { version: '2.57.0', lignes: ['Ma ville passe à la lumière du soir.', 'Du chalet à la Sarine, découvre Fribourg et ses terrains rénovés.'] },
+  { version: '2.57.0', lignes: ['Ma ville passe à la lumière du soir.', 'Du chalet à la Sarine, découvre Fribourg et ses terrains rénovés.', 'La salle et la boutique donnent sur la vieille ville.'] },
   { version: '2.56.0', lignes: ['L’historique s’ouvre par groupes de 30 séances.', 'La durée en mode guidé inclut les transitions des supersets.', 'Ma ville retrouve une personne même quand la salle est pleine.'] },
   { version: '2.55.1', lignes: ['« Mettre à jour » affiche « Installation… » dès l’appui.', 'Le mur des animations d’exercices est sans logo.'] },
   { version: '2.55.0', lignes: ['La boutique garde le même décor dans tous les rayons.', 'Les dessins des exercices ont un fond transparent.', 'Ton portrait se prépare pendant l’ouverture.'] },

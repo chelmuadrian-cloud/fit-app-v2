@@ -74,6 +74,10 @@ if __name__ == '__main__':
         g.evaluate("()=>{HS.traverse(o=>{if(o.isDirectionalLight&&o.castShadow)o.shadow.mapSize.set(4096,4096)});FB.traverse(o=>{if(o.isDirectionalLight&&o.castShadow){o.shadow.autoUpdate=false;o.shadow.needsUpdate=true}})}")
         L = g.evaluate('Atelier.LIEUX'); os.makedirs(R + '/public/3d/lieux', exist_ok=True)
         for nom in (sys.argv[2].split(',') if len(sys.argv) > 2 else L):
+            # La terrasse de Fribourg est le fond de référence, aussi utilisé par « depart ».
+            if nom == 'salle':
+                print('salle : illustration conservée')
+                continue
             o = L[nom]; v = dict(o['vue'])
             if o['neige']: v['cible'][1] += g.evaluate('a=>sol(...a)', [o['x'], o['z']])
             i = image(g.evaluate('a=>decor(...a)', [v['W'], v['H'], {**v, 'elf': o['elf'], 'yk': o['yk'], 'n': N}])).convert('RGB'); i.save(f'{BRUT}/lieu-{nom}.png'); i.save(f'{R}/public/3d/lieux/{nom}.webp', quality=80, method=6); print(nom, round(time.time() - t), 's', flush=True)
