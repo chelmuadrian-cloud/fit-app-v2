@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { devant, MACHINES, MONDE, projeter, rectDe, teteDe, type Pose } from '../amis/carte'
-import { demander, ecouterImages, FINS, image, lire, MACHINES_VIDES, manque, morceaux, MOYENS, PX_VILLE, quitter, utiles, VILLE, type Image } from '../amis/images-carte'
+import { demander, ecouterImages, image, lire, MACHINES_VIDES, manque, morceaux, PX_VILLE, quitter, utiles, VILLE, type Image } from '../amis/images-carte'
 import planche from '../amis/planche.json'
 import { dessinerPlace, type SurCarte } from '../atelier'
 import { Bulle } from './Bulle'
@@ -36,7 +36,8 @@ export function Carte({ poses, centre, ouvrir }: { poses: Pose[]; centre: { id: 
   /** On est arrivé : dessiner quelqu'un prend tout le téléphone, et ferait sauter la descente. */
   const arrivee = useRef<{ p: Promise<void>; ok: () => void }>(undefined as never)
   if (!arrivee.current) { let ok = () => {}; arrivee.current = { p: new Promise<void>((r) => { ok = r }), ok } }
-  const loin = useRef(false), arrive = useRef(false)
+  // Sans personnage (lien d’essai), garder la vue d’ensemble jusqu’au premier geste.
+  const loin = useRef(false), arrive = useRef(poses.length === 0)
   const tetes = useMemo(() => poses.map((q) => ({ q, ...teteDe(q.place, q.geste) })), [poses])
   // du plus loin au plus près de nous ; les guirlandes passent devant tout le monde
   const rangs = useMemo(() => [...MACHINES.filter((x) => !poses.some((q) => q.place.id === x.id)).map((x) => ({ id: x.id, q: null as Pose | null, z: devant(x) })), ...poses.map((q) => ({ id: q.place.id, q: q as Pose | null, z: devant(q.place) }))].sort((a, b) => a.z - b.z), [poses])
@@ -74,7 +75,7 @@ export function Carte({ poses, centre, ouvrir }: { poses: Pose[]; centre: { id: 
     if (ville) poser(ville, 0, 0, MONDE.l, MONDE.h)
     else { g.fillStyle = '#6f9f58'; g.fillRect(0, 0, l, h) }
     const [cx, cy, cl, ch] = cadre(v)
-    for (const [grille, oui] of [[MOYENS, q > PX_VILLE * 1.05], [FINS, q > MOYENS.px * 1.05]] as const) if (oui) for (const [n, x, y, w, H] of morceaux(grille, cx, cy, cl, ch)) { const i = image(n); if (i) poser(i, x, y, w, H) }
+    if (q > PX_VILLE * 1.05) for (const [n, x, y, w, H] of morceaux(cx, cy, cl, ch)) { const i = image(n); if (i) poser(i, x, y, w, H) }
     const pieces = image(MACHINES_VIDES), piece = (id: string) => { const p = pieces && PIECES[id]; if (p) g.drawImage(pieces, p[0], p[1], p[2], p[3], ox + p[4] * q, oy + p[5] * q, p[6] * q, p[7] * q) }
     for (const { id, q: qui } of rangs) {
       const fait = qui && (q > 1.15 && dessinees.get(cleDe(demandeDe(qui, 2))) || dessinees.get(cleDe(demandeDe(qui, 1))) || dessinees.get(cleDe(demandeDe(qui, 2)))), a = fait ? Math.min(1, (t - fait.le) / VENUE) : 0

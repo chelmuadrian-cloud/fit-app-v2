@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { accepterAmis, actualiser, annulerInvitation, changerChoix, dejaBravo, direBravo, retirerAmi, useCercle, type Ami, type Cercle } from '../amis/cercle'
+import { ESSAI } from '../identite'
 import { placer, type Quelquun } from '../amis/carte'
 import { preparer } from '../amis/images-carte'
 import { cleDe, lookVu, maVitrine, ouVoir, quandVu, quoiVu, REPOS, reposDe, trophesDe } from '../amis/ma-vitrine'
@@ -24,15 +25,15 @@ import { Medaille } from './Trophees'
 
 const ICI = 'salle/amis'
 
-/** À droite du titre de l'accueil : moi, ou ma ville. Sans serveur, il n'y a pas d'autres personnes : les étoiles prennent la place. Dans le code et les adresses, la ville s'appelle toujours « amis ». */
+/** À droite du titre de l'accueil : moi, ou ma ville. En essai, la carte reste locale. Dans le code et les adresses, la ville s'appelle toujours « amis ». */
 export function Vue({ ici, d }: { ici: 'moi' | 'amis'; d: Donnees }) {
   // l'accueil est affiché, plus rien ne presse : la ville se prépare, elle s'ouvrira d'un coup
   useEffect(() => {
-    if (ici !== 'moi' || !SERVEUR) return
+    if (ici !== 'moi' || (!SERVEUR && !ESSAI)) return
     const t = setTimeout(preparer, 2500)
     return () => clearTimeout(t)
   }, [ici])
-  return SERVEUR
+  return SERVEUR || ESSAI
     ? <Segments nom="Qui regarder" choix={[['moi', 'Moi'], ['amis', 'Ma ville']]} valeur={ici} choisir={(x) => (x === ici ? undefined : x === 'amis' ? aller(ICI) : retour('salle'))} />
     : <Etoiles historique={d.historique} />
 }
@@ -68,13 +69,15 @@ export function MesAmis({ d, page, titre }: { d: Donnees; page: string[]; titre:
   const poses = useMemo(() => placer(gens, Date.now(), centre?.id), [gens, centre?.id])
   const tete = { titre, choix: 'salle/mode', action: <Vue ici="amis" d={d} /> }
   if (!c || !oui) {
-    // sans compte, ou avant d'avoir dit oui : la ville est là quand même, avec moi dedans. Rien ne part du téléphone.
+    const pied = ESSAI
+      ? !d.profil && <a className="principal" href="#/salle/mode">Commencer</a>
+      : <a className="principal" href={`#/${ICI}/retrouver`}>Retrouver des personnes</a>
     return (
       <>
-        <Ecran {...tete} fixe classe="avec-carte" pied={<a className="principal" href={`#/${ICI}/retrouver`}>Retrouver des personnes</a>}>
+        <Ecran {...tete} fixe classe="avec-carte" pied={pied}>
           <Carte poses={poses} centre={null} ouvrir={() => aller('moi/personnage')} />
         </Ecran>
-        {page[0] === 'retrouver' && (c ? <Accepter d={d} c={c} /> : <SansCompte coupe={coupe} />)}
+        {!ESSAI && page[0] === 'retrouver' && (c ? <Accepter d={d} c={c} /> : <SansCompte coupe={coupe} />)}
       </>
     )
   }
