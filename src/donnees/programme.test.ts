@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { catalogue, depuisPerso, EXERCICES, possible } from './exercices'
 import { DUREES, JOURS, MACHINES, MATERIEL, NIVEAUX, OBJECTIFS, type Profil } from './profil'
-import { changerLigne, creerProgramme, deplacer, dupliquer, duree, enleverLigne, equivalents, lieuDe, lireProgramme, musclesOublies, nouvelleLigne, programmeVide, texteLigne, texteRepos, toutRegler } from './programme'
+import { changerLigne, creerProgramme, deplacer, dupliquer, duree, enleverLigne, equivalents, lieuDe, LIMITES, lireProgramme, minutes, musclesOublies, nouvelleLigne, programmeVide, texteLigne, texteRepos, toutRegler } from './programme'
 
 const cat = catalogue()
 /** les espaces insécables évitent une coupure de ligne entre un nombre et son unité */
@@ -43,6 +43,41 @@ describe('programme proposé', () => {
               }
             }
   }, 30_000)
+
+  const maison: Profil = { ...base, niveau: 'debutant', lieu: 'maison', materiel: ['rameur', 'halteres', 'barre', 'traction', 'marche'] }
+  it.each(DUREES)('vise %i minutes pour les trois séances à la maison, même au niveau débutant', (d) => {
+    const p = { ...maison, duree: d }
+    const g = creerProgramme(p, cat)
+    for (const s of g.seances) {
+      expect(minutes(s, cat)).toBe(d)
+      expect(Math.abs(duree(s, cat) - d * 60)).toBeLessThan(150)
+      for (const l of s.exercices) {
+        const { min, max, repos } = nouvelleLigne(cat.get(l.exercice)!, p)
+        expect(l).toMatchObject({ min, max, repos })
+        expect(l.poids).toBeUndefined()
+      }
+    }
+  })
+
+  it('utilise le même tempo que la durée affichée pour les objectifs et niveaux de musculation', () => {
+    for (const objectif of ['muscle', 'force', 'forme'] as const)
+      for (const niveau of Object.keys(NIVEAUX) as Profil['niveau'][])
+        for (const duree of DUREES)
+          for (const rythme of [{ mode: 'libre', tempo: 7 }, { mode: 'guide', tempo: 2 }, { mode: 'guide', tempo: 7 }] as const) {
+            const g = creerProgramme({ ...base, objectif, niveau, duree }, cat, Date.now(), [], [], rythme)
+            for (const s of g.seances) expect(minutes(s, cat, rythme.mode, rythme.tempo)).toBe(duree)
+          }
+  })
+
+  it('n’ajoute pas de séries sur une gêne et garde une estimation honnête si les choix sont limités', () => {
+    const p: Profil = { ...maison, duree: 75, materiel: [] }
+    const limite = new Map(['pompes', 'gainage'].map((id) => [id, cat.get(id)!]))
+    const g = creerProgramme(p, limite, Date.now(), [], [{ zone: 'poignet', cote: 'g', evite: false, le: 1 }])
+    const s = g.seances[0]
+    expect(s.exercices.find((l) => l.exercice === 'pompes')?.series).toBe(2)
+    expect(s.exercices.every((l) => l.series <= LIMITES.series)).toBe(true)
+    expect(minutes(s, limite)).toBeLessThan(75)
+  })
 
   it('applique séries, répétitions et repos de l’objectif', () => {
     const dev = cat.get('developpe')!, curl = cat.get('curl')!

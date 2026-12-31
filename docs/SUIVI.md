@@ -2,6 +2,11 @@
 
 ## Où on en est
 
+**2.72.0 sur `essai` uniquement** — « Proposé pour moi » vise la durée demandée pour chaque nouvelle séance. Le bouton rappelle le nombre de séances et la durée du profil. Le calcul inclut l’échauffement, l’installation, le travail, les repos et le tempo en mode guidé.
+
+- Le générateur choisit les exercices du modèle selon le temps disponible, puis répartit les ajustements de séries. Les répétitions et les repos gardent leurs valeurs de départ. Une gêne signalée empêche l’ajout de séries sur les mouvements concernés.
+- La durée affichée reste estimée et arrondie à cinq minutes. Avec très peu d’exercices compatibles, la séance peut être plus courte. Aucun recalcul des programmes enregistrés. Les réglages manuels, les imports IA et la préparation Hyrox conservent leur fonctionnement.
+
 **2.71.1 sur `essai` uniquement** — Dans « Ma salle », le bord gauche du tapis part légèrement en diagonale. Seul le sol de la terrasse change de perspective à l’affichage. Le cadrage du personnage, le paysage, les autres sports et le profil sont inchangés. Ce détail visuel ne déclenche pas de nouvelle fenêtre « Quoi de neuf ».
 
 **2.71.0 sur `essai` uniquement** — Un cœur dans l’en-tête de « Mon exercice », des aperçus et des fiches cardio ajoute ou retire le favori. Le cœur plein est jaune. Dans le catalogue, le filtre apparaît avec le premier favori et se désactive quand le dernier est retiré.

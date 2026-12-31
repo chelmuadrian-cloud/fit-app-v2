@@ -108,7 +108,7 @@ const MODELES: Record<string, { nom: string; roles: Role[] }> = {
   bas: { nom: 'Bas du corps', roles: ['genoux', 'hanches', 'mollets', 'fente', 'abdos', 'hanches', 'genoux', 'fente', 'abdos'] },
   hyrox: { nom: 'Course et ateliers', roles: ['cardio', 'atelier', 'atelier', 'atelier', 'atelier', 'fente', 'atelier', 'atelier', 'pousse'] },
 }
-const NOMBRE: Record<Profil['duree'], number> = { 30: 3, 45: 5, 60: 6, 75: 8 }
+const NOMBRE_HYROX: Record<Profil['duree'], number> = { 30: 3, 45: 5, 60: 6, 75: 8 }
 
 export function modeles(p: Profil): string[] {
   const ppl = ['pousser', 'tirer', 'jambes']
@@ -124,35 +124,73 @@ export function modeles(p: Profil): string[] {
   }[p.jours]
 }
 
+type Rythme = Pick<Preferences, 'mode' | 'tempo'>
+
+/** Répartir l’écart sur les exercices de la nouvelle séance, une série par mouvement et par passage. */
+function ajusterSeries(s: Seance, cat: Catalogue, genes: Gene[], ecart: () => number) {
+  let reste = ecart()
+  if (!reste) return
+  const pas = Math.sign(reste)
+  // Compléter en commençant par les mouvements principaux, raccourcir en partant de la fin.
+  const lignes = pas > 0 ? s.exercices.filter((l) => !geneDe(cat.get(l.exercice)!, genes)) : [...s.exercices].reverse()
+  for (let tour = 0; tour < LIMITES.series; tour++) {
+    const avant = reste
+    for (const l of lignes) {
+      if (l.series + pas < 1 || l.series + pas > LIMITES.series) continue
+      l.series += pas
+      const apres = ecart()
+      if (Math.abs(apres) >= Math.abs(reste)) l.series -= pas
+      else reste = apres
+      if (Math.sign(reste) !== pas) return
+    }
+    if (reste === avant) break
+  }
+}
+
 /** Une séance d'un modèle, avec le matériel qu'on a. vus : ce qui est déjà dans la semaine, pour varier. */
-export function composer(modele: string, p: Profil, cat: Catalogue, vus: Map<string, number> = new Map(), genes: Gene[] = []): Seance {
+export function composer(modele: string, p: Profil, cat: Catalogue, vus: Map<string, number> = new Map(), genes: Gene[] = [], rythme?: Rythme): Seance {
   // les exercices de cardio d'avant la version 0.12 (vélo, corde) restent possibles en salle, dans une séance Hyrox
   const dispo = [...cat.values()].filter((e) => pourProgramme(e, p) && !(e.cardio && (e.fixe?.[0] ?? 0) >= 300) && !geneDe(e, genes)?.evite)
   const { nom, roles } = MODELES[modele]
   const s: Seance = { id: nouvelId(), nom, exercices: [] }
+  const hyrox = p.objectif === 'hyrox'
+  const ecart = () => p.duree * 60 - duree(s, cat, rythme?.mode, rythme?.tempo)
+  let reste = ecart()
   for (const role of roles) {
-    if (s.exercices.length >= NOMBRE[p.duree]) break
+    if (hyrox && s.exercices.length >= NOMBRE_HYROX[p.duree]) break
     const pris = new Set(s.exercices.map((l) => l.exercice))
     const tous = dispo.filter((e) => e.role === role && !pris.has(e.id))
-    const choix = dispo.some((e) => e.role === role && !e.secours) ? tous.filter((e) => !e.secours) : tous
+    // Si le rôle revient, essayer aussi une variante de secours une fois les autres épuisées.
+    const principaux = tous.filter((e) => !e.secours)
+    const choix = principaux.length ? principaux : tous
     // D'abord les mouvements qui ménagent la zone, puis la variété et les préférences.
     const doux = choix.filter((x) => !geneDe(x, genes))
     const e = (doux.length ? doux : choix).sort((a, b) => (vus.get(a.id) ?? 0) - (vus.get(b.id) ?? 0) || favorisDabord(a, b))[0]
     if (!e) continue
-    vus.set(e.id, (vus.get(e.id) ?? 0) + 1)
     s.exercices.push(nouvelleLigne(e, p))
+    if (hyrox) continue
+    const apres = ecart()
+    // Garder si possible les trois premiers mouvements du modèle, puis le nombre le plus proche de la cible.
+    if (s.exercices.length > 3 && Math.abs(apres) > Math.abs(reste)) {
+      s.exercices.pop()
+      break
+    }
+    reste = apres
+    if (s.exercices.length >= 3 && reste <= 0) break
   }
-  // longs repos : on enlève les derniers exercices plutôt que de dépasser le temps choisi
-  while (s.exercices.length > 2 && duree(s, cat) > p.duree * 60 * 1.1) s.exercices.pop()
+  if (hyrox) {
+    while (s.exercices.length > 2 && duree(s, cat) > p.duree * 60 * 1.1) s.exercices.pop()
+  } else ajusterSeries(s, cat, genes, ecart)
+  for (const l of s.exercices) vus.set(l.exercice, (vus.get(l.exercice) ?? 0) + 1)
   return s
 }
 
 /** cardio : ce qui est déjà posé sur la semaine et doit rester. */
-export function creerProgramme(p: Profil, cat: Catalogue, t = Date.now(), cardio: Case[] = [], genes: Gene[] = []): Programme {
+export function creerProgramme(p: Profil, cat: Catalogue, t = Date.now(), cardio: Case[] = [], genes: Gene[] = [], rythme?: Rythme): Programme {
   const vus = new Map<string, number>()
   const liste = modeles(p)
   const seances = liste.map((m, i): Seance => {
-    const s = composer(m, p, cat, vus, genes)
+    const s = composer(m, p, cat, vus, genes, rythme)
     return liste.filter((x) => x === m).length > 1 ? { ...s, nom: `${s.nom} ${liste.slice(0, i + 1).filter((x) => x === m).length}` } : s
   })
   return proposerJours({ id: nouvelId(), nom: NOM_PROGRAMME, base: signature(p), seances, plan: cardio.filter((c) => 'cardio' in c) }, t)

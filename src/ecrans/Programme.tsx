@@ -172,7 +172,7 @@ function Nouveau({ d, cat, profil, ajouter, choisirNom }: Props & { cat: Catalog
   }
   const [incomplet, avertir] = useState(false)
   const proposer = () => {
-    const programme = creerProgramme(profil, cat, Date.now(), [], d.genes)
+    const programme = creerProgramme(profil, cat, Date.now(), [], d.genes, d.preferences)
     if (programme.seances.some((s) => !s.exercices.length)) return avertir(true)
     ajouter({ ...programme, nom: choisi })
   }
@@ -180,7 +180,7 @@ function Nouveau({ d, cat, profil, ajouter, choisirNom }: Props & { cat: Catalog
     <div className="pile">
       <Nom libelle="Nom du programme" valeur={nom} changer={setNom} />
       {/* qui a choisi « Hyrox » dans son profil n'a qu'une seule proposition : le vrai programme Hyrox */}
-      {profil.objectif !== 'hyrox' && <button className="choix" onClick={proposer}><b>Proposé pour moi</b><span>Séances et jours prêts, à ajuster</span></button>}
+      {profil.objectif !== 'hyrox' && <button className="choix" onClick={proposer}><b>Proposé pour moi</b><span>{profil.jours} séances d’environ {profil.duree}&nbsp;min</span></button>}
       {incomplet && <p className="petit-texte" role="status">Pas assez d’exercices compatibles pour remplir chaque séance. Vérifie ton matériel ou choisis « Vide ».</p>}
       <button className="choix" onClick={() => ouvrir('hyrox')}><b>Hyrox</b><span>Les 8 ateliers, avec ou sans date</span></button>
       <button className="choix" onClick={() => ajouter(programmeVide(choisi, profil))}><b>Vide</b><span>Je crée mes séances</span></button>
