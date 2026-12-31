@@ -544,7 +544,21 @@ i.prevu { border-color: var(--jaune) !important; }
 .choix .ia-beta { margin-left: 4px; }
 .ia-info { display: flex; align-items: center; gap: 5px; min-height: 44px; border: 0; padding: 0; background: none; color: var(--turquoise); }
 .ia-info .icone { width: 19px; height: 19px; }
-.ligne.acces-ia { border: 1px solid var(--trait); background: var(--carte); gap: 8px; padding-inline: 12px; font-weight: 600; }
+.barre .bilan-ia { min-height: 44px; padding: 6px 12px; background: var(--carte); font-size: 14px; font-weight: 650; white-space: nowrap; }
+.bilan-ia .icone { color: var(--turquoise); stroke-width: 1.7; }
+.progres .corps > h2, .premier-objectif h2 { margin: 0; color: var(--encre); font-size: 16px; font-weight: 650; }
+.progres .barre { min-height: calc(61px + var(--haut)); }
+.progres .segments button { flex: 1; }
+.progres .ligne:has(.date-seance) { min-height: 62px; }
+.date-seance { flex: none; display: grid; gap: 2px; width: 42px; text-align: center; line-height: 1.2; }
+.date-seance b { color: var(--turquoise); font-size: 18px; }
+.date-seance small { font-size: 13px; }
+.premier-objectif { padding: 36px 0; gap: 10px; }
+.premier-objectif > .icone { color: var(--turquoise); }
+.premier-objectif h2 { font-size: 18px; text-wrap: balance; }
+.premier-objectif p { font-size: 15px; max-width: 32ch; }
+.progres .principal { min-height: 50px; font-size: 16px; gap: 4px; }
+.progres .principal .icone { width: 18px; }
 .outil-ia .corps > .ia-flux { flex: 1; min-height: 80px; display: grid; align-content: start; grid-auto-rows: max-content; grid-template-columns: minmax(0, 1fr); gap: 14px; overflow-wrap: anywhere; }
 .outil-ia .corps > .ia-reglages { gap: 10px; }
 .outil-ia .pied .petit-texte { margin-bottom: 8px; }

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { demarrerNavigation, finirQuestions, noterNavigation, ouvrirDepuis, origineSeance, provenance, visite } from './navigation'
+import { demarrerNavigation, finirQuestions, noterNavigation, ongletProgres, ouvrirDepuis, origineSeance, provenance, visite } from './navigation'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -18,10 +18,25 @@ function navigateur() {
   return { h, l, ouvrir }
 }
 
-it('revient au calendrier ou aux dates du mouvement, avec un repli sûr', () => {
+it('ouvre Progrès sur les séances en essai et garde les fiches dans leur onglet', () => {
+  expect(ongletProgres(undefined, false, true)).toBe('seances')
+  expect(ongletProgres('seances', false, true)).toBe('seances')
+  expect(ongletProgres('exercices', false, true)).toBe('exercices')
+  expect(ongletProgres('objectif', false, true)).toBe('objectifs')
+  expect(ongletProgres('objectifs', false, true)).toBe('objectifs')
+  expect(ongletProgres(undefined, false, false)).toBe('objectifs')
+})
+
+it('conserve les heures en premier dans Mon sport et permet de revoir les séances', () => {
+  expect(ongletProgres(undefined, true, true)).toBe('heures')
+  expect(ongletProgres('seances', true, true)).toBe('seances')
+  expect(ongletProgres('exercices', true, true)).toBe('exercices')
+})
+
+it('revient à la liste de séances, au calendrier ou aux dates du mouvement, avec un repli sûr', () => {
   const { ouvrir } = navigateur()
   expect(origineSeance('programme')).toBe('programme')
-  for (const a of ['salle/mois/2026-12-29', 'salle/jour/2026-12-29', 'programme/mois/jour/2026-12-29', 'progres/seances', 'progres/exercice/presse/seances']) {
+  for (const a of ['salle/mois/2026-12-29', 'salle/jour/2026-12-29', 'programme/mois/jour/2026-12-29', 'progres', 'progres/seances', 'progres/exercice/presse/seances']) {
     ouvrir(a)
     ouvrir('progres/seance/abc')
     demarrerNavigation()

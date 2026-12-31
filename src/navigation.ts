@@ -33,6 +33,14 @@ export function lireAdresse(hash: string): Lieu {
   return ecran ? { ecran, page: m![2].split('/').slice(1) } : { ecran: 'salle', page: [] }
 }
 
+/** Un objectif ouvert garde son onglet en arrière-plan. Mon sport démarre sur les heures. */
+export function ongletProgres(page: string | undefined, sportif: boolean, essai: boolean) {
+  if (page === 'seances' || page === 'exercices') return page
+  if (sportif) return 'heures'
+  if (page === 'objectif' || page === 'objectifs' || !essai) return 'objectifs'
+  return 'seances'
+}
+
 /* ---- Avancer et revenir ---- */
 /** Les adresses visitées, dans l'ordre. La place de chacune est aussi gardée par le navigateur. */
 let pile: string[] = []
@@ -83,7 +91,7 @@ export function finirQuestions() {
 /** Accès directs et liens extérieurs ont un repli. Une suppression ne doit pas rouvrir un exercice devenu vide. */
 export function origineSeance(sinon: string, suppression = false) {
   const avant = provenance() ?? ''
-  if (/^(?:programme|progres\/seances|(?:programme|salle)\/(?:mois\/)?(?:jour\/)?\d{4}-\d\d-\d\d)$/.test(avant)) return avant
+  if (/^(?:programme|progres(?:\/seances)?|(?:programme|salle)\/(?:mois\/)?(?:jour\/)?\d{4}-\d\d-\d\d)$/.test(avant)) return avant
   if (/^progres\/exercice\/[a-z0-9-]+\/seances$/.test(avant)) return suppression ? 'progres/exercices' : avant
   return sinon
 }

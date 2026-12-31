@@ -2,6 +2,11 @@
 
 ## Où on en est
 
+**2.68.0 sur `essai` uniquement** — « Progrès » s’ouvre sur « Séances », puis propose « Exercices » et « Objectifs ». Le bouton « Bilan IA » de Séances ouvre l’analyse en bêta. L’historique présente la date, la durée et le nombre d’exercices de musculation. Le détail conserve les séries et les charges. « Mon sport » garde « Heures » en premier.
+
+- « Objectifs » regroupe les cibles personnelles et un seul bouton « Ajouter un objectif ». Après une modification, on retrouve l’onglet ou la courbe de poids d’origine.
+- Vérifier le retour depuis le bilan, une séance, un graphique et un objectif, avec et sans historique. Aucun changement des programmes, du prompt, du format de données ou des migrations.
+
 **2.67.1 sur `essai` uniquement** — Dans « Créer un programme », un crayon à droite du nom indique que le champ est modifiable. Le toucher permet d’écrire directement dans le champ.
 
 **2.67.0 sur `essai` uniquement** — « Créer avec une IA » s’ouvre sur les réglages préremplis du profil. « Valider et voir le prompt » enregistre les changements de but, niveau, lieu, matériel, fréquence et durée dans le profil. Quitter cet écran avant validation conserve les valeurs précédentes. Le crayon permet de revoir les réglages depuis le prompt.
