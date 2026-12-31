@@ -21,6 +21,41 @@ describe('le cadrage des portraits', () => {
       expect([sujet.l, sujet.h]).toEqual([700, 410])
     }
   })
+  // Enveloppes observées sur les rendus de l'atelier, du haut de la tête
+  // au dernier point de contact avec le terrain, matériel compris.
+  it.each([
+    ['velo', 394, 340, 390, 966, 1104],
+    ['basket', 394, 396, 456, 814, 1146],
+    ['foot', 382, 366, 426, 776, 1184],
+    ['unihockey', 118, 434, 484, 748, 1296],
+    ['course', 442, 346, 410, 810, 1082],
+    ['raquettes', 428, 358, 422, 756, 1166],
+    ['autre', 452, 334, 402, 736, 1118],
+  ] as const)('garde le geste et le matériel en entier en %s', (lieu, gauche, teteH, teteF, droite, bas) => {
+    for (const perso of ['h', 'f'] as const) {
+      for (const [l, h] of [[286, 86], [351, 128], [351, 182], [378, 340], [310, 550], [1080, 800]]) {
+        const { decor, sujet } = cadrePortrait(CADRAGES.corps, l, h, 3, { lieu, geste: '' }, perso)
+        const [x, y, largeur, hauteur] = sujet.rect
+        expect(x).toBeLessThan(gauche)
+        expect(x + largeur).toBeGreaterThan(droite)
+        expect(y).toBeLessThan(perso === 'f' ? teteF : teteH)
+        expect(y + hauteur).toBeGreaterThan(bas)
+        expect(Math.abs(sujet.l - sujet.h * largeur / hauteur)).toBeLessThan(1.5)
+        expect(sujet.l * sujet.h).toBeLessThan(702000)
+        expect(decor[0]).toBeGreaterThanOrEqual(0)
+        expect(decor[1]).toBeGreaterThanOrEqual(0)
+        expect(decor[0] + decor[2]).toBeLessThanOrEqual(DECOR.l)
+        expect(decor[1] + decor[3]).toBeLessThanOrEqual(DECOR.h)
+      }
+    }
+  })
+  it('respecte une pose choisie et les vignettes même sur un terrain de sport', () => {
+    for (const c of [CADRAGES.corps, cadrageVisage('f', 'velo')]) {
+      const vue = cadrePortrait(c, 350, 130, 2)
+      expect(cadrePortrait(c, 350, 130, 2, { lieu: 'velo', geste: 'droit' }, 'f')).toEqual(vue)
+      expect(cadrePortrait(c, 350, 130, 2, { lieu: 'salle', geste: 'squat' }, 'f')).toEqual(vue)
+    }
+  })
   // Repères mesurés sur les rendus debout (yeux en hauteur, largeur du visage).
   it.each([
     ['salle', 396, 455, 72, 65],

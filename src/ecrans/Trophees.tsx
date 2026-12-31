@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { cadreSport } from './Portrait'
 import type { Donnees } from '../donnees/base'
 import { decorDe, dessiner, lookDe, maTenue, ouEst } from '../atelier'
 import { totalGagne } from '../donnees/boutique'
@@ -70,13 +71,20 @@ const charger = (src: string) =>
 
 /** Mon personnage dans son décor, au format de l'image à envoyer. */
 async function monImage(d: Donnees): Promise<string> {
-  const t = maTenue(d), ou = ouEst(d), rect: [number, number, number, number] = [0, 350, 1200, 889], c = document.createElement('canvas'), g = c.getContext('2d')!
+  const t = maTenue(d), lieu = ouEst(d), ou = t.pose ? { ...lieu, geste: t.pose } : lieu
+  const c = document.createElement('canvas'), g = c.getContext('2d')!
   c.width = 1080
   c.height = 800
-  g.drawImage(await charger(decorDe(ou.lieu)), ...rect, 0, 0, 1080, 800)
+  const look = d.profil && lookDe(t, d.profil.personnage)
+  const sport = look && cadreSport(ou, look.perso, c.width, c.height)
+  const decor: [number, number, number, number] = sport?.decor ?? [0, 350, 1200, 889]
+  g.drawImage(await charger(decorDe(ou.lieu)), ...decor, 0, 0, c.width, c.height)
   // sans la 3D, le décor seul : l'image part quand même
-  const moi = d.profil && (await dessiner({ ...ou, ...(t.pose && { geste: t.pose }), look: lookDe(t, d.profil.personnage), materiel: t.materiel, rect, l: 1080, h: 800 }).catch(() => null))
-  if (moi) g.drawImage(await charger(moi), 0, 0, 1080, 800)
+  // Réserver les 124 premiers pixels au titre « Mur des champions ».
+  const y = sport ? 124 : 0, h = c.height - y
+  const rect = sport?.rect ?? decor, l = Math.round(h * rect[2] / rect[3])
+  const moi = look && (await dessiner({ ...ou, look, materiel: t.materiel, rect, l, h }).catch(() => null))
+  if (moi) g.drawImage(await charger(moi), (c.width - l) / 2, y, l, h)
   return c.toDataURL('image/jpeg', 0.92)
 }
 
