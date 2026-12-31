@@ -152,10 +152,20 @@ function garderAlertes(f: SeanceFaite, avant: SeanceFaite, liste: AVerifier[]) {
   if (reste.length) anomalies.set(f, reste)
 }
 
+// Le propriétaire est lu dans la même transaction que les séances. Il reste hors
+// des données exportables et ne change pas si un autre onglet change de compte.
+export const CLE_PROPRIETAIRE = 'proprietaire'
+const proprietaires = new WeakMap<Donnees, string>()
+export const proprietaireDe = (d: Donnees) => proprietaires.get(d)
+function attribuer(d: Donnees, id: string | undefined): Donnees {
+  if (id) proprietaires.set(d, id)
+  return d
+}
+
 export async function charger(): Promise<Donnees> {
-  const [profil, programme, autres, pesees, perso, encours, preferences, bilan, boutique, buts, photo, sauts, genes, sport, historique, originaux] = await avec('readonly', (r, s) =>
+  const [profil, programme, autres, pesees, perso, encours, preferences, bilan, boutique, buts, photo, sauts, genes, sport, historique, originaux, qui] = await avec('readonly', (r, s) =>
     Promise.all([attendre(r.get('profil')), attendre(r.get('programme')), attendre(r.get('autres')), attendre(r.get('pesees')), attendre(r.get('perso')), attendre(r.get('encours')), attendre(r.get('preferences')), attendre(r.get('bilan')), attendre(r.get('boutique')), attendre(r.get('buts')), attendre(r.get('photo')), attendre(r.get('sauts')), attendre(r.get('genes')), attendre(r.get('sport')), attendre(s.getAll()),
-      attendre(r.getAll(IDBKeyRange.bound('avant-charge/', 'avant-charge/\uffff')))]))
+      attendre(r.getAll(IDBKeyRange.bound('avant-charge/', 'avant-charge/\uffff'))), attendre(r.get(CLE_PROPRIETAIRE))]))
   const lus = { profil, programme, autres, pesees, perso, historique, boutique, buts, genes, sport }
   let d = lireDonnees(lus)
   if (!d) {
@@ -184,7 +194,7 @@ export async function charger(): Promise<Donnees> {
     d.programme = p
     await avec('readwrite', (r) => attendre(r.delete('sauts')))
   }
-  return { ...d, encours: lireEnCours(encours), preferences: lirePreferences(preferences), bilan: typeof bilan === 'number' ? bilan : null, photo: typeof photo?.image === 'string' ? photo : null }
+  return attribuer({ ...d, encours: lireEnCours(encours), preferences: lirePreferences(preferences), bilan: typeof bilan === 'number' ? bilan : null, photo: typeof photo?.image === 'string' ? photo : null }, qui?.id)
 }
 
 // les enregistrements se suivent dans l'ordre des gestes, même très rapides
@@ -289,7 +299,7 @@ export function renommerExercice(d: Donnees, id: string, nom: string): Ecriture 
 
 /** L'état de l'app après une écriture. */
 export function appliquer(d: Donnees, { seances = [], supprimer = [], ...x }: Ecriture): Donnees {
-  if (!seances.length && !supprimer.length) return { ...d, ...x }
+  if (!seances.length && !supprimer.length) return attribuer({ ...d, ...x }, proprietaireDe(d))
   const partent = new Set([...seances.map((f) => f.id), ...supprimer])
   const gardees = d.historique.filter((f) => {
     if (!partent.has(f.id)) return true
@@ -300,7 +310,7 @@ export function appliquer(d: Donnees, { seances = [], supprimer = [], ...x }: Ec
     }
     return false
   })
-  return { ...d, ...x, historique: [...gardees, ...seances] }
+  return attribuer({ ...d, ...x, historique: [...gardees, ...seances] }, proprietaireDe(d))
 }
 
 /** Toujours dans l'ordre de création : cocher un programme ne le fait pas sauter de place. */

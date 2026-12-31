@@ -2,6 +2,8 @@
 
 ## Où on en est
 
+**Audit 2.73.0 · étape 1 sur 12, SEC-01** — Voir [le suivi des corrections](AUDIT.md) pour reprendre après une interruption. Le partage attend le rattachement des données locales au bon compte. Cinq tests de régression ajoutés. Aucun changement de format, de migration ou de serveur. Étape suivante prévue, DATA-01 (séance ouverte dans deux fenêtres).
+
 **2.73.0 · publication sur `main`** — Le propriétaire a validé le passage de 2.59.3 à 2.73.0. Les trois onglets de Progrès, « Bilan IA » et « Créer avec une IA » sont ouverts en production. Les deux outils IA sont en bêta et fonctionnent par copier-coller volontaire. Les démonstrations restent sur `essai`. Le serveur de comptes est inchangé.
 
 - Les sauvegardes passent du format 25 au format 27. Les répétitions par série et les favoris restent disponibles. Les anciennes exclusions ne sont plus utilisées. Aucun recalcul des programmes à l’ouverture. Les changements proposés par le coach demandent une action explicite.

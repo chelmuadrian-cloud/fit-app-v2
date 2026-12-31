@@ -5,8 +5,9 @@
 import { useSyncExternalStore } from 'react'
 import * as C from '../compte/client'
 import { ACCORD_AMIS } from '../compte/codes'
-import { ecrireCle, lireCle, type Donnees } from '../donnees/base'
+import { ecrireCle, lireCle, proprietaireDe, type Donnees } from '../donnees/base'
 import { canon } from '../synchro/fiches'
+import { estProprietaire } from '../synchro/stock'
 import { maVitrine } from './ma-vitrine'
 import { CHOIX, lireVitrine, type Choix, type Vitrine } from './vitrine'
 
@@ -46,6 +47,9 @@ export const actualiser = (d: Donnees): Promise<void> => seul(async () => {
   await relireAmis(c.compte.id)
 })
 async function publier(d: Donnees, x: Cercle) {
+  // Une vue antérieure au choix, même transmise par une minuterie, ne doit
+  // jamais alimenter le nouveau compte. Se cacher n'envoie aucune séance.
+  if (!x.cache && (proprietaireDe(d) !== x.compte || !await estProprietaire(x.compte))) return
   const v = x.cache ? null : maVitrine(d, x.choix), texte = v ? canon(v) : ''
   if (texte === x.envoyee) return
   if (v) await C.montrerVitrine(x.compte, v)

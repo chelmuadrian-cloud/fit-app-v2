@@ -14,9 +14,12 @@ import { FORMAT, lireSauvegarde } from '../donnees/sauvegarde'
 import { enleverSport, journeeSport, noterSport, poserDate, poserRendezVous, sportDe } from '../donnees/sport'
 import { canon } from './fiches'
 import * as S from './stock'
+import { CHOIX } from '../amis/vitrine'
+import { maVitrine } from '../amis/ma-vitrine'
 
 vi.stubEnv('VITE_SERVEUR', 'https://serveur.example')
 const C = await import('../compte/client'), M = await import('./moteur')
+const amis = await import('../amis/cercle')
 const J = 86_400_000
 let env: Env, fermer: () => Promise<void>
 type Tel = IDBFactory
@@ -72,6 +75,72 @@ async function personne(surnom = 'Léa', accord = 2) {
 const entrer = (t: Tel, code: string) => sur(t, () => C.connecter(code))
 const neuf = async (code: string) => { const t = new IDBFactory(); await entrer(t, code); return t }
 const surServeur = async (table = 'fiches') => (await env.BASE.prepare(`SELECT * FROM ${table}`).all<Record<string, string>>()).results
+
+describe('vitrine et propriétaire des séances (SEC-01)', () => {
+  it('la publication différée vérifie aussi le propriétaire actuel de la base', async () => {
+    const p = await personne('Léa', 3)
+    await remplir(p.t); await synchro(p.t)
+    const d = await lire(p.t)
+    vi.useFakeTimers({ toFake: ['setTimeout'] })
+    try {
+      amis.bientot(() => d)
+      // Une autre fenêtre a rangé ces données entre le geste et la minuterie.
+      await S.donnerA({ id: 'autre', surnom: 'Sam' }, false, false)
+      vi.advanceTimersByTime(6000)
+    } finally { vi.useRealTimers() }
+    // actualiser passe après la minuterie dans la file du cercle.
+    await amis.actualiser(d)
+    expect(await surServeur('vitrines')).toEqual([])
+    await S.donnerA(p, false, false)
+    await amis.actualiser(await lire(p.t))
+    expect(await surServeur('vitrines')).toHaveLength(1)
+  })
+
+  it.each([true, false])('ne publie rien avant le choix, puis seulement les données retenues (réunir : %s)', async (reunir) => {
+    const p = await personne('Léa', 3)
+    await remplir(p.t); await synchro(p.t)
+    const t = new IDBFactory(), f = { ...sauvegarde().historique[0], id: 'locale1' }
+    await ecrire(t, { profil: sauvegarde().profil, seances: [f] })
+    await entrer(t, p.code)
+    const avant = await lire(t)
+    const [etat] = await Promise.all([M.synchroniser(), amis.actualiser(avant)])
+    expect(etat.quoi).toBe('choix')
+    expect(await surServeur('vitrines')).toEqual([])
+    await amis.actualiser(avant)
+    await amis.changerChoix(avant, { ...CHOIX, jours: false }, false)
+    expect(await surServeur('vitrines')).toEqual([])
+    await M.choisir(p, reunir)
+    // Une ancienne vue ou une minuterie déclenchée avant le choix ne lui appartient pas.
+    await amis.actualiser(avant)
+    expect(await surServeur('vitrines')).toEqual([])
+    const apres = await lire(t)
+    expect(apres.historique.some((s) => s.id === f.id)).toBe(reunir)
+    await amis.changerChoix(apres, CHOIX, false)
+    const lignes = await surServeur('vitrines')
+    expect(lignes).toHaveLength(1)
+    expect(JSON.parse(lignes[0].contenu)).toEqual(maVitrine(apres))
+  })
+
+  it('refuse une vue de Léa après le passage à Sam, même après une écriture optimiste', async () => {
+    const lea = await personne('Léa', 3), sam = await personne('Sam', 3)
+    await remplir(lea.t); await synchro(lea.t)
+    const avant = await lire(lea.t)
+    await C.oublier()
+    await entrer(lea.t, sam.code)
+    expect((await synchro(lea.t)).quoi).toBe('choix')
+    await amis.actualiser(avant)
+    expect(await surServeur('vitrines')).toEqual([])
+    await M.choisir(sam, false)
+    await amis.actualiser(appliquer(avant, { bilan: temps }))
+    expect(await surServeur('vitrines')).toEqual([])
+    const chezSam = await lire(lea.t)
+    const d = appliquer(chezSam, { profil: sauvegarde().profil })
+    await amis.actualiser(d)
+    expect((await surServeur('vitrines')).map((x) => x.compte)).toEqual([sam.id])
+    await amis.changerChoix(d, CHOIX, true)
+    expect(await surServeur('vitrines')).toEqual([])
+  })
+})
 
 describe('un nouveau téléphone', () => {
   it('retrouve tout, à l’identique : mêmes séances, séries et volume', async () => {

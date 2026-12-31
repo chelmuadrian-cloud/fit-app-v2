@@ -2,7 +2,7 @@
  * La synchronisation dans la base du téléphone. Chaque fonction est une seule transaction, et vérifie d'abord à qui sont les données :
  * si la personne a changé entre-temps, rien n'est lu ni écrit.
  */
-import { attendre, avec, ecrireListes, enFile, lireDonnees, lireListes, type Marque } from '../donnees/base'
+import { attendre, avec, CLE_PROPRIETAIRE as QUI, ecrireListes, enFile, lireDonnees, lireListes, type Marque } from '../donnees/base'
 import { lireSeanceFaite, type SeanceFaite } from '../donnees/seance'
 import { assembler, canon, cleSeance, dateParDefaut, duCorps, enFiches, genreDe, lireFiche, resoudre, type Fiches, type Issue, type Listes } from './fiches'
 
@@ -17,7 +17,7 @@ export type Reponse = { de: number; a: number; acceptees: { cle: string; rev: nu
 type EnAttente = { cle: string; de: string; le: number; contenu: unknown }
 type Tiroir = { cle: string; qui: Personne | null; le: number; reglages: Record<string, unknown>; seances: SeanceFaite[]; marques: (Marque | EnAttente)[] }
 
-const QUI = 'proprietaire', DEPUIS = 'synchro-depuis', FORMAT_VU = 'synchro-format'
+const DEPUIS = 'synchro-depuis', FORMAT_VU = 'synchro-format'
 /** Les copies d'avant une réunion : elles seules s'effacent toutes seules. */
 const COPIE = 'copie-'
 /** Ne vaut pas la peine d'être rangé s'il n'y a rien d'autre. */
@@ -28,8 +28,10 @@ const estVersion = (x: Marque | EnAttente): x is EnAttente => x.cle.startsWith('
 export class AutrePersonne extends Error {}
 
 const verifier = async (r: IDBObjectStore, id: string) => {
-  if (((await attendre(r.get(QUI))) as Personne | undefined)?.id !== id) throw new AutrePersonne('ces données sont à quelqu’un d’autre')
+  if (!await appartientA(r, id)) throw new AutrePersonne('ces données sont à quelqu’un d’autre')
 }
+const appartientA = async (r: IDBObjectStore, id: string) => ((await attendre(r.get(QUI))) as Personne | undefined)?.id === id
+export const estProprietaire = (id: string) => enFile(() => avec('readonly', (r) => appartientA(r, id)))
 const listesOuErreur = async (r: IDBObjectStore): Promise<Listes> => {
   const l = await lireListes(r)
   if (!l) throw new Error('Données enregistrées illisibles')

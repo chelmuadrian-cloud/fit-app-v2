@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { appliquer, charger, chargesARevoir, enFile, enregistrer as garder, renommerExercice, toutEffacer, VIDE, type Donnees, type Ecriture } from './donnees/base'
+import { appliquer, charger, chargesARevoir, enFile, enregistrer as garder, proprietaireDe, renommerExercice, toutEffacer, VIDE, type Donnees, type Ecriture } from './donnees/base'
 import { proposer } from './donnees/coach'
 import { ajoutIA } from './donnees/creation-ia'
 import { commencerCourse } from './donnees/course'
@@ -112,8 +112,13 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       const n = ecritures.current, x = await enFile(charger)
       // un geste est arrivé pendant la lecture : elle ne le contient pas
       if (n !== ecritures.current) continue
+      const avant = actuelles.current
       // tout de suite, pour que le prochain geste parte de ce qui est affiché
       flushSync(() => setD(x))
+      // Relancer après le rattachement, ou quand son profil arrive ensuite.
+      if (x.profil && proprietaireDe(x) && (!avant?.profil || proprietaireDe(avant) !== proprietaireDe(x))) {
+        bientot(() => actuelles.current ?? null)
+      }
       return
     }
   }, [])

@@ -94,6 +94,19 @@ describe('entrer', () => {
 
 describe('rester connecté', () => {
   const vieillir = async (x: Partial<Connexion>) => ecrireCle('compte', { ...(await connexion())!, ...x })
+  it('SEC-01 : un autre compte prend la place pendant le renouvellement préventif', async () => {
+    await C.inscrire(ADMIN)
+    const avant = (await connexion())!
+    await vieillir({ fin: 0 })
+    demandes = []
+    // Simule une autre fenêtre qui a terminé sa connexion avant la prise du verrou.
+    vi.stubGlobal('navigator', { locks: { request: async (_nom: string, faire: () => Promise<unknown>) => {
+      await vieillir({ compte: { ...avant.compte, id: 'autre' }, renouvellement: 'autre' })
+      return faire()
+    } } })
+    expect(await raisonDe(C.cacherVitrine(avant.compte.id))).toBe('autre-compte')
+    expect(demandes).toEqual([])
+  })
   it('renouvelle seul un accès expiré, même si une réponse s’est perdue', async () => {
     await C.inscrire(ADMIN)
     const avant = (await connexion())!

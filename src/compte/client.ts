@@ -123,7 +123,10 @@ async function avecCompte<T = object>(methode: string, chemin: string, corps?: o
   let c = await lire()
   if (!c) throw new Echec('deconnecte')
   if (pour && c.compte.id !== pour) throw new Echec('autre-compte')
-  if (c.fin - 60_000 < Date.now()) c = await renouveler(c.renouvellement)
+  if (c.fin - 60_000 < Date.now()) {
+    c = await renouveler(c.renouvellement)
+    if (pour && c.compte.id !== pour) throw new Echec('autre-compte')
+  }
   try {
     return await appeler<T>(methode, chemin, corps, c.jeton)
   } catch (e) {
