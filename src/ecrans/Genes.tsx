@@ -21,7 +21,7 @@ export function Genes({ d, page, ecrire }: { d: Donnees; page: string[]; ecrire:
   const de = (p: Pick<Gene, 'zone' | 'cote'>) => l.find((g) => cleGene(g) === cleGene(p))
   return (
     <>
-      <Ecran titre="Gênes" retour={() => enArriere('moi/question/6')} classe="compact page-genes">
+      <Ecran titre="Gênes" retour={() => enArriere('moi/profil')} classe="compact page-genes">
         <div className="corps-dos">
           <span aria-hidden="true">Gauche</span><b>Touche une zone</b><span aria-hidden="true">Droite</span>
           <div style={{ aspectRatio: `${c.taille[0]} / ${c.taille[1]}` }}>
@@ -41,7 +41,7 @@ export function Genes({ d, page, ecrire }: { d: Donnees; page: string[]; ecrire:
 
 const AIDE: Record<Mot, string> = {
   rien: 'Rien à signaler ici.',
-  gene: 'Tu fais ces exercices, avec 20\u00a0% de moins, sans monter tant que ça gêne.',
+  gene: 'Aucune hausse proposée. Si le mouvement fait mal, arrête et choisis un autre exercice.',
   evite: 'L’app te propose d’autres exercices. Rien n’est enlevé sans toi.',
 }
 function UneZone({ d, ou, ecrire }: { d: Donnees; ou: Pick<Gene, 'zone' | 'cote'>; ecrire: (x: Ecriture) => void }) {

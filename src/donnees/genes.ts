@@ -1,5 +1,5 @@
 /**
- * Les gênes : des zones du corps où la personne a mal, ou préfère se ménager. L'app allège et propose, elle n'interdit rien.
+ * Les gênes : des zones du corps où la personne a mal, ou préfère se ménager. L’app suspend les hausses et propose des alternatives.
  * Ce sont des données de santé : elles restent sur le téléphone, jamais dans la synchronisation (voir LISTES dans synchro/fiches.ts).
  */
 import type { Catalogue, Exercice, Muscle, Precision } from './exercices'
@@ -27,7 +27,7 @@ export const ZONES = {
 }
 export type Zone = keyof typeof ZONES
 export type Cote = 'g' | 'd'
-/** evite : un autre exercice est proposé. Sinon, le même, plus léger. redemande : « Toujours gêné ? » a déjà eu sa réponse. */
+/** evite : un autre exercice est proposé. Sinon, la progression est suspendue. redemande : « Toujours gêné ? » a déjà eu sa réponse. */
 export type Gene = { zone: Zone; cote?: Cote; evite: boolean; le: number; redemande?: true }
 
 export const cleGene = (g: Pick<Gene, 'zone' | 'cote'>) => (g.cote ? `${g.zone}-${g.cote}` : g.zone)
@@ -72,7 +72,7 @@ const DU_MUSCLE: Record<Muscle, Zone[]> = {
 /** Quand elle a précisé, la partie remplace la famille. Sinon, comme la famille. */
 const DE_LA_PARTIE: Partial<Record<Precision, Zone[]>> = { trapezes: ['haut-dos', 'nuque'], lombaires: ['bas-dos'] }
 const zonesDe = (e: Pick<Exercice, 'muscles' | 'precis'>) => { const p = e.precis.flatMap((x) => DE_LA_PARTIE[x] ?? []); return p.length ? p : e.muscles.flatMap((m) => DU_MUSCLE[m]) }
-export type Touche = { evite: boolean; le: number; zones: string }
+export type Touche = { evite: boolean; zones: string }
 /** Ce qu'il faut savoir avant de faire cet exercice. null : aucune gêne ne le concerne. le : la gêne la plus récente. */
 export function geneDe(e: Pick<Exercice, 'id' | 'perso' | 'muscles' | 'precis'>, l: Gene[] = []): Touche | null {
   const g = l.filter((x) => (e.perso ? zonesDe(e).includes(x.zone) : ZONES[x.zone].exercices.has(e.id)))
@@ -84,11 +84,14 @@ export function geneDe(e: Pick<Exercice, 'id' | 'perso' | 'muscles' | 'precis'>,
     return c.length === 2 ? `${ZONES[z].nom} gauche et ${ZONES[z].cotes![1]}` : nomGene(c[0])
   })
   const suite = noms.map((n, i) => (i ? n[0].toLowerCase() + n.slice(1) : n))
-  return { evite, le: Math.max(...g.map((x) => x.le)), zones: suite.length > 2 ? `${suite.slice(0, 2).join(', ')}…` : suite.join(', ') }
+  return { evite, zones: suite.length > 2 ? `${suite.slice(0, 2).join(', ')}…` : suite.join(', ') }
 }
-export const texteTouche = (t: Touche) => `${t.zones}\u00a0: ${t.evite ? 'à éviter' : 'plus léger'}`
+export const texteTouche = (t: Touche) => `${t.zones}\u00a0: ${t.evite ? 'à éviter' : 'à ménager'}`
 
-/** Les exercices sans gêne d'abord, puis ceux à alléger, puis ceux à éviter. L'ordre ne change pas autrement. */
+export const conseilGene = (g: Touche) => g.evite ? `${g.zones} à éviter. Remplace ou passe cet exercice.`
+  : `${g.zones} à ménager. En cas de douleur, arrête cet exercice.`
+
+/** Les exercices sans gêne d'abord, puis ceux à ménager, puis ceux à éviter. L'ordre ne change pas autrement. */
 export const menager = <T extends Pick<Exercice, 'id' | 'perso' | 'muscles' | 'precis'>>(l: T[], genes: Gene[]): T[] => {
   const rang = (e: T) => { const g = geneDe(e, genes); return !g ? 0 : g.evite ? 2 : 1 }
   return genes.length ? [0, 1, 2].flatMap((r) => l.filter((e) => rang(e) === r)) : l

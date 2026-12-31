@@ -85,6 +85,25 @@ describe('superset dans le programme', () => {
 describe('superset pendant la séance', () => {
   const debut = (p = enchainer(quatre(), 's1', 'a', ['b', 'c'])): EnCours => commencer(p.seances[0], cat, [], 'x1', T)
   const finir = (e: EnCours, t: number) => seriefinie(e.phase === 'repos' ? reposFini(e, t - 1) : e, [], t)
+  it.each([2, 3])('au bilan, ajoute et corrige un tour entier de %i exercices', (n) => {
+    const lignes = ex(quatre()).slice(0, n).map((l) => ({ ...l, series: 2, groupe: 'g' }))
+    let e = debut(prog(lignes)), t = T
+    for (let i = 0; i < 2 * n; i++) e = finir(e, ++t)
+    expect(e.phase).toBe('bilan')
+    const avant = e
+    e = ajouterSerie(e, [])
+    for (let i = 0; i < n; i++) {
+      expect([e.phase, e.i]).toEqual(['serie', i])
+      e = finir(e, ++t)
+    }
+    expect(e.phase).toBe('bilan')
+    const tour = seriesDuTour(e)
+    expect(tour.map((x) => x.k)).toEqual(Array(n).fill(2))
+    e = corriger(e, { nombre: 7 }, tour[0])
+    expect(e.lignes[0].faites[2].nombre).toBe(7)
+    expect(e.lignes.map((l) => l.faites.slice(0, 2))).toEqual(avant.lignes.map((l) => l.faites))
+    expect(terminer(e, t)!.exercices.flatMap((x) => x.series)).toHaveLength(n * 3)
+  })
   it('enchaîne les trois, puis se repose, tour après tour, puis passe à la suite', () => {
     let e = debut()
     const vu: string[] = []
@@ -95,6 +114,17 @@ describe('superset pendant la séance', () => {
       vu.push(`${e.lignes[e.i].id}${e.phase === 'repos' ? '-repos' : ''}`)
     }
     expect(vu).toEqual(['b', 'c', 'a-repos', 'b', 'c', 'a-repos', 'b', 'c', 'd-repos'])
+  })
+  it('un tour ajouté au bilan ne réactive pas un membre passé', () => {
+    const lignes = ex(quatre()).slice(0, 3).map((l) => ({ ...l, series: 1, groupe: 'g' }))
+    const e = finir(passerExercice(finir(debut(prog(lignes)), T + 1), [], T + 2), T + 3)
+    expect(e.phase).toBe('bilan')
+    const encore = ajouterSerie(e, [])
+    expect(encore.i).toBe(0)
+    expect(encore.lignes.map((l) => l.series)).toEqual([2, 1, 2])
+    const bilan = finir(finir(encore, T + 4), T + 5)
+    expect(bilan.phase).toBe('bilan')
+    expect(seriesDuTour(bilan).map((x) => x.i)).toEqual([0, 2])
   })
   it('un exercice passé ne bloque pas le tour', () => {
     let e = finir(debut(), T + 1000)
@@ -141,7 +171,7 @@ describe('deux haltères', () => {
   })
   it('se voit partout, et passe du programme à la séance gardée', () => {
     const l = ligne('b', 'curl', { deux: true, poids: { kg: 15, le: 1 } })
-    expect(normal(texteLigne(l, cat.get('curl')!, 15))).toContain('2 × 15 kg')
+    expect(normal(texteLigne(l, cat.get('curl')!))).toContain('2 × 15 kg')
     expect(normal(texteSeries(faite().exercices[0].series, 'rep', true))).toBe('2 × 15 kg × 10')
     expect(normal(proposer(l, cat.get('curl')!, { historique: [], pesees: [], profil: null }, T)!.texte)).toBe('Tu as choisi 2 × 15 kg.')
     const f = terminer(seriefinie(commencer(prog([l]).seances[0], cat, [], 'x', T), [], T + 1), T + 2)!

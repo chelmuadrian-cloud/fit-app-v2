@@ -10,11 +10,11 @@ const Etoile = ({ pleine }: { pleine: boolean }) => <svg viewBox="0 0 24 24" cla
 export const Etoiles = ({ n }: { n?: Difficulte }) => (n ? <span className="etoiles petites" role="img" aria-label={`Difficulté : ${DIFFICULTES[n]}`}>{NIVEAUX.map((i) => <Etoile key={i} pleine={i <= n} />)}</span> : null)
 
 /** La difficulté en un toucher, facultative. Toucher la même étoile l'enlève. */
-export function ChoixDifficulte({ n, changer }: { n?: Difficulte; changer: (x: Difficulte | undefined) => void }) {
+export function ChoixDifficulte({ n, changer, coach }: { coach?: boolean; n?: Difficulte; changer: (x: Difficulte | undefined) => void }) {
   return (
     <div className="difficulte" role="group" aria-label="Difficulté">
       <span className="etoiles">{NIVEAUX.map((i) => <button type="button" key={i} aria-label={`Difficulté : ${DIFFICULTES[i]}`} aria-pressed={i === n} onClick={() => changer(i === n ? undefined : i)}><Etoile pleine={i <= (n ?? 0)} /></button>)}</span>
-      <small>{n ? DIFFICULTES[n] : 'Difficulté'}</small>
+      <small className={coach ? 'aide-coach' : undefined}>{n ? DIFFICULTES[n] : 'Difficulté'}{coach && ' · Ta note aide le coach'}</small>
     </div>
   )
 }

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { maVitrine } from '../amis/ma-vitrine'
 import { appliquer, renommerExercice, VIDE, type Donnees } from './base'
-import { conseiller, poidsPropose, proposer, revenant } from './coach'
+import { conseiller, proposer, revenant } from './coach'
 import { catalogue } from './exercices'
 import { profilRapide } from './profil'
 import { ajouterLignes, bouger, changerLigne, dupliquer, enleverLigne, joindre, lireProgramme, remplacerLigne, SUPERSET, type Ligne, type Programme } from './programme'
@@ -37,37 +37,38 @@ describe('un exercice qui revient dans la même séance', () => {
   it('chaque place garde son poids : le léger de la fin ne fait pas baisser le lourd du début, ni l’inverse', () => {
     const [, lourd, , leger] = ex(avecFin()), e = cat.get('squat')!
     const h = [seance('f1', T, [fait('squat', 80, 12, T), fait('squat', 40, 9, T + 100, 'm1')])], t = T + 3 * JOUR
-    expect([poidsPropose(lourd, e, donnees(h), t, cat), poidsPropose(leger, e, donnees(h), t, cat)]).toEqual([82.5, 40])
+    const depart = (l: Ligne, d: Donnees) => commencer(prog([l]).seances[0], cat, d.historique, 'x', t, undefined, (x) => proposer(x, e, d, t, cat)).poids
+    expect([depart(lourd, donnees(h)), depart(leger, donnees(h))]).toEqual([80, 40])
     expect(derniereFois('squat', h)!.series.map((s) => s.poids)).toEqual([80, 80, 80])
     expect(derniereFois('squat', h, 'm1')!.series.map((s) => s.poids)).toEqual([40, 40, 40])
     // une autre séance, avec le squat une seule fois, suit le lourd et ne dit rien au léger
     const g = [...h, { ...seance('f2', T + 2 * JOUR, [fait('squat', 90, 8, T + 2 * JOUR)]), seance: 's9' }]
-    expect([poidsPropose(lourd, e, donnees(g), t, cat), poidsPropose(leger, e, donnees(g), t, cat)]).toEqual([90, 40])
-    // pareil avec une gêne : chacun s'allège depuis son propre poids
+    expect([depart(lourd, donnees(g)), depart(leger, donnees(g))]).toEqual([90, 40])
+    // pareil avec une gêne : chaque place conserve sa propre référence
     const gene = { ...donnees(g), genes: [{ zone: 'genou' as const, evite: false, le: t - 1 }] }
-    expect(poidsPropose(leger, e, gene, t, cat)!).toBeLessThan(40)
-    expect(poidsPropose(lourd, e, gene, t, cat)!).toBeGreaterThan(60)
+    expect(depart(leger, gene)).toBe(40)
+    expect(depart(lourd, gene)).toBe(90)
   })
   it('des séances faites avant : rien ne change', () => {
     const h = [seance('f1', T, [fait('squat', 80, 12, T)])], l = ligne('s', 'squat'), e = cat.get('squat')!
-    expect(conseiller(l, e, h, T + JOUR, cat)?.poids).toBe(82.5)
+    expect(conseiller(l, e, h, T + JOUR, cat)?.poids).toBe(80)
     // une course Hyrox revient huit fois sans place : tout reste ensemble, comme avant
     const huit = [seance('h', T, [fait('course', 0, 1000, T), fait('course', 0, 1000, T + 9)])]
     expect(derniereFois('course', huit)!.series).toHaveLength(6)
   })
   it('part du poids de l’autre, puis suit son chemin', () => {
     const e = cat.get('curl')!, d = donnees([seance('f1', T, [fait('curl', 14, 9, T)])]), t = T + JOUR
-    const x = revenant(e, [ligne('c', 'curl', { deux: true, cote: 'bras' })], d, t, cat)
-    expect(x).toMatchObject({ deux: true, cote: 'bras', poids: { kg: 14, le: t } })
+    const x = revenant(e, [ligne('c', 'curl', { deux: true, cote: 'bras', poids: { kg: 12, le: T - JOUR } })], t)
+    expect(x).toMatchObject({ deux: true, cote: 'bras', poids: { kg: 12, le: t } })
     expect(x.place).toMatch(/^[a-z0-9]+$/)
     const l = ligne('c2', 'curl', x)
-    expect(proposer(l, e, d, t + 1, cat)?.poids).toBe(14)
+    expect(proposer(l, e, d, t + 1, cat)?.poids).toBe(12)
     // absent de la séance : un exercice normal, avec la mémoire commune
-    expect(revenant(e, [ligne('s', 'squat')], d, t, cat)).toEqual({})
+    expect(revenant(e, [ligne('s', 'squat')], t)).toEqual({})
     // il ne reste que celui qui a sa mémoire : le nouveau reprend la commune
-    expect(revenant(e, [l], d, t, cat)).toEqual({})
+    expect(revenant(e, [l], t)).toEqual({})
     // sans poids connu, on ne l'invente pas
-    expect(revenant(e, [ligne('c', 'curl')], donnees([]), t, cat).poids).toBeUndefined()
+    expect(revenant(e, [ligne('c', 'curl')], t).poids).toBeUndefined()
   })
   it('la séance note chaque place, et la suivante les retrouve', () => {
     const p = changerLigne(changerLigne(avecFin(), 's1', 's', { poids: { kg: 80, le: T } }), 's1', 's2', { poids: { kg: 40, le: T } }), d = donnees([])
@@ -77,7 +78,7 @@ describe('un exercice qui revient dans la même séance', () => {
     const f = terminer(e, T + 100)!
     expect(f.exercices.map((x) => [x.exercice, x.place, x.series[0].poids, x.series.length])).toEqual([['developpe', undefined, 50, 3], ['squat', undefined, 80, 3], ['presse', undefined, 50, 3], ['squat', 'm1', 40, 2], ['developpe', 'm2', 50, 2]])
     expect(lireSeanceFaite(JSON.parse(JSON.stringify(f)))).toEqual(f)
-    expect(ouvrir([f], T + JOUR).lignes.map((l) => l.conseil?.poids)).toEqual([52.5, 82.5, 52.5, 42.5, 52.5])
+    expect(ouvrir([f], T + JOUR).lignes.map((l) => l.conseil?.poids)).toEqual([50, 80, 50, 40, 50])
   })
   it('Progrès réunit les deux ; les amis voient l’exercice une fois', () => {
     const h = [seance('f1', T, [fait('squat', 80, 10, T), fait('squat', 40, 15, T + 100, 'm1')])], [s] = suivis(h)

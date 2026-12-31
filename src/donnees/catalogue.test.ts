@@ -6,9 +6,9 @@ import { IDBFactory } from 'fake-indexeddb'
 import { DESSINS } from '../dessins'
 import { mouvement } from '../scene3d'
 import { assembler, enFiches, lireFiche } from '../synchro/fiches'
-import { charger, enregistrer, lireDonnees, VIDE, type Donnees } from './base'
+import { appliquer, renommerExercice, charger, enregistrer, lireDonnees, VIDE, type Donnees } from './base'
 import { proposer } from './coach'
-import { catalogue, EXERCICES, MUSCLES, PRECISIONS, trouve, travaille, unOuDeux, type Muscle, type Precision } from './exercices'
+import { catalogue, basculerFavori, chercherExercices, lirePerso, EXERCICES, MUSCLES, PRECISIONS, trouve, travaille, unOuDeux, type Muscle, type Precision } from './exercices'
 import { ZONES } from './genes'
 import { PRETS } from './pret'
 import type { Profil } from './profil'
@@ -40,7 +40,7 @@ describe('chaque nouvel exercice est complet', () => {
     expect(equivalents(e, cat, profil).length).toBeGreaterThanOrEqual(2)
     // ses gênes ; comme « Tirage vertical », la prise serrée ne force sur aucune zone en particulier
     if (e.id !== 'tirage-serre') expect(Object.values(ZONES).some((z) => z.exercices.has(e.id))).toBe(true)
-    if (e.charge && !['dips', 'extension-lombaire'].includes(e.id)) expect(proposer({ series: 3, min: 8, max: 12 }, e, { historique: [], pesees: [{ le: 1, kg: 70 }], profil }, 2)?.depart).toBe(true)
+    if (e.charge) expect(proposer({ series: 3, min: 8, max: 12 }, e, { historique: [], pesees: [{ le: 1, kg: 70 }], profil }, 2)).toBeNull()
   })
   it('les zones ne nomment que des exercices qui existent', () => {
     for (const [nom, z] of Object.entries(ZONES)) for (const id of z.exercices) expect(cat.has(id), `${nom} : ${id}`).toBe(true)
@@ -133,5 +133,65 @@ describe('le programme d’essai de l’ancienne app', () => {
     const d = lireDonnees({ profil, perso, programme: { id: 'p', nom: 'P', base: '', seances: [{ id: 's', nom: 'S', exercices: [{ id: 'l', exercice: 'perso-a', series: 3, min: 8, max: 12, repos: 60 }] }], plan: [] } })!
     expect([d.perso, d.programme!.seances[0].exercices[0].exercice]).toEqual([perso, 'perso-a'])
     expect(lireSauvegarde(JSON.stringify(creerSauvegarde(d)))).toMatchObject({ sauvegarde: { perso } })
+  })
+})
+
+describe('Choix du catalogue', () => {
+  const avec = (id: string) => catalogue(basculerFavori([], cat.get(id)!))
+  it('croise muscle et équipement, y compris sans accents et dans un autre ordre', () => {
+    const liste = (q: string) => chercherExercices(EXERCICES, q, profil).map((e) => e.id)
+    expect(liste('dos haltères')).toContain('rowing-halteres')
+    expect(liste('HALTERES   Dos')).toEqual(liste('dos haltères'))
+    expect(liste('dos haltères')).not.toContain('rowing-barre')
+    expect(liste('jambes poids du corps')).toContain('squat-corps')
+    expect(liste('sans matériel')).toContain('pompes')
+    expect(liste('hammer curl')).toContain('curl-marteau')
+  })
+  it('retrouve un exercice renommé par ses deux noms et conserve son choix', () => {
+    const perso = basculerFavori([], cat.get('squat')!)
+    const d = { ...VIDE, profil, perso }
+    const apres = appliquer(d, renommerExercice(d, 'squat', 'Mon mouvement'))
+    const e = catalogue(apres.perso).get('squat')!
+    expect(e.favori).toBe(true)
+    expect(trouve(e, 'mon mouvement')).toBe(2)
+    expect(trouve(e, 'squat à la barre')).toBe(2)
+    const x = basculerFavori(apres.perso, e)
+    expect(x).toEqual([{ id: 'squat', nom: 'Mon mouvement' }])
+    expect(basculerFavori(x, e)).toEqual(apres.perso)
+    expect(lirePerso({ ...x[0], preference: 'inconnue' })).toEqual({ id: 'squat', nom: 'Mon mouvement' })
+  })
+  it('conserve les anciennes sauvegardes et synchronise les favoris sans réactiver les exclusions', () => {
+    const d = { ...VIDE, ...lue('format-27') }
+    const perso = d.perso
+    expect(lireSauvegarde(JSON.stringify(creerSauvegarde(d)))).toMatchObject({ sauvegarde: { perso } })
+    const fiches = new Map([...enFiches(d)].map(([k, v]) => [k, lireFiche(k, v, perso)]))
+    const autre = assembler(fiches, { ...VIDE })
+    expect(autre.perso).toHaveLength(3)
+    expect(autre.perso).toEqual(expect.arrayContaining(perso))
+    expect(autre.programme!.seances).toEqual(d.programme!.seances)
+    const c = catalogue(autre.perso)
+    const reset = basculerFavori(autre.perso, c.get('perso-abc')!)
+    expect(reset.find((x) => x.id === 'perso-abc')).toEqual({ id: 'perso-abc', nom: 'Mon mouvement', muscle: 'dos', materiel: 'corps', unite: 'rep' })
+    const choix = [...c.values()]
+    expect(chercherExercices(choix, '', profil, true).map((x) => x.id)).toEqual(['curl-marteau', 'perso-abc'])
+    expect(chercherExercices(choix, 'squat', profil).some((x) => x.id === 'squat')).toBe(true)
+    const squat = c.get('squat')!
+    expect(squat.favori).toBeFalsy()
+    expect(catalogue(basculerFavori(autre.perso, squat)).get('squat')!.favori).toBe(true)
+  })
+  it('n’inclut un favori complémentaire que si son rôle, le matériel et les gênes le permettent', () => {
+    const c = avec('curl-marteau')
+    const ids = (s: Programme['seances'][number]) => s.exercices.map((x) => x.exercice)
+    expect(ids(composer('tirer', profil, c))).toContain('curl-marteau')
+    expect(ids(composer('tirer', { ...profil, lieu: 'maison' }, c))).not.toContain('curl-marteau')
+    expect(ids(composer('tirer', profil, c, new Map(), [{ zone: 'coude', cote: 'd', evite: true, le: 1 }]))).not.toContain('curl-marteau')
+    expect(ids(composer('jambes', profil, avec('leg-extension')))).not.toContain('leg-extension')
+    expect(ids(composer('jambes', { ...profil, niveau: 'debutant' }, avec('squat')))).not.toContain('squat')
+  })
+  it('ignore les anciennes exclusions en remplacement et dans un nouveau programme', () => {
+    const c = catalogue([{ id: 'squat', nom: cat.get('squat')!.nom, preference: 'ecarte' }])
+    expect(equivalents(c.get('presse')!, c, profil).map((x) => x.id)).toContain('squat')
+    const jambes = (liste: typeof cat) => composer('jambes', profil, liste).exercices.map((x) => x.exercice)
+    expect(jambes(c)).toEqual(jambes(cat))
   })
 })

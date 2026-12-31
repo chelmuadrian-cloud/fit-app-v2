@@ -33,6 +33,14 @@ export function lireAdresse(hash: string): Lieu {
   return ecran ? { ecran, page: m![2].split('/').slice(1) } : { ecran: 'salle', page: [] }
 }
 
+/** Un objectif ouvert garde son onglet en arrière-plan. Mon sport démarre sur les heures. */
+export function ongletProgres(page: string | undefined, sportif: boolean) {
+  if (page === 'seances' || page === 'exercices') return page
+  if (sportif) return 'heures'
+  if (page === 'objectif' || page === 'objectifs') return 'objectifs'
+  return 'seances'
+}
+
 /* ---- Avancer et revenir ---- */
 /** Les adresses visitées, dans l'ordre. La place de chacune est aussi gardée par le navigateur. */
 let pile: string[] = []
@@ -71,7 +79,7 @@ export function ouvrirDepuis(parent: string, suite: string) {
 
 /** Une fois le profil validé, la destination remplace la branche des questions. */
 export function finirQuestions() {
-  const suite = 'moi/personnage/depart'
+  const suite = 'programme'
   let debut = place
   while (debut > 0 && pile[debut - 1]?.startsWith('#/questions/')) debut--
   if (debut > 0 && pile[debut - 1]) debut--
@@ -80,10 +88,16 @@ export function finirQuestions() {
   history.go(debut - place)
 }
 
+/** Revenir à l'onglet exact, y compris après un rechargement du bilan. */
+export function origineBilanIA() {
+  const avant = provenance()
+  return avant === 'progres/exercices' || avant === 'progres/objectifs' || avant === 'progres/seances' ? avant : 'progres'
+}
+
 /** Accès directs et liens extérieurs ont un repli. Une suppression ne doit pas rouvrir un exercice devenu vide. */
 export function origineSeance(sinon: string, suppression = false) {
   const avant = provenance() ?? ''
-  if (/^(?:programme|progres\/seances|(?:programme|salle)\/(?:mois\/)?(?:jour\/)?\d{4}-\d\d-\d\d)$/.test(avant)) return avant
+  if (/^(?:programme|progres(?:\/seances)?|(?:programme|salle)\/(?:mois\/)?(?:jour\/)?\d{4}-\d\d-\d\d)$/.test(avant)) return avant
   if (/^progres\/exercice\/[a-z0-9-]+\/seances$/.test(avant)) return suppression ? 'progres/exercices' : avant
   return sinon
 }

@@ -8,12 +8,14 @@ export const TRACES = {
   lien: 'M9.500 14.500l5-5M11 7l2-2a4.200 4.200 0 0 1 6 6l-2 2M13 17l-2 2a4.200 4.200 0 0 1-6-6l2-2', crayon: 'M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8.500 18.500zM14.500 6l3.500 3.500',
  
   retour: 'M15 5l-7 7 7 7', droite: 'M9 5l7 7-7 7', haut: 'M5 15l7-7 7 7', bas: 'M5 9l7 7 7-7',
-  plus: 'M12 5v14M5 12h14', fait: 'M5 13l4.5 4.5L19 7', croix: 'M6 6l12 12M18 6L6 18',
+  plus: 'M12 5v14M5 12h14', moins: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8 12h8', fait: 'M5 13l4.5 4.5L19 7', croix: 'M6 6l12 12M18 6L6 18',
   points: 'M5 12h.01M12 12h.01M19 12h.01', pause: 'M9 6v12M15 6v12', jouer: 'M8 5.5v13l11-6.5z',
   coeur: 'M3 12h4l2.5-6 4 12 2.5-6h5', partager: 'M12 15V4M8 7.5L12 3.5l4 4M5 12v7h14v-7',
   poubelle: 'M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13', info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.8h.01',
   corps: 'M12 6.200a2.100 2.100 0 1 0 0-4.200 2.100 2.100 0 0 0 0 4.200zM5 12.500l3-4h8l3 4M8.800 9v5.500M15.200 9v5.500M8.800 14.500h6.400M9.300 14.500V22M14.700 14.500V22',
   cible: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  etincelle: 'M10 3c1 7 2 8 9 9-7 1-8 2-9 9-1-7-2-8-9-9 7-1 8-2 9-9ZM19 2v6m-3-3h6',
+  ordre: 'M7 20V4M3 8l4-4 4 4M17 4v16m-4-4 4 4 4-4',
   echange: 'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7', suivant: 'M6 5l9 7-9 7zM18 5v14', refaire: 'M4 9h10a5 5 0 0 1 0 10H8M4 9l4-4M4 9l4 4',
   sac: 'M5 8h14l1 12H4zM9 8a3 3 0 0 1 6 0', coupe: 'M7 4h10v6a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3.5 5M17 6h3c0 3-1 5-3.5 5M12 15v5M8.5 20h7',
   chrono: 'M12 21a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM12 10v4l2.5 1.5M9.5 3h5M12 3v3',
@@ -83,17 +85,24 @@ export function Fait() {
 }
 
 /** Un nom qui se change sur place, avec un crayon. origine : le nom qui revient si on efface tout. */
-type Nomme = { nom: string; changer: (x: string) => void; origine?: string }
+type Nomme = { nom: string; changer: (x: string) => void; origine?: string; libelle?: string }
 function useNommer(n: Nomme | undefined) {
   const [ecrit, setEcrit] = useState<string | null>(null)
   const garder = () => {
-    const x = ecrit?.trim()
     setEcrit(null)
-    if (n && x !== undefined && x !== n.nom && (x || n.origine)) n.changer(x)
+    if (!n || ecrit === null || ecrit === n.nom) return
+    const x = ecrit.trim()
+    if (x !== n.nom && (x || n.origine)) n.changer(x)
   }
   return {
-    crayon: n && ecrit === null && <Rond n="crayon" nom="Changer le nom" onClick={() => setEcrit(n.nom)} />,
-    champ: n && ecrit !== null && <input className="nom" aria-label="Nom de l’exercice" placeholder={n.origine} autoFocus value={ecrit} maxLength={40} autoComplete="off" enterKeyHint="done" onChange={(e) => setEcrit(e.target.value)} onBlur={garder} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />,
+    garder,
+    crayon: n && ecrit === null && <Rond n="crayon" nom={n.libelle ? `Modifier le ${n.libelle.toLowerCase()}` : 'Changer le nom'} onClick={() => setEcrit(n.nom)} />,
+    champ: n && ecrit !== null && <input className="nom" aria-label={n.libelle ?? 'Nom de l’exercice'} placeholder={n.origine} autoFocus value={ecrit} maxLength={40} autoComplete="off" enterKeyHint="done"
+      onFocus={(e) => e.currentTarget.select()} onChange={(e) => setEcrit(e.target.value)} onBlur={garder}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur()
+        if (e.key === 'Escape') { e.preventDefault(); setEcrit(null) }
+      }} />,
   }
 }
 
@@ -132,7 +141,7 @@ function useDefilement(cadre: React.RefObject<HTMLElement | null>, cle: string, 
 export function Ecran({ titre, logo, choix, memoire, nomme, retour, action, entete, pied, classe = '', fixe = false, children }: {
   titre: string; logo?: ReactNode; choix?: string; memoire?: string; nomme?: Nomme; retour?: string | (() => void); action?: ReactNode; entete?: ReactNode; pied?: ReactNode; classe?: string; fixe?: boolean; children: ReactNode
 }) {
-  const corps = useRef<HTMLDivElement>(null), { crayon, champ } = useNommer(nomme)
+  const corps = useRef<HTMLDivElement>(null), { crayon, champ, garder } = useNommer(nomme)
   const [sens] = useState(sensActuel)
   useDefilement(corps, memoire ?? 'page')
   return (
@@ -140,7 +149,7 @@ export function Ecran({ titre, logo, choix, memoire, nomme, retour, action, ente
       <header className={retour ? 'barre' : 'barre racine'}>
         {retour && <Rond n="retour" nom="Retour" onClick={() => (typeof retour === 'string' ? revenir(retour) : retour())} />}
         {champ || <h1>{logo}{choix ? <a className="titre" href={`#/${choix}`} aria-label={`${titre}, changer`}><span>{titre}</span><Icone n="bas" /></a> : <span>{titre}</span>}<Fait /></h1>}
-        {crayon || (action ?? (retour ? <span /> : null))}
+        {champ ? <button type="button" className="ok" onMouseDown={(e) => e.preventDefault()} onClick={garder}>OK</button> : crayon || (action ?? (retour ? <span /> : null))}
       </header>
       {entete && <div className="entete">{entete}</div>}
       <div className="corps" ref={corps}>{children}</div>
@@ -152,7 +161,7 @@ export function Ecran({ titre, logo, choix, memoire, nomme, retour, action, ente
 const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Un panneau qui monte du bas. « OK » quand chaque réglage est déjà pris, une croix quand rien n'est encore fait. Il se ferme avec le bouton, en touchant à côté, en le tirant vers le bas, ou avec le retour du téléphone. renommer : le titre se change, avec un crayon à côté. origine : le nom qui revient si on efface tout. */
-export function Feuille({ titre, fermer, bouton = 'OK', pied, renommer, origine, children }: { titre: string; renommer?: (x: string) => void; origine?: string; fermer: string | (() => void); bouton?: string; pied?: ReactNode; children: ReactNode }) {
+export function Feuille({ titre, fermer, bouton = 'OK', pied, action, renommer, origine, children }: { titre: string; renommer?: (x: string) => void; origine?: string; fermer: string | (() => void); bouton?: string; pied?: ReactNode; action?: ReactNode; children: ReactNode }) {
   const f = useRef<HTMLDialogElement>(null)
   const vivant = useRef(false)
   const tire = useRef<number | null>(null)
@@ -196,6 +205,7 @@ export function Feuille({ titre, fermer, bouton = 'OK', pied, renommer, origine,
         }} onPointerMove={bouger} onPointerUp={lacher} onPointerCancel={lacher}>
           {bouton === 'OK' ? <button type="button" className="ok" onClick={partir}>OK</button> : <Rond n="croix" nom={bouton} onClick={partir} />}
           {crayon}
+          {!champ && action}
           {champ || <h2><span>{titre}</span><Fait /></h2>}
         </header>
         <div className="feuille-corps">{children}</div>
@@ -206,7 +216,7 @@ export function Feuille({ titre, fermer, bouton = 'OK', pied, renommer, origine,
 }
 
 /** Deux ou trois vues d'un même écran. */
-export function Segments<T extends string>({ nom, choix, valeur, choisir }: { nom: string; choix: readonly (readonly [T, string])[]; valeur: T; choisir: (x: T) => void }) {
+export function Segments<T extends string | number>({ nom, choix, valeur, choisir }: { nom: string; choix: readonly (readonly [T, string])[]; valeur: T; choisir: (x: T) => void }) {
   return (
     <div className="segments" role="group" aria-label={nom}>
       {choix.map(([k, t]) => <button type="button" key={k} aria-pressed={k === valeur} onClick={() => choisir(k)}>{t}</button>)}
@@ -256,7 +266,20 @@ export const defile = (n: number) => (n > 3 ? 'defile' : '')
 /** Rien à montrer : un dessin, trois mots, et ce qu'on peut faire. */
 export const Vide = ({ n, children, action }: { n: Trace; children: ReactNode; action?: ReactNode }) => <div className="vide"><Icone n={n} /><p>{children}</p>{action}</div>
 
-/** Un nom qu'on change en le touchant. garder : appelé quand on a fini d'écrire. */
-export function Nom({ valeur, changer, garder }: { valeur: string; changer: (x: string) => void; garder?: () => void }) {
-  return <input className="nom" aria-label="Nom" value={valeur} maxLength={40} autoComplete="off" enterKeyHint="done" onChange={(e) => changer(e.target.value)} onBlur={garder} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+/** Toucher le texte place le curseur, le crayon sélectionne le nom entier. */
+export function Nom({ libelle, valeur, changer, garder, id, placeholder, maxLength = 40, erreur }: {
+  libelle: string; valeur: string; changer: (x: string) => void; garder?: () => void
+  id?: string; placeholder?: string; maxLength?: number; erreur?: string
+}) {
+  const champ = useRef<HTMLInputElement>(null)
+  const modifier = () => {
+    champ.current?.focus()
+    champ.current?.select()
+  }
+  return <div className="nom-modifiable">
+    <input ref={champ} id={id} className="nom" aria-label={libelle} value={valeur} maxLength={maxLength} placeholder={placeholder}
+      aria-invalid={erreur ? true : undefined} aria-describedby={erreur} autoComplete="off" enterKeyHint="done"
+      onChange={(e) => changer(e.target.value)} onBlur={garder} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+    <Rond n="crayon" nom={`Modifier le ${libelle.toLowerCase()}`} onClick={modifier} />
+  </div>
 }

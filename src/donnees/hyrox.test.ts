@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { conseiller } from './coach'
+import { geneDe } from './genes'
 import { catalogue, EXERCICES, possible } from './exercices'
 import {
   ATELIERS, changerCourse, chargeOfficielle, creerHyrox, dateProposee, enDate, joursAvant, lireDate, palierPropose, passerPalier, prochaineCourse, REUSSITES, texteCharge, versionMaison,
@@ -17,6 +18,20 @@ const profil: Profil = { objectif: 'hyrox', niveau: 'moyen', lieu: 'salle', mate
 const r = { nom: 'Hyrox', qui: 'hommes' as const, division: 'open' as const, date: null, jours: 4 as const }
 const prog = creerHyrox(r, profil, cat, T)
 const seance = (p: typeof prog, nom: string) => p.seances.find((s) => s.nom === nom)!
+
+it('respecte les zones à éviter dans les ateliers, les enchaînements et la course d’entraînement', () => {
+  const genes = [{ zone: 'genou', cote: 'd', evite: true, le: T } as const]
+  for (const lieu of ['maison', 'salle'] as const) {
+    const q = creerHyrox(r, { ...profil, lieu }, cat, T, genes)
+    expect(lireProgramme(q, cat)).not.toBeNull()
+    expect(q.plan.some((c) => 'cardio' in c)).toBe(false)
+    for (const s of q.seances) for (const l of s.exercices) expect(geneDe(cat.get(l.exercice)!, genes)?.evite).not.toBe(true)
+    expect(seance(q, 'Ateliers').exercices.length).toBeLessThan(ATELIERS.length)
+    expect(seance(q, 'Course et ateliers').exercices.every((l) => l.repos > 0)).toBe(true)
+    expect(seance(passerPalier(q, 2, cat, T), 'Course et ateliers').exercices.every((l) => l.repos > 0)).toBe(true)
+  }
+  expect(seance(prog, 'Ateliers').exercices).toHaveLength(8)
+})
 const normal = (x: string) => x.replaceAll('\u00a0', ' ')
 
 describe('ateliers officiels', () => {
@@ -72,14 +87,16 @@ describe('programme Hyrox', () => {
     for (const a of ATELIERS) for (const id of a.sinon) expect(EXERCICES.some((e) => e.id === id)).toBe(true)
   })
 
-  it('propose la charge officielle la première fois, puis la dernière notée ; la distance reste celle du palier', () => {
+  it('conserve la charge officielle ou le choix explicite et la distance du palier après une séance allégée', () => {
     const s = seance(prog, 'Ateliers')
     expect(commencer(s, cat, [], 'x', T).poids).toBeNull()
     const push = { ...s, exercices: [s.exercices[1]] }
     expect(commencer(push, cat, [], 'x', T).poids).toBe(152)
     const faite: SeanceFaite = { id: 'a', seance: s.id, nom: 'Ateliers', debut: T, fin: T + 1, ressenti: null, exercices: [{ exercice: 'sled-push', nom: 'Sled push', unite: 'm', series: [{ poids: 120, nombre: 25, le: T }] }] }
     const e = commencer({ ...push, exercices: [{ ...push.exercices[0], min: 50, max: 50 }] }, cat, [faite], 'x', T)
-    expect([e.poids, e.nombre]).toEqual([120, 50])
+    expect([e.poids, e.nombre]).toEqual([152, 50])
+    const adapte = { ...push, exercices: [{ ...push.exercices[0], poids: { kg: 90, le: T - 1 } }] }
+    expect(commencer(adapte, cat, [faite], 'x', T + 1).poids).toBe(90)
     expect(conseiller(s.exercices[7], cat.get('wall-balls')!, [faite], T)).toBeNull()
     // enchaîné : aucun repos entre la course et l'atelier
     const c = commencer(seance(prog, 'Course et ateliers'), cat, [], 'x', T)

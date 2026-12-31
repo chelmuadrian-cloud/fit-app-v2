@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { gains } from './boutique'
-import { conseiller, poidsPropose, proposer } from './coach'
+import { conseiller, proposer } from './coach'
 import { catalogue } from './exercices'
 import { changerLigne, coteDe, duree, lireProgramme, reglable, remplacerLigne, texteLigne, type Ligne, type Programme } from './programme'
 import { points, records, suivis } from './progres'
@@ -40,7 +40,7 @@ describe('l’échauffement', () => {
     expect([e.phase, e.i, e.finRepos, e.poids, e.nombre]).toEqual(['repos', 0, T + 2 * MIN, 45, 4])
     expect([derniereFaite(e)?.chauffe, derniereNotee(e)]).toEqual([true, null])
     e = seriefinie(reposFini(e, T + 2 * MIN), h, T + 3 * MIN)
-    expect([aFaire(e.lignes[0]), e.poids]).toEqual([{ chauffe: false, k: 0, n: 3, min: 8, max: 12 }, 60])
+    expect([aFaire(e.lignes[0]), e.poids]).toEqual([{ chauffe: false, k: 0, n: 3, min: 12, max: 12 }, 60])
     e = seriefinie(reposFini(e, T + 4 * MIN), h, T + 5 * MIN)
     expect([e.finRepos, derniereFaite(e)?.chauffe]).toEqual([T + 7 * MIN, false])
   })
@@ -63,9 +63,14 @@ describe('l’échauffement', () => {
     expect(lireSeanceFaite(JSON.parse(JSON.stringify(avec)))).toEqual(avec)
   })
   it('se passe, se refait, et disparaît avec l’exercice qu’on passe', () => {
-    const e = debut([ligne('developpe', { echauffement: 2 }), ligne('pompes')], [fois('developpe', [[60, 10], [60, 10], [60, 10]])])
-    const s = sauterEchauffement(e, [])
+    const h = [fois('developpe', [[60, 10], [60, 10], [60, 10]])]
+    const e = debut([ligne('developpe', { echauffement: 2 }), ligne('pompes')], h)
+    const s = sauterEchauffement(e, h)
     expect([aFaire(s.lignes[0]).chauffe, s.poids]).toEqual([false, 60])
+    // Si l'historique disparaît, l'avis du coach ne suffit pas à fixer une charge.
+    expect(sauterEchauffement(e, []).poids).toBeNull()
+    const programme = debut([ligne('developpe', { echauffement: 2, poids: { kg: 40, le: 1 } })], h)
+    expect(sauterEchauffement(programme, []).poids).toBe(40)
     const un = seriefinie(e, [], T + MIN), r = pasFinie(un)
     expect([aFaire(r.lignes[0]).k, r.phase, r.poids]).toEqual([0, 'serie', 30])
     expect(aFaire(sauterEchauffement(faire(e, T + MIN), []).lignes[0]).chauffe).toBe(false)
@@ -89,43 +94,63 @@ describe('l’échauffement', () => {
 
 describe('un poids par série', () => {
   const l = ligne('developpe', { ecarts: [0, 2, 4] }), e = cat.get('developpe')!
-  it('donne à chaque série son poids, et décale la suite si on change', () => {
+  it('donne à chaque série son poids, même si le résultat précédent diffère', () => {
     let x = debut([{ ...l, series: 4, poids: { kg: 20, le: T } }])
     const vus: (number | null)[] = []
     for (let k = 0; k < 4; k++) { vus.push(x.poids); x = faire(x, T + (k + 1) * MIN) }
     expect(vus).toEqual([20, 22, 24, 24])
     x = seriefinie({ ...debut([{ ...l, poids: { kg: 20, le: T } }]), poids: 25 }, [], T + MIN)
-    expect(x.poids).toBe(27)
-    expect(corriger(x, { poids: 30 }).poids).toBe(32)
-    expect(corriger(x, { nombre: 9 }).poids).toBe(27)
-    // vers le bas : jamais sous zéro
-    expect(seriefinie({ ...debut([ligne('developpe', { ecarts: [0, -30] })]), poids: 20 }, [], T).poids).toBe(0)
+    expect(x.poids).toBe(22)
+    expect(corriger(x, { poids: 30 }).poids).toBe(22)
+    expect(corriger(x, { nombre: 9 }).poids).toBe(22)
+    expect(corriger({ ...x, poids: 26 }, { poids: 30 }).poids).toBe(26)
+    // Un écart impossible attend le véritable poids au lieu de noter zéro.
+    expect(seriefinie({ ...debut([ligne('developpe', { ecarts: [0, -30] })]), poids: 20 }, [], T).poids).toBeNull()
   })
-  it('progresse d’un bloc à partir de la première série', () => {
+  it('garde la première charge comme référence si des écarts sont prévus', () => {
     const h = [fois('developpe', [[20, 12], [22, 12], [24, 12]])]
-    expect(conseiller(l, e, h, T, cat)?.poids).toBe(22.5)
-    expect(conseiller(ligne('developpe'), e, h, T, cat)?.poids).toBe(26.5)
-    expect(net(texteLigne(l, e, 22.5))).toBe('3 × 8 à 12, 22,5 à 26,5 kg, repos 2 min')
+    expect(conseiller(l, e, h, T, cat)?.poids).toBe(20)
+    expect(conseiller(ligne('developpe'), e, h, T, cat)?.poids).toBe(24)
+    expect(net(texteLigne({ ...l, poids: { kg: 22.5, le: T } }, e))).toBe('3 × 12, 22,5 à 26,5 kg, repos 2 min')
     const d = { historique: h, pesees: [], profil: null, genes: [{ zone: 'epaule' as const, cote: 'g' as const, evite: false, le: T - J }] }
-    expect(poidsPropose(l, e, d, T, cat)).toBeLessThan(20)
+    expect(proposer(l, e, d, T, cat)?.poids).toBe(20)
   })
 })
 
 describe('la progression', () => {
-  const e = cat.get('developpe')!, reussi = [[40, 12], [40, 12], [40, 12]] as [number, number][]
-  it('augmente du saut choisi', () => {
-    expect([undefined, 1, 2, 5].map((saut) => conseiller(ligne('developpe', { saut }), e, [fois('developpe', reussi)], T, cat)?.poids)).toEqual([42.5, 41, 42, 45])
+  const e = cat.get('developpe')!
+  it('propose le saut choisi sans l’appliquer', () => {
+    const h = [3, 6, 9].map((j) => fois('developpe', [[100, 12], [100, 12], [100, 12, 2]], j))
+    for (const saut of [undefined, 1, 2, 2.5, 5]) {
+      expect(conseiller(ligne('developpe', { saut }), e, h, T, cat)).toMatchObject({ poids: 100, proposition: { poids: 100 + (saut ?? 2.5) } })
+    }
   })
-  it('n’augmente pas après cinq étoiles partout, et seulement partout', () => {
+  it('attend une séance complète avec des charges comparables avant de proposer une hausse ou une baisse', () => {
+    const poids = (notes: [number | null, number][], x: Partial<Ligne> = {}) =>
+      conseiller(ligne('developpe', x), e, [fois('developpe', notes), fois('developpe', notes, 6)], T, cat)?.poids
+    expect(poids([[40, 12], [null, 12], [40, 12]])).toBe(40)
+    expect(poids([[40, 12], [50, 12], [40, 12]])).toBe(40)
+    expect(poids([[40, 12], [40, 12], [40, 12]], { ecarts: [0, 2, 4] })).toBe(40)
+    expect(poids([[40, 12], [40, 12], [40, 12]], { deux: true })).toBeUndefined()
+    expect(poids([[40, 7]])).toBe(40)
+  })
+  it('respecte une série très dure ou des séries souvent difficiles', () => {
     const f = (...d: number[]) => conseiller(ligne('developpe'), e, [fois('developpe', d.map((x) => [40, 12, x]))], T, cat)!
-    expect(f(5, 5, 5)).toMatchObject({ poids: 40, texte: expect.stringMatching(/très dur/) })
-    expect([f(5, 5, 4).poids, f(4, 4, 4).poids]).toEqual([42.5, 42.5])
-    const p = conseiller(ligne('pompes'), cat.get('pompes')!, [fois('pompes', [[null, 9, 5], [null, 9, 5], [null, 9, 5]])], T, cat)!
-    expect([p.nombres, net(p.texte)]).toEqual([[9, 9, 9], 'C’était très dur : refais la même chose.'])
+    expect(f(5, 5, 5)).toMatchObject({ poids: 40, texte: expect.stringMatching(/difficile/) })
+    expect([f(3, 3, 5).poids, f(4, 4, 3).poids, f(4, 4, 4).poids]).toEqual([40, 40, 40])
+    expect([f(3, 4, 3).poids, f(2, 1, 1).poids]).toEqual([40, 40])
+    const p = conseiller(ligne('pompes'), cat.get('pompes')!, [fois('pompes', [[null, 12, 5], [null, 12, 5], [null, 12, 5]])], T, cat)
+    expect(p).toBeNull()
   })
-  it('sans rien régler, propose exactement comme avant', () => {
+  it('ne fait pas monter une charge après une série très dure même si les autres sont sans note', () => {
+    const suivant = (note?: number) => conseiller(ligne('developpe'), e, [fois('developpe', [[40, 12], [40, 12, note], [40, 12]])], T, cat)
+    expect(suivant(5)?.poids).toBe(40)
+    expect(suivant(4)?.poids).toBe(40)
+    expect(suivant()?.poids).toBe(40)
+  })
+  it('ne généralise pas une pointe de poids et respecte les répétitions du programme', () => {
     const d = { historique: [fois('developpe', [[40, 10], [42.5, 9], [40, 8]])], pesees: [], profil: null }
-    expect(proposer(ligne('developpe'), e, d, T, cat)).toMatchObject({ poids: 42.5, nombres: [10, 9, 8] })
+    expect(proposer(ligne('developpe'), e, d, T, cat)).toMatchObject({ poids: 40, nombres: [12, 12, 12] })
   })
 })
 
@@ -139,18 +164,19 @@ describe('par jambe ou par bras', () => {
     const s = suivis([f])[0]
     expect([points(s, 'volume')[0].valeur, points(s, 'total')[0].valeur, points(s, 'nombre')[0].valeur, points(s, 'poids')[0].valeur]).toEqual([320, 32, 8, 10])
     expect(lireSeanceFaite(JSON.parse(JSON.stringify(f)))).toEqual(f)
-    expect(net(texteLigne(ligne('fentes', { cote: 'jambe' }), cat.get('fentes')!, 9))).toBe('3 × 8 à 12 par jambe, 9 kg, repos 2 min')
+    expect(net(texteLigne(ligne('fentes', { cote: 'jambe', poids: { kg: 9, le: T } }), cat.get('fentes')!))).toBe('3 × 12 par jambe, 9 kg, repos 2 min')
   })
   it('en Guidé, une série fait les deux côtés et note par côté', () => {
     const e = { ...debut([ligne('fentes', { cote: 'jambe' })], [], 'guide'), poids: 10, chrono: T }
     expect([totalRepetitions(e), finPrevue(e)]).toEqual([24, T + 24 * 3000])
     expect(repetitions(e, T + 17 * 3000)).toBe(17)
     const note = (t: number) => seriefinie(e, [], t).lignes[0].faites[0].nombre
-    expect([note(finPrevue(e)!), note(T + 17 * 3000), note(T + 1000)]).toEqual([12, 8, 1])
+    expect([note(finPrevue(e)!), note(T + 17 * 3000), note(T + 3000)]).toEqual([12, 8, 1])
+    expect(seriefinie(e, [], T + 1000).lignes[0].faites).toEqual([])
   })
   it('allonge la durée estimée, comme l’échauffement', () => {
     const s = (x: Partial<Ligne>) => duree({ id: 's', nom: 's', exercices: [ligne('fentes', x)] }, cat)
-    expect(s({ cote: 'jambe' }) - s({})).toBe(3 * 10 * 3.5)
+    expect(s({ cote: 'jambe' }) - s({})).toBe(3 * 12 * 3.5)
     expect(s({ echauffement: 2 }) - s({})).toBe(160)
   })
 })

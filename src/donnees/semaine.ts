@@ -59,7 +59,7 @@ export const repartir = (n: number): number[] =>
   [[], [0], [0, 3], [0, 2, 4], [0, 1, 3, 4], [0, 1, 2, 4, 5], [0, 1, 2, 3, 4, 5]][n] ?? Array.from({ length: n }, (_, i) => i % 7)
 /** Pose toutes les séances qui ont des exercices, chaque semaine. Le cardio et les dates déjà posés restent. */
 export function proposerJours(p: Programme, t: number): Programme {
-  const s = p.seances.filter((x) => x.exercices.length)
+  const s = p.seances.filter(seancePrete)
   const jours = repartir(s.length)
   return ranger({ ...p, plan: [...p.plan.filter((c) => 'cardio' in c), ...s.map((x, i): Case => ({ id: nouvelId(), jour: jours[i], le: t, seance: x.id }))] }, t)
 }
@@ -113,10 +113,14 @@ export function semaineDe(p: Programme, h: SeanceFaite[], t: number, quand = t):
 }
 export const etatSemaine = (p: Programme, h: SeanceFaite[], t: number, quand = t): PrevuEtat[] => semaineDe(p, h, t, quand).etats
 
+/** Une séance vide peut garder son créneau, mais ne peut pas démarrer. */
+export const seancePrete = (s?: Seance) => !!s?.exercices.length
+export const prevuPret = (p: Programme, c: Quoi) => 'cardio' in c || seancePrete(p.seances.find((s) => s.id === c.seance))
+
 export type Journee = { aFaire: Prevu[]; dejaFait: boolean; manquee: Prevu | null }
 export function journee(p: Programme, h: SeanceFaite[], t: number): Journee {
   // une séance encore vide ne se propose pas
-  const l = etatSemaine(p, h, t).filter(({ c }) => 'cardio' in c || !!p.seances.find((s) => s.id === c.seance)?.exercices.length)
+  const l = etatSemaine(p, h, t).filter(({ c }) => prevuPret(p, c))
   return {
     aFaire: l.filter((x) => x.etat === 'aujourdhui').map((x) => x.c),
     dejaFait: h.some((f) => !estSport(f) && debutJour(f.debut) === debutJour(t)),
@@ -127,7 +131,9 @@ export function journee(p: Programme, h: SeanceFaite[], t: number): Journee {
 /* ---- Récupération : un avis, jamais un blocage ---- */
 /** La semaine de t, et le lundi qui la suit. */
 export function recuperation(p: Programme, cat: Catalogue, t: number): { muscles: Muscle[]; sansRepos: boolean } {
-  const debut = lundi(t), jours = Array.from({ length: 8 }, (_, j) => prevusJour(p, plusJours(debut, j)).filter((c) => !c.saute))
+  const jours: Prevu[][] = Array.from({ length: 8 }, () => [])
+  for (const c of prevusSemaine(p, t)) if (!c.saute) jours[numeroJour(c.t)].push(c)
+  jours[7] = prevusJour(p, plusJours(lundi(t), 7)).filter((c) => !c.saute)
   const parJour = jours.map((l) => {
     const s = new Set<Muscle>()
     for (const c of l) {

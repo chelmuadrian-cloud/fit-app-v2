@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { Donnees, Ecriture } from '../donnees/base'
 import { reunir } from '../donnees/boutique'
 import { reunirPesees } from '../donnees/objectifs'
-import { ageActuel, LIEUX, NIVEAUX, OBJECTIFS, PERSONNAGES } from '../donnees/profil'
+import { LIEUX, NIVEAUX, OBJECTIFS, PERSONNAGES } from '../donnees/profil'
+import { texteNombre } from '../donnees/seance'
 import { lireSauvegarde, type Sauvegarde as Lue } from '../donnees/sauvegarde'
 import { SPORTS } from '../donnees/sport'
 import { reunirButs } from '../donnees/trophees'
@@ -12,14 +13,15 @@ import { NOMBRE_QUESTIONS, retour } from '../navigation'
 import { donner } from '../partager'
 import { useSynchro } from '../synchro/moteur'
 import { lireTiroirs } from '../synchro/stock'
-import { Ecran, Feuille, Ligne, Vide } from './Cadre'
+import { Ecran, Feuille, Icone, Ligne, Vide } from './Cadre'
 import { Compte, TesDonnees } from './Compte'
 import { Genes } from './Genes'
 import { PersonnagesEssai } from './PersonnagesEssai'
 import { Personnage } from './Personnage'
 import { installee, Installer } from './Installer'
 import { MonPoids } from './Poids'
-import { UneReponse } from './Questions'
+import { Peser } from './Objectifs'
+import { Mesures, UneReponse } from './Questions'
 import { BulleAvis, TonAvis } from './Retours'
 import { direFichier, fichierJson, Sauvegarde } from './Sauvegarde'
 import { LigneSoutien, Soutenir } from './Soutien'
@@ -36,7 +38,7 @@ type Props = {
 
 export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props) {
   const p = d.profil
-  const age = p && ageActuel(p, Date.now())
+  const poids = d.pesees.at(-1)?.kg, genes = d.genes.length
   const [lue, setLue] = useState<Lue | null>(null)
   const fichier = useRef<HTMLInputElement>(null)
   const ouvrir = async (f?: File) => {
@@ -48,17 +50,17 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
   const connexion = useConnexion(), coupe = useCoupe(), { quoi } = useSynchro()
   if (ESSAI && page[0] === 'personnages') return <PersonnagesEssai />
   if (SERVEUR && page[0] === 'compte') return <Compte d={d} page={page.slice(1)} dire={dire} />
-  if (p && page[0] === 'poids') return <MonPoids d={d} page={page.slice(1)} racine="moi/poids" retour="moi/question/6" ecrire={ecrire} />
+  if (p && page[0] === 'poids') return <MonPoids d={d} page={page.slice(1)} racine="moi/poids" retour="moi/profil" apresPesee="moi/profil" ecrire={ecrire} />
   if (p && page[0] === 'genes') return <Genes d={d} page={page.slice(1)} ecrire={ecrire} />
   if (p && page[0] === 'personnage') return <Personnage d={d} ecrire={ecrire} depart={page[1] === 'depart'} />
   const n = page[0] === 'question' ? Number(page[1]) : 0, sportif = !!p && (p.rapide || d.sport.mode === 'sport')
   if (p && (page[0] === 'profil' || n)) return (
     <>
-      <Ecran titre="Mon entraînement" retour="moi" classe="compact">
-        <ul className="liste">
-          {sportif && <Ligne nom="Sport principal" valeur={SPORTS[d.sport.principal ?? 'basket'].nom} vers="salle/sport" />}
-          <Ligne nom="Mon corps" valeur={age !== null ? `${age}\u00a0ans` : ''} vers="moi/question/6" />
-        </ul>
+      <Ecran titre="Mon entraînement" retour="moi" classe="compact entrainement">
+        {sportif && <ul className="liste"><Ligne nom="Sport principal" valeur={SPORTS[d.sport.principal ?? 'basket'].nom} vers="salle/sport" /></ul>}
+        <Mesures b={p} choisir={(x) => ecrire({ profil: { ...p, ...x } })}
+          poids={<a className="ligne" href="#/moi/profil/poids"><span className="nom-ligne">Poids</span><em>{poids ? `${texteNombre(poids)}\u00a0kg` : 'À noter'}</em><Icone n="droite" /></a>}
+          genes={<a className="ligne" href="#/moi/genes"><span className="nom-ligne">Gênes et douleurs</span><em>{genes ? `${genes} zone${genes > 1 ? 's' : ''}` : 'Aucune'}</em><Icone n="droite" /></a>} />
         {!p.rapide && (
           <ul className="liste">
             <Ligne nom="But" valeur={OBJECTIFS[p.objectif].nom} vers="moi/question/1" />
@@ -68,8 +70,10 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
             <Ligne nom="Durée d’une séance" valeur={`${p.duree}\u00a0min`} vers="moi/question/5" />
           </ul>
         )}
+        {!p.rapide && <p className="petit-texte">Ces réglages servent aux prochaines propositions. Tes programmes actuels restent inchangés.</p>}
       </Ecran>
-      {n >= 1 && n <= NOMBRE_QUESTIONS && <UneReponse key={n} n={n} profil={p} poids={d.pesees.at(-1)?.kg} genes={d.genes.length} changer={(profil) => { enregistrer({ profil }).catch(() => {}) }} />}
+      {n >= 1 && n < NOMBRE_QUESTIONS && <UneReponse key={n} n={n} profil={p} changer={(profil) => ecrire({ profil })} />}
+      {page[1] === 'poids' && <Peser d={d} fermer="moi/profil" courbe="moi/poids" ecrire={ecrire} />}
     </>
   )
   return (

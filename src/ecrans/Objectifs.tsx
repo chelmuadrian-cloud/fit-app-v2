@@ -1,16 +1,17 @@
 import { useState } from 'react'
 import type { Donnees, Ecriture } from '../donnees/base'
 import { prochaineCourse } from '../donnees/hyrox'
-import { actuel, avisCible, noterPesee, POIDS, refusCible, suiviCible } from '../donnees/objectifs'
+import { actuel, avisCible, noterPesee, POIDS, refusCible, resteAViser, suiviCible } from '../donnees/objectifs'
 import { BUTS, type But, type Cible } from '../donnees/profil'
 import { exerciceDuBut } from '../donnees/progres'
 import { texteNombre } from '../donnees/seance'
-import { retour } from '../navigation'
-import { defile, Feuille, Icone, LigneCible, Segments, Vide } from './Cadre'
+import { provenance, remplacerPar, retour } from '../navigation'
+import { defile, Feuille, Icone, LigneCible, Segments } from './Cadre'
 import { CompteARebours } from './Hyrox'
 import { Dessin } from './Dessin'
 import { Nombre } from './Nombre'
 
+export const ONGLET_OBJECTIFS = 'progres/objectifs'
 const unite = (q: But['quoi']) => BUTS[q].unite.replace('répétitions', 'rép.').replace('secondes', 's').replace('minutes', 'min')
 const avec = (n: number, q: But['quoi']) => `${texteNombre(n)}\u00a0${unite(q)}`
 
@@ -18,8 +19,17 @@ const avec = (n: number, q: But['quoi']) => `${texteNombre(n)}\u00a0${unite(q)}`
 export function MesObjectifs({ d }: { d: Donnees }) {
   const l = d.profil!.cibles
   const course = prochaineCourse([...(d.programme ? [d.programme] : []), ...d.autres], Date.now())
-  if (!l.length && !course) return <Vide n="cible" action={<a className="principal" href="#/progres/objectif">Choisir un objectif</a>}>Vise un poids, une durée ou un nombre.</Vide>
-  return (
+  const ajouter = resteAViser(l) && <a className="principal" href="#/progres/objectif"><Icone n="plus" />Ajouter un objectif</a>
+  if (!l.length && !course) {
+    return <div className="vide premier-objectif">
+      <Icone n="cible" />
+      <h2>Quel objectif veux-tu atteindre ?</h2>
+      <p>Par exemple, faire 15 pompes ou tenir 1 minute en gainage.</p>
+      {ajouter}
+    </div>
+  }
+  return <>
+    <h2>Mes objectifs</h2>
     <ul className={`liste ${defile(l.length + (course ? 1 : 0))}`}>
       {course && <CompteARebours {...course} />}
       {l.map((c, i) => {
@@ -28,14 +38,16 @@ export function MesObjectifs({ d }: { d: Donnees }) {
         return <LigneCible key={c.quoi} vers={c.quoi === 'poids' ? 'progres/poids' : `progres/objectif/${i}`} tete={id ? <Dessin id={id} /> : <span className="dessin"><Icone n="balance" /></span>} nom={BUTS[c.quoi].nom} fait={texteNombre(s.actuel)} but={`/ ${avec(c.valeur, c.quoi)}`} part={s.part} atteint={s.atteint} />
       })}
     </ul>
-  )
+    {ajouter}
+  </>
 }
 
-export function Peser({ d, fermer, ecrire }: { d: Donnees; fermer: string; ecrire: (x: Ecriture, a?: { texte: string; refaire?: Ecriture }) => void }) {
+export function Peser({ d, fermer, valider = fermer, courbe, ecrire }: { d: Donnees; fermer: string; valider?: string; courbe?: string; ecrire: (x: Ecriture) => void }) {
   const [kg, setKg] = useState(d.pesees.at(-1)?.kg ?? 70)
   return (
-    <Feuille titre="Mon poids" bouton="Annuler" fermer={fermer} pied={<button className="principal" onClick={() => { ecrire({ pesees: noterPesee(d.pesees, kg, Date.now()) }); retour(fermer) }}>Noter</button>}>
-      <Nombre nom="Mon poids" unite="kg" valeur={kg} pas={0.5} max={POIDS.max} changer={(n) => setKg(Math.max(POIDS.min, n ?? POIDS.min))} />
+    <Feuille titre="Mon poids" bouton="Annuler" fermer={fermer} pied={<button className="principal" onClick={() => { ecrire({ pesees: noterPesee(d.pesees, kg, Date.now()) }); retour(valider) }}>Noter</button>}>
+      <Nombre nom="Mon poids" unite="kg" valeur={kg} pas={0.5} min={POIDS.min} max={POIDS.max} changer={(n) => n !== null && setKg(n)} />
+      {courbe && d.pesees.length > 0 && <button className="texte-lien" onClick={() => remplacerPar(courbe)}>Voir mes pesées</button>}
     </Feuille>
   )
 }
@@ -51,6 +63,8 @@ const proposer = (q: But['quoi'], a: number): number =>
 
 /** Choisir ou changer un objectif. n : sa place, absente pour un nouveau. */
 export function UnObjectif({ d, n, enregistrer }: { d: Donnees; n?: number; enregistrer: (x: Ecriture) => Promise<void> }) {
+  const origine = provenance()
+  const fermer = origine === 'moi/poids' || origine === 'progres/poids' ? origine : ONGLET_OBJECTIFS
   const profil = d.profil!, avant: Cible | undefined = n === undefined ? undefined : profil.cibles[n]
   const pris = new Set(profil.cibles.filter((c) => c !== avant).map((c) => c.quoi))
   const libres = (g: Genre) => (g === 'force' ? ORDRE : CLES.filter((q) => genre(q) === g)).filter((q) => !pris.has(q))
@@ -63,7 +77,7 @@ export function UnObjectif({ d, n, enregistrer }: { d: Donnees; n?: number; enre
   const g = genre(quoi)
   const a = quoi === 'poids' ? poids : depart(quoi)
   const choisir = (q: But['quoi']) => { setQuoi(q); setErreur(''); setValeur(proposer(q, q === 'poids' ? poids : depart(q))) }
-  const poser = (cibles: Cible[], x: Ecriture = {}) => { enregistrer({ profil: { ...profil, cibles }, ...x }).then(() => retour('progres'), () => {}) }
+  const poser = (cibles: Cible[], x: Ecriture = {}) => { enregistrer({ profil: { ...profil, cibles }, ...x }).then(() => retour(fermer), () => {}) }
   const valider = () => {
     const non = refusCible(quoi, valeur, a, profil)
     if (non) return setErreur(non)
@@ -75,7 +89,7 @@ export function UnObjectif({ d, n, enregistrer }: { d: Donnees; n?: number; enre
   const avis = quoi === 'poids' ? undefined : avisCible({ quoi, valeur }, a, d.programme)[0]
   const genres = (Object.keys(GENRES) as Genre[]).filter((x) => libres(x).length)
   return (
-    <Feuille titre="Objectif" bouton="Annuler" fermer="progres" pied={<button className="principal" onClick={valider}>Valider</button>}>
+    <Feuille titre="Objectif" bouton="Annuler" fermer={fermer} pied={<button className="principal" onClick={valider}>Valider</button>}>
       <Segments nom="Genre" valeur={g} choix={genres.map((x) => [x, GENRES[x]] as const)} choisir={(x) => choisir(libres(x)[0])} />
       {g !== 'poids' && (
         <div className="groupe">

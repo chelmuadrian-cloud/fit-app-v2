@@ -1,13 +1,12 @@
-import { Fragment, useState } from 'react'
-import { catalogue, MUSCLES, nomMuscle, possible, PRECISIONS, precisionsDe, texteMaterielExercice, travaille, trouve, type Exercice, type Muscle, type Cree, type Precision } from '../donnees/exercices'
+import { Fragment, useEffect, useState } from 'react'
+import { catalogue, chercherExercices, MUSCLES, nomMuscle, possible, PRECISIONS, precisionsDe, technique, texteMaterielExercice, travaille, type Exercice, type Muscle, type Cree, type Precision } from '../donnees/exercices'
 import { revenant } from '../donnees/coach'
 import { geneDe, menager } from '../donnees/genes'
 import { MATERIEL } from '../donnees/profil'
-import { ajouterLignes, equivalents, joindre, LIMITES, nouvelId, nouvelleLigne, remplacerLigne, type Ligne, type Seance } from '../donnees/programme'
+import { ajouterLignes, equivalents, joindre, LIMITES, nouvelId, nouvelleLigne, reglagesRemplacement, remplacerLigne, type Ligne, type Seance } from '../donnees/programme'
 import { ouvrirDepuis, remplacerPar, retour } from '../navigation'
-import { Apercu, aUnApercu, VoirDessin } from './Apercu'
+import { Apercu, VoirDessin } from './Apercu'
 import { Nom, Case, defile, Ecran, Icone, Rond, Segments, Vide } from './Cadre'
-import { Dessin } from './Dessin'
 import { Marque } from './Genes'
 import { ParMuscle } from './ParMuscle'
 import type { Contexte } from './Programme'
@@ -29,6 +28,7 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; avec?:
   const setMuscle = (m: Groupe) => { choisirMuscle(m); setPartie(null) }
   const [cherche, setCherche] = useState('')
   const [tout, setTout] = useState(false)
+  const [filtre, filtrer] = useState(false)
   /** Deux ou trois exercices cochés : l'un après l'autre, ou enchaînés. */
   const [mode, setMode] = useState<'suite' | 'superset'>('suite')
   /** Un exercice déjà dans la séance, à enchaîner : on le prend là où il est, ou on en met un autre. */
@@ -38,26 +38,29 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; avec?:
   const ancien = ligne && cat.get(ligne.exercice)!
 
   const mots = cherche.trim()
-  const proches = !!ancien && !muscle && !mots && !tout
   const groupe = !avec ? [] : avec.groupe ? s!.exercices.filter((l) => l.groupe === avec.groupe) : [avec]
   // les autres exercices de la séance : ils restent dans la liste, avec un mot pour le dire
   const ailleurs = (s?.exercices ?? []).filter((l) => l !== ligne && !groupe.includes(l)), fois = (id: string) => ailleurs.filter((l) => l.exercice === id).length
   const exclus = new Set([...groupe, ...(ligne ? [ligne] : [])].map((l) => l.exercice))
+  const favoris = d.perso.some((x) => x.preference === 'favori' && !exclus.has(x.id))
+  useEffect(() => { if (!favoris) filtrer(false) }, [favoris])
+  const proches = !!ancien && !muscle && !mots && !tout && !filtre
   const reste = avec ? LIMITES.superset - groupe.length : LIMITES.exercices - (s?.exercices.length ?? 0)
-  const trouves = (l: Exercice[]) => (mots ? [2, 1].flatMap((r) => l.filter((e) => trouve(e, mots) === r)) : l)
-  const tous = menager(trouves((proches ? equivalents(ancien, cat, profil) : [...cat.values()].filter((e) => tout || coches.includes(e.id) || possible(e, profil)))
-    .filter((e) => !exclus.has(e.id))), d.genes)
+  const candidats = proches ? equivalents(ancien, cat, profil) : [...cat.values()].filter((e) =>
+    tout || coches.includes(e.id) || possible(e, profil))
+  const disponibles = candidats.filter((e) => !exclus.has(e.id))
+  const tous = menager(proches ? disponibles : chercherExercices(disponibles, mots, profil, filtre), d.genes)
   // un muscle choisi : ceux qui le visent d'abord, puis ceux où il aide
   const groupes: [string, Exercice[]][] = !muscle ? (avec && !mots && ailleurs.length ? [['Dans ta séance', tous.filter((e) => fois(e.id))], ['Les autres', tous.filter((e) => !fois(e.id))]] : [['', tous]])
     : muscle === 'cardio' ? [['', tous.filter((e) => e.role === 'cardio' || e.role === 'atelier')]]
       : ([['Vise ce muscle', 'vise'], ['L’aide', 'aide']] as const).map(([t, q]) => [t, tous.filter((e) => travaille(e, muscle, partie ?? undefined) === q)])
   const liste = groupes.flatMap(([, l]) => l)
 
-  const neuve = (e: Exercice): Ligne => ({ ...nouvelleLigne(e, profil), ...revenant(e, s?.exercices.filter((l) => l !== ligne) ?? [], d, Date.now(), cat) })
+  const neuve = (e: Exercice): Ligne => ({ ...nouvelleLigne(e, profil), ...revenant(e, s?.exercices.filter((l) => l !== ligne) ?? [], Date.now()) })
   const prendre = (e: Exercice) => {
-    // même genre d'exercice : on garde les réglages choisis
-    const garde = ancien!.unite === e.unite && ancien!.gros === e.gros && !ancien!.fixe && !e.fixe && ancien!.charge === e.charge
-    changer(remplacerLigne(prog, s!.id, ligne!.id, { ...(garde ? { exercice: e.id, ...(ligne!.echauffement && { echauffement: ligne!.echauffement }), ...revenant(e, ailleurs, d, Date.now(), cat) } : { ...neuve(e), id: ligne!.id }) }), `${ancien!.nom} remplacé.`)
+    const { poids: _poids, ...defaut } = neuve(e)
+    const remplacement = reglagesRemplacement(ligne!, ancien!, e, defaut)
+    changer(remplacerLigne(prog, s!.id, ligne!.id, remplacement), `${ancien!.nom} remplacé.`)
     retour(base)
   }
   const garder = () => {
@@ -89,9 +92,10 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; avec?:
     setCoches([...coches, p.id])
     setMuscle(null)
     setCherche('')
+    filtrer(false)
     retour(page)
   }
-  const n = coches.length, enchainable = !ligne && !avec && n > 1 && n <= LIMITES.superset, deplacables = avec ? coches.filter(fois) : [], vu = apercu && aUnApercu(apercu) ? cat.get(apercu) : undefined
+  const n = coches.length, enchainable = !ligne && !avec && n > 1 && n <= LIMITES.superset, deplacables = avec ? coches.filter(fois) : [], vu = apercu && !exclus.has(apercu) ? cat.get(apercu) : undefined
   if (exo) return <Creer direct={direct} partie={partie ?? undefined} muscle={(muscle === 'cardio' ? null : muscle) ?? ancien?.muscles[0]} fermer={page} valider={ajoute} />
   const cocher = (id: string) => setCoches(coches.includes(id) ? coches.filter((x) => x !== id) : [...coches, id])
   return (
@@ -99,9 +103,10 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; avec?:
       <Ecran fixe classe="choix-exercices" titre={avec ? 'Superset avec…' : ligne ? 'Remplacer' : s ? 'Ajouter' : 'Nouvelle séance'} retour={ligne ? `${racine}/ligne/${s!.id}/${ligne.id}` : base} action={(ligne || n < reste) && <Rond n="plus" nom="Créer un exercice" vers={`${page}/exo`} />}
         entete={
           <>
-            {!s && <Nom valeur={nom} changer={setNom} />}
-            <input type="search" placeholder="Chercher" aria-label="Chercher un exercice" value={cherche} enterKeyHint="search" onChange={(e) => setCherche(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+            {!s && <Nom libelle="Nom de la séance" valeur={nom} changer={setNom} />}
+            <input type="search" placeholder="Nom, muscle ou matériel" aria-label="Chercher un exercice" value={cherche} enterKeyHint="search" onChange={(e) => setCherche(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
             <div className="puces" role="group" aria-label="Filtrer">
+              {favoris && <button className="filtre-favoris" aria-label="Favoris" aria-pressed={filtre} onClick={() => filtrer(!filtre)}><Icone n="merci" /></button>}
               {profil.lieu === 'maison' && <button aria-pressed={!tout} onClick={() => setTout(!tout)}>Mon matériel</button>}
               <a className="puce" href={`#/${page}/muscle`}><Icone n="corps" />Par muscle</a>
               <button aria-pressed={muscle === 'cardio'} onClick={() => setMuscle(muscle === 'cardio' ? null : 'cardio')}>Cardio</button>
@@ -118,27 +123,32 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; avec?:
           <div className="pied-choix">
             {enchainable && <Segments nom="Comment les ajouter" valeur={mode} choix={[['suite', 'À la suite'], ['superset', 'En superset']]} choisir={setMode} />}
             {deplacables.length > 0 && <><p>{deplacables.length > 1 ? 'Ils sont déjà dans ta séance.' : `${cat.get(deplacables[0])!.nom} est déjà dans ta séance.`}</p><Segments nom="Déjà dans la séance" valeur={place} choix={[['ici', deplacables.length > 1 ? 'Les déplacer ici' : 'Le déplacer ici'], ['autre', deplacables.length > 1 ? 'En mettre d’autres' : 'En mettre un autre']]} choisir={setPlace} /></>}
-            <button className="principal" disabled={!n} onClick={garder}>{n === 0 ? (avec ? 'Choisis un exercice' : 'Choisis des exercices') : avec ? 'Enchaîner' : enchainable && mode === 'superset' ? `${s ? 'Ajouter' : 'Créer'} ce superset` : `${s ? 'Ajouter' : 'Créer'} · ${n} exercice${n > 1 ? 's' : ''}`}</button>
+            <button className="principal" disabled={!n} onClick={garder}>{n === 0 ? (avec ? 'Choisis un exercice' : 'Choisis des exercices') : `${avec ? 'Enchaîner' : s ? 'Ajouter' : 'Créer'}${enchainable && mode === 'superset' ? ' le superset' : ''} · ${n} exercice${n > 1 ? 's' : ''}`}</button>
           </div>
         )}>
-        <ul className={`liste a-bouton ${defile(liste.length)}`}>
+        {liste.length > 0 && <ul className={`liste a-bouton ${defile(liste.length)}`}>
           {groupes.map(([titre, l]) => l.length > 0 && <Fragment key={titre}>{titre && <li className="titre-liste"><h2>{titre}</h2></li>}{l.map((e) => {
             const oui = coches.includes(e.id)
-            const voir = aUnApercu(e.id)
-            const texte = <>{!voir && <Dessin id={e.id} />}<span className="deux-lignes"><b>{e.nom}</b><small>{!fois(e.id) ? detail(e) : `Déjà dans ta séance${fois(e.id) > 1 ? `, ${fois(e.id)} fois` : ''}`}</small><Marque t={geneDe(e, d.genes)} /></span></>
+            const texte = <span className="deux-lignes">
+              <b>{e.favori && <span className="repere-favori" role="img" aria-label="Favori"><Icone n="merci" /></span>}{e.nom}</b>
+              <small>{technique(e, profil) && 'Technique · '}{!fois(e.id) ? detail(e) : `Déjà dans ta séance${fois(e.id) > 1 ? `, ${fois(e.id)} fois` : ''}`}</small>
+              <Marque t={geneDe(e, d.genes)} />
+            </span>
+            const vers = `${page}/apercu/${e.id}`
             return (
               <li key={e.id}>
-                {voir && <VoirDessin e={e} vers={`${page}/apercu/${e.id}`} />}
+                <VoirDessin e={e} vers={vers} />
                 {ligne ? <button className="ligne" onClick={() => prendre(e)}>{texte}</button>
                   : <button className="ligne" role="checkbox" aria-checked={oui} disabled={!oui && n >= reste} onClick={() => cocher(e.id)}>{texte}<Case oui={oui} /></button>}
               </li>
             )
           })}</Fragment>)}
-        </ul>
-        {liste.length === 0 && <Vide n="croix" action={(ligne || n < reste) && <a className="secondaire" href={`#/${page}/exo`}><Icone n="plus" />Créer un exercice</a>}>Aucun résultat</Vide>}
+        </ul>}
+        {!liste.length && <Vide n="loupe" action={<button className="secondaire" onClick={() => { setMuscle(null); filtrer(false); setCherche(''); setTout(false) }}>Effacer les filtres</button>}>Aucun résultat</Vide>}
         {proches && <button className="secondaire" onClick={() => setTout(true)}>Tous les exercices</button>}
       </Ecran>
-      {vu && <Apercu key={vu.id} e={vu} d={d} fermer={page} changerPreferences={changerPreferences} renommer={c.renommer} pied={
+      {vu && <Apercu key={vu.id} e={vu} d={d} fermer={page} changerPerso={changerPerso}
+        changerPreferences={changerPreferences} renommer={c.renommer} pied={
         ligne ? <button className="principal" onClick={() => prendre(vu)}>Remplacer par celui-ci</button>
           : coches.includes(vu.id) ? <button className="secondaire" onClick={() => { cocher(vu.id); retour(page) }}>Ne plus le choisir</button>
             : <button className="principal" disabled={n >= reste} onClick={() => { cocher(vu.id); retour(page) }}>Choisir</button>} />}
@@ -169,7 +179,7 @@ function Creer({ direct, muscle, partie, valider, fermer }: { direct: boolean; m
   return (
     <Ecran fixe classe="un-exercice creation-exo" titre="Créer un exercice" retour={fermer} pied={<button className="principal" disabled={occupe} onClick={garder}>{direct ? 'Créer et régler' : 'Créer'}<Icone n="droite" /></button>}>
       <label className="petit-texte" htmlFor="nom-exercice">Nom du mouvement</label>
-      <input id="nom-exercice" className="nom" placeholder="Nom" aria-label="Nom de l’exercice" value={p.nom} maxLength={40} autoComplete="off" enterKeyHint="done" aria-invalid={!!erreur} aria-describedby="err-nom" onChange={(e) => { setErreur(''); setP({ ...p, nom: e.target.value }) }} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+      <Nom id="nom-exercice" libelle="Nom de l’exercice" placeholder="Nom" valeur={p.nom} erreur={erreur ? 'err-nom' : undefined} changer={(nom) => { setErreur(''); setP({ ...p, nom }) }} />
       <p id="err-nom" role="alert" className="erreur">{erreur}</p>
       <div className="groupe defile">
         {liste('Muscle', p.muscle, Object.entries(MUSCLES), (x) => setP({ ...p, muscle: x as Muscle, precis: undefined }))}

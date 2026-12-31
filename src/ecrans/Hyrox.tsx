@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { aller } from '../navigation'
 import type { Catalogue } from '../donnees/exercices'
-import type { Gene } from '../donnees/genes'
+import { geneDe, type Gene } from '../donnees/genes'
 import { ATELIERS, changerCourse, creerHyrox, dateProposee, DIVISIONS, enDate, exerciceAtelier, joursAvant, lireDate, PALIERS, palierPropose, passerPalier, QUI, texteAvant, texteCharge, texteDateCourse, type Reponses } from '../donnees/hyrox'
 import { JOURS, type Profil } from '../donnees/profil'
 import type { Programme } from '../donnees/programme'
@@ -32,19 +32,20 @@ function Course({ r, changer }: { r: Reponses; changer: (r: Reponses) => void })
   )
 }
 
-type DesEtapes = { r: Reponses; profil: Profil; cat: Catalogue }
+type DesEtapes = { r: Reponses; profil: Profil; cat: Catalogue; genes: Gene[] }
 /** Les 8 ateliers officiels, dans un cadre qui défile seul. À la maison, ce qui remplace chacun. */
-function Etapes({ r, profil, cat }: DesEtapes) {
+function Etapes({ r, profil, cat, genes }: DesEtapes) {
   const pris = new Set<string>()
   return (
     <>
-      <h2>Le jour J : 1 km à pied avant chaque atelier</h2>
+      <h2>Le jour J · 1 km à pied avant chaque atelier</h2>
+      {geneDe(cat.get('course')!, genes)?.evite && <p className="petit-texte">Course à adapter · exclue des nouvelles propositions.</p>}
       <ol className="etapes-hyrox defile">
         {ATELIERS.map((a, i) => {
-          const e = exerciceAtelier(a, profil, cat, pris)
+          const e = exerciceAtelier(a, profil, cat, pris, genes)
           if (e) pris.add(e.id)
           return (
-            <li key={a.id}><b>{i + 1}. {cat.get(a.id)!.nom}</b><small>{[texteTotal(a), texteCharge(a, r)].filter(Boolean).join(' à ')}</small>{e && e.id !== a.id && <small className="chez-toi">Chez toi : {e.nom}</small>}</li>
+            <li key={a.id}><b>{i + 1}. {cat.get(a.id)!.nom}</b><small>{[texteTotal(a), texteCharge(a, r)].filter(Boolean).join(' à ')}</small>{!e ? <small className="chez-toi">À adapter</small> : e.id !== a.id && <small className="chez-toi">Entraînement · {e.nom}</small>}</li>
           )
         })}
       </ol>
@@ -85,20 +86,20 @@ export function NouvelHyrox({ profil, cat, genes, nomVoulu, noms, ajouter, ateli
       <Ecran fixe titre="Hyrox" retour="programme" classe="compact" pied={<button className="principal" onClick={creer}>Créer</button>}>
         <Course r={r} changer={setR} />
         <div className="groupe"><Compteur nom="Jours par semaine" texte={String(jours)} valeur={jours} min={JOURS[0]} max={JOURS[JOURS.length - 1]} pas={1} changer={(n) => setJours(n as Profil['jours'])} /></div>
-        <EtapesOuBouton r={r} profil={profil} cat={cat} />
+        <EtapesOuBouton r={r} profil={profil} cat={cat} genes={genes} />
       </Ecran>
-      {ateliers && <Feuille titre="Les 8 ateliers" bouton="Fermer" fermer="programme/nouveau/hyrox"><Etapes r={r} profil={profil} cat={cat} /></Feuille>}
+      {ateliers && <Feuille titre="Les 8 ateliers" bouton="Fermer" fermer="programme/nouveau/hyrox"><Etapes r={r} profil={profil} cat={cat} genes={genes} /></Feuille>}
     </>
   )
 }
 
 /** Le même réglage, plus tard. */
-export function MaCourse({ prog, profil, cat, changer }: Contexte) {
+export function MaCourse({ prog, profil, cat, changer, d }: Contexte) {
   const h = prog.hyrox!
   return (
     <Feuille titre="Mon objectif" fermer="programme">
       <Course r={h} changer={({ qui, division, date }) => changer(changerCourse(prog, { qui, division, date }, Date.now()))} />
-      <Etapes r={h} profil={profil} cat={cat} />
+      <Etapes r={h} profil={profil} cat={cat} genes={d.genes} />
     </Feuille>
   )
 }

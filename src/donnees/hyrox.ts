@@ -1,7 +1,7 @@
 import { ATELIERS, chargeOfficielle, type Atelier, type Hyrox, type Paliers, type Reponses } from './ateliers'
 export * from './ateliers'
 import { possible, type Catalogue, type Exercice } from './exercices'
-import type { Gene } from './genes'
+import { geneDe, menager, type Gene } from './genes'
 import type { Profil } from './profil'
 import { composer, nouvelId, signature, type Ligne, type Programme, type Seance } from './programme'
 import { debutJour, enDate, jourDe, lireDate, plusJours, type Case } from './semaine'
@@ -34,9 +34,16 @@ function dose(e: Exercice, p: number, enchaine: boolean): Pick<Ligne, 'series' |
 }
 
 /** L'atelier lui-même, ou ce qui s'en approche avec le matériel de la maison. */
-export function exerciceAtelier(a: Atelier, p: Pick<Profil, 'lieu' | 'materiel'>, cat: Catalogue, pris: Set<string> = new Set()): Exercice | null {
-  return [a.id, ...a.sinon].map((id) => cat.get(id)!).find((e) => possible(e, p) && !pris.has(e.id)) ?? null
+export function exerciceAtelier(a: Atelier, p: Pick<Profil, 'lieu' | 'materiel'>, cat: Catalogue, pris: Set<string> = new Set(), genes: Gene[] = []): Exercice | null {
+  const choix = [a.id, ...a.sinon].map((id) => cat.get(id)!)
+    .filter((e) => possible(e, p) && !pris.has(e.id) && !geneDe(e, genes)?.evite)
+  return menager(choix, genes)[0] ?? null
 }
+/** L’épreuve officielle reste entière. Dans la préparation, repérer les ateliers sans équivalent. */
+export const aAdapter = (h: Hyrox | undefined, s: Seance) =>
+  h && (s.id === h.ateliers ? s.exercices.length < ATELIERS.length :
+    s.id === h.enchaine && s.exercices.length < 2 * ENCHAINES.length)
+
 /** Une salle Hyrox a tout ; à la maison, un seul remplaçant suffit pour que les temps ne se comparent pas à une vraie course. */
 export const versionMaison = (p: Pick<Profil, 'lieu' | 'materiel'>, cat: Catalogue) => ATELIERS.some((a) => !possible(cat.get(a.id)!, p))
 
@@ -62,18 +69,21 @@ export function creerHyrox(r: Reponses & { nom: string; jours: Profil['jours'] }
   const pris = new Set<string>()
   const ateliers: Seance = { id: nouvelId(), nom: 'Ateliers', exercices: [] }
   for (const a of ATELIERS) {
-    const e = exerciceAtelier(a, p, cat, pris)
+    const e = exerciceAtelier(a, p, cat, pris, genes)
     if (!e) continue
     pris.add(e.id)
     ateliers.exercices.push(ligneAtelier(e, 0, false, r))
   }
+  const course = cat.get('course')!
+  const courir = !geneDe(course, genes)?.evite
   const enchaine: Seance = { id: nouvelId(), nom: 'Course et ateliers', exercices: [] }
   pris.clear()
   for (const id of ENCHAINES) {
-    const e = exerciceAtelier(ATELIERS.find((a) => a.id === id)!, p, cat, pris)
+    const e = exerciceAtelier(ATELIERS.find((a) => a.id === id)!, p, cat, pris, genes)
     if (!e) continue
     pris.add(e.id)
-    enchaine.exercices.push(ligneAtelier(cat.get('course')!, 0, true, r), ligneAtelier(e, 0, true, r))
+    if (courir) enchaine.exercices.push(ligneAtelier(course, 0, true, r))
+    enchaine.exercices.push(ligneAtelier(e, 0, courir, r))
   }
   const force = sem.force === undefined ? null : { ...composer('corpsA', { ...p, objectif: 'hyrox' }, cat, undefined, genes), nom: 'Force' }
   const seances = [...(force ? [force] : []), ateliers, enchaine]
@@ -84,7 +94,7 @@ export function creerHyrox(r: Reponses & { nom: string; jours: Profil['jours'] }
     plan: [
       ...(force ? [case_(sem.force!, { seance: force.id })] : []),
       case_(sem.ateliers, { seance: ateliers.id }), case_(sem.enchaine, { seance: enchaine.id }),
-      ...sem.course.map((j) => case_(j, { cardio, minutes: MINUTES_COURSE[p.niveau] })),
+      ...(!geneDe(cat.get(cardio)!, genes)?.evite ? sem.course.map((j) => case_(j, { cardio, minutes: MINUTES_COURSE[p.niveau] })) : []),
     ],
     hyrox: { qui: r.qui, division: r.division, date: r.date, palier: 1, le: t, depuis: t, ateliers: ateliers.id, enchaine: enchaine.id },
   }
@@ -133,7 +143,7 @@ export function passerPalier(p: Programme, palier: number, cat: Catalogue, t: nu
   return {
     ...p, hyrox: { ...h, palier, le: t },
     seances: p.seances.map((s) => (s.id !== h.ateliers && s.id !== h.enchaine ? s : {
-      ...s, exercices: s.exercices.map((l) => ({ ...l, ...dose(cat.get(l.exercice)!, palier - 1, s.id === h.enchaine) })),
+      ...s, exercices: s.exercices.map((l) => ({ ...l, ...dose(cat.get(l.exercice)!, palier - 1, s.id === h.enchaine && s.exercices.some((x) => x.exercice === 'course')) })),
     })),
   }
 }

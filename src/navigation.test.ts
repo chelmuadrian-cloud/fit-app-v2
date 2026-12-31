@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { demarrerNavigation, finirQuestions, noterNavigation, ouvrirDepuis, origineSeance, provenance, visite } from './navigation'
+import { demarrerNavigation, finirQuestions, noterNavigation, ongletProgres, ouvrirDepuis, origineBilanIA, origineSeance, provenance, visite } from './navigation'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -18,10 +18,44 @@ function navigateur() {
   return { h, l, ouvrir }
 }
 
-it('revient au calendrier ou aux dates du mouvement, avec un repli sûr', () => {
+it('ouvre Progrès sur les séances et garde les fiches dans leur onglet', () => {
+  expect(ongletProgres(undefined, false)).toBe('seances')
+  expect(ongletProgres('seances', false)).toBe('seances')
+  expect(ongletProgres('exercices', false)).toBe('exercices')
+  expect(ongletProgres('objectif', false)).toBe('objectifs')
+  expect(ongletProgres('objectifs', false)).toBe('objectifs')
+  expect(ongletProgres('ia', false)).toBe('seances')
+})
+
+it('revient au bon onglet après Bilan IA, même après avoir rechargé la page', () => {
+  const { ouvrir } = navigateur()
+  for (const onglet of ['progres', 'progres/seances', 'progres/exercices', 'progres/objectifs']) {
+    ouvrir(onglet)
+    ouvrir('progres/ia')
+    expect(origineBilanIA()).toBe(onglet)
+    demarrerNavigation()
+    expect(origineBilanIA()).toBe(onglet)
+  }
+})
+
+it('revient à Progrès pour un accès direct au bilan ou une provenance hors onglet', () => {
+  const { ouvrir } = navigateur()
+  expect(origineBilanIA()).toBe('progres')
+  ouvrir('progres/objectif/0')
+  ouvrir('progres/ia')
+  expect(origineBilanIA()).toBe('progres')
+})
+
+it('conserve les heures en premier dans Mon sport et permet de revoir les séances', () => {
+  expect(ongletProgres(undefined, true)).toBe('heures')
+  expect(ongletProgres('seances', true)).toBe('seances')
+  expect(ongletProgres('exercices', true)).toBe('exercices')
+})
+
+it('revient à la liste de séances, au calendrier ou aux dates du mouvement, avec un repli sûr', () => {
   const { ouvrir } = navigateur()
   expect(origineSeance('programme')).toBe('programme')
-  for (const a of ['salle/mois/2026-12-29', 'salle/jour/2026-12-29', 'programme/mois/jour/2026-12-29', 'progres/seances', 'progres/exercice/presse/seances']) {
+  for (const a of ['salle/mois/2026-12-29', 'salle/jour/2026-12-29', 'programme/mois/jour/2026-12-29', 'progres', 'progres/seances', 'progres/exercice/presse/seances']) {
     ouvrir(a)
     ouvrir('progres/seance/abc')
     demarrerNavigation()
@@ -63,5 +97,5 @@ it('ne remonte les questions qu’à la validation du profil', () => {
   finirQuestions()
   expect(h.go).toHaveBeenCalledWith(-6)
   ouvrir('salle', depart)
-  expect(l.hash).toBe('#/moi/personnage/depart')
+  expect(l.hash).toBe('#/programme')
 })

@@ -50,7 +50,9 @@ export function Nombre({ nom, unite, valeur, pas, min = 0, max, vide, rang, cour
   const valider = () => {
     if (texte === null) return
     const n = Number(texte.trim().replace(',', '.'))
-    if (texte.trim() === '' ? vide : false) changer(null)
+    // Consulter un champ puis le quitter ne doit pas enregistrer un nouveau choix.
+    if (texte === (valeur === null ? '' : texteNombre(valeur))) { setTexte(null); return }
+    if (texte.trim() === '' && vide) changer(null)
     // hors des bornes, c'est une faute de frappe : on garde la valeur d'avant
     else if (texte.trim() !== '' && Number.isFinite(n) && n >= min && n <= max) poser(n)
     setTexte(null)
@@ -60,8 +62,8 @@ export function Nombre({ nom, unite, valeur, pas, min = 0, max, vide, rang, cour
       {rang && <span className={plus ? 'avec-plus' : ''}>{court ?? nom}{plus}</span>}
       <button aria-label={`${nom} : moins`} disabled={(valeur ?? 0) <= bas} {...bouton(-1)}>−</button>
       <label>
-        <input inputMode="decimal" enterKeyHint="done" autoComplete="off" aria-label={nom} placeholder="—"
-          value={texte ?? (valeur === null ? '' : `${deux && !rang ? '2\u00a0×\u00a0' : ''}${texteNombre(valeur)}${rang ? `\u00a0${unite}` : ''}`)}
+        <input inputMode={pas === 1 ? 'numeric' : 'decimal'} enterKeyHint="done" autoComplete="off" aria-label={nom} placeholder="—"
+          value={texte ?? (valeur === null ? '' : `${deux && !rang ? '2\u00a0×\u00a0' : ''}${texteNombre(valeur)}${rang && unite ? `\u00a0${unite}` : ''}`)}
           onFocus={(x) => { setTexte(valeur === null ? '' : texteNombre(valeur)); const c = x.currentTarget; requestAnimationFrame(() => c.select()) }}
           onChange={(x) => setTexte(x.target.value)} onBlur={valider} onKeyDown={(x) => x.key === 'Enter' && x.currentTarget.blur()} />
         {!rang && <span>{unite}</span>}
@@ -80,5 +82,3 @@ export function MinutesEtKm({ secondes, metres, changer }: { secondes: number; m
     </>
   )
 }
-
-/** Pas encore de poids, ou seulement une estimation : la personne confirme avant que ça parte. L'échauffement compte comme une première confirmation. */

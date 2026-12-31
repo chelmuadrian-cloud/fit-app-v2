@@ -2,6 +2,82 @@
 
 ## Où on en est
 
+**2.73.0 · publication sur `main`** — Le propriétaire a validé le passage de 2.59.3 à 2.73.0. Les trois onglets de Progrès, « Bilan IA » et « Créer avec une IA » sont ouverts en production. Les deux outils IA sont en bêta et fonctionnent par copier-coller volontaire. Les démonstrations restent sur `essai`. Le serveur de comptes est inchangé.
+
+- Les sauvegardes passent du format 25 au format 27. Les répétitions par série et les favoris restent disponibles. Les anciennes exclusions ne sont plus utilisées. Aucun recalcul des programmes à l’ouverture. Les changements proposés par le coach demandent une action explicite.
+- Les 733 tests et la compilation de production passent en local. Sur un profil fictif, mise à jour de la version 2.59.3 par « Mettre à jour », puis reprise hors ligne en 2.73.0. Le profil, les deux programmes, l’historique et la série déjà faite sont identiques avant et après.
+
+**2.73.0 · validation sur `essai`** — Suite de l’audit 2.63.0 actualisé en 2.72.0. Aucun changement de format depuis la 2.72.0, aucune migration et aucun recalcul des programmes enregistrés.
+
+- **Séries et tours (A01, A02, A04).** En guidé, arrêter à zéro ramène à la préparation avec le poids saisi. Au bilan, « + 1 tour » reprend tous les membres actifs du superset et permet de corriger ce tour. Pause nomme la série précédente et l’exercice à venir quand ils diffèrent.
+- **Exercices (A03, A08, A10, D02).** Les cibles compatibles, y compris 12 puis 10, passent au mouvement de remplacement. La charge de l’ancien est retirée. En séance, seules les cibles restantes suivent. « Matériel manquant » donne accès au remplacement manuel. La dernière note de difficulté aide le coach. « Proposition » apparaît sur les lignes concernées, avec validation explicite dans la fiche. Le nombre choisi pour un superset reste visible après recherche.
+- **Calendrier (A05 à A07, A11, D03).** Dès la première séance, Ma salle propose une date même sans jour fixe. Une séance vide conserve son créneau et mène à « Ajouter des exercices ». Le calendrier et le démarrage partagent la vérification. La durée du cardio vaut pour tous ses jours. Au lancement, elle vaut pour cette séance. Une séance partielle reste cochée avec le nombre de séries faites sur le total enregistré quand il est connu.
+- **Navigation (D04 à D06).** Le questionnaire mène à Programme. La personnalisation reste dans Mon profil. Après une première séance de musculation enregistrée, « Commencer » lance le mode affiché. Toucher le mode ouvre les réglages sans démarrer. Les premiers repères et le choix de la charge restent disponibles. « + Créer » laisse le titre lisible.
+- **Hyrox (A09).** Les nouvelles séances, les ateliers de remplacement et les courses d’entraînement tiennent compte de « J’évite ». Les ateliers sans équivalent portent la mention « À adapter ». Le descriptif de la course officielle reste distinct. Le retrait des anciennes exclusions et la logique des favoris de la 2.71 sont conservés.
+- **Nouvelles propositions (D01, D07).** Échanger deux séances uniquement si cela réduit le nombre de muscles signalés, jusqu’à ce qu’aucun échange ne l’améliore. Garder les jours et le cardio. Sur deux ou trois jours, compléter les mollets et les abdos oubliés si la durée le permet. À la maison, quand un mouvement atteint dix séries, le crunch peut compléter le gainage si le profil et les gênes le permettent. Aucun changement des répétitions ou des temps de repos pour remplir la durée.
+- **Contrôles (A12).** Les 733 tests passent en local. Sur les mêmes 540 profils fictifs de la semaine du 28 décembre 2026, les 2 160 estimations arrondies du mode libre correspondent à la durée demandée. Les avis de muscles oubliés passent de 32 à 0 et ceux de jours consécutifs de 212 à 106 (24 à quatre jours, 82 à six jours). Aucune séance du lot n’atteint dix séries par exercice. Ces mesures ne prédisent pas la durée réelle.
+- **Ouverture (A13).** Chrome tactile simulé en 320 × 568 et 385 × 752. Trois essais locaux avec processeur ralenti quatre fois en 385 × 752, ouverture avec animation en 3,65 à 3,84 s et reprise hors ligne en 0,37 à 0,41 s. La série, le programme et l’historique sont conservés. Le script principal pèse environ 694 ko (232 ko gzip). La mesure sur téléphone physique reste à confirmer avant de décider de différer certains écrans.
+
+**2.72.0 sur `essai` uniquement** — « Proposé pour moi » vise la durée demandée pour chaque nouvelle séance. Le bouton rappelle le nombre de séances et la durée du profil. Le calcul inclut l’échauffement, l’installation, le travail, les repos et le tempo en mode guidé.
+
+- Le générateur choisit les exercices du modèle selon le temps disponible, puis répartit les ajustements de séries. Les répétitions et les repos gardent leurs valeurs de départ. Une gêne signalée empêche l’ajout de séries sur les mouvements concernés.
+- La durée affichée reste estimée et arrondie à cinq minutes. Avec très peu d’exercices compatibles, la séance peut être plus courte. Aucun recalcul des programmes enregistrés. Les réglages manuels, les imports IA et la préparation Hyrox conservent leur fonctionnement.
+
+**2.71.1 sur `essai` uniquement** — Dans « Ma salle », le bord gauche du tapis part légèrement en diagonale. Seul le sol de la terrasse change de perspective à l’affichage. Le cadrage du personnage, le paysage, les autres sports et le profil sont inchangés. Ce détail visuel ne déclenche pas de nouvelle fenêtre « Quoi de neuf ».
+
+**2.71.0 sur `essai` uniquement** — Un cœur dans l’en-tête de « Mon exercice », des aperçus et des fiches cardio ajoute ou retire le favori. Le cœur plein est jaune. Dans le catalogue, le filtre apparaît avec le premier favori et se désactive quand le dernier est retiré.
+
+- « Écarter » et « Réintégrer » disparaissent. Les anciennes exclusions restent lisibles dans les sauvegardes sans influencer le catalogue, les remplacements, les programmes proposés, le coach ou les deux fonctions IA. Les favoris existants restent actifs.
+- Remplacer un exercice ne change aucune préférence. Tester le retrait du dernier cœur après avoir coché un exercice, le renommage et un nom long sur petit écran. Aucune migration des programmes ou de l’historique.
+
+**2.70.0 sur `essai` uniquement** — La fiche d’une séance donne directement accès aux actions de l’ancien menu à trois points. Le crayon permet de modifier le titre sur place. « Changer l’ordre » apparaît sous la liste dès deux exercices. « Supprimer la séance » reste distinct de « Commencer » et donne accès à « Annuler ».
+
+- Tester un titre vide, une séance avec un seul exercice, une longue liste et un superset. Vérifier qu’après une suppression, « Annuler » restaure la séance et sa planification.
+- Aucun changement du format des données, des programmes à l’ouverture ni du traitement des favoris et exercices écartés.
+
+**2.69.0 sur `essai` uniquement** — « Bilan IA » reste en haut de Séances, Exercices et Objectifs. Le retour retrouve l’onglet de départ. Dans « Mon sport », le bilan reste lié à la présence d’un programme.
+
+- « Mon exercice » regroupe les actions sur la fiche. Le crayon renomme, le bouton d’information montre le mouvement ou la fiche d’un exercice personnel. « Favori » et « Écarter des suggestions » concernent les préférences. « Remplacer » et « Enlever de la séance » concernent la séance et restent annulables. Les réglages avancés gardent leur écran.
+- Vérifier le retour du bilan avec et sans historique, la réintégration d’un exercice écarté, le retour du sélecteur de remplacement et l’annulation d’un retrait. Sur petit écran, seule la fiche défile et « Terminé » reste accessible. Aucune migration ni modification automatique des programmes.
+
+**2.68.1 sur `essai` uniquement** — Un crayon rond permet de sélectionner le nom du programme ou de la séance à la création et dans les options. Le même bouton apparaît dans l’aperçu IA, à la création d’un exercice et pour un sport personnalisé. Dans « Mon exercice », le crayon ouvre directement « Renommer ». Le bouton d’information reste disponible pour voir le mouvement.
+
+- Vérifier sur petit écran le crayon, la saisie directe et les noms longs. Ouvrir puis quitter sans modification doit conserver les données. L’enregistrement d’un nouveau nom d’exercice conserve sa portée habituelle dans le catalogue et l’historique.
+
+**2.68.0 sur `essai` uniquement** — « Progrès » s’ouvre sur « Séances », puis propose « Exercices » et « Objectifs ». Le bouton « Bilan IA » de Séances ouvre l’analyse en bêta. L’historique présente la date, la durée et le nombre d’exercices de musculation. Le détail conserve les séries et les charges. « Mon sport » garde « Heures » en premier.
+
+- « Objectifs » regroupe les cibles personnelles et un seul bouton « Ajouter un objectif ». Après une modification, on retrouve l’onglet ou la courbe de poids d’origine.
+- Vérifier le retour depuis le bilan, une séance, un graphique et un objectif, avec et sans historique. Aucun changement des programmes, du prompt, du format de données ou des migrations.
+
+**2.67.1 sur `essai` uniquement** — Dans « Créer un programme », un crayon à droite du nom indique que le champ est modifiable. Le toucher permet d’écrire directement dans le champ.
+
+**2.67.0 sur `essai` uniquement** — « Créer avec une IA » s’ouvre sur les réglages préremplis du profil. « Valider et voir le prompt » enregistre les changements de but, niveau, lieu, matériel, fréquence et durée dans le profil. Quitter cet écran avant validation conserve les valeurs précédentes. Le crayon permet de revoir les réglages depuis le prompt.
+
+- Le prompt regroupe les identifiants par unité. L’IA renvoie un bloc de texte avec une ligne `PROGRAMME nom`, puis une ligne `SEANCE nom` par séance et une ligne `identifiant séries quantité repos` par exercice. La quantité suit l’unité du catalogue et le repos est en secondes. Les anciennes réponses JSON `fit-programme-1` restent acceptées, avec les mêmes contrôles.
+- La validation du profil ne crée et ne modifie aucun programme. Seul « Créer ce programme » dans l’aperçu ajoute un nouveau programme. Aucun changement au format 27 ni aux migrations.
+- Pour vérifier, changer le matériel à la maison et le nombre de jours, valider puis contrôler le profil. Modifier le but dans « Mon entraînement » et rouvrir la création. Essayer une réponse en texte puis une ancienne réponse JSON. Une erreur dans le service d’IA avant toute réponse reste indépendante de l’import dans Fit App.
+
+**2.66.0 sur `essai` uniquement** — « Progrès → Analyser mes progrès » en bêta (`#/progres/ia`). Dans « Mon profil → Mon entraînement », âge, taille, poids et gênes sont directement accessibles.
+
+- Le prompt d’analyse se consulte et se copie à tout moment. Il reprend le profil sportif, les objectifs actuels et au maximum les 12 dernières séances du programme actif avec des résultats comparables. Les exercices écartés ou concernés par une gêne sont filtrés localement. Les noms personnalisés, les notes, les mesures corporelles et les dates exactes restent dans l’app.
+- Le repère de 4 séances, idéalement deux passages par exercice, aide à choisir le moment. En dessous de 4 ou sans exercice répété, le prompt demande quoi observer, sans changement chiffré. Sinon, l’IA peut conseiller de continuer, de consolider ou de proposer au plus deux ajustements. La personne choisit ensuite quoi modifier. Aucun import de réponse d’analyse ni envoi automatique.
+- Dans « Mon entraînement », « Poids » ouvre directement la saisie. « Noter » revient aux réglages avec la nouvelle valeur. « Voir mes pesées » conserve l’accès à la courbe. Depuis « Progrès », la validation revient à la courbe. Les programmes existants, le format 27 et les migrations restent inchangés.
+
+**2.65.0 sur `essai` uniquement** — « Programme → Créer un programme → Créer avec une IA » en bêta. L’entrée et l’adresse `#/programme/nouveau/ia` sont réservées à Fit App essai.
+
+- La personne copie le prompt dans l’IA de son choix. Il contient l’objectif, l’expérience, le lieu, le matériel, le nombre et la durée des séances, les indications de rythme et le catalogue compatible avec les favoris. Les gênes servent au filtrage sur le téléphone. Aucun envoi automatique, aucun nom personnalisé, aucune mesure corporelle, aucun historique.
+- La réponse `fit-programme-1` se colle dans l’app. Fit App contrôle les séances, les identifiants, les unités et les limites avant de montrer l’aperçu. En cas d’erreur, la personne peut copier une demande de correction pour la même IA. L’aperçu permet de renommer le programme et d’ajuster séries, répétitions, secondes et repos.
+- Seul « Créer ce programme » enregistre le résultat. Les identifiants sont neufs, le planning est vide et les charges restent à choisir. Si un programme existe, le nouveau rejoint « Mes programmes » sans modifier la sélection. Seul le premier est activé d’emblée. Le format des sauvegardes reste à 27.
+- Pour vérifier, coller une réponse avec une charge, constater le refus puis coller une réponse conforme. Ajuster un exercice et revenir en arrière ne crée rien. Après confirmation et rechargement, vérifier la sélection et retrouver le nouveau programme dans la liste.
+
+**2.64.0 sur `essai`** — Le coach reste intégré. **Aucune valeur programmée ne change sans une action explicite de l’utilisateur.** Les résultats et les conseils sont distincts des objectifs. Dans la fiche, seul le bouton « Programmer » applique une suggestion. Les réglages manuels restent disponibles. Aucun changement du format 27, des migrations ou des programmes enregistrés.
+
+- En Libre et en Guidé, la charge choisie reste prioritaire, y compris pour calculer l’échauffement. Sans choix personnel, la charge officielle d’un atelier Hyrox reste prévue. Sans aucune charge définie, la fiche reste vide et la dernière charge comparable peut préremplir la séance uniquement.
+- Les répétitions par série et les plages de durée ou de distance restent celles du programme. En Guidé, le chrono signale les deux bornes de la durée et se termine à la borne haute.
+- Pour vérifier, programmer 3 × 12 à 40 kg et noter 3 × 10 à 35 kg. L’historique indique 35 kg et 10 répétitions. La séance suivante commence à 40 kg et 12 répétitions. Consulter un conseil sans utiliser « Programmer » ne change rien.
+
+**2.63.0** — Favoris, exercices écartés, recherche par muscle et matériel, repères pour débuter. La 2.62.0 avait introduit les propositions de progression à confirmer.
+
 **2.57.0 en essai** — « Ma ville » reprend la lumière du soir à Fribourg. Les décors du plateau, du parc et de la vieille ville sont assemblés avant publication. Les appareils, les amis et l’avion restent indépendants. Sur la version d’essai, le lien #/salle/amis ouvre la carte sans compte, même avant la création du profil.
 
 **2.56.0** — Historique par 30 séances, calculs partagés pour le coach, les trophées et les points. Limite commune pour les charges, correction locale des anciennes valeurs hors limite, transitions des supersets incluses en mode guidé. Chargement 3D progressif et réutilisation des ressources inchangées. Sur le serveur, le plafond des comptes s’applique à l’inscription et laisse deux membres se lier.
@@ -143,8 +219,8 @@ Retours du 28 décembre 2026, 18 h 12 (version 2.9.0) :
 
 Étape E (règles validées le 28 décembre 2026, 18 h 48 ; format 13) : tout est facultatif, dans la page d'un exercice (« Options » jusqu'à la version 2.44). Sans y toucher, rien ne change.
 - Échauffement : 0 à 3 séries avant un exercice qui se charge. 50 % × 8, 75 % × 4, 90 % × 2 du poids de la première vraie série, arrondi vers le bas, jamais sous la barre vide (20 kg). Repos d'une minute au plus. « Passer l'échauffement » mène aux vraies séries. Gardé à part des séries (`echauffement` dans l'exercice fait) : aucun calcul ne peut le compter. Un exercice où seul l'échauffement est fait n'est pas gardé.
-- Un poids par série : gardé en écarts avec la première (`ecarts`), pour que la progression, une gêne ou une reprise déplacent toutes les séries ensemble. Pendant la séance, changer un poids décale les séries suivantes d'autant.
-- Saut de poids : +1, 2, 2,5 ou 5 kg quand on progresse. Les boutons − et + restent à 1 kg.
+- Les poids des séries sont gardés en écarts avec la première (`ecarts`). Depuis la 2.64.0, modifier la charge de départ dans la fiche décale les charges ensemble. Corriger un résultat en séance laisse intactes les charges programmées des séries suivantes.
+- Le palier de 1, 2, 2,5 ou 5 kg sert aux suggestions du coach.
 - Par jambe, par bras ou par côté : le mot vient du muscle. On note par côté, le volume et le total prennent les deux. En Guidé, une série fait les deux côtés (24 répétitions pour « 12 par bras »), et l'écran compte le tout.
 - RIR abandonné : cinq étoiles à chaque série veut dire « très dur », et le poids ne monte pas la fois suivante.
 - L'écran de repos dit le poids de la série qui vient.

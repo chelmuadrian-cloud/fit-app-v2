@@ -6,6 +6,7 @@ import type { Cellule, Tableau } from '../excel'
 import { MARQUE } from '../identite'
 import type { Donnees } from './base'
 import { catalogue } from './exercices'
+import { objectifsRep } from './repetitions'
 import { forceEstimee, parDate, points, suivis } from './progres'
 import { DIFFICULTES, dureeSeance, estCardio, nombreSeries, paliers, texteCote, volume, volumeDe, type SeanceFaite } from './seance'
 import { JOURS_SEMAINE } from './semaine'
@@ -44,12 +45,12 @@ export function tableaux(d: Source, quand = Date.now()): Tableau[] {
       lignes: h.flatMap((f) => (f.sport ? [[{ jour: f.debut }, nomSport(f.sport), SPORTS[f.sport.quoi].genres.length > 1 ? GENRES[f.sport.genre] : null, f.sport.minutes, f.sport.metres ? rond(f.sport.metres / 1000) : null]] : [])),
     },
     {
-      nom: 'Programmes', colonnes: [['Programme', 24], ['Suivi', 8], ['Séance', 26], ['Jours', 22], ['Exercice', 32], ['Superset', 10], ['Séries', 9], ['De', 7], ['À', 7], ['Unité', 13], ['Repos (s)', 11], ['Poids (kg)', 12], ['Drop set', 14]],
+      nom: 'Programmes', colonnes: [['Programme', 24], ['Suivi', 8], ['Séance', 26], ['Jours', 22], ['Exercice', 32], ['Superset', 10], ['Séries', 9], ['Objectif', 24], ['Jusqu’à', 11], ['Unité', 13], ['Repos (s)', 11], ['Poids (kg)', 12], ['Drop set', 14]],
       lignes: programmes.flatMap((p) => p.seances.flatMap((s) => {
         const jours = JOURS_SEMAINE.filter((_, j) => p.plan.some((c) => 'seance' in c && c.seance === s.id && c.jour === j)).join(', '), groupes = [...new Set(s.exercices.flatMap((l) => l.groupe ?? []))]
         return s.exercices.map((l): Cellule[] => {
           const e = cat.get(l.exercice)
-          return [p.nom, p === d.programme ? 'Oui' : null, s.nom, jours, e?.nom ?? 'Exercice inconnu', l.groupe ? String.fromCharCode(65 + groupes.indexOf(l.groupe)) : null, l.series, l.min, l.max, e?.unite === 's' ? 'secondes' : e?.unite === 'm' ? 'mètres' : 'répétitions', l.repos, l.poids?.kg ?? l.kg ?? null, l.drop ? `${l.drop.baisses} baisse${l.drop.baisses > 1 ? 's' : ''}` : null]
+          return [p.nom, p === d.programme ? 'Oui' : null, s.nom, jours, e?.nom ?? 'Exercice inconnu', l.groupe ? String.fromCharCode(65 + groupes.indexOf(l.groupe)) : null, l.series, l.repetitions ? objectifsRep(l).join(' / ') : e?.unite === 'rep' ? l.max : l.min, e?.unite === 'rep' || l.min === l.max ? null : l.max, e?.unite === 's' ? 'secondes' : e?.unite === 'm' ? 'mètres' : 'répétitions', l.repos, l.poids?.kg ?? l.kg ?? null, l.drop ? `${l.drop.baisses} baisse${l.drop.baisses > 1 ? 's' : ''}` : null]
         })
       })),
     },

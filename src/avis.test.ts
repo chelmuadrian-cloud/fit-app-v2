@@ -23,7 +23,7 @@ describe('un avis après la série', () => {
     const f = terminer(e, T + 4000)!
     expect(f.exercices.map((x) => x.note)).toEqual(['Banc au cran 4, coudes serrés', undefined])
     expect(relu(f)).toEqual(f)
-    expect(volume(f)).toBe(40 * 8 * 2)
+    expect(volume(f)).toBe(40 * 12 * 2)
   })
   it('ne change ni le poids proposé, ni la suite', () => {
     const e = seriefinie({ ...debut(), poids: 40 }, [], T + 1000), x = annoter(corriger(e, { difficulte: 5 }), 'Dur')

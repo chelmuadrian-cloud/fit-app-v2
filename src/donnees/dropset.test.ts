@@ -46,14 +46,14 @@ describe('pendant la séance', () => {
     let e = ouvrir(seance(ligne('curl', { series: 1, drop: D(1) }), ligne('squat')))
     expect(apresSerie(e)).toEqual({ i: 0, repos: 0 })
     e = seriefinie({ ...e, nombre: 10 }, [], T + 1)
-    expect([e.phase, e.baisse, e.poids, e.nombre, e.chrono]).toEqual(['serie', 1, 16, 8, null])
-    expect(aFaireIci(e)).toEqual({ chauffe: false, k: 0, n: 1, min: 8, max: 12 })
+    expect([e.phase, e.baisse, e.poids, e.nombre, e.chrono]).toEqual(['serie', 1, 16, 12, null])
+    expect(aFaireIci(e)).toEqual({ chauffe: false, k: 0, n: 1, min: 12, max: 12 })
     expect(e.lignes[0].faites).toEqual([{ poids: 20, nombre: 10, le: T + 1 }])
     expect(apresSerie(e)).toEqual({ i: 1, repos: 90 })
     // le poids reste modifiable ; la suite repart du poids vraiment pris
     e = seriefinie({ ...e, poids: 14 }, [], T + 2)
     expect([e.phase, e.baisse, e.i]).toEqual(['repos', undefined, 1])
-    expect(e.lignes[0].faites).toEqual([{ poids: 20, nombre: 10, le: T + 1, baisses: [{ poids: 14, nombre: 8, le: T + 2 }] }])
+    expect(e.lignes[0].faites).toEqual([{ poids: 20, nombre: 10, le: T + 1, baisses: [{ poids: 14, nombre: 12, le: T + 2 }] }])
   })
   it('« Passer » saute les baisses qui restent, et le repos vient', () => {
     let e = seriefinie(ouvrir(seance(ligne('curl', { drop: D(2, true) }))), [], T + 1)
@@ -71,7 +71,7 @@ describe('pendant la séance', () => {
     let e = seriefinie(seriefinie(ouvrir(seance(ligne('curl', { drop: D(1, true) }))), [], T + 1), [], T + 2)
     expect([e.phase, derniereFaite(e)!.k]).toEqual(['repos', 0])
     e = pasFinie(e)
-    expect([e.phase, e.baisse, e.poids, e.lignes[0].faites]).toEqual(['serie', 1, 16, [{ poids: 20, nombre: 8, le: T + 1 }]])
+    expect([e.phase, e.baisse, e.poids, e.lignes[0].faites]).toEqual(['serie', 1, 16, [{ poids: 20, nombre: 12, le: T + 1 }]])
     // la baisse passée : c'est la série elle-même qu'on refait, et sa baisse revient
     e = pasFinie(passerBaisse(e, [], T + 3))
     expect([e.baisse, e.poids, e.lignes[0].faites]).toEqual([undefined, 20, []])
@@ -82,10 +82,11 @@ describe('pendant la séance', () => {
     const d = seriesDuTour(e)[0]
     e = corriger(e, { nombre: 6 }, d, 2)
     e = corriger(e, { poids: 15 }, d, 1)
-    expect([e.poids, e.lignes[0].faites[0].baisses]).toEqual([20, [{ poids: 15, nombre: 8, le: T + 2 }, { poids: 13, nombre: 6, le: T + 3 }]])
-    expect(corriger(e, { poids: 22 }, d).poids).toBe(22)
+    expect([e.poids, e.lignes[0].faites[0].baisses]).toEqual([20, [{ poids: 15, nombre: 12, le: T + 2 }, { poids: 13, nombre: 6, le: T + 3 }]])
+    const corrige = corriger(e, { poids: 22 }, d)
+    expect([corrige.lignes[0].faites[0].poids, corrige.poids]).toEqual([22, 20])
     expect(enleverBaisse(e, d, 1).lignes[0].faites[0].baisses).toEqual([{ poids: 13, nombre: 6, le: T + 3 }])
-    expect(enleverBaisse(enleverBaisse(e, d, 1), d, 1).lignes[0].faites[0]).toEqual({ poids: 20, nombre: 8, le: T + 1 })
+    expect(enleverBaisse(enleverBaisse(e, d, 1), d, 1).lignes[0].faites[0]).toEqual({ poids: 20, nombre: 12, le: T + 1 })
   })
   it('en Guidé : le temps de changer de poids, puis les bips repartent', () => {
     let e = ouvrir(seance(ligne('curl', { series: 1, drop: D(1) })), [], { mode: 'guide', tempo: 3 })
@@ -122,11 +123,11 @@ describe('pendant la séance', () => {
     const e = seriefinie(ouvrir(seance(ligne('curl', { series: 1, poids: undefined, drop: D(1) }))), [], T + 1)
     expect([e.baisse, e.poids]).toEqual([1, null])
   })
-  it('reprend les répétitions de la dernière fois', () => {
+  it('garde la cible de la série pour la baisse malgré le résultat précédent', () => {
     const h = [{ ...terminer(corriger(jouer(ouvrir(seance(ligne('curl', { drop: D(1) })))).e, { nombre: 11 }, { i: 0, k: 1 }, 1), T + 1e6)!, debut: T - 1e9 }]
     let e = ouvrir(seance(ligne('curl', { drop: D(1) })), h)
     for (let k = 0; k < 2; k++) e = passerRepos(seriefinie(e, h, T + k), T + k)
-    expect([e.baisse, e.nombre]).toEqual([1, 11])
+    expect([e.baisse, e.nombre]).toEqual([1, 12])
   })
 })
 
@@ -134,8 +135,8 @@ describe('les calculs', () => {
   const faite = (x: Partial<Ligne> = {}, id = 'a', debut = T): SeanceFaite => ({ ...terminer(jouer({ ...ouvrir(seance(ligne('curl', { drop: D(2), ...x }))), id, debut }).e, T + 1e6, 1)!, fin: debut + 40 * 60_000 })
   const avec = faite(), sans = faite({ drop: undefined }), kg = (f: SeanceFaite) => suivis([f])[0]
   it('tout compte dans le volume, avec les deux haltères et les deux côtés', () => {
-    expect(volume(sans)).toBe(2 * 20 * 8)
-    expect(volume(avec)).toBe(2 * 20 * 8 + 16 * 8 + 13 * 8)
+    expect(volume(sans)).toBe(2 * 20 * 12)
+    expect(volume(avec)).toBe(2 * 20 * 12 + 16 * 12 + 13 * 12)
     expect(volume(faite({ deux: true }))).toBe(2 * volume(avec))
     expect(volume(faite({ cote: 'jambe', deux: true }))).toBe(4 * volume(avec))
     expect(FORMULES.volume(kg(avec))).toContain('drop sets compris')
@@ -158,9 +159,9 @@ describe('les calculs', () => {
   })
   it('compte dans la durée, faite et estimée', () => {
     // sans la baisse, le trou de 24 minutes n'en compterait que 15
-    const f: SeanceFaite = { ...avec, fin: T + 25 * 60_000, exercices: [{ ...avec.exercices[0], series: [{ poids: 20, nombre: 8, le: T + 60_000, baisses: [{ poids: 16, nombre: 8, le: T + 13 * 60_000 }] }] }] }
+    const f: SeanceFaite = { ...avec, fin: T + 25 * 60_000, exercices: [{ ...avec.exercices[0], series: [{ poids: 20, nombre: 8, le: T + 60_000, baisses: [{ poids: 16, nombre: 12, le: T + 13 * 60_000 }] }] }] }
     expect(dureeSeance(f)).toBe(25 * 60_000)
-    expect(duree(seance(ligne('curl', { drop: D(2, true) })), cat) - duree(seance(ligne('curl')), cat)).toBe(2 * 2 * (10 * 3.5 + 10))
+    expect(duree(seance(ligne('curl', { drop: D(2, true) })), cat) - duree(seance(ligne('curl')), cat)).toBe(2 * 2 * (12 * 3.5 + 10))
   })
 })
 
@@ -199,7 +200,7 @@ describe('le programme', () => {
     for (const drop of [{ baisses: 3 }, 'x', { chaque: true }, null]) expect(lireProgramme(p(ligne('curl', { drop: drop as never })), cat)!.seances[0].exercices[0].drop).toBeUndefined()
   })
   it('se lit dans la liste', () => {
-    expect(normal(texteLigne(ligne('curl', { drop: D(1) }), cat.get('curl')!, 20))).toBe('2 × 8 à 12, 20 kg, drop set, repos 1 min 30')
+    expect(normal(texteLigne(ligne('curl', { drop: D(1) }), cat.get('curl')!))).toBe('2 × 12, 20 kg, drop set, repos 1 min 30')
     expect(texteLigne(ligne('pompes', { drop: D(1) }), cat.get('pompes')!)).not.toContain('drop')
   })
 })
