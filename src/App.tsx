@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { flushSync } from 'react-dom'
 import { appliquer, charger, chargesARevoir, enFile, enregistrer as garder, renommerExercice, toutEffacer, VIDE, type Donnees, type Ecriture } from './donnees/base'
 import { proposer } from './donnees/coach'
+import { ajoutIA } from './donnees/creation-ia'
 import { commencerCourse } from './donnees/course'
 import { catalogue } from './donnees/exercices'
 import type { Hyrox } from './donnees/hyrox'
@@ -178,6 +179,13 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     poser({ programme: p, autres: [...(d.programme ? [d.programme] : []), ...d.autres] })
     retour('programme')
   }
+  const importerIA = async (p: Prog) => {
+    const ajout = ajoutIA(d, p)
+    if (!ajout) throw new Error('Ajout impossible')
+    await enregistrer(ajout, undefined, true)
+    setAnnulable({ texte: ajout.programme ? 'Programme créé. Choisis tes jours dans les séances.' : 'Ajouté à « Mes programmes ». Ta sélection reste inchangée.' })
+    retour('programme')
+  }
   const utiliser = (id: string) => {
     const p = [...(d.programme ? [d.programme] : []), ...d.autres].find((x) => x.id === id)
     if (!p) return
@@ -262,7 +270,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
   const bandeau = ecran === 'salle' ? !page.length : ecran === 'programme' && page[0] !== 'mois' && !['creer', 'ajouter', 'remplacer', 'mois', 'reglages', 'hyrox'].includes(page[1])
 
   const gestes = {
-    d, page, changer: changerProgramme, ajouter: ajouterProgramme, utiliser, supprimer: supprimerProgramme, changerPreferences, demarrer, lancerCourse,
+    d, page, changer: changerProgramme, ajouter: ajouterProgramme, importerIA, utiliser, supprimer: supprimerProgramme, changerPreferences, demarrer, lancerCourse,
     dupliquer: (p: Prog) => ajouterProgramme(dupliquer(p, `${p.nom.slice(0, 32)} (copie)`, Date.now())),
     changerPerso: (perso: Donnees['perso']) => enregistrer({ perso }), renommer: (id: string, nom: string) => ecrire(renommerExercice(d, id, nom)),
   }

@@ -10,6 +10,8 @@ import { versionMaison, type Hyrox } from '../donnees/hyrox'
 import { TEMPO, texteNombre, type Preferences } from '../donnees/seance'
 import { CARDIO_MINUTES, cardiosDe, court, datesAVenir, enleverCardio, joursDe, nomCardio, nomCase, poserSeance, proposerJours, recuperation, sansJour, seanceCardio, texteJourCourt, texteQuand, type Quoi } from '../donnees/semaine'
 import { remplacerPar, retour } from '../navigation'
+import { ESSAI } from '../identite'
+import { CreationIA } from './CreationIA'
 import { Nom, defile, Compteur, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
 import { Apercu, aUnApercu } from './Apercu'
 import { LancerCourse } from './CourseHyrox'
@@ -27,6 +29,7 @@ export type Props = {
   /** annulable : le message affiché avec le bouton « Annuler ». */
   changer: (p: Prog, annulable?: string) => void
   ajouter: (p: Prog) => void
+  importerIA: (p: Prog) => Promise<void>
   utiliser: (id: string) => void
   dupliquer: (p: Prog) => void
   supprimer: (p: Prog) => void
@@ -42,11 +45,12 @@ export type Contexte = Props & { profil: Profil; prog: Prog; cat: Catalogue; rac
 /** L'écran du programme en cours. Un seul programme se montre à la fois : celui qu'on fait. Les autres sont dans la liste déroulante. */
 export function Programme(props: Props) {
   const { d } = props
-  // le nom écrit dans « Nouveau programme » suit jusqu'à l'écran Hyrox
+  // Le nom choisi reste local pendant la préparation du programme.
   const [nomVoulu, setNomVoulu] = useState('')
   if (!d.profil) return <Ecran titre="Programme"><Vide n="calendrier" action={<a className="principal" href="#/questions/1">Commencer</a>}>Quelques questions, et ton programme est prêt.</Vide></Ecran>
   const cat = catalogue(d.perso), profil = d.profil, tous = tousLesProgrammes(d), prog = d.programme
-  const neuf = { ...props, profil, cat, surHyrox: setNomVoulu }, [ou, ...suite] = props.page
+  const neuf = { ...props, profil, cat, choisirNom: setNomVoulu }, [ou, ...suite] = props.page
+  if (ESSAI && ou === 'nouveau' && suite[0] === 'ia') return <CreationIA d={d} profil={profil} cat={cat} nomVoulu={nomVoulu} apercu={suite[1] === 'apercu'} importer={props.importerIA} />
   if (ou === 'nouveau' && suite[0] === 'hyrox' && tous.length < LIMITES.programmes) return <NouvelHyrox profil={profil} cat={cat} genes={d.genes} nomVoulu={nomVoulu} noms={tous.map((p) => p.nom)} ajouter={props.ajouter} ateliers={suite[1] === 'ateliers'} />
   if (!tous.length) return <Ecran titre="Programme"><div className="milieu-page"><Nouveau {...neuf} /></div></Ecran>
   const dessus = (
@@ -157,12 +161,15 @@ function Liste({ d, utiliser, supprimer, ouvert }: Props & { ouvert: AEnlever })
   )
 }
 
-/** Un nom, puis deux entrées : l'app propose, ou la personne crée tout. */
-function Nouveau({ d, cat, profil, ajouter, surHyrox }: Props & { cat: Catalogue; profil: Profil; surHyrox: (nom: string) => void }) {
+function Nouveau({ d, cat, profil, ajouter, choisirNom }: Props & { cat: Catalogue; profil: Profil; choisirNom: (nom: string) => void }) {
   const n = tousLesProgrammes(d).length
   const propose = n ? `Programme ${n + 1}` : NOM_PROGRAMME
   const [nom, setNom] = useState(propose)
   const choisi = nom.trim().slice(0, 40) || propose
+  const ouvrir = (page: 'ia' | 'hyrox') => {
+    choisirNom(choisi === propose ? '' : choisi)
+    remplacerPar(`programme/nouveau/${page}`)
+  }
   const [incomplet, avertir] = useState(false)
   const proposer = () => {
     const programme = creerProgramme(profil, cat, Date.now(), [], d.genes)
@@ -175,8 +182,9 @@ function Nouveau({ d, cat, profil, ajouter, surHyrox }: Props & { cat: Catalogue
       {/* qui a choisi « Hyrox » dans son profil n'a qu'une seule proposition : le vrai programme Hyrox */}
       {profil.objectif !== 'hyrox' && <button className="choix" onClick={proposer}><b>Proposé pour moi</b><span>Séances et jours prêts, à ajuster</span></button>}
       {incomplet && <p className="petit-texte" role="status">Pas assez d’exercices compatibles pour remplir chaque séance. Vérifie ton matériel et les exercices écartés, ou choisis « Vide ».</p>}
-      <button className="choix" onClick={() => { surHyrox(choisi === propose ? '' : choisi); remplacerPar('programme/nouveau/hyrox') }}><b>Hyrox</b><span>Les 8 ateliers, avec ou sans date</span></button>
+      <button className="choix" onClick={() => ouvrir('hyrox')}><b>Hyrox</b><span>Les 8 ateliers, avec ou sans date</span></button>
       <button className="choix" onClick={() => ajouter(programmeVide(choisi, profil))}><b>Vide</b><span>Je crée mes séances</span></button>
+      {ESSAI && <button className="choix" onClick={() => ouvrir('ia')}><b>Créer avec une IA <small className="ia-beta">Bêta</small></b><span>Copie le prompt et colle la réponse</span></button>}
       <ul className="liste"><Ligne nom="Gênes et douleurs" valeur={d.genes.length ? `${d.genes.length} zone${d.genes.length > 1 ? 's' : ''}` : 'Aucune'} vers="moi/genes" /></ul>
     </div>
   )

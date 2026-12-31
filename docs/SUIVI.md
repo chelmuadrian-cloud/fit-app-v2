@@ -2,12 +2,18 @@
 
 ## Où on en est
 
-**2.64.0 sur la branche locale `essai`, à partir de 2.63.0** — Le coach reste intégré. **Aucune valeur programmée ne change sans une action explicite de l’utilisateur.** Les résultats et les conseils sont distincts des objectifs. Dans la fiche, seul le bouton « Programmer » applique une suggestion. Les réglages manuels restent disponibles. Aucun changement du format 27, des migrations ou des programmes enregistrés.
+**2.65.0 sur `essai` uniquement** — « Programme → Créer un programme → Créer avec une IA » en bêta. L’entrée et l’adresse `#/programme/nouveau/ia` sont réservées à Fit App essai. La fonction d’analyse de la progression reste pour plus tard.
+
+- La personne copie le prompt dans l’IA de son choix. Il contient l’objectif, l’expérience, le lieu, le matériel, le nombre et la durée des séances, les indications de rythme et le catalogue compatible avec les favoris. Les gênes servent au filtrage sur le téléphone. Aucun envoi automatique, aucun nom personnalisé, aucune mesure corporelle, aucun historique.
+- La réponse `fit-programme-1` se colle dans l’app. Fit App contrôle les séances, les identifiants, les unités et les limites avant de montrer l’aperçu. En cas d’erreur, la personne peut copier une demande de correction pour la même IA. L’aperçu permet de renommer le programme et d’ajuster séries, répétitions, secondes et repos.
+- Seul « Créer ce programme » enregistre le résultat. Les identifiants sont neufs, le planning est vide et les charges restent à choisir. Si un programme existe, le nouveau rejoint « Mes programmes » sans modifier la sélection. Seul le premier est activé d’emblée. Le format des sauvegardes reste à 27.
+- Pour vérifier, coller une réponse avec une charge, constater le refus puis coller une réponse conforme. Ajuster un exercice et revenir en arrière ne crée rien. Après confirmation et rechargement, vérifier la sélection et retrouver le nouveau programme dans la liste.
+
+**2.64.0 sur `essai`** — Le coach reste intégré. **Aucune valeur programmée ne change sans une action explicite de l’utilisateur.** Les résultats et les conseils sont distincts des objectifs. Dans la fiche, seul le bouton « Programmer » applique une suggestion. Les réglages manuels restent disponibles. Aucun changement du format 27, des migrations ou des programmes enregistrés.
 
 - En Libre et en Guidé, la charge choisie reste prioritaire, y compris pour calculer l’échauffement. Sans choix personnel, la charge officielle d’un atelier Hyrox reste prévue. Sans aucune charge définie, la fiche reste vide et la dernière charge comparable peut préremplir la séance uniquement.
 - Les répétitions par série et les plages de durée ou de distance restent celles du programme. En Guidé, le chrono signale les deux bornes de la durée et se termine à la borne haute.
 - Pour vérifier, programmer 3 × 12 à 40 kg et noter 3 × 10 à 35 kg. L’historique indique 35 kg et 10 répétitions. La séance suivante commence à 40 kg et 12 répétitions. Consulter un conseil sans utiliser « Programmer » ne change rien.
-- Les deux fonctions IA en bêta, création et analyse, restent pour une étape ultérieure. Aucune publication dans cette étape.
 
 **2.63.0** — Favoris, exercices écartés, recherche par muscle et matériel, repères pour débuter. La 2.62.0 avait introduit les propositions de progression à confirmer.
 

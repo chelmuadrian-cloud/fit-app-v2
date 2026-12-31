@@ -1,8 +1,9 @@
-import { PREFIXE } from './identite'
+import { ESSAI, PREFIXE } from './identite'
 
 /** Trois lignes au plus, courtes, dites du côté de la personne. La plus récente en premier. À compléter quand une publication change quelque chose de visible. */
 export type Nouveaute = { version: string; lignes: [string, string?, string?] }
 export const NOUVEAUTES: Nouveaute[] = [
+  ...(ESSAI ? [{ version: '2.65.0', lignes: ['Créer avec une IA est disponible en bêta.', 'Copie le prompt, puis colle la réponse dans Programme.', 'Vérifie les séances avant de les ajouter.'] } satisfies Nouveaute] : []),
   { version: '2.64.0', lignes: ['Tes objectifs restent ceux du programme.', 'Note ce que tu fais sans changer la suite.', 'Sur la fiche, tu choisis si tu appliques un conseil.'] },
   { version: '2.63.0', lignes: ['Retrouve tes favoris et écarte des exercices.', 'Cherche par muscle et matériel, comme « dos haltères ».', 'Des repères pour tes premières séances.'] },
   { version: '2.62.0', lignes: ['Crée un programme depuis le haut de la page.', 'Les options sont à côté du programme choisi.', 'Tu décides quand augmenter la charge.'] },
