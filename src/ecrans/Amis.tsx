@@ -5,7 +5,8 @@ import { placer, type Quelquun } from '../amis/carte'
 import { preparer } from '../amis/images-carte'
 import { cleDe, lookVu, maVitrine, ouVoir, quandVu, quoiVu, REPOS, reposDe, trophesDe } from '../amis/ma-vitrine'
 import type { Choix, SeanceVue } from '../amis/vitrine'
-import { SPORT_NOM } from '../atelier'
+import { DECOR, decorDe, lookDe, SPORT_NOM, type Look, type Lieu } from '../atelier'
+import { TENUE } from '../donnees/boutique'
 import { MESSAGES, raison, SERVEUR, useConnexion, useCoupe, type Connexion } from '../compte/client'
 import { ACCORD_AMIS, ACCORD_SYNCHRO } from '../compte/codes'
 import type { Donnees } from '../donnees/base'
@@ -20,7 +21,7 @@ import { Case, Ecran, Feuille, Icone, Ligne, Segments, Vide } from './Cadre'
 import { nomInvitation, TesDonnees } from './Compte'
 import { Erreur, useDemande } from './FormulaireCompte'
 import { Inviter, LienRecu } from './Inviter'
-import { CADRAGES, Portrait } from './Portrait'
+import { CADRAGES, cadrageVisage, Portrait } from './Portrait'
 import { Medaille } from './Trophees'
 
 const ICI = 'salle/amis'
@@ -76,6 +77,11 @@ export function MesAmis({ d, page, titre }: { d: Donnees; page: string[]; titre:
       <>
         <Ecran {...tete} fixe classe="avec-carte" pied={pied}>
           <Carte poses={poses} centre={null} ouvrir={() => aller('moi/personnage')} />
+          {ESSAI && page[0] === 'portraits' && <ul className="rangee" aria-label="Exemples de cadrage">
+            {(['salle', 'raquettes', 'velo'] as const).flatMap((lieu) => (['femme', 'homme'] as const).map((perso) =>
+              <li key={lieu + perso}><div><Vignette lieu={lieu} look={lookDe(TENUE, perso)} /><b>{lieu === 'salle' ? 'Salle' : lieu === 'velo' ? 'Vélo' : 'Neige'}</b></div></li>
+            ))}
+          </ul>}
         </Ecran>
         {!ESSAI && page[0] === 'retrouver' && (c ? <Accepter d={d} c={c} /> : <SansCompte coupe={coupe} />)}
       </>
@@ -135,7 +141,21 @@ function Accepter({ d, c }: { d: Donnees; c: Connexion }) {
 export function Visage({ a }: { a: Ami }) {
   const v = a.vitrine
   if (!v) return <span className="visage vide-visage" aria-hidden="true">{a.surnom.slice(0, 1).toUpperCase()}</span>
-  return <span className="visage"><Portrait ou={{ lieu: ouVoir(v).lieu, geste: 'droit' }} look={lookVu(v)} materiel={[]} cadrage={CADRAGES.visage} apres nom="" /></span>
+  return <Vignette lieu={ouVoir(v).lieu} look={lookVu(v)} initiale={a.surnom.slice(0, 1).toUpperCase()} />
+}
+
+function Vignette({ lieu, look, initiale }: { lieu: Lieu; look: Look; initiale?: string }) {
+  const [erreur, echec] = useState(false)
+  const cadre = cadrageVisage(look.perso, lieu)
+  if (!erreur) return <span className="visage"><Portrait ou={{ lieu, geste: 'droit' }} look={look} materiel={[]} cadrage={cadre} apres nom="" siErreur={() => echec(true)} /></span>
+  // Sans WebGL, ne jamais attribuer à quelqu'un le visage d'un modèle d'essai.
+  if (!ESSAI || initiale !== undefined) return <span className="visage vide-visage" aria-hidden="true">{initiale}</span>
+  const style = ({ x, y, l }: typeof cadre) => ({ width: 100 * DECOR.l / l + '%', left: 50 - 100 * x / l + '%', top: 50 - 100 * y / l + '%' })
+  const modele = look.perso === 'h' ? 'homme' : 'femme'
+  return <span className="visage"><div className="portrait">
+    <img className="decor" style={style(cadre)} src={decorDe(lieu)} alt="" />
+    <img className="decor" style={style(cadrageVisage(look.perso, 'salle'))} src={`${import.meta.env.BASE_URL}personnages/corps-${modele}.webp`} alt="Exemple préenregistré" />
+  </div></span>
 }
 
 /** Depuis quand, en un mot : « Hier », « Jeudi », « 9 jours ». */

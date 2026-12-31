@@ -29,8 +29,7 @@ export async function lire(adresse: string): Promise<Image> {
   await i.decode()
   return i
 }
-// Au plus 20 tuiles (23 Mo décodés en RGBA). Les garder pendant la visite
-// évite de les redécoder à chaque aller-retour entre la ville et la salle.
+// Au plus 20 tuiles (23 Mo décodés en RGBA) pendant la visite.
 function liberer(nom: string) {
   const i = pretes.get(nom)
   if (i && 'close' in i) i.close()
@@ -56,12 +55,27 @@ function suivantes() {
     if (!pretes.has(n) && !encours.has(n) && Date.now() - (echecs.get(n) ?? 0) > 4000) void charger(n)
   }
 }
-/** Ce qu'il faut maintenant, le plus utile d'abord. Ce qu'on ne regarde plus n'est pas chargé. */
-export function demander(noms: string[]) { voulues = noms; suivantes() }
-/** Ne conserver que le panorama et les appareils en quittant la carte. */
-export function quitter() {
-  voulues = []
+let oubli: ReturnType<typeof setTimeout> | undefined
+function viderDetails() {
+  oubli = undefined
   for (const nom of pretes.keys()) if (nom.startsWith(PREFIXE)) liberer(nom)
+}
+/** Ce qu'il faut maintenant, le plus utile d'abord. Ce qu'on ne regarde plus n'est pas chargé. */
+export function demander(noms: string[]) {
+  if (oubli !== undefined) { clearTimeout(oubli); oubli = undefined }
+  voulues = noms
+  suivantes()
+}
+/** Retour rapide depuis « Moi » : garder au plus un écran de détails pendant
+ * 30 s, sans poursuivre le chargement. Les petits appareils libèrent tout. */
+export function quitter() {
+  clearTimeout(oubli)
+  const garder = new Set(voulues.filter((n) => n.startsWith(PREFIXE)).slice(0, 12))
+  voulues = []
+  if (((navigator as { deviceMemory?: number }).deviceMemory ?? 4) <= 2) return viderDetails()
+  for (const nom of pretes.keys()) if (nom.startsWith(PREFIXE) && !garder.has(nom)) liberer(nom)
+  if (garder.size) oubli = setTimeout(viderDetails, 30_000)
+  else oubli = undefined
 }
 
 /** Les morceaux d'une grille qui touchent un cadre, en points de la carte : [nom, x, y, largeur, hauteur]. */
@@ -78,6 +92,6 @@ export function utiles(px: number, x: number, y: number, l: number, h: number): 
 
 /** Depuis l'accueil, quand rien ne presse : la carte s'ouvre ensuite d'un coup. Pas si la personne économise ses données. */
 export function preparer() {
-  if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData || voulues.length) return
+  if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData || voulues.length || oubli !== undefined) return
   demander(utiles(0.72, 875, 818, 1750, 1636))
 }

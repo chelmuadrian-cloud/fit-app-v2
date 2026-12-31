@@ -6,8 +6,17 @@ export type Cadrage = { x: number; y: number; l: number; hauteurMin?: number }
 export const CADRAGES = {
   corps: { x: 600, y: 640, l: 1200 },
   plein: { x: 600, y: 705, l: 1200, hauteurMin: 1000 },
-  visage: { x: 600, y: 432, l: 260 },
 } satisfies Record<string, Cadrage>
+
+/** Visages debout de la rangée. Les yeux tombent à 40 % du rond, quelle que
+ * soit la stature. Les trois distances de caméra viennent de 3d/atelier.js. */
+export function cadrageVisage(perso: Look['perso'], lieu: Ou['lieu']): Cadrage {
+  const f = perso === 'f'
+  const x = f ? 596 : 592
+  if (lieu === 'salle') return { x, y: f ? 477 : 421, l: f ? 212 : 240 }
+  if (lieu === 'velo') return { x, y: f ? 491 : 440, l: f ? 194 : 218 }
+  return { x, y: f ? 471 : 416, l: f ? 216 : 244 }
+}
 
 /** Le morceau de décor qui remplit une boîte, sans jamais sortir de l'image. */
 export function morceau(c: Cadrage, l: number, h: number): [number, number, number, number] {
@@ -35,14 +44,26 @@ export function Portrait({ ou, look, materiel, cadrage = CADRAGES.corps, studio,
   const [taille, setTaille] = useState<[number, number] | null>(null)
   useEffect(() => {
     const b = boite.current!, lire = () => { const l = b.clientWidth, h = b.clientHeight; if (l > 40 && h > 40) setTaille((t) => (t && Math.abs(t[0] - l) < 2 && Math.abs(t[1] - h) < 2 ? t : [l, h])) }
-    lire()
     const o = new ResizeObserver(lire)
+    // Dans une longue rangée, ne pas mettre les visages hors champ dans
+    // la file 3D. Commencer une vignette avant le bord du défilement.
+    if (apres && typeof IntersectionObserver !== 'undefined') {
+      const entree = new IntersectionObserver(([e]) => {
+        if (!e.isIntersecting) return
+        entree.disconnect()
+        o.observe(b)
+      }, { root: b.closest('.rangee'), rootMargin: '0px 60px' })
+      entree.observe(b)
+      return () => { entree.disconnect(); o.disconnect() }
+    }
+    lire()
     o.observe(b)
     return () => o.disconnect()
-  }, [])
+  }, [apres])
   const vue = taille && cadrePortrait(cadrage, taille[0], taille[1], Math.max(studio ? 1.6 : 1, window.devicePixelRatio || 1))
   const rect = vue?.decor
-  const demande: Demande | null = vue && { ...ou, look, materiel, studio, ...vue.sujet, n: studio ? 10 : 8 }
+  // Les petits ronds de 52 px sont déjà calculés à la densité de l'écran.
+  const demande: Demande | null = vue && { ...ou, look, materiel, studio, ...vue.sujet, n: studio ? 10 : apres ? 4 : 8 }
   const cle = JSON.stringify(demande)
   const cadre = JSON.stringify([ou.lieu, vue?.sujet.rect, studio])
   const [image, setImage] = useState<{ url: string; cadre: string } | null>(null)

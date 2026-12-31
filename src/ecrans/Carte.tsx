@@ -21,6 +21,11 @@ const MAX_IMAGES = 80
 const dessinees = new Map<string, { image: Image; le: number }>()
 const cleDe = (d: SurCarte) => JSON.stringify([d.geste, d.look, d.place, d.k])
 const demandeDe = (q: Pose, k: number): SurCarte => ({ geste: q.geste, look: q.look, place: q.place, rect: rectDe(q.place), k })
+// Les clés des tenues et l'ordre des étiquettes restent les mêmes pendant un déplacement.
+const dessinDe = (q: Pose) => {
+  const d = demandeDe(q, 1)
+  return { rect: d.rect, normal: cleDe(d), fin: cleDe({ ...d, k: 2 }) }
+}
 /** Le temps que met quelqu'un à apparaître. */
 const VENUE = 260
 
@@ -38,9 +43,16 @@ export function Carte({ poses, centre, ouvrir }: { poses: Pose[]; centre: { id: 
   if (!arrivee.current) { let ok = () => {}; arrivee.current = { p: new Promise<void>((r) => { ok = r }), ok } }
   // Sans personnage (lien d’essai), garder la vue d’ensemble jusqu’au premier geste.
   const loin = useRef(false), arrive = useRef(poses.length === 0)
-  const tetes = useMemo(() => poses.map((q) => ({ q, ...teteDe(q.place, q.geste) })), [poses])
+  const tetes = useMemo(() => poses.map((q) => ({ q, ...teteDe(q.place, q.geste) }))
+    .sort((a, c) => Number(!!c.q.moi) - Number(!!a.q.moi) || c.y - a.y), [poses])
   // du plus loin au plus près de nous ; les guirlandes passent devant tout le monde
-  const rangs = useMemo(() => [...MACHINES.filter((x) => !poses.some((q) => q.place.id === x.id)).map((x) => ({ id: x.id, q: null as Pose | null, z: devant(x) })), ...poses.map((q) => ({ id: q.place.id, q: q as Pose | null, z: devant(q.place) }))].sort((a, b) => a.z - b.z), [poses])
+  const rangs = useMemo(() => {
+    const pris = new Set(poses.map((q) => q.place.id))
+    return [
+      ...MACHINES.filter((x) => !pris.has(x.id)).map((x) => ({ id: x.id, dessin: null, z: devant(x) })),
+      ...poses.map((q) => ({ id: q.place.id, dessin: dessinDe(q), z: devant(q.place) })),
+    ].sort((a, b) => a.z - b.z)
+  }, [poses])
 
   const mini = () => { const b = scene.current!; return Math.max(b.clientWidth / MONDE.l, Math.min(b.clientHeight / MONDE.h, 1)) }
   const borner = (v: Vue): Vue => {
@@ -72,18 +84,28 @@ export function Carte({ poses, centre, ouvrir }: { poses: Pose[]; centre: { id: 
     const poser = (i: Image, x: number, y: number, w: number, H: number) => { const a = Math.round(ox + x * q), e = Math.round(oy + y * q); g.drawImage(i, a, e, Math.round(ox + (x + w) * q) - a, Math.round(oy + (y + H) * q) - e) }
     g.imageSmoothingQuality = 'medium'
     const ville = image(VILLE)
-    if (ville) poser(ville, 0, 0, MONDE.l, MONDE.h)
-    else { g.fillStyle = '#6f9f58'; g.fillRect(0, 0, l, h) }
     const [cx, cy, cl, ch] = cadre(v)
-    if (q > PX_VILLE * 1.05) for (const [n, x, y, w, H] of morceaux(cx, cy, cl, ch)) { const i = image(n); if (i) poser(i, x, y, w, H) }
-    const pieces = image(MACHINES_VIDES), piece = (id: string) => { const p = pieces && PIECES[id]; if (p) g.drawImage(pieces, p[0], p[1], p[2], p[3], ox + p[4] * q, oy + p[5] * q, p[6] * q, p[7] * q) }
-    for (const { id, q: qui } of rangs) {
-      const fait = qui && (q > 1.15 && dessinees.get(cleDe(demandeDe(qui, 2))) || dessinees.get(cleDe(demandeDe(qui, 1))) || dessinees.get(cleDe(demandeDe(qui, 2)))), a = fait ? Math.min(1, (t - fait.le) / VENUE) : 0
+    // Dès que tous les morceaux visibles sont là, ils couvrent déjà le panorama.
+    const details = q > PX_VILLE * 1.05 ? morceaux(cx, cy, cl, ch) : []
+    if (!details.length || details.some(([n]) => !image(n))) {
+      if (ville) poser(ville, 0, 0, MONDE.l, MONDE.h)
+      else { g.fillStyle = '#6f9f58'; g.fillRect(0, 0, l, h) }
+    }
+    for (const [n, x, y, w, H] of details) { const i = image(n); if (i) poser(i, x, y, w, H) }
+    const visible = (x: number, y: number, w: number, h: number) => x <= cx + cl && y <= cy + ch && x + w >= cx && y + h >= cy
+    const pieces = image(MACHINES_VIDES), piece = (id: string) => {
+      const p = pieces && PIECES[id]
+      if (p && visible(p[4], p[5], p[6], p[7])) g.drawImage(pieces, p[0], p[1], p[2], p[3], ox + p[4] * q, oy + p[5] * q, p[6] * q, p[7] * q)
+    }
+    for (const { id, dessin } of rangs) {
+      if (!dessin) { piece(id); continue }
+      const [x, y, w, H] = dessin.rect
+      if (!visible(x, y, w, H)) continue
+      const fait = q > 1.15 ? dessinees.get(dessin.fin) ?? dessinees.get(dessin.normal) : dessinees.get(dessin.normal) ?? dessinees.get(dessin.fin)
+      const a = fait ? Math.min(1, (t - fait.le) / VENUE) : 0
       // la machine vide reste jusqu'à ce que la personne soit là
       if (a < 1) piece(id)
-      if (!qui || !fait) continue
-      const [x, y, w, H] = rectDe(qui.place)
-      if (x > cx + cl || y > cy + ch || x + w < cx || y + H < cy) continue
+      if (!fait) continue
       g.globalAlpha = a
       g.drawImage(fait.image, ox + x * q, oy + y * q, w * q, H * q)
       g.globalAlpha = 1
@@ -105,7 +127,7 @@ export function Carte({ poses, centre, ouvrir }: { poses: Pose[]; centre: { id: 
     if (b.classList.toggle('loin', v.s < LOIN) !== loin.current) { loin.current = !loin.current; mesures.current.clear() }
     // un nom caché par un autre monte d'un cran, au bout de sa tige
     const pris: { x: number; y: number; l: number; h: number; el: HTMLElement; plus: number }[] = [], crans = v.s < LOIN ? 2 : 5
-    for (const t of [...tetes].sort((a, c) => Number(!!c.q.moi) - Number(!!a.q.moi) || c.y - a.y)) {
+    for (const t of tetes) {
       const el = bulles.current.get(t.q.id)
       if (!el) continue
       // mesurée une fois : la mesurer à chaque image ferait ramer

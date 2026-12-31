@@ -1,10 +1,44 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { MACHINES, MONDE, rectDe } from './carte'
-import { MACHINES_VIDES, morceaux, utiles, VILLE } from './images-carte'
+import { demander, image, MACHINES_VIDES, morceaux, quitter, utiles, VILLE } from './images-carte'
 import planche from './planche.json'
 
 const la = (nom: string) => existsSync(`public/${nom}.webp`)
+it('réutilise les tuiles au retour, puis libère la mémoire après 30 s ou immédiatement si elle est limitée', async () => {
+  vi.useFakeTimers()
+  const fermer = vi.fn(), decoder = vi.fn(async () => ({ close: fermer }))
+  vi.stubGlobal('createImageBitmap', decoder)
+  vi.stubGlobal('fetch', async () => ({ ok: true, blob: async () => new Blob() }))
+  vi.stubGlobal('navigator', { deviceMemory: 4 })
+  try {
+    const tuiles = morceaux(0, 0, MONDE.l, MONDE.h).map(([n]) => n)
+    demander(tuiles)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(decoder).toHaveBeenCalledTimes(20)
+    quitter()
+    expect(tuiles.filter(image)).toHaveLength(12)
+    await vi.advanceTimersByTimeAsync(20_000)
+    demander(tuiles.slice(0, 12))
+    await vi.advanceTimersByTimeAsync(15_000)
+    expect(tuiles.filter(image)).toHaveLength(12)
+    expect(decoder).toHaveBeenCalledTimes(20)
+    quitter()
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(tuiles.filter(image)).toHaveLength(0)
+    expect(fermer).toHaveBeenCalledTimes(20)
+    vi.stubGlobal('navigator', { deviceMemory: 2 })
+    demander(tuiles.slice(0, 1))
+    await vi.advanceTimersByTimeAsync(1)
+    quitter()
+    expect(fermer).toHaveBeenCalledTimes(21)
+  } finally {
+    quitter()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  }
+})
+
 describe('les images de la carte', () => {
   it('sont toutes livrées, et couvrent toute la carte sans trou', () => {
     const l = morceaux(0, 0, MONDE.l, MONDE.h)
