@@ -56,7 +56,7 @@ export function Salle(props: DuProgramme) {
 export function Moi({ d, accueil }: { d: Donnees; accueil?: boolean }) {
   const t = maTenue(d), ou = ouEst(d), surnom = useConnexion()?.compte.surnom
   return (
-    <Portrait ou={t.pose ? { ...ou, geste: t.pose } : ou} look={lookDe(t, d.profil!.personnage)} materiel={t.materiel} cadrage={CADRAGES.corps} nom={`Ton personnage, ${SPORT_NOM[ou.lieu]}`}>
+    <Portrait accueil={accueil} ou={t.pose ? { ...ou, geste: t.pose } : ou} look={lookDe(t, d.profil!.personnage)} materiel={t.materiel} cadrage={CADRAGES.corps} nom={`Ton personnage, ${SPORT_NOM[ou.lieu]}`}>
       {accueil && (SERVEUR || ESSAI) && <span className="ses-etoiles"><Etoiles historique={d.historique} /></span>}
       {accueil && <Bravos d={d} />}
       {!accueil && surnom && <span className="mon-nom"><Bulle nom={surnom} b={t.bulle} /></span>}

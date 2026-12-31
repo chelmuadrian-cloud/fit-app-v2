@@ -652,6 +652,13 @@ i.prevu { border-color: var(--jaune) !important; }
 .portrait { position: relative; flex: 1 1 150px; min-height: 96px; border: 1px solid var(--trait); border-radius: 20px; background: var(--profond); overflow: hidden; }
 .cadre-photo { position: absolute; inset: 0; }
 .portrait .decor { position: absolute; max-width: none; }
+/* Sur la terrasse de Ma salle, la perspective du sol commence au pied des haltères. */
+.terrasse { transform-origin: 0 0; overflow: hidden; }
+.terrasse::after {
+  content: ''; position: absolute; inset: 0; background: inherit;
+  clip-path: inset(54% 0 0); transform-origin: 100% 54%;
+  transform: perspective(1200px) rotateX(18deg);
+}
 .portrait .moi, .portrait .plein { position: absolute; inset: 0; width: 100%; height: 100%; }
 .portrait .plein { object-fit: cover; object-position: 50% 42%; }
 .portrait .moi { object-fit: contain; animation: venir 0.3s; }

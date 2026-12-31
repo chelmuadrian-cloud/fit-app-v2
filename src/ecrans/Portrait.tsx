@@ -70,7 +70,7 @@ export function cadrePortrait(cadrage: Cadrage, largeur: number, hauteur: number
 }
 
 /** Une personne dans son décor. Le décor est livré avec l'app ; la personne se dessine une fois, puis l'image est gardée. */
-export function Portrait({ ou, look, materiel, cadrage = CADRAGES.corps, studio, apres, nom, siErreur, children }: { ou: Ou; look: Look; materiel: string[]; cadrage?: Cadrage; studio?: 'silhouette'; apres?: boolean; nom: string; siErreur?: () => void; children?: ReactNode }) {
+export function Portrait({ ou, look, materiel, accueil, cadrage = CADRAGES.corps, studio, apres, nom, siErreur, children }: { ou: Ou; look: Look; materiel: string[]; accueil?: boolean; cadrage?: Cadrage; studio?: 'silhouette'; apres?: boolean; nom: string; siErreur?: () => void; children?: ReactNode }) {
   const boite = useRef<HTMLDivElement>(null)
   const [taille, setTaille] = useState<[number, number] | null>(null)
   useEffect(() => {
@@ -125,12 +125,15 @@ export function Portrait({ ou, look, materiel, cadrage = CADRAGES.corps, studio,
     return () => { actif = false; clearTimeout(delai); if (provisoire) URL.revokeObjectURL(provisoire) }
   }, [cle, apres])
   const s = rect && taille ? taille[0] / rect[2] : 0
+  const position = rect && { left: -rect[0] * s, top: -rect[1] * s }
   // l'ancienne image reste pendant que la nouvelle se dessine, sauf si le cadre a changé
   const montree = image?.cadre === cadre ? image : null
   return (
     <div className={studio ? 'portrait studio' : 'portrait'} role={children ? 'group' : 'img'} aria-label={nom} aria-busy={etat === 'attend'}>
       <div className="cadre-photo" ref={boite}>
-        {!studio && rect && <img className="decor" src={decorDe(ou.lieu)} alt="" draggable={false} style={{ width: DECOR.l * s, height: DECOR.h * s, left: -rect[0] * s, top: -rect[1] * s }} />}
+        {!studio && position && (accueil && ou.lieu === 'salle'
+          ? <div className="decor terrasse" style={{ ...position, width: DECOR.l, height: DECOR.h, backgroundImage: `url("${decorDe(ou.lieu)}")`, transform: `scale(${s})` }} />
+          : <img className="decor" src={decorDe(ou.lieu)} alt="" draggable={false} style={{ ...position, width: DECOR.l * s, height: DECOR.h * s }} />)}
         {montree && <img className="moi" key={montree.url} src={montree.url} alt="" draggable={false} />}
         {!montree && etat === 'attend' && <i className="attend" aria-hidden="true" />}
         {etat === 'erreur' && <p role="status">Ton personnage ne s’affiche pas sur ce téléphone.</p>}

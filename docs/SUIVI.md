@@ -2,6 +2,8 @@
 
 ## Où on en est
 
+**2.71.1 sur `essai` uniquement** — Dans « Ma salle », le bord gauche du tapis part légèrement en diagonale. Seul le sol de la terrasse change de perspective à l’affichage. Le cadrage du personnage, le paysage, les autres sports et le profil sont inchangés. Ce détail visuel ne déclenche pas de nouvelle fenêtre « Quoi de neuf ».
+
 **2.71.0 sur `essai` uniquement** — Un cœur dans l’en-tête de « Mon exercice », des aperçus et des fiches cardio ajoute ou retire le favori. Le cœur plein est jaune. Dans le catalogue, le filtre apparaît avec le premier favori et se désactive quand le dernier est retiré.
 
 - « Écarter » et « Réintégrer » disparaissent. Les anciennes exclusions restent lisibles dans les sauvegardes sans influencer le catalogue, les remplacements, les programmes proposés, le coach ou les deux fonctions IA. Les favoris existants restent actifs.
