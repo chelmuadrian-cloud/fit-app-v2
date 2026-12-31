@@ -9,7 +9,7 @@ export const forceEstimee = (poids: number, repetitions: number) => (repetitions
 export type Mesure = 'poids' | 'volume' | 'force' | 'nombre' | 'total'
 export type Point = { le: number; seance: string; valeur: number }
 /** volume et total comptent les deux côtés ; series garde ce qui a été noté, par côté. */
-type Resume = { le: number; seance: string; series: Serie[]; volume: number; total: number; deux?: true }
+type Resume = { le: number; seance: string; series: Serie[]; volume: number; total: number; deux?: true; cote?: ExerciceFait['cote']; mixte?: boolean }
 /** cotes : au moins une fois compté par jambe, par bras ou par côté. deux : au moins une fois avec deux haltères. baisses : au moins un drop set. */
 export type Suivi = { id: string; nom: string; unite: ExerciceFait['unite']; charge: boolean; cotes?: true; deux?: true; baisses?: true; seances: Resume[] }
 
@@ -26,10 +26,11 @@ export function parDate(h: SeanceFaite[]): readonly SeanceFaite[] {
 export function suivis(h: SeanceFaite[]): Suivi[] {
   const r = new Map<string, Suivi>()
   for (const f of parDate(h)) {
-    const vus = new Map<string, Pick<Resume, 'series' | 'volume' | 'total' | 'deux'>>()
+    const vus = new Map<string, Omit<Resume, 'le' | 'seance'>>()
     for (const e of f.exercices) {
       const v = vus.get(e.exercice) ?? { series: [], volume: 0, total: 0 }
-      vus.set(e.exercice, { series: [...v.series, ...e.series], volume: v.volume + volumeDe(e), total: v.total + e.series.reduce((x, s) => x + s.nombre, 0) * (e.cote ? 2 : 1), ...((e.deux || v.deux) && { deux: true as const }) })
+      const mixte = v.mixte || (v.series.length > 0 && (v.deux !== e.deux || v.cote !== e.cote))
+      vus.set(e.exercice, { ...(mixte && { mixte: true }), ...(e.cote && { cote: e.cote }), series: [...v.series, ...e.series], volume: v.volume + volumeDe(e), total: v.total + e.series.reduce((x, s) => x + s.nombre, 0) * (e.cote ? 2 : 1), ...((e.deux || v.deux) && { deux: true as const }) })
       if (!r.has(e.exercice)) r.set(e.exercice, { id: e.exercice, nom: e.nom, unite: e.unite, charge: false, seances: [] })
       if (e.series.some((s) => (s.poids ?? 0) > 0)) r.get(e.exercice)!.charge = true
       if (e.cote) r.get(e.exercice)!.cotes = true

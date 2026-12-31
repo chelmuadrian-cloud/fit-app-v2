@@ -10,7 +10,7 @@ import { proposer } from '../donnees/coach'
 import { geneDe, menager } from '../donnees/genes'
 import { equivalents, nouvelleLigne, texteQuantite } from '../donnees/programme'
 import {
-  aFaire, aFaireIci, ajouterSerie, annoter, apresSerie, automatique, changerRepos, chargeARevoir, corriger, derniereFaite, derniereFois, derniereNotee, dureeSeance, estCardio, faireQuandMeme, faitesEnCours, finPrevue, horloge, interrompre, justeAvant, laisserLeTemps, lancerChrono, lancerGuide, mettreEnPause, nombreSeries,
+  aFaire, aFaireIci, ajouterSerie, annoter, apresSerie, automatique, changerRepos, chargeARevoir, choisirPoids, corriger, derniereFaite, derniereFois, derniereNotee, dureeSeance, estCardio, faireQuandMeme, faitesEnCours, finPrevue, horloge, interrompre, justeAvant, laisserLeTemps, lancerChrono, lancerGuide, mettreEnPause, nombreSeries,
   paliers, pasFinie, passerBaisse, passerExercice, passerRepos, poidsSuivant, PREFERENCES, PREPARATION, preparation, remplacer, repetitions, reposFini, reprendre, sauterEchauffement, seriefinie, seriesDuTour, terminer, texteCote, texteDuree, texteKilos, texteNombre, texteSeries, totalRepetitions, volume,
   type Correction, type EnCours, type Ressenti, type SeanceFaite,
 } from '../donnees/seance'
@@ -49,10 +49,6 @@ export function useEcranAllume(actif: boolean) {
   }, [actif])
 }
 
-const choisirPoids = (x: EnCours) => {
-  const l = x.lignes[x.i]
-  return chargeARevoir(x) || l.charge && l.faites.length === 0 && (x.poids === null || (!!l.conseil?.depart && !l.chauffe?.faites.length))
-}
 /** « Échauffement 1/2 », « Série 2/3 » ; dans un superset, « Tour 2/3 » */
 const quelleSerie = (a: ReturnType<typeof aFaireIci>, groupe?: string) => `${a.chauffe ? 'Échauffement' : groupe ? 'Tour' : 'Série'} ${a.k + 1}/${a.n}`
 const PART = ['La moitié du poids du jour', 'Les trois quarts du poids du jour', '90\u00a0% du poids du jour']
@@ -141,9 +137,9 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
     const m = Date.now()
     if (e.pause) taire()
     else if (e.phase === 'repos') programmer(bipsRepos((e.finRepos - m) / 1000))
-    else if (e.phase === 'serie' && e.chrono !== null) programmer(auto && l.unite === 'rep' ? bipsRepetitions((e.chrono - m) / 1000, total, tempo, commenceParLEffort(l.exercice)) : bipsChrono((e.chrono - m) / 1000, l.min, l.max))
+    else if (e.phase === 'serie' && e.chrono !== null) programmer(auto && l.unite === 'rep' ? bipsRepetitions((e.chrono - m) / 1000, total, tempo, commenceParLEffort(l.exercice)) : bipsChrono((e.chrono - m) / 1000, a.min, a.max))
     else taire()
-  }, [e.phase, e.finRepos, e.chrono, e.pause, l.min, l.max, total, l.unite, auto, tempo, sonRelance])
+  }, [e.phase, e.finRepos, e.chrono, e.pause, a.min, a.max, total, l.unite, auto, tempo, sonRelance])
   useEffect(() => {
     // l'app a été fermée pendant une série guidée : à la réouverture, on ne la compte pas
     const x = actuel.current, m = Date.now()
@@ -225,7 +221,12 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
   const suivant = ensuite && aFaire(ensuite)
   const texteEnsuite = ensuite && suivant && <p className="avant">Ensuite : <b>{ensuite.nom}, {texteQuantite(suivant.min, suivant.max, ensuite.unite)}{ensuite.unite === 'rep' ? ' fois' : ''}</b></p>
   const cote = l.cote ? ` ${texteCote(l.cote)}` : ''
-  const conseil = chargeARevoir(e) ? 'Poids calculé hors limite. Indique la charge réelle.' : a.chauffe ? `${PART[a.k]}. Ne compte pas.` : l.faites.length === 0 ? l.conseil?.texte : undefined
+  const mouvementActuel = cat.get(l.exercice)
+  const gene = mouvementActuel && d.genes.length ? geneDe(mouvementActuel, d.genes) : null
+  const conseil = chargeARevoir(e) ? 'Poids calculé hors limite. Indique la charge réelle.'
+    : gene?.evite ? `${gene.zones} à éviter. Tu peux remplacer cet exercice.`
+    : a.chauffe ? `${PART[a.k]}. Ne compte pas.`
+    : !l.faites.length && (l.unite !== 's' || gene) && l.conseil && (l.conseil.poids === null || l.conseil.poids === e.poids) ? l.conseil.texte : undefined
   // drop set : le nouveau poids tout de suite, et de quoi s'en passer
   const baisse = e.baisse && l.drop ? { titre: e.poids === null ? 'Baisse le poids' : `Baisse à ${texteKilos(e.poids, l.deux)}`, ou: `${l.nom}${l.drop.baisses > 1 ? ` · baisse ${e.baisse}/${l.drop.baisses}` : ''}` } : null
   const sansElle = baisse && <button className="texte-lien" onClick={() => changer(passerBaisse(actuel.current, d.historique, Date.now()))}>Passer la baisse</button>
@@ -360,7 +361,7 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
         {montre[0] ?? montre[1]
           ? <Salle3D lire={lire} nom={l.nom} pret={() => { sallePrete.current = true }} couleurs={d.preferences.couleurs} basculer={() => { enregistrer({ preferences: { ...d.preferences, couleurs: !d.preferences.couleurs } }).catch(() => {}) }} />
           : <div className="consigne"><p>{cat.get(l.exercice)?.consigne}</p></div>}
-        {conseil && (prep || e.phase === 'repos') && <p className="conseil">{conseil}</p>}
+        {conseil && (attend || prep || e.phase === 'repos') && <p className="conseil">{conseil}</p>}
         <div className="commandes">
           {attend && <>{poids}<button className="principal" onClick={() => { attente.current = null; changer(lancerGuide(actuel.current, Date.now(), PREPARATION)) }}>C’est parti</button></>}
           {distance && poids}
@@ -436,7 +437,7 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
         {baisse && e.poids !== null ? <p className="geant kilos">{l.deux ? '2\u00a0×\u00a0' : ''}{texteNombre(e.poids)}<small>{'\u00a0'}kg</small></p> : chrono !== null
           ? <p className="geant" role="timer">{chrono < 0 ? -chrono : horloge(chrono)}</p>
           : <p className="geant">{a.min === a.max ? a.min : `${a.min} à ${a.max}`}</p>}
-        <p className="serie">{baisse ? `${texteQuantite(a.min, a.max, 'rep')} répétitions${cote}, sans repos` : chrono !== null && chrono >= 0 ? `objectif ${texteQuantite(l.min, l.max, 's')}` : UNITES[l.unite] + cote}</p>
+        <p className="serie">{baisse ? `${texteQuantite(a.min, a.max, 'rep')} répétitions${cote}, sans repos` : chrono !== null && chrono >= 0 ? `objectif ${texteQuantite(a.min, a.max, 's')}` : UNITES[l.unite] + cote}</p>
       </div>
       {l.charge && <Nombre nom="Poids" unite="kg" deux={l.deux} valeur={e.poids} pas={PAS_KG} max={POIDS_MAX} vide changer={(poids) => changer({ ...actuel.current, poids })} />}
       {baisse && <p className="avant">20{'\u00a0'}% de moins, au demi-kilo.</p>}

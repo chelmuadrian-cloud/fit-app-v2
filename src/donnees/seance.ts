@@ -97,8 +97,8 @@ const TROU_MAX = 15 * 60_000
 /* ---- Choix de la séance et valeurs de départ ---- */
 /** Le même exercice, à la même place : quand il revient dans une séance, chaque place a sa mémoire. */
 export const laMeme = (e: Pick<ExerciceFait, 'exercice' | 'place'>, exercice: string, place?: string) => e.exercice === exercice && e.place === place
-type Derniere = { le: number; series: Serie[]; deux?: boolean }
-type Fois = Derniere & { ressenti: Ressenti | null }
+type Derniere = { le: number; series: Serie[]; deux?: boolean; cote?: Cote }
+export type Fois = Derniere & { ressenti: Ressenti | null }
 type Memoire = { derniere?: Derniere; coach: Fois[] }
 
 // appliquer() remplace la liste à chaque modification. Un seul parcours par historique,
@@ -115,6 +115,7 @@ function indexer(h: SeanceFaite[]) {
       const v: Derniere = seance.get(cle) ?? { le: f.debut, series: [] }
       for (const s of e.series) v.series.push(s)
       if (e.deux) v.deux = true
+      if (e.cote) v.cote = e.cote
       seance.set(cle, v)
     }
     for (const [cle, v] of seance) {
@@ -134,11 +135,30 @@ const memoireDe = (id: string, h: SeanceFaite[], place?: string) =>
 export const derniereFois = (id: string, h: SeanceFaite[], place?: string) => memoireDe(id, h, place)?.derniere ?? null
 export const foisPrecedentes = (id: string, h: SeanceFaite[], place?: string): readonly Fois[] => memoireDe(id, h, place)?.coach ?? []
 
+// Dernière charge réellement notée. Avec des écarts programmés, la première
+// série sert de base. Une pointe isolée ne devient pas le poids de référence.
+export const poidsReference = (f: Derniere, l: Pick<Ligne, 'ecarts'>) =>
+  l.ecarts ? f.series[0].poids : f.series.reduce<number | null>((kg, s) => s.poids ?? kg, null)
+
+export const poidsChoisi = (l: Pick<Ligne, 'poids'>, avant: Derniere | null) =>
+  l.poids && l.poids.le > (avant?.le ?? 0) ? l.poids.kg : null
+
+/** Même valeur dans le programme, à l’échauffement et au début de la séance. */
+export function poidsInitial(l: Pick<Ligne, 'poids' | 'kg' | 'ecarts'>, avant: Derniere | null, conseil?: Conseil | null) {
+  return poidsChoisi(l, avant) ?? conseil?.poids ?? (avant && poidsReference(avant, l)) ?? l.kg ?? l.poids?.kg ?? null
+}
+
 const decale = (l: Pick<Ligne, 'ecarts'>, k: number, poids: number | null) => poidsSerie(l, k + 1, poids, k)
 /** L'écart sur le poids réellement noté dépasse la limite. Attendre une saisie, même en mode guidé. */
 export function chargeARevoir(e: EnCours): boolean {
   const l = e.lignes[e.i], derniere = l.faites.at(-1)
   return e.poids === null && !e.baisse && !!derniere && derniere.poids !== null && decale(l, l.faites.length - 1, derniere.poids) === null
+}
+
+/** Le même contrôle avant une série guidée, avec ou sans repos avant elle. */
+export function choisirPoids(e: EnCours): boolean {
+  const l = e.lignes[e.i]
+  return chargeARevoir(e) || (l.charge && !l.faites.length && (e.poids === null || (!!l.conseil?.depart && !l.chauffe?.faites.length)))
 }
 
 /** La moitié du poids, les trois quarts, puis presque tout, avec de moins en moins de répétitions. */
@@ -153,7 +173,10 @@ const enChauffe = (l: LigneEnCours) => !!l.chauffe && l.faites.length === 0 && l
 /** Ce qu'il y a à faire maintenant : une série d'échauffement ou une vraie. k part de 0. */
 export function aFaire(l: LigneEnCours): { chauffe: boolean; k: number; n: number; min: number; max: number } {
   if (!enChauffe(l)) {
-    const k = l.faites.length, q = l.unite === 'rep' ? objectifRep(l, k) : null
+    const k = l.faites.length
+    const temps = l.unite === 's' && l.conseil?.nombres
+    const secondes = temps ? temps[Math.min(k, temps.length - 1)] : undefined
+    const q = l.unite === 'rep' ? objectifRep(l, k) : secondes === undefined ? undefined : Math.max(l.min, Math.min(l.max, secondes))
     return { chauffe: false, k, n: l.series, min: q ?? l.min, max: q ?? l.max }
   }
   const k = l.chauffe!.faites.length, c = l.chauffe!.prevues[k]
@@ -163,23 +186,23 @@ export function aFaire(l: LigneEnCours): { chauffe: boolean; k: number; n: numbe
 function preremplir({ baisse: _, ...e }: EnCours, faites: SeanceFaite[]): EnCours {
   const l = e.lignes[e.i]
   if (enChauffe(l)) return { ...e, ...l.chauffe!.prevues[l.chauffe!.faites.length] }
-  const avant = derniereFois(l.exercice, faites, l.place)?.series
-  const k = l.faites.length
-  const memeSerie = avant?.[Math.min(k, avant.length - 1)]
+  const avant = derniereFois(l.exercice, faites, l.place)
+  const { k, min, max } = aFaire(l)
+  const memeSerie = avant?.series[Math.min(k, avant.series.length - 1)]
   const juste = l.faites[k - 1]
   return {
     ...e,
     // le poids de la série d'avant l'emporte : c'est celui qui est sur la barre
-    poids: l.charge ? (juste ? decale(l, k - 1, juste.poids) : l.conseil?.poids ?? memeSerie?.poids ?? l.kg ?? l.poids?.kg ?? null) : null,
-    // Le résultat de la dernière fois ne remplace jamais les répétitions prévues.
-    nombre: l.unite === 'rep' ? objectifRep(l, k) : l.min === l.max && (l.unite === 'm' || l.kg) ? l.min : l.conseil?.nombres[k] ?? memeSerie?.nombre ?? juste?.nombre ?? l.min,
+    poids: l.charge ? (juste ? decale(l, k - 1, juste.poids) : poidsInitial(l, avant, l.conseil)) : null,
+    // Une cible précise a la priorité sur la dernière valeur notée.
+    nombre: min === max || (l.unite === 's' && automatique(e)) ? max : memeSerie?.nombre ?? juste?.nombre ?? min,
   }
 }
 
 /** Prépare l'échauffement d'un exercice, d'après le poids que sa première série proposera. */
 function echauffer(l: LigneEnCours, x: Exercice, faites: SeanceFaite[]): LigneEnCours {
   if (!l.echauffement || !x.charge || x.unite !== 'rep' || l.kg) return l
-  const kg = l.conseil?.poids ?? derniereFois(l.exercice, faites, l.place)?.series[0].poids ?? l.poids?.kg ?? null
+  const kg = poidsInitial(l, derniereFois(l.exercice, faites, l.place), l.conseil)
   return { ...l, chauffe: { prevues: chauffes(l.echauffement, kg, x), faites: [] } }
 }
 
@@ -294,7 +317,7 @@ const tempoMs = (e: EnCours) => (e.tempo ?? PREFERENCES.tempo) * 1000
 export function finPrevue(e: EnCours): number | null {
   if (e.phase !== 'serie' || e.chrono === null || !automatique(e)) return null
   const l = e.lignes[e.i]
-  return e.chrono + (l.unite === 's' ? l.max * 1000 : totalRepetitions(e) * tempoMs(e))
+  return e.chrono + (l.unite === 's' ? aFaireIci(e).max * 1000 : totalRepetitions(e) * tempoMs(e))
 }
 /** Une série guidée fait les deux côtés, l'un après l'autre ou en alternant. */
 export const totalRepetitions = (e: EnCours) => aFaireIci(e).max * (e.lignes[e.i].cote ? 2 : 1)
@@ -331,9 +354,7 @@ export function reposFini(e: EnCours, t: number): EnCours {
   let chrono = e.lignes[e.i].unite === 's' ? Math.max(e.finRepos, t - 1000) : null
   // guidé : la série part avec le dernier bip ; si l'app dormait à ce moment, on laisse le temps de se placer
   if (automatique(e)) chrono = t - e.finRepos < 1500 ? e.finRepos : t + PREPARATION
-  // guidé, premier poids encore inconnu après l'échauffement : on attend que la personne le choisisse
-  const l = e.lignes[e.i]
-  if (automatique(e) && l.charge && e.poids === null && (!l.faites.length || chargeARevoir(e))) chrono = null
+  if (automatique(e) && choisirPoids(e)) chrono = null
   return { ...e, phase: 'serie', chrono, finRepos: 0 }
 }
 /** En mode Guidé, on garde de quoi se mettre en place. */

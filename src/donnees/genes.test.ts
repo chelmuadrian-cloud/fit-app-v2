@@ -116,18 +116,31 @@ describe('alléger', () => {
     // sans gêne, l'app aurait proposé 102,5
     expect(proposer(l, ex('squat'), d(h, []), T, cat)!.poids).toBe(102.5)
     const c = proposer(l, ex('squat'), d(h, [G('genou')]), T, cat)!
-    expect(c).toMatchObject({ poids: 82.5, nombres: [l.min] })
-    expect(c.texte).toBe('Genou gauche\u00a0: 82,5\u00a0kg au lieu de 102,5\u00a0kg (−20\u00a0%). À ajuster.')
+    expect(c).toMatchObject({ poids: 80, nombres: [l.max] })
+    expect(c.texte).toBe('Genou gauche\u00a0: 80\u00a0kg au lieu de 100\u00a0kg. À ajuster.')
     const h2 = [...h, faite('squat', 82.5, T + J)]
     expect(proposer(l, ex('squat'), d(h2, [G('genou')]), T + 3 * J, cat)).toMatchObject({ poids: 82.5, texte: 'Genou gauche\u00a0: garde 82,5\u00a0kg, sans monter tant que ça gêne.' })
     expect(proposer(l, ex('squat'), d(h2, []), T + 3 * J, cat)!.poids).toBe(85)
   })
   it('à éviter : le dit, et propose quand même un poids allégé', () => {
-    expect(proposer(l, ex('squat'), d([faite('squat', 100, T - 3 * J, 9)], [G('genou', true)]), T, cat)!.texte).toBe('Genou gauche\u00a0: à éviter. Sinon, 80\u00a0kg au lieu de 100\u00a0kg (−20\u00a0%). À ajuster.')
+    expect(proposer(l, ex('squat'), d([faite('squat', 100, T - 3 * J, 9)], [G('genou', true)]), T, cat)!.texte).toBe('Genou gauche\u00a0: à éviter. Sinon, 80\u00a0kg au lieu de 100\u00a0kg. À ajuster.')
   })
   it('le poids que la personne choisit elle-même n’est jamais changé', () => {
     const h = [faite('squat', 100, T - 3 * J)]
     expect(proposer({ ...l, poids: { kg: 95, le: T + 5 } }, ex('squat'), d(h, [G('genou')]), T + 9, cat)!.poids).toBe(95)
+  })
+  it('ne cumule pas une reprise après absence et une gêne, ni deux zones sensibles', () => {
+    const proposition = (kg: number, le: number, g: Gene[]) =>
+      proposer(l, ex('squat'), d([faite('squat', kg, le)], g), T + 2 * J, cat)!.poids
+    expect(proposition(100, T - 35 * J, [G('genou')])).toBe(80)
+    expect(proposition(80, T + J, [G('genou'), G('epaule', false, { le: T + 2 * J })])).toBe(80)
+  })
+  it('respecte la charge choisie avant la gêne tout en signalant la zone à éviter', () => {
+    const x = { ...l, poids: { kg: 55, le: T - J } }
+    const z = d([faite('squat', 60, T - 3 * J)], [G('genou', true)])
+    const c = proposer(x, ex('squat'), z, T + J, cat)!
+    expect(c.texte).toContain('à éviter')
+    expect([c.poids, poidsPropose(x, ex('squat'), z, T + J, cat)]).toEqual([55, 55])
   })
   it('jamais plus lourd qu’avant, jamais zéro, et l’écran montre ce que la séance proposera', () => {
     for (const p of PLACES) for (const e of EXERCICES) for (const h of [[], [faite(e.id, 2.5, T - 2 * J)], [faite(e.id, 40, T - 2 * J)], [faite(e.id, 40, T + J)]]) {

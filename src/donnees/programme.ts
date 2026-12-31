@@ -7,7 +7,7 @@ import { leVrai } from './pret'
 import { enDouceur, type Profil } from './profil'
 import { aCharge, lireHyrox, texteKg, type Hyrox } from './ateliers'
 import { ENTRE, texteCote, type Cote, type Preferences } from './seance'
-import { maximumInitial, POIDS_MAX, poidsSerie } from './charges'
+import { chargesPossibles, POIDS_MAX, poidsSerie } from './charges'
 import { lireDates, lireExceptions, lirePlan, proposerJours, type Case, type Exception, type UneFois } from './semaine'
 
 /**
@@ -366,7 +366,7 @@ export const texteQuantite = (min: number, max: number, u: Exercice['unite']): s
 }
 /** 20 kg, ou 20 à 24 kg quand chaque série a son poids. kg : celui de la première. */
 const texteCharge = (l: Ligne, kg: number) => {
-  if (kg > maximumInitial(l)) return 'poids à vérifier'
+  if (!chargesPossibles(l, kg)) return 'poids à vérifier'
   const tous = Array.from({ length: l.series }, (_, k) => poidsSerie(l, k, kg) ?? kg), [a, b] = [Math.min(...tous), Math.max(...tous)]
   return `${l.deux ? '2\u00a0×\u00a0' : ''}${a === b ? texteKg(l.exercice, a) : `${String(a).replace('.', ',')} à ${texteKg(l.exercice, b)}`}`
 }

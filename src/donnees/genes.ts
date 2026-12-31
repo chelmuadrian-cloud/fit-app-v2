@@ -84,7 +84,8 @@ export function geneDe(e: Pick<Exercice, 'id' | 'perso' | 'muscles' | 'precis'>,
     return c.length === 2 ? `${ZONES[z].nom} gauche et ${ZONES[z].cotes![1]}` : nomGene(c[0])
   })
   const suite = noms.map((n, i) => (i ? n[0].toLowerCase() + n.slice(1) : n))
-  return { evite, le: Math.max(...g.map((x) => x.le)), zones: suite.length > 2 ? `${suite.slice(0, 2).join(', ')}…` : suite.join(', ') }
+  // Une seconde zone touchée ne doit pas cumuler deux allègements sur le même exercice.
+  return { evite, le: Math.min(...g.map((x) => x.le)), zones: suite.length > 2 ? `${suite.slice(0, 2).join(', ')}…` : suite.join(', ') }
 }
 export const texteTouche = (t: Touche) => `${t.zones}\u00a0: ${t.evite ? 'à éviter' : 'plus léger'}`
 

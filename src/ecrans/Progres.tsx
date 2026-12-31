@@ -7,7 +7,7 @@ import {
   annoterSeance, corrigerSerie, enleverPalier, dateCourte, enleverSerie, FORMULES, mesures, nomMesure, parDate, points, records, resumeSeance, suivis, texteDate, texteMesure, type Mesure, type Suivi,
 } from '../donnees/progres'
 import { resteAViser } from '../donnees/objectifs'
-import { estCardio, paliers, texteCote, texteNombre, texteSeries, type ExerciceFait, type SeanceFaite } from '../donnees/seance'
+import { estCardio, paliers, texteCote, texteKilos, texteNombre, texteSeries, type ExerciceFait, type SeanceFaite } from '../donnees/seance'
 import { joursPrevus } from '../donnees/semaine'
 import { origineSeance, provenance, remplacerPar, retour } from '../navigation'
 import { ChoixDifficulte, Etoiles, FeuilleNote } from './Avis'
@@ -82,6 +82,11 @@ function Bilan({ d, ecrire }: Props) {
   // figé à l'ouverture : répondre ne change pas les chiffres sous les yeux
   const [b] = useState(() => bilan(d.historique, d.bilan, Date.now()))
   const prevu = d.profil && joursPrevus(d.programme, d.profil, Date.now()).jours
+  const resume = [
+    b.stables && `${b.stables} stable${b.stables > 1 ? 's' : ''}`,
+    b.baisses && `${b.baisses} en baisse`,
+    b.incomparables && `${b.incomparables} sans comparaison`,
+  ].filter(Boolean).join(' · ')
   const repondre = (ou: string) => {
     ecrire({ bilan: Date.now() })
     remplacerPar(ou)
@@ -93,10 +98,20 @@ function Bilan({ d, ecrire }: Props) {
         <span><b>{b.seances}</b>séances</span>
         <span><b>{texteNombre(Math.round(b.parSemaine * 10) / 10)}</b>par semaine{prevu ? `, prévu ${prevu}` : ''}</span>
       </div>
-      <h2>En progrès</h2>
-      {b.avancees.length ? (
-        <ul className="liste serree">{b.avancees.slice(0, 5).map((a) => <li key={a.suivi.id}><span className="ligne"><Dessin id={a.suivi.id} taille="petit" /><span className="nom-ligne">{a.suivi.nom}</span><em>{texteMesure(a.de, a.mesure, a.suivi)} → {texteMesure(a.a, a.mesure, a.suivi)}</em></span></li>)}</ul>
-      ) : <p className="petit-texte">Rien de mesurable. Changer de programme peut relancer la progression.</p>}
+      <h2>En progrès{b.avancees.length > 0 && ` · ${b.avancees.length}`}</h2>
+      {b.avancees.length ? <>
+        <p className="petit-texte">Première et dernière séance de chaque exercice sur la période.</p>
+        <ul className="liste serree">{b.avancees.map(({ suivi, mesure, de, a, charge, deux }) => (
+          <li key={suivi.id}><span className="ligne">
+            <Dessin id={suivi.id} taille="petit" />
+            <span className="deux-lignes"><b>{suivi.nom}</b><small>
+              {charge && `À ${texteKilos(charge, deux)} · `}
+              {mesure === 'poids' ? texteKilos(de, deux) : texteMesure(de, mesure, suivi)} → {mesure === 'poids' ? texteKilos(a, deux) : texteMesure(a, mesure, suivi)}
+            </small></span>
+          </span></li>
+        ))}</ul>
+      </> : <p className="petit-texte">{b.stables + b.baisses ? 'Pas de hausse entre la première et la dernière séance.' : 'Il faut deux séances comparables du même exercice pour mesurer ton évolution.'}</p>}
+      {!!resume && <p className="petit-texte">Autres exercices · {resume}</p>}
       <ul className="liste">
         {d.programme && <Ligne nom="Ajuster mon programme" onClick={() => repondre('programme')} />}
         <Ligne nom="Changer d’objectif" onClick={() => repondre('moi/question/1')} />

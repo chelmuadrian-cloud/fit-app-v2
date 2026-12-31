@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { bipsChrono, bipsRepetitions, bipsRepos } from '../sons'
+import { conseiller } from './coach'
 import { catalogue } from './exercices'
 import { nouvelleLigne } from './programme'
 import {
-  ajouterSerie, automatique, changerRepos, commencer, corriger, derniereFois, dureeSeance, faireQuandMeme, faitesEnCours, finPrevue, horloge, interrompre, lancerChrono, lancerGuide, lirePreferences, lireSeanceFaite, mettreEnPause, MISE_EN_PLACE,
+  aFaireIci, ajouterSerie, automatique, changerRepos, choisirPoids, commencer, corriger, derniereFois, dureeSeance, faireQuandMeme, faitesEnCours, finPrevue, horloge, interrompre, lancerChrono, lancerGuide, lirePreferences, lireSeanceFaite, mettreEnPause, MISE_EN_PLACE,
   pasFinie, passerExercice, passerRepos, poidsSuivant, repetitions, remplacer, reposFini, reprendre, revenirEnSeance, seriefinie, terminer, texteDuree, texteSeries, volume, type EnCours, type SeanceFaite,
 } from './seance'
 
@@ -111,6 +112,40 @@ describe('mode Guidé', () => {
     expect(reposFini(e, e.finRepos + 60_000).chrono).toBe(e.finRepos + 68_000)
     const p = passerRepos(e, T + 50_000)
     expect([p.phase, p.finRepos]).toEqual(['repos', T + 55_000])
+  })
+  it('reprend pour chaque série le temps conseillé, du dernier bip au résultat enregistré', () => {
+    const l = { ...ligne('g', 'gainage', 2), min: 30, max: 45 }
+    const h: SeanceFaite[] = [{ ...passee, exercices: [{ exercice: 'gainage', nom: 'Gainage', unite: 's', series: [35, 43].map((nombre) => ({ poids: null, nombre, le: 1100 })) }] }]
+    const ouvrir = () => lancerGuide(commencer({ ...s, exercices: [l] }, cat, h, 'g', T, { mode: 'guide', tempo: 3 },
+      (x) => conseiller(x, cat.get(x.exercice)!, h, T, cat)), T)
+    let e = ouvrir()
+    for (const n of [40, 45]) {
+      const a = aFaireIci(e)
+      expect([a.min, a.max, e.nombre, bipsChrono(0, a.min, a.max).at(-1)!.dans]).toEqual([n, n, n, n])
+      expect(finPrevue(e)).toBe(e.chrono! + n * 1000)
+      e = seriefinie(e, h, finPrevue(e)!)
+      expect(e.lignes[0].faites.at(-1)!.nombre).toBe(n)
+      e = reposFini(e, e.finRepos)
+    }
+    h[0].exercices[0].series[0].difficulte = 5
+    expect(ouvrir().nombre).toBe(35)
+    l.min = l.max = 25
+    expect(ouvrir().nombre).toBe(25)
+  })
+  it('attend aussi la confirmation du premier poids estimé après un repos', () => {
+    const x = { ...s, exercices: [ligne('a', 'pompes', 1), ligne('b', 'developpe', 1)] }
+    const e = commencer(x, cat, [], 'e', T, { mode: 'guide', tempo: 3 }, (l) =>
+      l.id === 'b' ? { poids: 20, nombres: [12], texte: 'Départ', depart: true } : null)
+    const repos = seriefinie(e, [], T + 1000), suite = reposFini(repos, repos.finRepos)
+    expect([suite.poids, suite.chrono, choisirPoids(suite)]).toEqual([20, null, true])
+    expect(lancerGuide(suite, T).chrono).toBe(T + 8000)
+  })
+  it('attend le poids réel quand un écart donnerait une charge négative', () => {
+    const l = { ...ligne('x', 'curl', 2), ecarts: [0, -10] }
+    const repos = seriefinie({ ...guide({ ...s, exercices: [l] }), poids: 5 }, [], T + 1)
+    const suite = reposFini(repos, repos.finRepos)
+    expect([suite.poids, suite.chrono, choisirPoids(suite)]).toEqual([null, null, true])
+    expect(poidsSuivant(suite, 4).lignes[0].faites[0].poids).toBe(5)
   })
   it('laisse les distances à la personne', () => {
     const e = guide({ ...s, exercices: [{ ...ligne('l1', 'course', 1), min: 500, max: 500 }] })

@@ -78,10 +78,30 @@ describe('bilan', () => {
     // plus aucune séance depuis le dernier bilan : rien à regarder
     expect(bilanDu([f(90, 'squat', 60, [8])], T - 80 * J, T)).toBe(false)
   })
+  it('reconnaît des répétitions supplémentaires à charge identique sans confondre pic et progression', () => {
+    const x = bilan([f(60, 'curl', 12, [8]), f(20, 'curl', 15, [10]), f(1, 'curl', 12, [10])], null, T)
+    expect(x.avancees).toMatchObject([{ charge: 12, mesure: 'nombre', de: 8, a: 10 }])
+    const y = bilan([f(60, 'squat', 40, [8]), f(12, 'squat', 50, [8]), f(1, 'squat', 40, [8])], null, T)
+    expect(y).toMatchObject({ stables: 1, baisses: 0, avancees: [] })
+  })
+  it('distingue une baisse, une seule séance et deux séries non comparables', () => {
+    const x = bilan([f(50, 'pompes', null, [10]), f(1, 'pompes', null, [9]), f(45, 'curl', 10, [10]),
+      f(3, 'curl', 12, [7]), f(30, 'gainage', null, [40])], null, T)
+    expect(x).toMatchObject({ stables: 0, baisses: 1, incomparables: 2, avancees: [] })
+    const dernier = f(1, 'curl', 12, [10])
+    dernier.exercices[0].deux = true
+    expect(bilan([f(50, 'curl', 10, [8]), dernier], null, T).incomparables).toBe(1)
+  })
+  it('ignore le cardio isolé et les dates futures dans le rappel comme dans les chiffres', () => {
+    const h = [{ ...f(80, 'velo', null, [900]), seance: 'cardio' }, f(1, 'pompes', null, [8]), f(-2, 'pompes', null, [12])]
+    expect(bilanDu(h, null, T)).toBe(false)
+    expect(bilan(h, null, T)).toMatchObject({ depuis: T - J, seances: 1, avancees: [] })
+    expect(bilan([], null, T)).toMatchObject({ depuis: T, seances: 0, parSemaine: 0 })
+  })
   it('compte les séances et montre ce qui a progressé', () => {
     const b = bilan(h, null, T)
     expect([b.seances, b.stables]).toEqual([5, 1])
-    expect(b.avancees.map((a) => [a.suivi.id, a.de, a.a])).toEqual([['squat', 60, 65]])
+    expect(b.avancees.map((a) => [a.suivi.id, a.de, a.a])).toEqual([['squat', 60, 62.5]])
     expect(b.parSemaine).toBeCloseTo(5 / (60 / 7))
   })
 })

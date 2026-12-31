@@ -11,9 +11,12 @@ export const ecart = (l: Variable, k: number) => l.ecarts?.[Math.min(k, l.ecarts
 export const maximumInitial = (l: Variable & Pick<Ligne, 'series'>) =>
   arrondi(POIDS_MAX - Math.max(0, ...(l.ecarts?.slice(0, l.series) ?? [])))
 
+export const chargesPossibles = (l: Variable & Pick<Ligne, 'series'>, kg: number) =>
+  kg <= maximumInitial(l) && !l.ecarts?.slice(0, l.series).some((x) => arrondi(kg + x) < 0)
+
 /** Une proposition hors limite reste à renseigner. Ne jamais inventer une charge de remplacement. */
 export function poidsSerie(l: Variable, k: number, kg: number | null, origine = 0): number | null {
   if (kg === null) return null
-  const valeur = Math.max(0, arrondi(kg + ecart(l, k) - ecart(l, origine)))
+  const valeur = arrondi(kg + ecart(l, k) - ecart(l, origine))
   return poidsValide(valeur) ? valeur : null
 }

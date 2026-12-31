@@ -1,10 +1,10 @@
 /** Réglages courants et panneaux adressables. Les changements sont enregistrés immédiatement. */
 import { useState, type ReactNode } from 'react'
 import { signaler } from '../coche'
-import { arrondi, maximumInitial, poidsSerie, POIDS_MAX } from '../donnees/charges'
+import { arrondi, chargesPossibles, maximumInitial, poidsSerie, POIDS_MAX } from '../donnees/charges'
 import { poidsPropose, proposer } from '../donnees/coach'
 import { estCree, MUSCLES, nomDOrigine, pasPoids, precisionsDe, unOuDeux, type Cree, type Exercice, type Perso } from '../donnees/exercices'
-import { geneDe } from '../donnees/genes'
+import { geneDe, texteTouche } from '../donnees/genes'
 import { texteKg } from '../donnees/hyrox'
 import { changerLigne, coteDe, ECHAUFFEMENTS, enchainer, enleverLigne, LIMITES, reglable, SAUTS, texteQuantite, texteRepos, type Ligne, type Seance } from '../donnees/programme'
 import { BAISSES, chauffes, ecart, ENTRE, PARTS_CHAUFFE, poidsDesBaisses, texteCote, texteNombre } from '../donnees/seance'
@@ -77,7 +77,8 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
     e.consigne,
   ].filter(Boolean)
 
-  const indication = kg !== null && kg > maximumInitial(l) ? 'Vérifie les poids par série. Une charge dépasse la limite.' : gene || l.kg ? aide[0] : e.consigne || aide[0]
+  const indication = kg !== null && !chargesPossibles(l, kg) ? 'Vérifie les poids par série.'
+    : gene?.evite ? texteTouche(gene) : gene || l.kg ? aide[0] : e.consigne || aide[0]
   const transition = <Compteur nom={'Entre les exercices, en\u00a0Guidé'} classe="large" texte={texteRepos(l.entre ?? ENTRE.depart)} valeur={l.entre ?? ENTRE.depart} min={ENTRE.min} max={ENTRE.max} pas={ENTRE.pas} changer={(entre) => poser({ entre })} />
   const ici = `${racine}/ligne/${s.id}/${l.id}`, volet = page[4]
   const variable = !!l.ecarts?.slice(0, l.series).some((x) => x !== 0)

@@ -98,13 +98,13 @@ describe('un poids par série', () => {
     expect(x.poids).toBe(27)
     expect(corriger(x, { poids: 30 }).poids).toBe(32)
     expect(corriger(x, { nombre: 9 }).poids).toBe(27)
-    // vers le bas : jamais sous zéro
-    expect(seriefinie({ ...debut([ligne('developpe', { ecarts: [0, -30] })]), poids: 20 }, [], T).poids).toBe(0)
+    // Un écart impossible attend le véritable poids au lieu de noter zéro.
+    expect(seriefinie({ ...debut([ligne('developpe', { ecarts: [0, -30] })]), poids: 20 }, [], T).poids).toBeNull()
   })
   it('progresse d’un bloc à partir de la première série', () => {
     const h = [fois('developpe', [[20, 12], [22, 12], [24, 12]])]
     expect(conseiller(l, e, h, T, cat)?.poids).toBe(22.5)
-    expect(conseiller(ligne('developpe'), e, h, T, cat)?.poids).toBe(26.5)
+    expect(conseiller(ligne('developpe'), e, h, T, cat)?.poids).toBe(24)
     expect(net(texteLigne(l, e, 22.5))).toBe('3 × 12, 22,5 à 26,5 kg, repos 2 min')
     const d = { historique: h, pesees: [], profil: null, genes: [{ zone: 'epaule' as const, cote: 'g' as const, evite: false, le: T - J }] }
     expect(poidsPropose(l, e, d, T, cat)).toBeLessThan(20)
@@ -116,16 +116,32 @@ describe('la progression', () => {
   it('augmente du saut choisi', () => {
     expect([undefined, 1, 2, 5].map((saut) => conseiller(ligne('developpe', { saut }), e, [fois('developpe', reussi)], T, cat)?.poids)).toEqual([42.5, 41, 42, 45])
   })
-  it('n’augmente pas après cinq étoiles partout, et seulement partout', () => {
+  it('attend une séance complète avec des charges comparables avant de proposer une hausse ou une baisse', () => {
+    const poids = (notes: [number | null, number][], x: Partial<Ligne> = {}) =>
+      conseiller(ligne('developpe', x), e, [fois('developpe', notes), fois('developpe', notes, 6)], T, cat)?.poids
+    expect(poids([[40, 12], [null, 12], [40, 12]])).toBe(40)
+    expect(poids([[40, 12], [50, 12], [40, 12]])).toBe(40)
+    expect(poids([[40, 12], [40, 12], [40, 12]], { ecarts: [0, 2, 4] })).toBe(40)
+    expect(poids([[40, 12], [40, 12], [40, 12]], { deux: true })).toBe(40)
+    expect(poids([[40, 7]])).toBe(40)
+  })
+  it('respecte une série très dure ou des séries souvent difficiles', () => {
     const f = (...d: number[]) => conseiller(ligne('developpe'), e, [fois('developpe', d.map((x) => [40, 12, x]))], T, cat)!
     expect(f(5, 5, 5)).toMatchObject({ poids: 40, texte: expect.stringMatching(/très dur/) })
-    expect([f(5, 5, 4).poids, f(4, 4, 4).poids]).toEqual([42.5, 42.5])
+    expect([f(3, 3, 5).poids, f(4, 4, 3).poids, f(4, 4, 4).poids]).toEqual([40, 40, 40])
+    expect([f(3, 4, 3).poids, f(2, 1, 1).poids]).toEqual([42.5, 42.5])
     const p = conseiller(ligne('pompes'), cat.get('pompes')!, [fois('pompes', [[null, 12, 5], [null, 12, 5], [null, 12, 5]])], T, cat)
     expect(p).toBeNull()
   })
-  it('reprend le poids et respecte les répétitions du programme', () => {
+  it('ne fait pas monter une charge après une série très dure même si les autres sont sans note', () => {
+    const suivant = (note?: number) => conseiller(ligne('developpe'), e, [fois('developpe', [[40, 12], [40, 12, note], [40, 12]])], T, cat)
+    expect(suivant(5)?.poids).toBe(40)
+    expect(suivant(4)?.poids).toBe(42.5)
+    expect(suivant()?.poids).toBe(42.5)
+  })
+  it('ne généralise pas une pointe de poids et respecte les répétitions du programme', () => {
     const d = { historique: [fois('developpe', [[40, 10], [42.5, 9], [40, 8]])], pesees: [], profil: null }
-    expect(proposer(ligne('developpe'), e, d, T, cat)).toMatchObject({ poids: 42.5, nombres: [12, 12, 12] })
+    expect(proposer(ligne('developpe'), e, d, T, cat)).toMatchObject({ poids: 40, nombres: [12, 12, 12] })
   })
 })
 
