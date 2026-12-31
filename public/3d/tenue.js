@@ -71,12 +71,31 @@ const drape=(k)=>(i,x,y,z,s)=>k*(bruit(x*13+y*7,y*16,z*13)*.6+bruit(x*30+y*18,y*
 /* ---- Le vestiaire ---- */
 const HAUT={
  debardeur:(M,b)=>{const f=debard(M),bas=M.hy+.012;return{sdf:(i,x,y,z)=>Math.min(f(x,y,z),y-bas),ecart:(i,x,y)=>.0045+.004*sm(M.hy+.16,M.hy,y),mini:(i,x,y)=>.0032+b(y),lisse:7,tombe:{haut:M.sy-.13,bas,pente:M.h?.26:.40,plis:.0012},rayure:[0,.007],trait:(i,x,y,z,s)=>s,plis:drape(.0016)}},
- tshirt:(M,b)=>{const c=col(M,.026),bas=M.hy-.022,L=M.h?.58:.52;return{sdf:(i,x,y,z)=>Math.min(c(x,y,z),y-bas,manche(M,i,L)),ecart:(i,x,y)=>M.bras[i]>.4?.010+.012*sm(.1,L,M.tb[i]):.0085,mini:(i,x,y)=>.0045+b(y),lisse:9,tombe:{haut:M.sy-.11,bas,pente:M.h?.13:.22,plis:.0045,evase:.004},zone:(i,x,y,z,s)=>.013-c(x,y,z),plis:drape(.0034)}},
+ tshirt:(M,b,sport=false)=>{
+  const c=col(M,.026),bas=M.hy-.022,L=M.h?.58:.52;
+  const coupe={sdf:(i,x,y,z)=>Math.min(c(x,y,z),y-bas,manche(M,i,L)),ecart:(i,x,y)=>M.bras[i]>.4?.010+.012*sm(.1,L,M.tb[i]):.0085,mini:(i,x,y)=>.0045+b(y),lisse:9,tombe:{haut:M.sy-.11,bas,pente:M.h?.13:.22,plis:.0045,evase:.004},zone:(i,x,y,z,s)=>.013-c(x,y,z),plis:drape(.0034)};
+  if(!sport)return coupe;
+  // Manches raglan. La couture et les bords suivent la maille au repos, même quand le bras se lève.
+  const raglan=(i,x,y)=>Math.abs(x)-M.sx*.49-.52*(M.sy+.08-y);
+  const bord=(i,x,y,z,s)=>Math.min(s-.009,c(x,y,z)-.017);
+  const plis=drape(.004);
+  return {...coupe,
+   ecart:(i,x,y)=>M.bras[i]>.4?.013+.014*sm(.1,L,M.tb[i]):.011,
+   tombe:{...coupe.tombe,plis:.008,evase:.007},
+   zone:(i,x,y,z,s)=>Math.max(-bord(i,x,y,z,s),raglan(i,x,y)),
+   trait:(i,x,y,z,s)=>Math.min(bord(i,x,y,z,s),Math.abs(raglan(i,x,y))+.001),
+   rayure:[0,.0022],
+   plis:(i,x,y,z,s)=>{
+    const h=y-bas, ourlet=.0025*sm(.018,.006,s);
+    const taille=sm(.02,.06,h)*sm(.24,.08,h)*(1-M.bras[i]);
+    return ourlet+plis(i,x,y,z,s)+taille*.0038*Math.sin(h*78+5*Math.sin(12*x+8*z));
+   }};
+ },
  manches:(M,b)=>{const c=col(M,.036,.96),bas=M.hy-.012;return{sdf:(i,x,y,z)=>Math.min(c(x,y,z),y-bas,manche(M,i,1.94)),ecart:(i,x,y)=>M.bras[i]>.4?.0055:.0052,mini:(i,x,y)=>.0035+b(y),lisse:8,tombe:{haut:M.sy-.12,bas,pente:M.h?.24:.36,plis:.0018},zone:(i,x,y,z,s)=>Math.max(.013-c(x,y,z),M.bras[i]>.3?.018-manche(M,i,1.94):-1),rayure:[0,.0035],trait:(i,x,y,z)=>M.bras[i]>.4?M.ab[i]*.04:.1,plis:(i,x,y,z,s)=>drape(.0022)(i,x,y,z,s)+(M.bras[i]>.5?.0016*Math.sin(M.tb[i]*46+2*bruit(x*20,y*20,z*20))*sm(.7,.95,M.tb[i])*(1-sm(1.1,1.35,M.tb[i])):0)}},
  basket:(M,b)=>{const f=debard(M,.010),bas=M.hy-.060;return{sdf:(i,x,y,z)=>Math.min(f(x,y,z),y-bas),ecart:(i,x,y)=>.011,mini:(i,x,y)=>.006+b(y),lisse:12,tombe:{haut:M.sy-.12,bas,pente:M.h?.05:.10,plis:.0075,evase:.010,nb:9},zone:(i,x,y,z,s)=>Math.max(.013-Math.min(f(x,y,z)),/* bandes de côté */y<M.sy-.10?Math.abs(x)-(M.h?.118:.100)-.02*sm(M.sy-.35,M.sy-.1,y):-1),plis:drape(.0042)}},
  foot:(M,b)=>{const c=col(M,.004,1.04),bas=M.hy-.035,L=.60;return{sdf:(i,x,y,z)=>Math.min(c(x,y,z),y-bas,manche(M,i,L)),ecart:(i,x,y)=>M.bras[i]>.4?.010+.013*sm(.1,L,M.tb[i]):.0095,mini:(i,x,y)=>.0045+b(y),lisse:9,tombe:{haut:M.sy-.11,bas,pente:M.h?.10:.19,plis:.005,evase:.005},zone:(i,x,y,z,s)=>Math.max(.014-c(x,y,z),Math.abs(x)-(M.sx-.014)),rayure:[0,.004],trait:(i,x,y,z)=>M.bras[i]>.5?manche(M,i,L)-.022:.1,plis:drape(.0036)}},
  velo:(M,b)=>{const c=col(M,.050,.94),bas=M.hy+.010,L=.80;return{sdf:(i,x,y,z)=>Math.min(c(x,y,z),y-bas,manche(M,i,L)),ecart:()=>.0040,mini:(i,x,y)=>.0030+b(y),lisse:7,tombe:{haut:M.sy-.13,bas,pente:M.h?.34:.46,plis:.0008},zone:(i,x,y,z,s)=>Math.max(M.bras[i]>.3?.030-manche(M,i,L):-1,.020-c(x,y,z)),plis:drape(.0012)}},
- veste:(M,b)=>{const c=col(M,.026,1.02),bas=M.hy-.004;return{sdf:(i,x,y,z)=>Math.min(c(x,y,z),y-bas,manche(M,i,1.96)),ecart:(i,x,y)=>M.bras[i]>.4?.0125+.004*sm(.2,.9,M.tb[i])-.007*sm(1.80,1.93,M.tb[i]):.0125,mini:(i,x,y)=>.006+b(y),lisse:12,tombe:{haut:M.sy-.11,bas,pente:M.h?.10:.17,plis:.004},zone:(i,x,y,z,s)=>Math.max(M.bras[i]>.3?.026-manche(M,i,1.96):-1,M.bras[i]<.3?.032-(y-bas):-1),rayure:[.0105,.0042],trait:(i,x,y,z)=>M.bras[i]>.10&&manche(M,i,1.96)>.03?(M.ab[i]-.1)*.05:.1,plis:(i,x,y,z,s)=>drape(.0050)(i,x,y,z,s)+(M.bras[i]>.5?.0042*Math.sin(M.tb[i]*34+3*bruit(x*16,y*16,z*16))*(.35+.65*sm(.75,.95,M.tb[i])*(1-sm(1.15,1.5,M.tb[i]))):.004*Math.sin(y*95+3*bruit(x*9,y*5,z*9))*(1-sm(bas+.03,bas+.11,y))*sm(bas+.02,bas+.045,y))}},
+ veste:(M,b)=>{const c=col(M,.026,1.02),bas=M.hy-.004;return{sdf:(i,x,y,z)=>Math.min(c(x,y,z),y-bas,manche(M,i,1.96)),ecart:(i,x,y)=>M.bras[i]>.4?.0125+.004*sm(.2,.9,M.tb[i])-.007*sm(1.80,1.93,M.tb[i]):.0125,mini:(i,x,y)=>.006+b(y),lisse:12,tombe:{haut:M.sy-.11,bas,pente:M.h?.10:.17,plis:.0055,evase:.002},zone:(i,x,y,z,s)=>Math.max(M.bras[i]>.3?.026-manche(M,i,1.96):-1,M.bras[i]<.3?.032-(y-bas):-1),rayure:[.007,.0022],trait:(i,x,y,z)=>M.bras[i]>.10&&manche(M,i,1.96)>.03?(M.ab[i]-.1)*.05:.1,plis:(i,x,y,z,s)=>drape(.0050)(i,x,y,z,s)+(M.bras[i]>.5?.0042*Math.sin(M.tb[i]*34+3*bruit(x*16,y*16,z*16))*(.35+.65*sm(.75,.95,M.tb[i])*(1-sm(1.15,1.5,M.tb[i]))):.004*Math.sin(y*95+3*bruit(x*9,y*5,z*9))*(1-sm(bas+.03,bas+.11,y))*sm(bas+.02,bas+.045,y))}},
  sweat:(M,b)=>{const c=col(M,.022,1.06),bas=M.hy-.030;return{sdf:(i,x,y,z)=>Math.min(c(x,y,z),y-bas,manche(M,i,1.97)),ecart:(i,x,y)=>M.bras[i]>.4?.0185+.005*sm(.2,.9,M.tb[i])-.013*sm(1.76,1.90,M.tb[i]):.0175,mini:(i,x,y)=>.008+b(y),lisse:16,tombe:{haut:M.sy-.10,bas,pente:M.h?.04:.09,plis:.007},zone:(i,x,y,z,s)=>-.1,plis:(i,x,y,z,s)=>drape(.0075)(i,x,y,z,s)+(M.bras[i]>.5?.0065*Math.sin(M.tb[i]*27+3*bruit(x*14,y*14,z*14))*(.4+.6*sm(.7,.95,M.tb[i])*(1-sm(1.15,1.6,M.tb[i])))*(1-sm(1.80,1.88,M.tb[i])):-.010*(1-sm(bas+.022,bas+.060,y))+.0055*Math.sin(y*80+3*bruit(x*9,y*5,z*9))*(1-sm(bas+.05,bas+.16,y))*sm(bas+.03,bas+.06,y))}},
 };
 const cuisse=M=>y=>cl((M.hy-y)/(M.hy-M.ky));
@@ -99,7 +118,23 @@ const MOTIF={
  basket:(c,d)=>dessin(g=>{chiffre(g,'7',512,430,250,d,CLAIR(d)?'#0b1a28':'#f4f7f8');chiffre(g,'7',1536,440,380,d,CLAIR(d)?'#0b1a28':'#f4f7f8')}),
  foot:(c,d)=>dessin(g=>{for(const X of[512,1536]){g.save();g.beginPath();g.rect(X-512,0,1024,1024);g.clip();g.globalAlpha=.9;g.fillStyle=d;for(const x of[-2,-1,0,1,2])g.fillRect(X+x*118-20,0,40,1024);g.restore()}g.fillStyle=c;g.globalAlpha=1;g.beginPath();g.ellipse(1536,430,170,190,0,0,7);g.fill();chiffre(g,'10',1536,440,300,d,CLAIR(d)?'#0b1a28':'#f4f7f8')}),
  velo:(c,d)=>dessin(g=>{for(const X of[512,1536]){g.save();g.beginPath();g.rect(X-512,0,1024,1024);g.clip();g.fillStyle=d;g.beginPath();g.moveTo(X-512,470);g.lineTo(X+512,320);g.lineTo(X+512,480);g.lineTo(X-512,630);g.fill();g.globalAlpha=.55;g.beginPath();g.moveTo(X-512,670);g.lineTo(X+512,520);g.lineTo(X+512,560);g.lineTo(X-512,710);g.fill();g.restore()}g.strokeStyle='#0b1a28';g.globalAlpha=.75;g.lineWidth=7;g.beginPath();g.moveTo(512,60);g.lineTo(512,1024);g.stroke();g.globalAlpha=1;g.fillStyle='#dfe8ee';g.fillRect(505,170,14,34);g.globalAlpha=.6;g.lineWidth=5;g.strokeRect(1270,800,532,200);g.beginPath();g.moveTo(1447,800);g.lineTo(1447,1000);g.moveTo(1625,800);g.lineTo(1625,1000);g.stroke()}),
- veste:(c,d)=>dessin(g=>{g.strokeStyle='#0b1a28';g.globalAlpha=.6;g.lineWidth=15;g.beginPath();g.moveTo(512,0);g.lineTo(512,1024);g.stroke();g.globalAlpha=1;g.strokeStyle='#cfd8de';g.setLineDash([5,5]);g.lineWidth=6;g.beginPath();g.moveTo(512,0);g.lineTo(512,1024);g.stroke();g.setLineDash([]);g.fillStyle='#e8eef2';g.fillRect(504,150,16,40);g.globalAlpha=.55;g.strokeStyle='#0b1a28';g.lineWidth=6;for(const s of[-1,1]){g.beginPath();g.moveTo(512+s*200,700);g.lineTo(512+s*285,850);g.stroke()}}),
+ veste:()=>dessin(g=>{
+  const bande=(x,y,l,h,c)=>{g.fillStyle=c;g.fillRect(x,y,l,h)};
+  const zip=(x,y,longueur,angle,largeur)=>{
+   g.save();g.translate(x,y);g.rotate(angle);
+   bande(-largeur/2,0,largeur,longueur,'#0a1623');
+   bande(-2,0,4,longueur,'#657583');
+   for(let j=4;j<longueur;j+=7)bande(-4,j,8,3,'#bac9cf');
+   bande(-7,1,14,17,'#bfccd0');bande(-5,7,10,41,'#152535');bande(-5,37,10,11,'#42dbce');
+   g.restore();
+  };
+  zip(512,93,900,0,27);
+  for(const s of [-1,1]){
+   zip(512+s*161,635,212,-s*.39,20);
+   g.strokeStyle='#09172588';g.lineWidth=5;g.beginPath();g.moveTo(512+s*118,83);
+   g.quadraticCurveTo(512+s*280,240,512+s*292,374);g.stroke();
+  }
+ }),
  sweat:(c,d)=>dessin(g=>{g.globalAlpha=.5;g.strokeStyle='#08131d';g.lineWidth=6;g.beginPath();g.moveTo(385,690);g.lineTo(639,690);g.lineTo(705,890);g.lineTo(319,890);g.closePath();g.stroke();g.globalAlpha=.16;g.fillStyle='#08131d';g.fill()}),
 };
 F.tenue={mesures,coque,maille,tissu,HAUT,BAS,DESSOUS,MOTIF,bruit,laplace,lin,sm,cl,li,BRUIT,BOSSE,CLAIR};
