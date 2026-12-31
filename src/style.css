@@ -165,7 +165,7 @@ p.superset { width: 100%; padding: 8px 16px 0; font-size: 14px; }
 .serree .dessin:not(.petit) { width: 40px; height: 40px; }
 .serree .deux-lignes { line-height: 1.22; }
 .feuille .liste .dessin:not(.petit) { width: 44px; height: 44px; }
-.ligne > span:first-child:not(.badge, .case, .dessin, .visage), .nom-ligne, .deux-lignes { flex: 1; }
+.ligne > span:first-child:not(.badge, .case, .dessin, .visage, .rond), .nom-ligne, .deux-lignes { flex: 1; }
 .ligne > em { color: var(--doux); text-align: right; max-width: 62%; }
 .ligne .gain { color: var(--jaune); font-weight: 700; }
 .ligne:disabled { opacity: 0.45; }
@@ -201,6 +201,9 @@ p.superset { width: 100%; padding: 8px 16px 0; font-size: 14px; }
 option { color: var(--encre); background: var(--carte); }
 .nom, input[type='search'] { width: 100%; min-height: 48px; padding: 6px 14px; border: 1px solid var(--trait); border-radius: 14px; background: var(--profond); font-size: 17px; }
 .nom { font-weight: 650; }
+.nom-modifiable { display: grid; align-items: center; }
+.nom-modifiable .nom { grid-area: 1 / 1; min-height: 54px; padding-right: 58px; text-overflow: ellipsis; }
+.nom-modifiable .rond { grid-area: 1 / 1; justify-self: end; margin-right: 5px; }
 .nom:focus, input[type='search']:focus { outline: 2px solid var(--turquoise); outline-offset: 0; }
 input[type='search'] { appearance: none; padding-left: 42px; background: var(--profond) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23adc3d2' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4.5 4.5'/%3E%3C/svg%3E") no-repeat 13px center / 20px; }
 input::placeholder { color: var(--doux); font-weight: 400; }
@@ -534,9 +537,6 @@ i.prevu { border-color: var(--jaune) !important; }
 .puces-jours i { padding: 3px 8px; border: 1px solid #4d7b98; border-radius: 9px; background: var(--profond); font-size: 13px; line-height: 1.3; font-weight: 650; font-style: normal; }
 .milieu-page { align-self: center; }
 .pile { display: grid; gap: 12px; }
-.nom-programme { display: grid; align-items: center; min-width: 0; }
-.nom-programme .nom { grid-area: 1 / 1; min-width: 0; padding-right: 46px; }
-.nom-programme .icone { grid-area: 1 / 1; justify-self: end; margin-right: 14px; width: 18px; height: 18px; color: var(--turquoise); pointer-events: none; }
 .choix { display: grid; align-content: center; gap: 2px; min-height: 68px; padding: 10px 16px; border: 1px solid var(--trait); border-radius: 16px; background: var(--carte); text-align: left; }
 .choix b { font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
 .choix span { font-size: 15px; color: var(--doux); }
@@ -576,7 +576,6 @@ i.prevu { border-color: var(--jaune) !important; }
 .ia-etape, .ia-copie, .ia-seance h2 { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .ia-profil, .ia-nom { display: grid; gap: 3px; }
 .ia-modifier { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; background: none; border: 0; padding: 0; text-align: left; }
-.ia-modifier .icone { flex: none; width: 18px; color: var(--turquoise); }
 .ia-reglage { display: grid; gap: 5px; }
 .ia-reglage .segments button { flex: 1; min-width: 0; min-height: 44px; white-space: normal; text-wrap: balance; padding: 2px; font-size: 14px; }
 .ia-materiel summary { cursor: pointer; list-style: none; }
@@ -600,8 +599,6 @@ i.prevu { border-color: var(--jaune) !important; }
 .outil-ia textarea::placeholder { color: var(--doux); }
 .ia-erreur, .ia-seance { display: grid; gap: 9px; }
 .ia-seance h2 span { flex: none; font-size: 14px; color: var(--turquoise); }
-.ia-indice { display: flex; align-items: center; gap: 6px; }
-.ia-indice .icone { width: 17px; height: 17px; }
 .ia-seance summary { list-style: none; cursor: pointer; gap: 8px; padding: 8px 10px; }
 .ia-seance summary::-webkit-details-marker { display: none; }
 .ia-seance details[open] { background: var(--profond); }
@@ -883,18 +880,19 @@ section { display: grid; gap: 10px; }
 .un-exercice .pied { padding: 10px 16px calc(10px + var(--bas)); }
 .un-exercice .pied .principal { min-height: 52px; }
 .identite-exo { display: flex; align-items: center; gap: 12px; padding: 0 3px; min-height: 70px; }
+.fiche-mouvement { flex: 1; display: flex; gap: inherit; align-items: center; min-height: 44px; }
 .identite-exo .dessin { width: 64px; height: 64px; }
-.identite-exo > span:nth-child(2) { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.fiche-mouvement > span:nth-child(2) { flex: 1; min-width: 0; display: grid; gap: 3px; }
 .identite-exo b, .titre-mouvement { font-size: 20px; letter-spacing: -0.025em; overflow-wrap: anywhere; line-height: 1.15; }
 .identite-exo b, .titre-mouvement, .identite-exo small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .identite-exo small { color: var(--doux); font-size: 14px; -webkit-line-clamp: 1; }
-.identite-exo > .icone, .perso-exo .ligne > .icone:first-child, .perso-exo strong { color: var(--turquoise); }
+.fiche-mouvement > .icone, .perso-exo .ligne > .icone:first-child, .perso-exo strong { color: var(--turquoise); }
 .un-exercice .compteur { grid-template-columns: minmax(0, 1fr) 44px 86px 44px; min-height: 57px; padding: 3px 11px; font-size: 15px; font-weight: 600; }
 .un-exercice .compteur button { width: 44px; height: 44px; }
 .un-exercice .compteur output, .un-exercice .compteur input { font-size: 16px; letter-spacing: -0.025em; }
 .quantite-exo { display: grid; grid-template-columns: 1fr 174px; align-items: center; padding: 5px 11px; min-height: 57px; color: var(--encre); font-size: 15px; font-weight: 600; }
 .quantite-exo b { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; border-radius: 13px; border: 1px solid var(--trait); background: var(--touche); font-size: 16px; }
-.quantite-exo .icone { width: 14px; height: 14px; color: var(--doux); }
+.quantite-exo .icone { width: 34px; height: 34px; padding: 6px; border-radius: 50%; border: 1px solid var(--trait); background: var(--carte); }
 .fiche-exercice h2 { margin: 2px 3px 0; font-size: 14px; }
 .perso-exo .ligne { min-height: 51px; padding: 4px 11px; gap: 8px; font-size: 15px; }
 .perso-exo .ligne > .icone:first-child { width: 19px; height: 19px; }
@@ -1127,7 +1125,6 @@ section { display: grid; gap: 10px; }
   .feuille-corps:has(> .sports) + .pied { padding-block: 7px; }
   .feuille-corps:has(> .sports) :is(.segments button) { min-height: 34px; }
   .feuille-corps:has(> .sports) .compteur { min-height: 46px; padding-block: 1px; }
-  .feuille-corps:has(> .sports) .nom { min-height: 42px; padding-block: 4px; }
   .sports { gap: 6px; padding: 6px; }
   .sports button { min-height: 44px; gap: 1px; padding-block: 1px; }
   .sports .icone { width: 21px; height: 21px; }

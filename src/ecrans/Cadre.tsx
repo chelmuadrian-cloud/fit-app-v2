@@ -257,7 +257,20 @@ export const defile = (n: number) => (n > 3 ? 'defile' : '')
 /** Rien à montrer : un dessin, trois mots, et ce qu'on peut faire. */
 export const Vide = ({ n, children, action }: { n: Trace; children: ReactNode; action?: ReactNode }) => <div className="vide"><Icone n={n} /><p>{children}</p>{action}</div>
 
-/** Un nom qu'on change en le touchant. garder : appelé quand on a fini d'écrire. */
-export function Nom({ valeur, changer, garder }: { valeur: string; changer: (x: string) => void; garder?: () => void }) {
-  return <input className="nom" aria-label="Nom" value={valeur} maxLength={40} autoComplete="off" enterKeyHint="done" onChange={(e) => changer(e.target.value)} onBlur={garder} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+/** Toucher le texte place le curseur, le crayon sélectionne le nom entier. */
+export function Nom({ libelle, valeur, changer, garder, id, placeholder, maxLength = 40, erreur }: {
+  libelle: string; valeur: string; changer: (x: string) => void; garder?: () => void
+  id?: string; placeholder?: string; maxLength?: number; erreur?: string
+}) {
+  const champ = useRef<HTMLInputElement>(null)
+  const modifier = () => {
+    champ.current?.focus()
+    champ.current?.select()
+  }
+  return <div className="nom-modifiable">
+    <input ref={champ} id={id} className="nom" aria-label={libelle} value={valeur} maxLength={maxLength} placeholder={placeholder}
+      aria-invalid={erreur ? true : undefined} aria-describedby={erreur} autoComplete="off" enterKeyHint="done"
+      onChange={(e) => changer(e.target.value)} onBlur={garder} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+    <Rond n="crayon" nom={`Modifier le ${libelle.toLowerCase()}`} onClick={modifier} />
+  </div>
 }

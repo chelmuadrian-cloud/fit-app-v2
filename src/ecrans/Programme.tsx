@@ -179,7 +179,7 @@ function Nouveau({ d, cat, profil, ajouter, choisirNom }: Props & { cat: Catalog
   }
   return (
     <div className="pile">
-      <label className="nom-programme"><Nom valeur={nom} changer={setNom} /><Icone n="crayon" /></label>
+      <Nom libelle="Nom du programme" valeur={nom} changer={setNom} />
       {/* qui a choisi « Hyrox » dans son profil n'a qu'une seule proposition : le vrai programme Hyrox */}
       {profil.objectif !== 'hyrox' && <button className="choix" onClick={proposer}><b>Proposé pour moi</b><span>Séances et jours prêts, à ajuster</span></button>}
       {incomplet && <p className="petit-texte" role="status">Pas assez d’exercices compatibles pour remplir chaque séance. Vérifie ton matériel et les exercices écartés, ou choisis « Vide ».</p>}
@@ -191,9 +191,10 @@ function Nouveau({ d, cat, profil, ajouter, choisirNom }: Props & { cat: Catalog
   )
 }
 
-function NomGarde({ nom, garder }: { nom: string; garder: (x: string) => void }) {
+function NomGarde({ libelle, nom, garder }: { libelle: string; nom: string; garder: (x: string) => void }) {
   const [x, setX] = useState(nom)
-  return <Nom valeur={x} changer={setX} garder={() => {
+  return <Nom libelle={libelle} valeur={x} changer={setX} garder={() => {
+    if (x === nom) return
     const y = x.trim().slice(0, 40)
     if (!y) setX(nom)
     else if (y !== nom) garder(y)
@@ -275,7 +276,7 @@ function Plus({ prog, d, racine, changer, dupliquer, supprimer }: Contexte) {
   const pleines = prog.seances.some((s) => s.exercices.length)
   return (
     <Feuille titre={`Options · ${prog.nom}`} fermer="programme">
-      <NomGarde nom={prog.nom} garder={(nom) => changer({ ...prog, nom })} />
+      <NomGarde libelle="Nom du programme" nom={prog.nom} garder={(nom) => changer({ ...prog, nom })} />
       <ul className="liste">
         {pleines && <Ligne nom="Séries et repos du programme" vers={`${racine}/reglages`} />}
         {pleines && <Ligne nom="Placer les séances pour moi" onClick={() => { changer(proposerJours(prog, Date.now()), 'Séances placées.'); retour('programme') }} />}
@@ -346,7 +347,7 @@ function PlusSeance({ prog, seance: s, changer, racine }: Contexte & { seance: S
   const base = `${racine}/seance/${s.id}`
   return (
     <Feuille titre="Séance" fermer={base}>
-      <NomGarde nom={s.nom} garder={(nom) => changer(changerSeance(prog, s.id, (y) => ({ ...y, nom })))} />
+      <NomGarde libelle="Nom de la séance" nom={s.nom} garder={(nom) => changer(changerSeance(prog, s.id, (y) => ({ ...y, nom })))} />
       {s.exercices.length > 1 && <ul className="liste"><Ligne nom="Changer l’ordre" onClick={() => remplacerPar(`${base}/ordre`)} /></ul>}
       <ul className="liste"><Ligne nom="Supprimer" ton="danger" onClick={() => { changer(enleverSeance(prog, s.id), `« ${s.nom} » supprimée.`); retour('programme') }} /></ul>
     </Feuille>

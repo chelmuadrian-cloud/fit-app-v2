@@ -104,7 +104,7 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; avec?:
       <Ecran fixe classe="choix-exercices" titre={avec ? 'Superset avec…' : ligne ? 'Remplacer' : s ? 'Ajouter' : 'Nouvelle séance'} retour={ligne ? `${racine}/ligne/${s!.id}/${ligne.id}` : base} action={(ligne || n < reste) && <Rond n="plus" nom="Créer un exercice" vers={`${page}/exo`} />}
         entete={
           <>
-            {!s && <Nom valeur={nom} changer={setNom} />}
+            {!s && <Nom libelle="Nom de la séance" valeur={nom} changer={setNom} />}
             <input type="search" placeholder="Nom, muscle ou matériel" aria-label="Chercher un exercice" value={cherche} enterKeyHint="search" onChange={(e) => setCherche(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
             <div className="puces" role="group" aria-label="Filtrer">
               <button className="filtre-favoris" aria-pressed={filtre === 'favori'} onClick={() => basculer('favori')}><Icone n="merci" />Favoris</button>
@@ -187,7 +187,7 @@ function Creer({ direct, muscle, partie, valider, fermer }: { direct: boolean; m
   return (
     <Ecran fixe classe="un-exercice creation-exo" titre="Créer un exercice" retour={fermer} pied={<button className="principal" disabled={occupe} onClick={garder}>{direct ? 'Créer et régler' : 'Créer'}<Icone n="droite" /></button>}>
       <label className="petit-texte" htmlFor="nom-exercice">Nom du mouvement</label>
-      <input id="nom-exercice" className="nom" placeholder="Nom" aria-label="Nom de l’exercice" value={p.nom} maxLength={40} autoComplete="off" enterKeyHint="done" aria-invalid={!!erreur} aria-describedby="err-nom" onChange={(e) => { setErreur(''); setP({ ...p, nom: e.target.value }) }} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
+      <Nom id="nom-exercice" libelle="Nom de l’exercice" placeholder="Nom" valeur={p.nom} erreur={erreur ? 'err-nom' : undefined} changer={(nom) => { setErreur(''); setP({ ...p, nom }) }} />
       <p id="err-nom" role="alert" className="erreur">{erreur}</p>
       <div className="groupe defile">
         {liste('Muscle', p.muscle, Object.entries(MUSCLES), (x) => setP({ ...p, muscle: x as Muscle, precis: undefined }))}

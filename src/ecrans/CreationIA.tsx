@@ -80,9 +80,12 @@ export function CreationIA({ d, profil, cat, nomVoulu, etape, enregistrerProfil,
         <button className="principal" disabled={enregistrement || !!souci} onClick={creer}>{enregistrement ? 'Création…' : 'Créer ce programme'}</button>
       </>}>
       <div className="ia-flux defile">
-        <label className="ia-nom">Nom du programme<Nom valeur={projet.nom} changer={(nom) => modifier({ ...projet, nom })} /></label>
+        <div className="ia-nom">
+          <label htmlFor="nom-projet">Nom du programme</label>
+          <Nom id="nom-projet" libelle="Nom du programme" valeur={projet.nom} changer={(nom) => modifier({ ...projet, nom })} />
+        </div>
         <p className="petit-texte">{tous.length > 0 ? 'Ajout dans « Mes programmes ». Ta sélection reste inchangée.' : 'Ce sera ton premier programme.'} Tu choisiras ensuite les jours et les charges.</p>
-        <p className="ia-indice"><Icone n="crayon" />Touche un exercice pour l’ajuster.</p>
+        <p className="ia-indice">Touche un exercice pour l’ajuster.</p>
         {projet.seances.map((s) => {
           const duree = minutes(s, cat, d.preferences.mode, d.preferences.tempo)
           return <section key={s.id} className="ia-seance">
@@ -130,7 +133,7 @@ export function CreationIA({ d, profil, cat, nomVoulu, etape, enregistrerProfil,
               <b>{OBJECTIFS[profil.objectif].nom} · {profil.jours} séances de {profil.duree} min</b>
               <small>{NIVEAUX[profil.niveau].nom} · {lieuIA(profil)}</small>
             </span>
-            <Icone n="crayon" />
+            <span className="rond"><Icone n="crayon" /></span>
           </button>
           <p>Colle le prompt dans l’IA de ton choix. Il contient {choix.size === 1 ? 'un exercice compatible' : `${choix.size} exercices compatibles`}.</p>
           <CopierIA texte={promptIA(profil, choix, d.preferences)} />

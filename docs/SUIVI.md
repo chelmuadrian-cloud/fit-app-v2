@@ -2,6 +2,10 @@
 
 ## Où on en est
 
+**2.68.1 sur `essai` uniquement** — Un crayon rond permet de sélectionner le nom du programme ou de la séance à la création et dans les options. Le même bouton apparaît dans l’aperçu IA, à la création d’un exercice et pour un sport personnalisé. Dans « Mon exercice », le crayon ouvre directement « Renommer ». Le bouton d’information reste disponible pour voir le mouvement.
+
+- Vérifier sur petit écran le crayon, la saisie directe et les noms longs. Ouvrir puis quitter sans modification doit conserver les données. L’enregistrement d’un nouveau nom d’exercice conserve sa portée habituelle dans le catalogue et l’historique.
+
 **2.68.0 sur `essai` uniquement** — « Progrès » s’ouvre sur « Séances », puis propose « Exercices » et « Objectifs ». Le bouton « Bilan IA » de Séances ouvre l’analyse en bêta. L’historique présente la date, la durée et le nombre d’exercices de musculation. Le détail conserve les séries et les charges. « Mon sport » garde « Heures » en premier.
 
 - « Objectifs » regroupe les cibles personnelles et un seul bouton « Ajouter un objectif ». Après une modification, on retrouve l’onglet ou la courbe de poids d’origine.

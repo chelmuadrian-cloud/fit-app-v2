@@ -1,5 +1,5 @@
 /** Réglages courants et panneaux adressables. Les changements sont enregistrés immédiatement. */
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { signaler } from '../coche'
 import { arrondi, chargesPossibles, maximumInitial, poidsProgramme, poidsSerie, POIDS_MAX } from '../donnees/charges'
 import { proposer } from '../donnees/coach'
@@ -165,7 +165,7 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
     {lies && <button type="button" className="secondaire danger" onClick={() => { changer(enchainer(prog, s.id, l.id, []), 'Exercices séparés.'); retour(base) }}>Séparer</button>}
   </div>)
 
-  const identite = <><Dessin id={e.id} /><span><b>{e.nom}</b><small>{detail}</small></span><Icone n={aUnApercu(e.id) ? 'info' : 'crayon'} /></>
+  const apercu = aUnApercu(e.id)
   return (
     <>
       <Ecran key="fiche" fixe classe="un-exercice fiche-exercice" titre={lies ? 'Superset' : 'Mon exercice'} retour={base}
@@ -177,7 +177,13 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
             {groupe.length < LIMITES.superset && <a className="secondaire" href={`#/${racine}/superset/${s.id}/${l.id}`} aria-label="Ajouter au superset"><Icone n="plus" /></a>}
           </div>
         )}
-        <a className="identite-exo" href={`#/${ici}/${aUnApercu(e.id) ? 'apercu' : 'actions'}`} aria-label={`${aUnApercu(e.id) ? 'Voir le mouvement' : 'Modifier'} : ${e.nom}`}>{identite}</a>
+        <div className="identite-exo">
+          <a className="fiche-mouvement" href={`#/${ici}/${apercu ? 'apercu' : 'actions'}`} aria-label={`${apercu ? 'Voir le mouvement' : 'Modifier'} : ${e.nom}`}>
+            <Dessin id={e.id} /><span><b>{e.nom}</b><small>{detail}</small></span>
+            {apercu && <Icone n="info" />}
+          </a>
+          <Rond n="crayon" nom="Modifier le nom de l’exercice" vers={`${ici}/nom`} />
+        </div>
         <div className="groupe essentiels">
           <Compteur nom={lies ? 'Tours' : 'Séries'} texte={String(l.series)} valeur={l.series} min={1} max={LIMITES.series} pas={1} changer={(series) => poser({ series })} />
           {u === 'rep' && !l.repetitions
@@ -197,7 +203,7 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
       {volet === 'actions' && <Feuille titre={e.nom} fermer={ici} bouton="Fermer">
         <ChoixExercice e={e} d={d} changerPerso={changerPerso} />
         <ul className="liste">
-          <Lien nom="Renommer" tete={<Icone n="crayon" />} onClick={() => remplacerPar(`${ici}/nom`)} />
+          <Lien nom="Renommer" tete={<span className="rond"><Icone n="crayon" /></span>} onClick={() => remplacerPar(`${ici}/nom`)} />
           <Lien nom="Remplacer" tete={<Icone n="echange" />} onClick={() => remplacerPar(`${racine}/remplacer/${s.id}/${l.id}`)} />
           <Lien nom="Enlever" tete={<Icone n="poubelle" />} ton="danger" onClick={() => { changer(enleverLigne(prog, s.id, l.id), `${e.nom} enlevé.`); retour(base) }} />
         </ul>
@@ -209,10 +215,12 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
 
 function Renommer({ e, ici, renommer }: { e: Exercice; ici: string; renommer: Contexte['renommer'] }) {
   const [nom, setNom] = useState(e.nom)
+  const champ = useRef<HTMLInputElement>(null)
+  useEffect(() => { champ.current?.select() }, [])
   const origine = nomDOrigine(e.id)
   const garder = () => { if (nom.trim() || origine) { renommer(e.id, nom.trim()); retour(ici) } }
   return <Feuille titre="Renommer" bouton="Annuler" fermer={ici} pied={<button type="button" className="principal" disabled={!nom.trim() && !origine} onClick={garder}>Enregistrer</button>}>
-    <input className="nom" aria-label="Nom de l’exercice" value={nom} placeholder={origine} maxLength={40} onChange={(x) => setNom(x.target.value)} onKeyDown={(x) => x.key === 'Enter' && garder()} />
+    <input ref={champ} className="nom" aria-label="Nom de l’exercice" value={nom} placeholder={origine} maxLength={40} onChange={(x) => setNom(x.target.value)} onKeyDown={(x) => x.key === 'Enter' && garder()} />
     {origine && nom !== origine && <button type="button" className="secondaire" onClick={() => setNom(origine)}>Reprendre le nom d’origine</button>}
   </Feuille>
 }

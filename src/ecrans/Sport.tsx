@@ -13,7 +13,7 @@ import { trophees } from '../donnees/trophees'
 import { signaler } from '../coche'
 import { aller, origineSeance, provenance, remplacerPar, retour } from '../navigation'
 import { Vue } from './Amis'
-import { useChoix, Ecran, Feuille, Icone, Rond, Segments, Vide, type Trace } from './Cadre'
+import { useChoix, Ecran, Feuille, Icone, Nom, Rond, Segments, Vide, type Trace } from './Cadre'
 import { useHauteur } from './Graphique'
 import { BandeSemaine, MoisCommun, sallePrevue, frequence, Jours, majuscule, Marques, PanneauDeplacer, type JourBande, type MoisDe } from './Semaine'
 import { Moi } from './Salle'
@@ -228,7 +228,7 @@ function Details({ s, changer, prevue = false }: { s: UnSport; changer: (x: Part
   const p = SPORTS[s.quoi]
   return (
     <>
-      {s.quoi === 'autre' && <input className="nom" aria-label="Quel sport ?" placeholder="Quel sport ?" maxLength={TITRE_MAX} value={s.titre ?? ''} onChange={(e) => changer({ titre: e.target.value })} />}
+      {s.quoi === 'autre' && <Nom libelle="Nom du sport" placeholder="Quel sport ?" maxLength={TITRE_MAX} valeur={s.titre ?? ''} changer={(titre) => changer({ titre })} />}
       {p.genres.length > 1 && <Segments nom="Genre" valeur={s.genre} choix={p.genres.map((g) => [g as Genre, GENRES[g]] as const)} choisir={(genre) => changer({ genre })} />}
       <div className="groupe">
         <Nombre rang nom="Durée" unite="min" valeur={s.minutes} min={MINUTES.min} max={MINUTES.max} pas={MINUTES.pas} changer={(n) => changer({ minutes: Math.round(n!) })} />
