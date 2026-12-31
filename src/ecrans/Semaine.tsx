@@ -1,12 +1,14 @@
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import type { Pose } from '../donnees/agenda'
 import { catalogue, favorisDabord, nomDOrigine, possible } from '../donnees/exercices'
-import { minutes } from '../donnees/programme'
+import { bilanPartiel } from '../donnees/seance'
+import { musculation, repereDebutant } from '../donnees/coach'
+import { minutes, type Seance } from '../donnees/programme'
 import { journeeSport, moisSport, nomComplet } from '../donnees/sport'
 import { texteDate } from '../donnees/progres'
 import {
   affichageJour, CARDIO_MINUTES, cardiosDe, court, datesAVenir, debutJour, dejaLe, deplacer, dernierJour, enDate, enlever, enleverCardio, etatSemaine, faitQuand, faitesLe, jourDe, joursDe, JOURS_SEMAINE, lireDate, lundi, mois, nomCardio, nomCase, numeroJour,
-  plein, plusJours, poserCardio, prevoir, sauter, seanceCardio, semaineDe, texteJour, texteJourCourt, texteJours, texteMois, trouverPrevu, type Etat, type Prevu, type PrevuEtat, type Quoi,
+  plein, plusJours, poserCardio, prevoir, prevuPret, sauter, seanceCardio, seancePrete, semaineDe, texteJour, texteJourCourt, texteJours, texteMois, trouverPrevu, type Etat, type Prevu, type PrevuEtat, type Quoi,
 } from '../donnees/semaine'
 import { aller, remplacerPar, retour } from '../navigation'
 import { Favori } from './Apercu'
@@ -127,10 +129,10 @@ export function UnJour({ base, ici, date, suite, ...c }: Contexte & { base: stri
       {(l.length > 0 || faites.length > 0) && (
         <ul className="liste">
           {l.map(({ c: y, etat, f }) => (
-            <li key={y.id}><a className="ligne" href={`#/${f ? `progres/seance/${f.id}` : `${ici}/${y.id}`}`}>{tete(y)}<span className="deux-lignes"><b>{nomCase(y, prog, cat)}</b><small>{frequence(y)}</small></span>
+            <li key={y.id}><a className="ligne" href={`#/${f ? `progres/seance/${f.id}` : `${ici}/${y.id}`}`}>{tete(y)}<span className="deux-lignes"><b>{nomCase(y, prog, cat)}</b><small>{!f && !y.saute && !prevuPret(prog, y) ? 'À compléter' : f && bilanPartiel(f) || frequence(y)}</small></span>
               {DIT[etat] && <em>{f && debutJour(f.debut) !== jour ? `fait ${court(numeroJour(f.debut)).toLowerCase()}` : DIT[etat]}</em>}<Icone n="droite" /></a></li>
           ))}
-          {faites.map((f) => <Ligne key={f.id} nom={f.nom} valeur="fait" vers={`progres/seance/${f.id}`} />)}
+          {faites.map((f) => <Ligne key={f.id} nom={f.nom} valeur={bilanPartiel(f) ?? 'fait'} vers={`progres/seance/${f.id}`} />)}
         </ul>
       )}
       {sports.length > 0 && <ul className="liste">{sports.map(({ id, sport }) => <li key={id}><span className="ligne"><Icone n={sport.quoi} /><span className="deux-lignes"><b>{nomComplet(sport)}</b><small>Prévu dans Mon sport</small></span></span></li>)}</ul>}
@@ -141,7 +143,7 @@ export function UnJour({ base, ici, date, suite, ...c }: Contexte & { base: stri
           <ul className="liste">
             {reste.map((y) => {
               const s = 'seance' in y && prog.seances.find((z) => z.id === y.seance), nom = nomCase(y, prog, cat)
-              return <li key={s ? s.id : nom}><button className="ligne" aria-label={`Prévoir ${nom}`} onClick={() => changer(prevoir(prog, y, jour, souvent, Date.now()))}>{tete(y)}<span className="deux-lignes"><b>{nom}</b>{s && <small>{s.exercices.length ? `${minutes(s, cat, d.preferences.mode, d.preferences.tempo)}\u00a0min` : 'Vide'}</small>}</span><Icone n="plus" /></button></li>
+              return <li key={s ? s.id : nom}><button className="ligne" aria-label={`Prévoir ${nom}`} onClick={() => changer(prevoir(prog, y, jour, souvent, Date.now()))}>{tete(y)}<span className="deux-lignes"><b>{nom}</b>{s && <small>{seancePrete(s) ? `${minutes(s, cat, d.preferences.mode, d.preferences.tempo)}\u00a0min` : 'À compléter'}</small>}</span><Icone n="plus" /></button></li>
             })}
             <Ligne nom={cardiosDe(prog, t).length ? 'Autre cardio' : 'Cardio'} vers={`${ici}/cardio${souvent ? '/semaine' : ''}`} />
           </ul>
@@ -151,21 +153,41 @@ export function UnJour({ base, ici, date, suite, ...c }: Contexte & { base: stri
   )
 }
 
+/** La première séance présente le choix. Ensuite, le mode reste accessible sans lancer le chrono. */
+export function DepartSeance({ s, d, cat, demarrer, vers }: Pick<Contexte, 'd' | 'demarrer' | 'cat'> & { s: Seance; vers: string }) {
+  if (d.encours || !seancePrete(s)) return null
+  if (!d.historique.some(musculation)) return <a className="principal" href={vers}><Icone n="jouer" />Commencer</a>
+  const mode = d.preferences.mode === 'guide' ? 'Guidé' : 'Libre'
+  const repere = !d.programme?.hyrox && repereDebutant(s, cat, d, Date.now())
+  return <div className="depart-seance">
+    {repere && <p className="repere-debutant">{repere}</p>}
+    <a className="secondaire" aria-label={`Mode ${mode}, modifier`} href={vers}>{mode}<Icone n="reglage" /></a>
+    <button className="principal" onClick={() => demarrer(s)}><Icone n="jouer" />Commencer</button>
+  </div>
+}
+
 /** Une chose prévue : la commencer, la déplacer, l'enlever. Passée sans être faite : la faire, la déplacer ou la sauter. */
-function UnPrevu({ prog, cat, d, changer, x, base, ici }: Contexte & { x: Prevu; base: string; ici: string }) {
+function UnPrevu({ prog, cat, d, changer, demarrer, x, base, ici }: Contexte & { x: Prevu; base: string; ici: string }) {
   const [toutes, setToutes] = useState(false)
   const t = Date.now(), passe = x.t < debutJour(t), nom = nomCase(x, prog, cat), cle = 'seance' in x ? x.seance : x.cardio
+  const pret = prevuPret(prog, x)
   const faire = () => {
+    if (!pret) return
     // une séance d'une semaine passée se fait aujourd'hui : elle change de jour
     if (x.t < lundi(t)) changer(deplacer(prog, x, debutJour(t), false, t))
     aller(`salle/lancer/${cle}`)
   }
   const partir = (p: Contexte['prog'], texte: string) => { changer(p, texte); retour(base) }
+  const seance = 'seance' in x && prog.seances.find((s) => s.id === x.seance)
+  const pied = !pret ? <a className="principal" href={`#/programme/${prog.id}/ajouter/${cle}`}><Icone n="plus" />Ajouter des exercices</a>
+    : d.encours ? null
+    : seance && !passe ? <DepartSeance s={seance} d={d} cat={cat} demarrer={demarrer} vers={`#/salle/lancer/${cle}`} />
+    : <button className="principal" onClick={faire}><Icone n="jouer" />{!passe ? 'Commencer' : seance ? 'La faire' : 'Le faire'}</button>
   return (
-    <Feuille titre={nom} fermer={ici} pied={!d.encours && <button className="principal" onClick={faire}><Icone n="jouer" />{!passe ? 'Commencer' : 'seance' in x ? 'La faire' : 'Le faire'}</button>}>
-      <p className="petit-texte">{majuscule(texteJour(x.t, t))}, {frequence(x).toLowerCase()}{x.saute ? ', sautée' : ''}</p>
-      {'cardio' in x && <div className="groupe"><Compteur nom="Durée" texte={`${x.minutes}\u00a0min`} valeur={x.minutes} min={CARDIO_MINUTES.min} max={CARDIO_MINUTES.max} pas={CARDIO_MINUTES.pas} changer={(m) => changer(poserCardio(prog, x.cardio, m, joursDe(prog, x), t))} /></div>}
-      {!x.une && !passe && <Segments nom="Ce qui change" valeur={toutes ? 'toutes' : 'une'} choix={[['une', 'Seulement ce jour'], ['toutes', 'Toutes les semaines']]} choisir={(y) => setToutes(y === 'toutes')} />}
+    <Feuille titre={nom} fermer={ici} pied={pied}>
+      <p className="petit-texte">{majuscule(texteJour(x.t, t))}, {frequence(x).toLowerCase()}{x.saute ? ', sautée' : ''}{!pret && ' · À compléter'}</p>
+      {'cardio' in x && <div className="groupe"><Compteur nom="Durée pour tous les jours" texte={`${x.minutes}\u00a0min`} valeur={x.minutes} min={CARDIO_MINUTES.min} max={CARDIO_MINUTES.max} pas={CARDIO_MINUTES.pas} changer={(m) => changer(poserCardio(prog, x.cardio, m, joursDe(prog, x), t))} /></div>}
+      {!x.une && !passe && <Segments nom="Déplacer ou enlever" valeur={toutes ? 'toutes' : 'une'} choix={[['une', 'Seulement ce jour'], ['toutes', 'Toutes les semaines']]} choisir={(y) => setToutes(y === 'toutes')} />}
       <div className="deux">
         <button className="secondaire" onClick={() => aller(`${ici}/${x.id}/${toutes ? 'toutes' : 'deplacer'}`)}><Icone n="calendrier" />Déplacer</button>
         {passe ? 'seance' in x && <button className="secondaire" disabled={x.saute} onClick={() => partir(sauter(prog, x, t), `${nom} sautée.`)}><Icone n="suivant" />Sauter</button>
@@ -233,7 +255,7 @@ export function UnCardio({ prog, cat, d, changerPerso, changer, demarrer, renomm
     <Feuille titre={nomCardio(e.nom)} action={<Favori e={e} d={d} changerPerso={changerPerso} />}
       renommer={(x) => renommer(e.id, x)} origine={nomCardio(nomDOrigine(e.id) ?? '') || undefined} fermer="programme" pied={!d.encours && <button className="principal" onClick={() => demarrer(seanceCardio(exercice, duree, cat))}><Icone n="jouer" />Commencer</button>}>
       <div className="groupe">
-        <Compteur nom="Durée" texte={`${duree}\u00a0min`} valeur={duree} min={CARDIO_MINUTES.min} max={CARDIO_MINUTES.max} pas={CARDIO_MINUTES.pas} changer={(m) => { setDuree(m); if (pose) poser(jours, m) }} />
+        <Compteur nom={pose ? 'Durée pour tous les jours' : 'Durée'} texte={`${duree}\u00a0min`} valeur={duree} min={CARDIO_MINUTES.min} max={CARDIO_MINUTES.max} pas={CARDIO_MINUTES.pas} changer={(m) => { setDuree(m); if (pose) poser(jours, m) }} />
       </div>
       <ChaqueSemaine prog={prog} quoi={{ cardio: exercice, minutes: duree }} basculer={(j) => poser(jours.includes(j) ? jours.filter((x) => x !== j) : [...jours, j])} />
       <div className="deux">

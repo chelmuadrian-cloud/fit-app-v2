@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { conseiller } from './coach'
 import { catalogue } from './exercices'
-import { changerLigne, duree, lireProgramme, remplacerLigne, texteLigne, toutRegler, REGLAGES, type Ligne, type Programme } from './programme'
+import { changerLigne, duree, lireProgramme, reglagesRemplacement, remplacerLigne, texteLigne, toutRegler, REGLAGES, type Ligne, type Programme } from './programme'
 import { objectifsRep, reglerReps } from './repetitions'
 import { creerSauvegarde, lireSauvegarde } from './sauvegarde'
 import { aFaireIci, commencer, corriger, finPrevue, lancerGuide, passerRepos, reposFini, seriefinie, terminer, totalRepetitions } from './seance'
@@ -42,6 +42,22 @@ describe('un objectif de répétitions', () => {
     expect(lire({ ...plan, exercice: 'gainage', min: 30, max: 45 })).toMatchObject({ min: 30, max: 45 })
     expect(lire({ ...plan, exercice: 'gainage' }).repetitions).toBeUndefined()
     expect(remplacerLigne(programme(plan), 's', 'p', { exercice: 'gainage', min: 30, max: 45 }).seances[0].exercices[0].repetitions).toBeUndefined()
+  })
+  it('garde 12 puis 10 de la presse au goblet squat, sans la charge ni les écarts', () => {
+    const l = { ...plan, exercice: 'presse', series: 2, poids: { kg: 40, le: T }, ecarts: [0, 5], ...reglerReps([12, 10]) }
+    const changer = (id: string) => {
+      const defaut = { ...ancien, exercice: id, min: 30, max: 30 }
+      const x = reglagesRemplacement(l, cat.get('presse')!, cat.get(id)!, defaut)
+      return remplacerLigne(programme(l), 's', 'p', x).seances[0].exercices[0]
+    }
+    const x = changer('goblet')
+    expect([x.poids, x.ecarts]).toEqual([undefined, undefined])
+    expect(objectifsRep(x)).toEqual([12, 10])
+    expect(seriefinie(debut(x), [], T + 1).nombre).toBe(10)
+    const suite = reglagesRemplacement(l, cat.get('presse')!, cat.get('goblet')!, { ...ancien, exercice: 'goblet' }, 1)
+    expect(objectifsRep(suite)).toEqual([10])
+    expect(changer('gainage')).toMatchObject({ min: 30, max: 30 })
+    expect(changer('gainage').repetitions).toBeUndefined()
   })
   it('redimensionne chaque exercice du superset sans écraser les autres réglages', () => {
     const a = { ...plan, groupe: 'g' }, b = { ...a, id: 'b', exercice: 'squat', ...reglerReps([6, 7, 9]) }

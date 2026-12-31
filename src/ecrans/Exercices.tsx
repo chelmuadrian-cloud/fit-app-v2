@@ -3,7 +3,7 @@ import { catalogue, chercherExercices, MUSCLES, nomMuscle, possible, PRECISIONS,
 import { revenant } from '../donnees/coach'
 import { geneDe, menager } from '../donnees/genes'
 import { MATERIEL } from '../donnees/profil'
-import { ajouterLignes, equivalents, joindre, LIMITES, nouvelId, nouvelleLigne, remplacerLigne, type Ligne, type Seance } from '../donnees/programme'
+import { ajouterLignes, equivalents, joindre, LIMITES, nouvelId, nouvelleLigne, reglagesRemplacement, remplacerLigne, type Ligne, type Seance } from '../donnees/programme'
 import { ouvrirDepuis, remplacerPar, retour } from '../navigation'
 import { Apercu, VoirDessin } from './Apercu'
 import { Nom, Case, defile, Ecran, Icone, Rond, Segments, Vide } from './Cadre'
@@ -58,9 +58,9 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; avec?:
 
   const neuve = (e: Exercice): Ligne => ({ ...nouvelleLigne(e, profil), ...revenant(e, s?.exercices.filter((l) => l !== ligne) ?? [], Date.now()) })
   const prendre = (e: Exercice) => {
-    // même genre d'exercice : on garde les réglages choisis
-    const garde = ancien!.unite === e.unite && ancien!.gros === e.gros && !ancien!.fixe && !e.fixe && ancien!.charge === e.charge
-    changer(remplacerLigne(prog, s!.id, ligne!.id, { ...(garde ? { exercice: e.id, ...(ligne!.echauffement && { echauffement: ligne!.echauffement }), ...revenant(e, ailleurs, Date.now()) } : { ...neuve(e), id: ligne!.id }) }), `${ancien!.nom} remplacé.`)
+    const { poids: _poids, ...defaut } = neuve(e)
+    const remplacement = reglagesRemplacement(ligne!, ancien!, e, defaut)
+    changer(remplacerLigne(prog, s!.id, ligne!.id, remplacement), `${ancien!.nom} remplacé.`)
     retour(base)
   }
   const garder = () => {
@@ -123,7 +123,7 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; avec?:
           <div className="pied-choix">
             {enchainable && <Segments nom="Comment les ajouter" valeur={mode} choix={[['suite', 'À la suite'], ['superset', 'En superset']]} choisir={setMode} />}
             {deplacables.length > 0 && <><p>{deplacables.length > 1 ? 'Ils sont déjà dans ta séance.' : `${cat.get(deplacables[0])!.nom} est déjà dans ta séance.`}</p><Segments nom="Déjà dans la séance" valeur={place} choix={[['ici', deplacables.length > 1 ? 'Les déplacer ici' : 'Le déplacer ici'], ['autre', deplacables.length > 1 ? 'En mettre d’autres' : 'En mettre un autre']]} choisir={setPlace} /></>}
-            <button className="principal" disabled={!n} onClick={garder}>{n === 0 ? (avec ? 'Choisis un exercice' : 'Choisis des exercices') : avec ? 'Enchaîner' : enchainable && mode === 'superset' ? `${s ? 'Ajouter' : 'Créer'} ce superset` : `${s ? 'Ajouter' : 'Créer'} · ${n} exercice${n > 1 ? 's' : ''}`}</button>
+            <button className="principal" disabled={!n} onClick={garder}>{n === 0 ? (avec ? 'Choisis un exercice' : 'Choisis des exercices') : `${avec ? 'Enchaîner' : s ? 'Ajouter' : 'Créer'}${enchainable && mode === 'superset' ? ' le superset' : ''} · ${n} exercice${n > 1 ? 's' : ''}`}</button>
           </div>
         )}>
         {liste.length > 0 && <ul className={`liste a-bouton ${defile(liste.length)}`}>

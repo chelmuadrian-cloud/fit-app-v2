@@ -70,6 +70,7 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
             <Ligne nom="Durée d’une séance" valeur={`${p.duree}\u00a0min`} vers="moi/question/5" />
           </ul>
         )}
+        {!p.rapide && <p className="petit-texte">Ces réglages servent aux prochaines propositions. Tes programmes actuels restent inchangés.</p>}
       </Ecran>
       {n >= 1 && n < NOMBRE_QUESTIONS && <UneReponse key={n} n={n} profil={p} changer={(profil) => ecrire({ profil })} />}
       {page[1] === 'poids' && <Peser d={d} fermer="moi/profil" courbe="moi/poids" ecrire={ecrire} />}

@@ -331,6 +331,8 @@ export const laisserLeTemps = (e: EnCours, t: number, ms = PREPARATION): EnCours
 
 export function seriefinie(e: EnCours, faites: SeanceFaite[], t: number): EnCours {
   const l = e.lignes[e.i]
+  // Un arrêt avant la première répétition relance la préparation, sans noter de série.
+  if (l.unite === 'rep' && automatique(e) && e.chrono !== null && repetitions(e, t) === 0) return { ...e, chrono: null }
   const nombre = e.chrono === null || l.unite === 'm' ? e.nombre
     : l.unite === 's' ? Math.max(1, Math.round((t - e.chrono) / 1000))
     : automatique(e) ? Math.max(1, Math.floor(repetitions(e, t) / (l.cote ? 2 : 1))) : e.nombre
@@ -419,15 +421,23 @@ export const passerExercice = (e: EnCours, faites: SeanceFaite[], t: number): En
 export const faireQuandMeme = (e: EnCours, i: number, faites: SeanceFaite[]): EnCours =>
   preremplir({ ...maj(e, i, { passe: false }), i, phase: 'serie', chrono: null, finRepos: 0 }, faites)
 
+/** Au bilan, on repart du dernier exercice fait, même si les suivants ont été passés. */
+export function cibleAjout(e: EnCours): number[] {
+  const cible = e.phase === 'bilan' ? derniereNotee(e)?.i : e.i
+  if (cible === undefined) return []
+  const g = e.lignes[cible].groupe
+  if (!g) return [cible]
+  const actifs = e.lignes.flatMap((l, i) => l.groupe === g && !l.passe ? [i] : [])
+  return actifs.length ? actifs : [cible]
+}
+
 export function ajouterSerie(e: EnCours, faites: SeanceFaite[]): EnCours {
-  if (e.phase !== 'bilan') {
-    // un superset gagne un tour entier
-    const g = e.lignes[e.i].groupe
-    return { ...e, lignes: e.lignes.map((l, i) => (i === e.i || (g && l.groupe === g && !l.passe) ? { ...l, series: l.series + 1 } : l)) }
-  }
-  const d = derniereNotee(e)
-  if (!d) return e
-  return faireQuandMeme(maj(e, d.i, { series: e.lignes[d.i].faites.length + 1 }), d.i, faites)
+  const indices = cibleAjout(e)
+  if (!indices.length) return e
+  const lignes = e.lignes.map((l, i) => indices.includes(i)
+    ? { ...l, series: (e.phase === 'bilan' ? l.faites.length : l.series) + 1 } : l)
+  const x = { ...e, lignes }
+  return e.phase === 'bilan' ? faireQuandMeme(x, indices[0], faites) : x
 }
 
 /** Remplace l'exercice pour aujourd'hui. Les séries déjà faites restent notées sous l'ancien. */
@@ -463,6 +473,12 @@ export function revenirEnSeance(e: EnCours, t: number): EnCours {
 
 /* ---- Fin et résumé ---- */
 export const nombreSeries = (x: { exercices: ExerciceFait[] }) => x.exercices.reduce((n, e) => n + e.series.length, 0)
+/** Le prévu vient de la séance enregistrée, même si le programme a changé depuis. */
+export function bilanPartiel(f: SeanceFaite): string | null {
+  if (!f.prevu || estCardio(f) || f.sport || f.course) return null
+  const n = nombreSeries(f)
+  return n < f.prevu.series ? `${n} série${n > 1 ? 's' : ''} sur ${f.prevu.series}` : null
+}
 export const faitesEnCours = (e: EnCours) => e.lignes.reduce((n, l) => n + l.faites.length, 0)
 
 /** null si aucune série n'est notée : il n'y a rien à garder. */

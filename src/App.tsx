@@ -10,6 +10,7 @@ import { noterPesee } from './donnees/objectifs'
 import { lireProfil, type Brouillon, type Profil } from './donnees/profil'
 import { butGagne, reunirButs } from './donnees/trophees'
 import { debuter, dupliquer, nouvelId, type Ligne, type Programme as Prog, type Seance } from './donnees/programme'
+import { seancePrete } from './donnees/semaine'
 import { CARDIO, commencer, mettreEnPause, revenirEnSeance, type Preferences } from './donnees/seance'
 import { signaler } from './coche'
 import { aMontrer, derniereVue, noterVue, type Nouveaute } from './nouveautes'
@@ -198,6 +199,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
   }
 
   const demarrer = (s: Seance) => {
+    if (!seancePrete(s)) return
     void reveillerSon()
     if (!d.encours) {
       const cat = catalogue(d.perso), t = Date.now()

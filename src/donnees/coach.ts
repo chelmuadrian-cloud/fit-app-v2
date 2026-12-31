@@ -131,7 +131,7 @@ export function revenant(e: Exercice, autres: Ligne[], t: number): Partial<Ligne
   return { place: nouvelId(), ...(l.deux && { deux: true as const }), ...(l.cote && { cote: l.cote }), ...(kg && { poids: { kg, le: t } }) }
 }
 
-const musculation = (f: SeanceFaite) => !estSport(f) && !estCardio(f) && !f.course
+export const musculation = (f: SeanceFaite) => !estSport(f) && !estCardio(f) && !f.course
 
 /** Une seule indication dans le choix Libre / Guidé, limitée aux trois premières séances. */
 export function repereDebutant(s: Seance, cat: Catalogue, d: Pick<Donnees, 'profil' | 'historique'>, t: number) {

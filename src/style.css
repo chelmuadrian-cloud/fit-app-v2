@@ -387,6 +387,7 @@ ol.liste { list-style: none; padding: 0; margin: 0; }
 .bande [aria-current] .ses-sports .fait .icone { color: var(--turquoise); }
 .deux-sports > i { width: 20px; height: 20px; }
 .bande .deux-sports .icone { width: 15px; height: 15px; }
+.plan-quoi .prevoir-date { color: var(--turquoise); }
 .plan-quoi.repos b { font-size: 24px; letter-spacing: -0.02em; }
 .plan-jour { grid-column: 1; font-size: 14px; color: var(--doux); }
 .plan-quoi { grid-column: 1; display: grid; gap: 5px; }
@@ -512,12 +513,24 @@ i.prevu { border-color: var(--jaune) !important; }
 .legende span { display: flex; align-items: center; gap: 6px; }
 
 /* ---- Programme ---- */
-.barre .creer-prog { min-height: 44px; gap: 5px; padding: 6px 12px; border-radius: 14px; font-size: 14px; text-align: center; }
+.barre .creer-prog { width: auto; min-height: 44px; gap: 5px; padding: 6px 12px; border-radius: 14px; font-size: 14px; text-align: center; }
 .creer-prog .icone { width: 18px; height: 18px; stroke-width: 3; }
 @media (max-width: 380px) {
   .barre.racine:has(.creer-prog) h1 { font-size: 22px; }
   .barre .creer-prog { font-size: 13px; padding-inline: 8px; }
-  .creer-prog .icone { display: none; }
+}
+.depart-seance { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+.depart-seance .repere-debutant { grid-column: 1 / -1; font-size: 14px; padding-block: 6px; }
+.depart-seance > :is(.principal, .secondaire) { min-height: 50px; padding-inline: 12px; gap: 6px; }
+.depart-seance .secondaire .icone { width: 18px; height: 18px; }
+.plan-bas > .depart-seance { flex: none; margin: 0 9px 9px; }
+.plan-bas:has(.repere-debutant) { min-height: 144px; height: auto; }
+.plan-bas:has(.repere-debutant) > a { min-height: 78px; }
+.liste > li:has(.materiel-manquant) { flex-wrap: wrap; }
+.liste .materiel-manquant { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: space-between; padding: 4px 14px; color: var(--doux); font-size: 14px; }
+.materiel-manquant b, .exercices-programme .deux-lignes small.proposition { color: var(--turquoise); font-weight: 600; }
+@media (max-width: 360px) {
+  .depart-seance > :is(.principal, .secondaire) { padding-inline: 8px; font-size: 16px; }
 }
 .choix-programme { display: flex; align-items: stretch; border: 1px solid var(--turquoise); border-radius: 16px; background: var(--carte); }
 .options-prog { flex: none; display: grid; justify-items: center; align-content: center; gap: 3px; padding: 4px 11px; border-left: 1px solid var(--trait); color: var(--turquoise); font-size: 13px; font-weight: 650; }
@@ -862,7 +875,12 @@ section { display: grid; gap: 10px; }
 .feuille .outils .danger { color: var(--alerte); }
 .outils .oui { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); }
 .noms .segments button { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
-.en-pause .outils button { display: grid; justify-items: center; gap: 5px; padding: 12px 6px; font-size: 15px; }
+.en-pause .outils { grid-auto-columns: minmax(0, 1fr); }
+.en-pause .outils button { display: grid; justify-items: center; align-content: center; gap: 5px; padding: 12px 3px; font-size: 15px; }
+@media (max-width: 350px) {
+  .en-pause .outils { gap: 6px; }
+  .en-pause .outils button { font-size: 14px; }
+}
 .en-pause .principal { min-height: 64px; }
 .serie { font-size: 19px; font-weight: 600; }
 .geant { font-weight: 750; font-size: clamp(72px, 25vw, 132px); line-height: 1; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -960,6 +978,9 @@ section { display: grid; gap: 10px; }
 }
 
 .pied-choix { display: grid; gap: 10px; }
+@media (max-width: 380px) {
+  .pied-choix .principal { font-size: 16px; padding-inline: 6px; }
+}
 .pied-choix p { font-size: 15px; color: var(--doux); }
 /* superset : ce qu'on vient de faire, au-dessus de ce qu'on fait maintenant */
 .juste-avant { position: relative; flex: none; overflow: visible; color: var(--encre); cursor: default; }
@@ -999,6 +1020,10 @@ section { display: grid; gap: 10px; }
 .apres p { display: grid; }
 .apres b { font-size: 19px; font-weight: 650; }
 .seance > .principal, .seance > .secondaire, .seance > .deux, .seance > .outils, .seance > .liste, .seance > .texte-danger { flex: none; }
+.seance > .exercices-passes { flex: 0 1 auto; overflow-y: auto; min-height: 56px; }
+@media (max-height: 640px) {
+  .seance:has(> .exercices-passes) .milieu .serie { display: none; }
+}
 .bravo { display: grid; justify-items: center; gap: 6px; padding: 18px 0 8px; text-align: center; }
 .bravo span { width: 72px; height: 72px; display: grid; place-items: center; border-radius: 50%; background: var(--turquoise); color: var(--profond); }
 .bravo span .icone { width: 40px; height: 40px; stroke-width: 3; }
@@ -1080,7 +1105,7 @@ section { display: grid; gap: 10px; }
   .guide.calme .commandes { gap: 6px; padding-block: 8px; }
   .guide.calme .commandes .nombre button { height: 46px; }
   .guide.calme .commandes .nombre input { min-height: 32px; font-size: 25px; }
-  .guide.calme .difficulte small { display: none; }
+  .guide.calme .difficulte small:not(.aide-coach) { display: none; }
   .effort .milieu .dessin { width: 84px; height: 84px; margin-bottom: 4px; }
   .seance.en-course .principal { min-height: 66px; }
   .en-course .geant { font-size: 54px; }

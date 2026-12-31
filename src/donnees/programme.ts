@@ -8,7 +8,7 @@ import { enDouceur, type Profil } from './profil'
 import { aCharge, lireHyrox, texteKg, type Hyrox } from './ateliers'
 import { ENTRE, texteCote, type Cote, type Preferences } from './seance'
 import { chargesPossibles, POIDS_MAX, poidsProgramme, poidsSerie } from './charges'
-import { lireDates, lireExceptions, lirePlan, proposerJours, type Case, type Exception, type UneFois } from './semaine'
+import { lireDates, lireExceptions, lirePlan, proposerJours, recuperation, type Case, type Exception, type UneFois } from './semaine'
 
 /**
  * kg : la charge officielle d'un atelier Hyrox.
@@ -127,7 +127,7 @@ export function modeles(p: Profil): string[] {
 type Rythme = Pick<Preferences, 'mode' | 'tempo'>
 
 /** Répartir l’écart sur les exercices de la nouvelle séance, une série par mouvement et par passage. */
-function ajusterSeries(s: Seance, cat: Catalogue, genes: Gene[], ecart: () => number) {
+function ajusterSeries(s: Seance, cat: Catalogue, genes: Gene[], ecart: () => number, limite: number = LIMITES.series) {
   let reste = ecart()
   if (!reste) return
   const pas = Math.sign(reste)
@@ -136,7 +136,7 @@ function ajusterSeries(s: Seance, cat: Catalogue, genes: Gene[], ecart: () => nu
   for (let tour = 0; tour < LIMITES.series; tour++) {
     const avant = reste
     for (const l of lignes) {
-      if (l.series + pas < 1 || l.series + pas > LIMITES.series) continue
+      if (l.series + pas < 1 || l.series + pas > limite) continue
       l.series += pas
       const apres = ecart()
       if (Math.abs(apres) >= Math.abs(reste)) l.series -= pas
@@ -180,9 +180,64 @@ export function composer(modele: string, p: Profil, cat: Catalogue, vus: Map<str
   }
   if (hyrox) {
     while (s.exercices.length > 2 && duree(s, cat) > p.duree * 60 * 1.1) s.exercices.pop()
-  } else ajusterSeries(s, cat, genes, ecart)
+  } else {
+    const depart = s.exercices.map((l) => ({ ...l }))
+    ajusterSeries(s, cat, genes, ecart)
+    // Sans matériel, le modèle peut manquer de variantes. Un second mouvement
+    // abdominal en complément du gainage permet de répartir les longues séances.
+    if (p.lieu === 'maison' && s.exercices.some((l) => l.series === LIMITES.series)) {
+      const complement = cat.get('crunch')
+      if (complement && possible(complement, p) && !geneDe(complement, genes) &&
+          depart.some((l) => l.exercice === 'gainage') && !depart.some((l) => l.exercice === complement.id)) {
+        const avant = s.exercices, distance = Math.abs(ecart())
+        s.exercices = [...depart, nouvelleLigne(complement, p)]
+        ajusterSeries(s, cat, genes, ecart, LIMITES.series - 1)
+        if (minutes(s, cat, rythme?.mode, rythme?.tempo) !== p.duree && Math.abs(ecart()) >= distance) s.exercices = avant
+      }
+    }
+  }
   for (const l of s.exercices) vus.set(l.exercice, (vus.get(l.exercice) ?? 0) + 1)
   return s
+}
+
+/** Sur une semaine courte, réserver une place aux groupes oubliés si la durée le permet. */
+function completerSemaine(prog: Programme, p: Profil, cat: Catalogue, genes: Gene[], rythme?: Rythme) {
+  for (const m of musclesOublies(prog, cat, p)) {
+    if (m !== 'abdos' && m !== 'mollets') continue
+    const e = [...cat.values()].filter((x) => x.role === m && pourProgramme(x, p) && !geneDe(x, genes)).sort(favorisDabord)[0]
+    if (!e) continue
+    for (const s of [...prog.seances].reverse()) {
+      const essai = { ...s, exercices: [...s.exercices.map((l) => ({ ...l })), { ...nouvelleLigne(e, p), series: 1 }] }
+      const ecart = () => p.duree * 60 - duree(essai, cat, rythme?.mode, rythme?.tempo)
+      ajusterSeries(essai, cat, genes, ecart)
+      if (minutes(essai, cat, rythme?.mode, rythme?.tempo) !== p.duree) continue
+      s.exercices = essai.exercices
+      break
+    }
+  }
+}
+
+/** À la création seulement, tester deux séances à la fois sans déplacer un jour ni le cardio. */
+function ordonnerSemaine(prog: Programme, cat: Catalogue, t: number): Programme {
+  let meilleur = prog, score = recuperation(prog, cat, t).muscles.length
+  const { plan, seances } = prog
+  for (let i = 0; score && i < seances.length - 1; i++) {
+    for (let j = i + 1; score && j < seances.length; j++) {
+      const a = seances[i], b = seances[j]
+      const essai = { ...prog, plan: plan.map((c) => {
+        if (!('seance' in c)) return c
+        if (c.seance === a.id) return { ...c, seance: b.id }
+        if (c.seance === b.id) return { ...c, seance: a.id }
+        return c
+      }) }
+      const n = recuperation(essai, cat, t).muscles.length
+      if (n >= score) continue
+      score = n
+      meilleur = { ...essai, seances: seances.map((s) => s === a ? b : s === b ? a : s) }
+    }
+  }
+  // Le nombre de muscles signalés diminue strictement à chaque échange.
+  return score && meilleur !== prog ? ordonnerSemaine(meilleur, cat, t) : meilleur
 }
 
 /** cardio : ce qui est déjà posé sur la semaine et doit rester. */
@@ -193,7 +248,10 @@ export function creerProgramme(p: Profil, cat: Catalogue, t = Date.now(), cardio
     const s = composer(m, p, cat, vus, genes, rythme)
     return liste.filter((x) => x === m).length > 1 ? { ...s, nom: `${s.nom} ${liste.slice(0, i + 1).filter((x) => x === m).length}` } : s
   })
-  return proposerJours({ id: nouvelId(), nom: NOM_PROGRAMME, base: signature(p), seances, plan: cardio.filter((c) => 'cardio' in c) }, t)
+  const prog = proposerJours({ id: nouvelId(), nom: NOM_PROGRAMME, base: signature(p), seances, plan: cardio.filter((c) => 'cardio' in c) }, t)
+  if (p.objectif === 'hyrox' || seances.some((s) => !s.exercices.length)) return prog
+  if (p.jours <= 3) completerSemaine(prog, p, cat, genes, rythme)
+  return p.jours >= 4 ? ordonnerSemaine(prog, cat, t) : prog
 }
 
 /** Muscles jamais travaillés dans la semaine, parmi ceux qu'on peut travailler avec le matériel. */
@@ -291,6 +349,17 @@ export function bouger(l: Ligne[], i: number, sens: 1 | -1): Ligne[] {
   const [a, b] = bloc(i), [c, d] = bloc(k)
   return sens > 0 ? [...l.slice(0, a), ...l.slice(c, d + 1), ...l.slice(a, b + 1), ...l.slice(d + 1)] : [...l.slice(0, c), ...l.slice(a, b + 1), ...l.slice(c, d + 1), ...l.slice(b + 1)]
 }
+/** Les cibles restent valables pour un mouvement de même format, jamais la charge de l’ancien. */
+export function reglagesRemplacement(l: Ligne, ancien: Exercice, suivant: Exercice, defaut: Ligne, dejaFaites?: number): Ligne {
+  const compatible = ancien.unite === suivant.unite && ancien.gros === suivant.gros && !ancien.fixe && !suivant.fixe && ancien.charge === suivant.charge
+  const base = dejaFaites === undefined ? { ...defaut, id: l.id } : defaut
+  if (!compatible) return base
+  // En séance, seules les cibles restant à faire passent au nouvel exercice.
+  const faites = dejaFaites ?? 0, series = Math.max(1, l.series - faites)
+  const cibles = l.repetitions ? reglerReps(Array.from({ length: series }, (_, i) => objectifRep(l, i + faites))) : { min: l.min, max: l.max }
+  return { ...base, series, ...cibles, repos: l.repos, ...(dejaFaites === undefined && l.echauffement && { echauffement: l.echauffement }) }
+}
+
 /** Un autre exercice à la même place : la charge officielle, le poids choisi et les réglages propres à l'ancien ne restent pas. Dans un superset, il garde les séries et le repos du groupe. */
 export const remplacerLigne = (p: Programme, seance: string, ligne: string, x: Partial<Ligne>): Programme =>
   changerSeance(p, seance, (s) => ({ ...s, exercices: s.exercices.map((l) => {

@@ -79,7 +79,7 @@ export function ouvrirDepuis(parent: string, suite: string) {
 
 /** Une fois le profil validé, la destination remplace la branche des questions. */
 export function finirQuestions() {
-  const suite = 'moi/personnage/depart'
+  const suite = 'programme'
   let debut = place
   while (debut > 0 && pile[debut - 1]?.startsWith('#/questions/')) debut--
   if (debut > 0 && pile[debut - 1]) debut--

@@ -97,5 +97,5 @@ it('ne remonte les questions qu’à la validation du profil', () => {
   finirQuestions()
   expect(h.go).toHaveBeenCalledWith(-6)
   ouvrir('salle', depart)
-  expect(l.hash).toBe('#/moi/personnage/depart')
+  expect(l.hash).toBe('#/programme')
 })

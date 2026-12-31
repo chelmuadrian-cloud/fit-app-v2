@@ -3,6 +3,7 @@ import { ESSAI, PREFIXE } from './identite'
 /** Trois lignes au plus, courtes, dites du côté de la personne. La plus récente en premier. À compléter quand une publication change quelque chose de visible. */
 export type Nouveaute = { version: string; lignes: [string, string?, string?] }
 export const NOUVEAUTES: Nouveaute[] = [
+  ...(ESSAI ? [{ version: '2.73.0', lignes: ['Chaque tour ajouté au bilan reprend tout le superset.', 'Après la première séance, démarre en un geste ou touche le mode pour le changer.', 'Pour une séance partielle, retrouve le nombre de séries faites dans le calendrier.'] } satisfies Nouveaute] : []),
   ...(ESSAI ? [{ version: '2.72.0', lignes: ['« Proposé pour moi » vise la durée que tu as choisie.', 'En mode guidé, le calcul tient compte de ton tempo.', 'Tes programmes actuels restent inchangés.'] } satisfies Nouveaute] : []),
   ...(ESSAI ? [{ version: '2.71.0', lignes: ['Touche le cœur sur la fiche pour ajouter un favori.', 'Le filtre apparaît dès ton premier favori.', 'Les exercices écartés sont de nouveau disponibles.'] } satisfies Nouveaute] : []),
   ...(ESSAI ? [{ version: '2.70.0', lignes: ['Le crayon à côté du titre renomme ta séance.', 'Change l’ordre directement sous les exercices.', 'Tu peux aussi supprimer la séance depuis sa fiche.'] } satisfies Nouveaute] : []),

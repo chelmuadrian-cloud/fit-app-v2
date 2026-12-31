@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { tousLesProgrammes, type Donnees } from '../donnees/base'
-import { repereDebutant } from '../donnees/coach'
-import { catalogue, MUSCLES, type Catalogue, type Muscle, type Perso } from '../donnees/exercices'
+import { proposer, repereDebutant } from '../donnees/coach'
+import { catalogue, MUSCLES, possible, type Catalogue, type Muscle, type Perso } from '../donnees/exercices'
 import { LIEUX, type Profil } from '../donnees/profil'
 import { bouger, changerSeance, creerProgramme, enchaine, enleverLigne, enleverSeance, lieuDe, LIMITES, minutes, musclesOublies, NOM_PROGRAMME, programmeVide, REGLAGES, texteLigne, texteRepos, toutRegler, type Reglage, type Programme as Prog, type Seance } from '../donnees/programme'
 import { comparables, meilleure, texteTemps, totalDe } from '../donnees/course'
 import { aRedemander, cleGene, geneDe, nomGene } from '../donnees/genes'
-import { versionMaison, type Hyrox } from '../donnees/hyrox'
+import { aAdapter, versionMaison, type Hyrox } from '../donnees/hyrox'
 import { TEMPO, texteNombre, type Preferences } from '../donnees/seance'
-import { CARDIO_MINUTES, cardiosDe, court, datesAVenir, enleverCardio, joursDe, nomCardio, nomCase, poserSeance, proposerJours, recuperation, sansJour, seanceCardio, texteJourCourt, texteQuand, type Quoi } from '../donnees/semaine'
+import { CARDIO_MINUTES, cardiosDe, court, datesAVenir, enleverCardio, joursDe, nomCardio, nomCase, poserSeance, proposerJours, recuperation, sansJour, seanceCardio, seancePrete, texteJourCourt, texteQuand, type Quoi } from '../donnees/semaine'
 import { remplacerPar, retour } from '../navigation'
 import { ESSAI } from '../identite'
 import { CreationIA } from './CreationIA'
@@ -20,7 +20,7 @@ import { Enlever, LigneEnlevable, lireEnlever, type AEnlever } from './Enlever'
 import { Exercices } from './Exercices'
 import { Marque } from './Genes'
 import { EtatCourse, MaCourse, NouvelHyrox } from './Hyrox'
-import { ChaqueSemaine, ChoisirCardio, majuscule, UnCardio } from './Semaine'
+import { ChaqueSemaine, ChoisirCardio, DepartSeance, majuscule, UnCardio } from './Semaine'
 import { UnExercice } from './UnExercice'
 
 export type Props = {
@@ -89,7 +89,7 @@ export function Programme(props: Props) {
     return (
       <>
         <UneSeance key={seance.id} {...c} seance={seance} ordre={b === 'ordre'} ouvert={lireEnlever(props.page.slice(3))} />
-        {b === 'lancer' && <Lancer {...c} seance={seance} fermer={base} />}
+        {b === 'lancer' && !d.encours && seancePrete(seance) && <Lancer {...c} seance={seance} fermer={base} />}
       </>
     )
   }
@@ -109,7 +109,7 @@ export function Programme(props: Props) {
 
 function Creation({ nombre }: { nombre: number }) {
   if (nombre >= LIMITES.programmes) return <small>{LIMITES.programmes} programmes sur {LIMITES.programmes}</small>
-  return <a className="principal creer-prog" href="#/programme/nouveau"><Icone n="plus" />Créer un programme</a>
+  return <a className="secondaire creer-prog" aria-label="Créer un programme" href="#/programme/nouveau"><Icone n="plus" />Créer</a>
 }
 
 /** Le choix et les options sont deux cibles distinctes, dans la même carte. */
@@ -238,7 +238,14 @@ function UnProgramme({ ouvert, nombre, ...c }: Contexte & { ouvert: AEnlever; no
       {n > 0 && <h2>Mes séances</h2>}
       {n > 0 && (
         <ul className="liste defile">
-          {prog.seances.map((s) => rang(s.id, s.nom, { seance: s.id }, [s.exercices.length ? `${minutes(s, cat, d.preferences.mode, d.preferences.tempo)}\u00a0min` : 'Vide', sans({ seance: s.id }) && 'sans jour'].filter(Boolean).join(', '), `seance/${s.id}`, s.exercices.filter((l) => geneDe(cat.get(l.exercice)!, d.genes)).length))}
+          {prog.seances.map((s) => {
+            const detail = [
+              seancePrete(s) ? `${minutes(s, cat, d.preferences.mode, d.preferences.tempo)} min` : 'À compléter',
+              aAdapter(prog.hyrox, s) && 'À adapter',
+              sans({ seance: s.id }) && 'sans jour',
+            ].filter(Boolean).join(' · ')
+            return rang(s.id, s.nom, { seance: s.id }, detail, `seance/${s.id}`, s.exercices.filter((l) => geneDe(cat.get(l.exercice)!, d.genes)).length)
+          })}
           {machines.map((x) => rang(x.cardio, nomCardio(cat.get(x.cardio)!.nom), x, `${x.minutes}\u00a0min`, `cardio/${x.cardio}`))}
           {prog.hyrox && <CourseComplete {...c} />}
         </ul>
@@ -266,7 +273,7 @@ function Avis({ prog, cat, profil }: Pick<Contexte, 'prog' | 'cat' | 'profil'>) 
   const r = recuperation(prog, cat, Date.now())
   const noms = (l: Muscle[]) => l.slice(0, 3).map((m) => MUSCLES[m].toLowerCase()).join(', ') + (l.length > 3 ? '…' : '')
   const oublies = !prog.hyrox && prog.seances.some((s) => s.exercices.length) ? musclesOublies(prog, cat, profil) : []
-  const texte = sansJour(prog, Date.now()) && prog.seances.some((s) => s.exercices.length) ? 'Touche une séance pour choisir ses jours' : r.muscles.length ? `2 jours de suite : ${noms(r.muscles)}` : r.sansRepos ? 'Aucun jour de repos' : oublies.length ? `Jamais travaillés : ${noms(oublies)}` : ''
+  const texte = sansJour(prog, Date.now()) && prog.seances.some((s) => s.exercices.length) ? 'Choisis les jours ici ou une date dans Ma salle' : r.muscles.length ? `2 jours de suite : ${noms(r.muscles)}` : r.sansRepos ? 'Aucun jour de repos' : oublies.length ? `Jamais travaillés : ${noms(oublies)}` : ''
   return texte ? <p className="avis"><Icone n="info" />{texte}</p> : null
 }
 
@@ -301,12 +308,13 @@ export function Lancer({ d, prog, cat, seance: s, cardio, fermer, demarrer, chan
           {repere && <p className="repere-debutant">{repere}</p>}
           {p.mode === 'guide' && <div className="groupe"><Compteur nom="Vitesse de répétition" texte={`${texteNombre(p.tempo)}\u00a0s`} valeur={p.tempo} min={TEMPO.min} max={TEMPO.max} pas={TEMPO.pas} changer={(x) => changerPreferences({ ...p, tempo: borne(x) })} /></div>}
         </>
-      ) : <div className="groupe"><Compteur nom="Durée" texte={`${duree}\u00a0min`} valeur={duree} min={CARDIO_MINUTES.min} max={CARDIO_MINUTES.max} pas={CARDIO_MINUTES.pas} changer={setDuree} /></div>}
+      ) : <div className="groupe"><Compteur nom="Durée pour cette séance" texte={`${duree}\u00a0min`} valeur={duree} min={CARDIO_MINUTES.min} max={CARDIO_MINUTES.max} pas={CARDIO_MINUTES.pas} changer={setDuree} /></div>}
     </Feuille>
   )
 }
 
-function UneSeance({ prog, cat, seance: s, changer, d, racine, ordre, ouvert }: Contexte & { seance: Seance; ordre: boolean; ouvert: AEnlever }) {
+
+function UneSeance({ prog, cat, seance: s, changer, d, racine, ordre, ouvert, demarrer, profil }: Contexte & { seance: Seance; ordre: boolean; ouvert: AEnlever }) {
   const base = `${racine}/seance/${s.id}`
   const n = s.exercices.length
   const visee = s.exercices.find((l) => l.id === ouvert?.id), nomVise = visee && cat.get(visee.exercice)!.nom
@@ -320,16 +328,19 @@ function UneSeance({ prog, cat, seance: s, changer, d, racine, ordre, ouvert }: 
     <Ecran fixe titre={s.nom} retour={ordre ? base : 'programme'} classe="compact exercices-programme"
       nomme={ordre ? undefined : { nom: s.nom, libelle: 'Nom de la séance', changer: renommer }}
       action={ordre && <button className="ok" onClick={() => retour(base)}>OK</button>}
-      pied={n > 0 && !d.encours && !ordre && <a className="principal" href={`#/${base}/lancer`}><Icone n="jouer" />Commencer</a>}>
+      pied={seancePrete(s) && !d.encours && !ordre && <DepartSeance s={s} d={d} cat={cat} demarrer={demarrer} vers={`#/${base}/lancer`} />}>
       {!ordre && <ChaqueSemaine prog={prog} quoi={{ seance: s.id }} basculer={(j, jours) => changer(poserSeance(prog, s.id, j, !jours.includes(j), Date.now()))} />}
-      {n === 0 && <Vide n="plus">Aucun exercice</Vide>}
+      {!ordre && aAdapter(prog.hyrox, s) && <p className="petit-texte">À adapter · vérifie les ateliers manquants avant de commencer.</p>}
+      {n === 0 && <Vide n="plus">Ajoute un exercice pour commencer.</Vide>}
       <ul className={`liste defile ${ordre ? 'a-bouton' : ''} ${n > 5 ? 'serree' : ''}`}>
         {s.exercices.map((l, i) => {
           const e = cat.get(l.exercice)!
           // un superset : une barre à gauche relie ses exercices, et son titre dit les tours et le repos
           const suit = enchaine(s.exercices, i), premier = !!l.groupe && s.exercices[i - 1]?.groupe !== l.groupe, lie = l.groupe ? `lie${suit ? ' suit' : ''}` : ''
           const tete = premier && `Superset · ${l.series} tour${l.series > 1 ? 's' : ''}${l.repos ? ` · repos ${texteRepos(l.repos)}` : ''}`
-          const texte = <><Dessin id={e.id} /><span className="deux-lignes"><b>{e.nom}{n > 5 && <Marque t={geneDe(e, d.genes)} court />}</b><small>{ordre && premier && <em className="superset">Superset · </em>}{texteLigne(l.groupe ? { ...l, repos: 0 } : l, e)}</small>{n <= 5 && <Marque t={geneDe(e, d.genes)} />}</span></>
+          const manque = !ordre && !possible(e, profil)
+          const conseil = !ordre && !manque && proposer(l, e, d, Date.now(), cat)?.proposition
+          const texte = <><Dessin id={e.id} /><span className="deux-lignes"><b>{e.nom}{n > 5 && <Marque t={geneDe(e, d.genes)} court />}</b><small>{ordre && premier && <em className="superset">Superset · </em>}{texteLigne(l.groupe ? { ...l, repos: 0 } : l, e)}</small>{n <= 5 && <Marque t={geneDe(e, d.genes)} />}{conseil && <small className="proposition">Proposition</small>}</span></>
           if (ordre) {
             return (
               <li key={l.id} className={lie}>
@@ -339,7 +350,11 @@ function UneSeance({ prog, cat, seance: s, changer, d, racine, ordre, ouvert }: 
               </li>
             )
           }
-          return <LigneEnlevable key={l.id} id={l.id} nom={e.nom} base={base} ouvert={ouvert} classe={lie}>{tete && <p className="superset">{tete}</p>}<a className="ligne" href={`#/${racine}/ligne/${s.id}/${l.id}`}>{texte}<Icone n="droite" /></a></LigneEnlevable>
+          return <LigneEnlevable key={l.id} id={l.id} nom={e.nom} base={base} ouvert={ouvert} classe={lie}>
+            {tete && <p className="superset">{tete}</p>}
+            <a className="ligne" href={`#/${racine}/ligne/${s.id}/${l.id}`}>{texte}<Icone n="droite" /></a>
+            {manque && <a className="materiel-manquant" href={`#/${racine}/remplacer/${s.id}/${l.id}`} aria-label={`Matériel manquant · Remplacer ${e.nom}`}>Matériel manquant <b>Remplacer</b></a>}
+          </LigneEnlevable>
         })}
       </ul>
       <Enlever ouvert={ouvert} base={base} nom={visee && nomVise} enlever={() => { if (visee) changer(enleverLigne(prog, s.id, visee.id), `${nomVise} enlevé.`); retour(base) }} />

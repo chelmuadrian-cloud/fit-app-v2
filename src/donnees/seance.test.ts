@@ -95,6 +95,16 @@ describe('déroulement', () => {
 
 describe('mode Guidé', () => {
   const guide = (x = s) => commencer(x, cat, [], 'g', T, { mode: 'guide', tempo: 3 })
+  it('un arrêt à zéro garde le poids et permet de repartir sans série fantôme', () => {
+    const e = { ...guide(), poids: 40 }
+    const arret = seriefinie(lancerGuide(e, T, 0), [], T + 500)
+    expect(arret).toEqual(e)
+    expect(terminer(arret, T + 500)).toBeNull()
+    const reprise = lancerGuide(arret, T + 1000)
+    expect(repetitions(reprise, reprise.chrono!)).toBe(0)
+    const suite = seriefinie(reprise, [], reprise.chrono! + 3100)
+    expect(suite.lignes[0].faites).toMatchObject([{ poids: 40, nombre: 1 }])
+  })
   it('prépare, compte au rythme des bips et finit au maximum', () => {
     const e = lancerGuide({ ...guide(), poids: 50 }, T)
     expect(e.chrono).toBe(T + 8000)

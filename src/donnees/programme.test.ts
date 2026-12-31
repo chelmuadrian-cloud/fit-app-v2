@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { catalogue, depuisPerso, EXERCICES, possible } from './exercices'
 import { DUREES, JOURS, MACHINES, MATERIEL, NIVEAUX, OBJECTIFS, type Profil } from './profil'
+import { recuperation, repartir } from './semaine'
 import { changerLigne, creerProgramme, deplacer, dupliquer, duree, enleverLigne, equivalents, lieuDe, LIMITES, lireProgramme, minutes, musclesOublies, nouvelleLigne, programmeVide, texteLigne, texteRepos, toutRegler } from './programme'
 
 const cat = catalogue()
@@ -15,9 +16,35 @@ describe('programme proposé', () => {
     expect(noms({ jours: 3 })).toEqual(['Pousser', 'Tirer', 'Jambes'])
     expect(noms({ jours: 3, niveau: 'debutant' })).toEqual(['Corps entier A', 'Corps entier B', 'Corps entier C'])
     expect(noms({ jours: 4 })).toEqual(['Haut du corps 1', 'Bas du corps 1', 'Haut du corps 2', 'Bas du corps 2'])
-    expect(noms({ jours: 5 })).toEqual(['Pousser', 'Tirer', 'Jambes', 'Haut du corps', 'Bas du corps'])
+    expect(noms({ jours: 5 })).toEqual(['Tirer', 'Pousser', 'Bas du corps', 'Haut du corps', 'Jambes'])
     expect(noms({ jours: 6 })).toHaveLength(6)
     expect(noms({ objectif: 'hyrox' })).toEqual(['Corps entier A', 'Course et ateliers', 'Corps entier B'])
+  })
+
+  it('place les exercices sur les mêmes jours en réduisant les avis, sans déplacer le cardio', () => {
+    const t = new Date(2026, 11, 28, 12).getTime()
+    const cardio = { jour: 3, id: 'c', le: t, cardio: 'velo', minutes: 20 }
+    const q = creerProgramme({ ...base, jours: 5 }, cat, t, [cardio])
+    const semaine = q.plan.filter((c) => 'seance' in c)
+    expect(q.plan).toContainEqual(cardio)
+    expect(semaine.map((c) => c.jour)).toEqual(repartir(5))
+    expect(semaine.map((c) => c.seance)).toEqual(q.seances.map((s) => s.id))
+    expect(recuperation(q, cat, t).muscles).toEqual([])
+    const avant = { ...q, plan: semaine.map((c, i) => i < 2 ? { ...c, jour: 1 - i } : c) }
+    expect(recuperation(avant, cat, t).muscles.length).toBeGreaterThan(0)
+  })
+
+  it('répartit les longues séances sans matériel et complète les semaines courtes', () => {
+    const p: Profil = { ...base, objectif: 'forme', niveau: 'debutant', lieu: 'maison', jours: 5, duree: 75 }
+    const q = creerProgramme(p, cat)
+    for (const s of q.seances) {
+      expect(minutes(s, cat)).toBe(75)
+      expect(Math.max(...s.exercices.map((l) => l.series))).toBeLessThan(10)
+    }
+    const court: Profil = { ...base, objectif: 'force', jours: 2, duree: 30 }
+    const programme = creerProgramme(court, cat)
+    expect(musclesOublies(programme, cat, court)).toEqual([])
+    expect(programme.seances.map((s) => minutes(s, cat))).toEqual([30, 30])
   })
 
   it('reste possible, lisible et dans le temps pour tous les profils', () => {

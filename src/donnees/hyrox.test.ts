@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { conseiller } from './coach'
+import { geneDe } from './genes'
 import { catalogue, EXERCICES, possible } from './exercices'
 import {
   ATELIERS, changerCourse, chargeOfficielle, creerHyrox, dateProposee, enDate, joursAvant, lireDate, palierPropose, passerPalier, prochaineCourse, REUSSITES, texteCharge, versionMaison,
@@ -17,6 +18,20 @@ const profil: Profil = { objectif: 'hyrox', niveau: 'moyen', lieu: 'salle', mate
 const r = { nom: 'Hyrox', qui: 'hommes' as const, division: 'open' as const, date: null, jours: 4 as const }
 const prog = creerHyrox(r, profil, cat, T)
 const seance = (p: typeof prog, nom: string) => p.seances.find((s) => s.nom === nom)!
+
+it('respecte les zones à éviter dans les ateliers, les enchaînements et la course d’entraînement', () => {
+  const genes = [{ zone: 'genou', cote: 'd', evite: true, le: T } as const]
+  for (const lieu of ['maison', 'salle'] as const) {
+    const q = creerHyrox(r, { ...profil, lieu }, cat, T, genes)
+    expect(lireProgramme(q, cat)).not.toBeNull()
+    expect(q.plan.some((c) => 'cardio' in c)).toBe(false)
+    for (const s of q.seances) for (const l of s.exercices) expect(geneDe(cat.get(l.exercice)!, genes)?.evite).not.toBe(true)
+    expect(seance(q, 'Ateliers').exercices.length).toBeLessThan(ATELIERS.length)
+    expect(seance(q, 'Course et ateliers').exercices.every((l) => l.repos > 0)).toBe(true)
+    expect(seance(passerPalier(q, 2, cat, T), 'Course et ateliers').exercices.every((l) => l.repos > 0)).toBe(true)
+  }
+  expect(seance(prog, 'Ateliers').exercices).toHaveLength(8)
+})
 const normal = (x: string) => x.replaceAll('\u00a0', ' ')
 
 describe('ateliers officiels', () => {

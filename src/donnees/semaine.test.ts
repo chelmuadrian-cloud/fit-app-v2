@@ -6,9 +6,9 @@ import type { Profil } from './profil'
 import { creerProgramme, enleverSeance, lireProgramme, type Programme } from './programme'
 import { creerSauvegarde, FORMAT, lireSauvegarde } from './sauvegarde'
 import { SPORT_VIDE } from './sport'
-import { commencer, corriger, dureeSeance, finPrevue, lancerGuide, lireSeanceFaite, seriefinie, terminer, texteSeries, type SeanceFaite } from './seance'
+import { bilanPartiel, commencer, corriger, dureeSeance, finPrevue, lancerGuide, lireSeanceFaite, seriefinie, terminer, texteSeries, type SeanceFaite } from './seance'
 import {
-  affichageJour, cardiosDe, datesAVenir, DATES_MAX, dejaLe, deplacer, dernierJour, enDate, enlever, enleverCardio, etatSemaine, jourDe, joursDe, joursPrevus, journee, lireDates, lundi, mois, numeroJour, plein, plusJours, poserCardio, poserSeance, prevoir, prevusJour, prevusSemaine, prochaine,
+  affichageJour, cardiosDe, datesAVenir, DATES_MAX, dejaLe, deplacer, dernierJour, enDate, enlever, enleverCardio, etatSemaine, jourDe, joursDe, joursPrevus, journee, lireDates, lundi, mois, numeroJour, plein, plusJours, poserCardio, poserSeance, prevoir, prevuPret, prevusJour, prevusSemaine, prochaine,
   proposerJours, recuperation, repartir, reprendreSauts, sansJour, sauter, seanceCardio, semaineDe, texteJour, texteJours, texteMois, texteQuand, type Prevu,
 } from './semaine'
 import { trophees } from './trophees'
@@ -19,9 +19,40 @@ const profil: Profil = { objectif: 'muscle', niveau: 'moyen', lieu: 'salle', mat
 const jour = (n: number, h = 10) => new Date(2027, 0, 4 + n, h).getTime()
 const ligne = (id: string, exercice: string) => ({ id, exercice, series: 3, min: 8, max: 12, repos: 90 })
 const p0: Programme = { id: 'p', nom: 'P', base: '', plan: [], seances: [{ id: 's1', nom: 'Séance 1', exercices: [ligne('a', 'developpe')] }, { id: 's2', nom: 'Séance 2', exercices: [ligne('b', 'squat')] }] }
+it('conserve une première date ponctuelle quand la séance est vidée puis complétée', () => {
+  const q = prevoir(p0, { seance: 's1' }, jour(5), false, jour(0))
+  const vide = { ...q, seances: [{ ...q.seances[0], exercices: [] }] }
+  const date = prevusJour(vide, jour(5))[0]
+  expect(date.une).toBe(true)
+  expect(prevuPret(vide, date)).toBe(false)
+  expect(journee(vide, [], jour(5)).aFaire).toEqual([])
+  expect(journee({ ...vide, seances: p0.seances }, [], jour(5)).aFaire).toEqual([date])
+  expect(prevusJour(q, jour(12))).toEqual([])
+})
+
+it('la durée commune du vélo change partout, le départ ponctuel ne touche pas au plan', () => {
+  const jours = [0, 1, 2, 3, 4, 5, 6]
+  const une = prevoir(p0, { cardio: 'velo', minutes: 20 }, jour(9), false, jour(0))
+  const q = poserCardio(une, 'velo', 25, jours, jour(0))
+  expect(q.plan.map((c) => 'cardio' in c && c.minutes)).toEqual(Array(7).fill(25))
+  expect(q.dates?.[0]).toMatchObject({ minutes: 25 })
+  expect(seanceCardio('velo', 15, cat).exercices[0].min).toBe(900)
+  expect(cardiosDe(q, jour(0))[0].minutes).toBe(25)
+})
+
 /** s1 lundi, s2 mercredi, rameur tous les jours, marche dimanche : la semaine demandée */
 const p = poserCardio(poserCardio(poserSeance(poserSeance(p0, 's1', 0, true, jour(-7)), 's2', 2, true, jour(-7)), 'rameur-duree', 20, [0, 1, 2, 3, 4, 5, 6], jour(-7)), 'tapis-marche', 30, [6], jour(-7))
 const faite = (seance: string, debut: number): SeanceFaite => ({ id: `f${debut}`, seance, nom: 'x', debut, fin: debut + 30 * 60_000, ressenti: null, exercices: [{ exercice: 'developpe', nom: 'x', unite: 'rep', series: [1, 2, 3].map((k) => ({ poids: 50, nombre: 10, le: debut + k * 9 * 60_000 })) }], prevu: { series: 3, jours: 2 } })
+
+it('une séance partielle reste cochée avec son vrai total, sans déduire une cible inconnue', () => {
+  const f = faite('s1', jour(0))
+  f.exercices[0].series.pop()
+  f.prevu = { series: 10, jours: 2 }
+  expect(etatSemaine(p, [f], jour(0)).find((x) => x.f === f)?.etat).toBe('fait')
+  expect(bilanPartiel(f)).toBe('2 séries sur 10')
+  expect(bilanPartiel({ ...f, prevu: undefined })).toBeNull()
+  expect(bilanPartiel(faite('s1', jour(0)))).toBeNull()
+})
 const cardio = (debut: number, min = 20, exercice = 'rameur-duree'): SeanceFaite => {
   const e = lancerGuide(commencer(seanceCardio(exercice, min, cat), cat, [], `c${debut}`, debut, { mode: 'guide', tempo: 3 }), debut)
   return terminer(seriefinie(e, [], finPrevue(e)!), finPrevue(e)! + 1000)!
