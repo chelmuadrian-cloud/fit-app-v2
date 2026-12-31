@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { demarrerNavigation, finirQuestions, noterNavigation, ongletProgres, ouvrirDepuis, origineSeance, provenance, visite } from './navigation'
+import { demarrerNavigation, finirQuestions, noterNavigation, ongletProgres, ouvrirDepuis, origineBilanIA, origineSeance, provenance, visite } from './navigation'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -25,6 +25,25 @@ it('ouvre Progrès sur les séances en essai et garde les fiches dans leur ongle
   expect(ongletProgres('objectif', false, true)).toBe('objectifs')
   expect(ongletProgres('objectifs', false, true)).toBe('objectifs')
   expect(ongletProgres(undefined, false, false)).toBe('objectifs')
+})
+
+it('revient au bon onglet après Bilan IA, même après avoir rechargé la page', () => {
+  const { ouvrir } = navigateur()
+  for (const onglet of ['progres', 'progres/seances', 'progres/exercices', 'progres/objectifs']) {
+    ouvrir(onglet)
+    ouvrir('progres/ia')
+    expect(origineBilanIA()).toBe(onglet)
+    demarrerNavigation()
+    expect(origineBilanIA()).toBe(onglet)
+  }
+})
+
+it('revient à Progrès pour un accès direct au bilan ou une provenance hors onglet', () => {
+  const { ouvrir } = navigateur()
+  expect(origineBilanIA()).toBe('progres')
+  ouvrir('progres/objectif/0')
+  ouvrir('progres/ia')
+  expect(origineBilanIA()).toBe('progres')
 })
 
 it('conserve les heures en premier dans Mon sport et permet de revoir les séances', () => {

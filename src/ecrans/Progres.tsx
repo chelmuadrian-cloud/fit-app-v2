@@ -101,7 +101,7 @@ export function Progres(props: Props) {
   const avecExercices = sportif && (avecSuivi ? liste.length > 0 : d.historique.some((f) => f.exercices.some((e) => e.series.length)))
   const choix = sportif ? (avecExercices ? [...VUES_SPORT, EXERCICES] : VUES_SPORT) : VUES
   const action = ESSAI
-    ? vue === 'seances' && d.profil && (!sportif || d.programme) && <a className="secondaire bilan-ia" href="#/progres/ia"><Icone n="etincelle" />Bilan IA</a>
+    ? d.profil && (!sportif || d.programme) && <a className="secondaire bilan-ia" href="#/progres/ia"><Icone n="etincelle" />Bilan IA</a>
     : vue === 'objectifs' && d.profil && !plein && <Rond n="plus" nom="Nouvel objectif" vers="progres/objectif" ton="fort" />
   return (
     <>

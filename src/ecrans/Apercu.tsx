@@ -23,7 +23,7 @@ export function VoirDessin({ e, vers }: { e: Exercice; vers: string }) {
 
 type ChoixProps = { e: Exercice; d: Donnees; changerPerso: (liste: Perso[]) => Promise<void>; exclusion?: (ecarte: boolean) => void }
 
-/** Même choix dans la fiche du catalogue et dans les actions d'un exercice programmé. */
+/** Même choix dans le catalogue et sur la fiche d'un exercice programmé. */
 export function ChoixExercice({ e, d, changerPerso, exclusion }: ChoixProps) {
   const favori = e.preference === 'favori', ecarte = e.preference === 'ecarte'
   const choisir = (choix: PreferenceExercice) => {
@@ -34,7 +34,7 @@ export function ChoixExercice({ e, d, changerPerso, exclusion }: ChoixProps) {
   return (
     <div className="choix-exo" role="group" aria-label="Mes préférences">
       <button type="button" aria-pressed={favori} disabled={ecarte} onClick={() => choisir('favori')}><Icone n="merci" />Favori</button>
-      <button type="button" onClick={() => choisir('ecarte')}><Icone n={ecarte ? 'retour' : 'moins'} />{ecarte ? 'Réintégrer' : 'Écarter'}</button>
+      <button type="button" onClick={() => choisir('ecarte')}><Icone n={ecarte ? 'retour' : 'moins'} /><span>{ecarte ? 'Réintégrer' : 'Écarter des suggestions'}</span></button>
       {ecarte && <p role="status">Écarté des suggestions. Tes séances restent inchangées.</p>}
     </div>
   )

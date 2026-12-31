@@ -66,7 +66,7 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
   const parts = PARTS_CHAUFFE.slice(0, n).map((x) => `${x.part * 100}\u00a0%`).join(', ')
   const texteChauffe = !n ? 'Aucun' : kg === null ? `${parts} du poids` : chauffes(n, kg, e).map((c, i) => `${texteNombre(c.poids!)}${i ? '' : '\u00a0kg'}\u00a0×\u00a0${c.nombre}`).join(', ')
   const texteDrop = !b ? 'Aucun' : depart ? `${poidsDesBaisses(depart, b).map(texteNombre).join(', puis ')}\u00a0kg` : 'Plus léger'
-  // La fiche garde une seule indication. Les explications détaillées restent dans Options.
+  // La fiche garde une seule indication. Les explications détaillées restent dans les réglages.
   const aide = [
     conseil ? conseil.texte : gene ? `${gene.zones}\u00a0: ${gene.evite ? 'à éviter' : 'vas-y doucement'}.` : '',
     l.kg ? `Charge officielle\u00a0: ${texteKg(e.id, l.kg)}.` : '',
@@ -95,6 +95,7 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
   const ici = `${racine}/ligne/${s.id}/${l.id}`, volet = page[4]
   const parMain = e.charge && unOuDeux(e) && !l.kg
   const options = !!(r || parMain || lies || (e.perso && precisionsDe(e.muscles[0]).length))
+  const titreOptions = options ? 'Réglages avancés' : 'Conseils'
   const resume = [
     n && `${n} échauff.`, b && `${b} baisse${b > 1 ? 's' : ''}`, l.cote && texteCote(l.cote),
     l.deux && '2 poids', l.saut && `+${texteNombre(l.saut)} kg`,
@@ -135,7 +136,7 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
     </div>
     <p className="precision-exo">Choisis la même valeur pour le minimum et le maximum si tu veux un nombre fixe.</p>
   </>)
-  if (volet === 'options' && (options || aide.length)) return sousPage('Options', <div className="options-exo defile">
+  if (volet === 'options' && (options || aide.length)) return sousPage(titreOptions, <div className="options-exo defile">
     {r && l.series > 1 && <ul className="liste"><Lien nom={parSerie} vers={`${ici}/quantite`} valeur={l.repetitions ? 'Variables' : 'Identiques'} /></ul>}
     {r?.charge && <>
       <div className="groupe">
@@ -165,11 +166,9 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
     {lies && <button type="button" className="secondaire danger" onClick={() => { changer(enchainer(prog, s.id, l.id, []), 'Exercices séparés.'); retour(base) }}>Séparer</button>}
   </div>)
 
-  const apercu = aUnApercu(e.id)
   return (
     <>
-      <Ecran key="fiche" fixe classe="un-exercice fiche-exercice" titre={lies ? 'Superset' : 'Mon exercice'} retour={base}
-        action={<Rond n="points" nom="Actions de l’exercice" vers={`${ici}/actions`} />}
+      <Ecran key="fiche" classe="un-exercice fiche-exercice" titre={lies ? 'Superset' : 'Mon exercice'} retour={base}
         pied={<button className="principal" onClick={valider}><Icone n="fait" />Terminé</button>}>
         {lies && (
           <div className="onglets" role="group" aria-label="Exercices du superset">
@@ -178,12 +177,13 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
           </div>
         )}
         <div className="identite-exo">
-          <a className="fiche-mouvement" href={`#/${ici}/${apercu ? 'apercu' : 'actions'}`} aria-label={`${apercu ? 'Voir le mouvement' : 'Modifier'} : ${e.nom}`}>
+          <a className="fiche-mouvement" href={`#/${ici}/apercu`} aria-label={`${aUnApercu(e.id) ? 'Voir le mouvement' : 'Voir la fiche'} : ${e.nom}`}>
             <Dessin id={e.id} /><span><b>{e.nom}</b><small>{detail}</small></span>
-            {apercu && <Icone n="info" />}
+            <Icone n="info" />
           </a>
           <Rond n="crayon" nom="Modifier le nom de l’exercice" vers={`${ici}/nom`} />
         </div>
+        <ChoixExercice e={e} d={d} changerPerso={changerPerso} />
         <div className="groupe essentiels">
           <Compteur nom={lies ? 'Tours' : 'Séries'} texte={String(l.series)} valeur={l.series} min={1} max={LIMITES.series} pas={1} changer={(series) => poser({ series })} />
           {u === 'rep' && !l.repetitions
@@ -195,19 +195,15 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
         {suggestion ?? <h2>Personnaliser</h2>}
         <ul className="liste perso-exo">
           {r?.charge && <Lien nom={poids} vers={`${ici}/poids`} tete={<Icone n="haltere" />} valeur={variable ? <strong>Variables</strong> : 'Identiques'} />}
-          {(options || aide.length > 0) && <Lien nom="Options" vers={`${ici}/options`} tete={<Icone n="reglage" />} valeur={resume.length ? <strong>{resume.join(' · ')}</strong> : options ? 'Réglages' : 'Conseils'} />}
+          {(options || aide.length > 0) && <Lien nom={titreOptions} vers={`${ici}/options`} tete={<Icone n="reglage" />} valeur={resume.length ? <strong>{resume.join(' · ')}</strong> : undefined} />}
           <Lien nom="Superset" vers={`${ici}/superset`} tete={<Icone n="lien" />} valeur={lies ? `${groupe.length} exercices` : 'Associer'} />
         </ul>
-        {indication && (!suggestion || indication !== conseil?.texte) && <div className="conseil-exo defile">{indication}</div>}
+        <div className="choix-exo" role="group" aria-label="Dans cette séance">
+          <a href={`#/${racine}/remplacer/${s.id}/${l.id}`}><Icone n="echange" />Remplacer</a>
+          <button type="button" className="danger" onClick={() => { changer(enleverLigne(prog, s.id, l.id), `${e.nom} enlevé.`); retour(base) }}><Icone n="poubelle" /><span>Enlever de la séance</span></button>
+        </div>
+        {indication && (!suggestion || indication !== conseil?.texte) && <p className="conseil-exo">{indication}</p>}
       </Ecran>
-      {volet === 'actions' && <Feuille titre={e.nom} fermer={ici} bouton="Fermer">
-        <ChoixExercice e={e} d={d} changerPerso={changerPerso} />
-        <ul className="liste">
-          <Lien nom="Renommer" tete={<span className="rond"><Icone n="crayon" /></span>} onClick={() => remplacerPar(`${ici}/nom`)} />
-          <Lien nom="Remplacer" tete={<Icone n="echange" />} onClick={() => remplacerPar(`${racine}/remplacer/${s.id}/${l.id}`)} />
-          <Lien nom="Enlever" tete={<Icone n="poubelle" />} ton="danger" onClick={() => { changer(enleverLigne(prog, s.id, l.id), `${e.nom} enlevé.`); retour(base) }} />
-        </ul>
-      </Feuille>}
       {volet === 'nom' && <Renommer e={e} ici={ici} renommer={renommer} />}
     </>
   )

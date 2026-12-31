@@ -235,15 +235,22 @@ input::placeholder { color: var(--doux); font-weight: 400; }
 .voir .i-jouer { width: 11px; height: 11px; margin-left: 1px; }
 .voir + .ligne { padding-left: 6px; }
 .voir .i-info { width: 17px; height: 17px; }
-.choix-exo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.choix-exo button, .puces .filtre-favoris { display: flex; align-items: center; justify-content: center; gap: 7px; }
-.choix-exo button { min-height: 44px; border: 1px solid var(--trait); border-radius: 13px; background: var(--carte); font-size: 15px; font-weight: 600; }
+.choix-exo { display: grid; grid-template-columns: 2fr 3fr; gap: 8px; }
+.choix-exo :is(button, a), .puces .filtre-favoris { display: flex; align-items: center; justify-content: center; gap: 7px; }
+.choix-exo :is(button, a) { min-height: 44px; padding: 3px 5px; border: 1px solid var(--trait); border-radius: 13px; background: var(--carte); font-size: 15px; font-weight: 600; line-height: 1.2; text-wrap: balance; }
+.choix-exo :is(button, a):active { filter: brightness(1.2); }
 .choix-exo button:disabled { opacity: 0.45; }
 .choix-exercices .vide { padding-block: 24px; }
 .choix-exo .icone, .filtre-favoris .icone { width: 18px; height: 18px; }
 .choix-exo [aria-pressed=true] { color: var(--jaune); border-color: var(--jaune); }
 .choix-exo [aria-pressed=true] .icone, .filtre-favoris[aria-pressed=true] .icone { fill: currentColor; }
 .choix-exo p { grid-column: 1 / -1; font-size: 14px; color: var(--doux); }
+@media (max-width: 420px) {
+  .choix-exo :is(button, a) { font-size: 14px; gap: 4px; }
+}
+@media (max-width: 374px) {
+  .choix-exo button:not(.danger) span { max-width: 13ch; }
+}
 .repere-favori .icone { width: 15px; height: 15px; margin-right: 5px; color: var(--jaune); fill: currentColor; vertical-align: -1px; }
 .choix-exercices .puces[aria-label="Filtrer"] > * { min-height: 44px; padding-inline: 12px; font-size: 14px; }
 .feuille-corps:has(.apercu) { gap: 10px; }
@@ -873,7 +880,7 @@ section { display: grid; gap: 10px; }
 }
 @media (max-height: 610px) {
   .fiche-exercice:has(.onglets) .corps { gap: 4px; }
-  .fiche-exercice:has(.onglets) .identite-exo small, .fiche-exercice:has(.onglets) .corps > .conseil-exo { display: none; }
+  .fiche-exercice:has(.onglets) .identite-exo small { display: none; }
   .creation-exo .ligne-choix { min-height: 46px; }
 }
 .un-exercice .corps { gap: 10px; padding: 12px 16px; }
@@ -898,12 +905,10 @@ section { display: grid; gap: 10px; }
 .perso-exo .ligne > .icone:first-child { width: 19px; height: 19px; }
 .perso-exo .ligne .nom-ligne { flex: 1 0 auto; }
 .perso-exo .ligne em { text-align: right; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.un-exercice .corps > .conseil-exo.defile { flex: 1; min-height: 0; padding-inline: 4px; color: var(--doux); font-size: 14px; }
+.conseil-exo { padding-inline: 4px; color: var(--doux); font-size: 14px; }
 .suggestion-exo { display: flex; flex: none; gap: 8px; align-items: center; justify-content: space-between; padding: 4px 4px 4px 10px; border-radius: 12px; background: var(--carte); font-size: 13px; color: var(--doux); }
 .suggestion-exo button { flex: none; min-height: 44px; max-width: 46%; padding: 4px 8px; border: 1px solid var(--turquoise); border-radius: 10px; background: var(--touche); color: var(--turquoise); font-weight: 700; }
 .suggestion-exo button:active { filter: brightness(1.2); }
-.fiche-exercice .corps:has(.suggestion-exo) > .perso-exo { flex: 0 1 auto; overflow-y: auto; min-height: 46px; }
-.conseil-exo p + p { margin-top: 6px; }
 .precision-exo { padding: 5px 10px; border-left: 3px solid var(--turquoise); color: var(--doux); font-size: 14px; }
 .detail-exercice .corps > .poids-series, .detail-exercice .corps > .options-exo { min-height: 60px; }
 .poids-series .compteur { scroll-snap-align: start; }
@@ -912,6 +917,13 @@ section { display: grid; gap: 10px; }
 .options-exo .precision-exo { margin: 0 12px 8px; }
 .options-exo .ligne[aria-pressed] { width: 100%; }
 .options-exo .ligne[aria-pressed=true] .icone { color: var(--turquoise); }
+@media (min-height: 681px) and (max-height: 850px) {
+  .fiche-exercice .corps { gap: 8px; padding-block: 8px; }
+  .identite-exo { min-height: 56px; }
+  .identite-exo .dessin { width: 54px; height: 54px; }
+  .fiche-exercice .compteur, .quantite-exo { min-height: 50px; padding-block: 2px; }
+  .perso-exo .ligne { min-height: 47px; }
+}
 @media (max-height: 680px) {
   .un-exercice .corps { padding-block: 6px; gap: 6px; }
   .un-exercice .pied { padding-block: 6px calc(6px + var(--bas)); }
@@ -926,7 +938,6 @@ section { display: grid; gap: 10px; }
 }
 @media (max-height: 600px) {
   .fiche-exercice .corps { padding-block: 4px; gap: 4px; }
-  .fiche-exercice .corps:has(.suggestion-exo) > .conseil-exo { display: none; }
   .suggestion-exo { line-height: 1.2; }
 }
 @media (max-width: 370px) {
@@ -939,8 +950,7 @@ section { display: grid; gap: 10px; }
   .onglets .dessin { display: none; }
 }
 @media (max-height: 525px) {
-  .fiche-exercice .corps > .perso-exo.liste { flex: 0 1 auto; overflow-y: auto; min-height: 46px; }
-  .fiche-exercice .corps:has(input:focus) > :is(h2, .onglets, .identite-exo, .perso-exo, .suggestion-exo, .conseil-exo) { display: none; }
+  .fiche-exercice .corps:has(input:focus) > :is(h2, .onglets, .identite-exo, .choix-exo, .perso-exo, .suggestion-exo, .conseil-exo) { display: none; }
 }
 
 .pied-choix { display: grid; gap: 10px; }

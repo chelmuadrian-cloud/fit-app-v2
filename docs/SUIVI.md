@@ -2,6 +2,11 @@
 
 ## Où on en est
 
+**2.69.0 sur `essai` uniquement** — « Bilan IA » reste en haut de Séances, Exercices et Objectifs. Le retour retrouve l’onglet de départ. Dans « Mon sport », le bilan reste lié à la présence d’un programme.
+
+- « Mon exercice » regroupe les actions sur la fiche. Le crayon renomme, le bouton d’information montre le mouvement ou la fiche d’un exercice personnel. « Favori » et « Écarter des suggestions » concernent les préférences. « Remplacer » et « Enlever de la séance » concernent la séance et restent annulables. Les réglages avancés gardent leur écran.
+- Vérifier le retour du bilan avec et sans historique, la réintégration d’un exercice écarté, le retour du sélecteur de remplacement et l’annulation d’un retrait. Sur petit écran, seule la fiche défile et « Terminé » reste accessible. Aucune migration ni modification automatique des programmes.
+
 **2.68.1 sur `essai` uniquement** — Un crayon rond permet de sélectionner le nom du programme ou de la séance à la création et dans les options. Le même bouton apparaît dans l’aperçu IA, à la création d’un exercice et pour un sport personnalisé. Dans « Mon exercice », le crayon ouvre directement « Renommer ». Le bouton d’information reste disponible pour voir le mouvement.
 
 - Vérifier sur petit écran le crayon, la saisie directe et les noms longs. Ouvrir puis quitter sans modification doit conserver les données. L’enregistrement d’un nouveau nom d’exercice conserve sa portée habituelle dans le catalogue et l’historique.

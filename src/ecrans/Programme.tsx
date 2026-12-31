@@ -13,7 +13,7 @@ import { remplacerPar, retour } from '../navigation'
 import { ESSAI } from '../identite'
 import { CreationIA } from './CreationIA'
 import { Nom, defile, Compteur, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
-import { Apercu, aUnApercu } from './Apercu'
+import { Apercu } from './Apercu'
 import { LancerCourse } from './CourseHyrox'
 import { Dessin } from './Dessin'
 import { Enlever, LigneEnlevable, lireEnlever, type AEnlever } from './Enlever'
@@ -78,7 +78,7 @@ export function Programme(props: Props) {
     return (
       <>
         <UnExercice key={ligne.groupe ?? ligne.id} {...c} seance={seance} ligne={ligne} />
-        {props.page[4] === 'apercu' && aUnApercu(ligne.exercice) && <Apercu e={cat.get(ligne.exercice)!} d={d} fermer={`${c.racine}/ligne/${seance.id}/${ligne.id}`} changerPreferences={props.changerPreferences} changerPerso={props.changerPerso} renommer={props.renommer} />}
+        {props.page[4] === 'apercu' && <Apercu e={cat.get(ligne.exercice)!} d={d} fermer={`${c.racine}/ligne/${seance.id}/${ligne.id}`} changerPreferences={props.changerPreferences} changerPerso={props.changerPerso} renommer={props.renommer} />}
       </>
     )
   }

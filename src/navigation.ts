@@ -88,6 +88,12 @@ export function finirQuestions() {
   history.go(debut - place)
 }
 
+/** Revenir à l'onglet exact, y compris après un rechargement du bilan. */
+export function origineBilanIA() {
+  const avant = provenance()
+  return avant === 'progres/exercices' || avant === 'progres/objectifs' || avant === 'progres/seances' ? avant : 'progres'
+}
+
 /** Accès directs et liens extérieurs ont un repli. Une suppression ne doit pas rouvrir un exercice devenu vide. */
 export function origineSeance(sinon: string, suppression = false) {
   const avant = provenance() ?? ''

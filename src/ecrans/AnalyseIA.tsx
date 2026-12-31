@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { analyseIA, MAX_SEANCES_IA, REPERE_IA } from '../donnees/analyse-ia'
 import type { Donnees } from '../donnees/base'
-import { provenance } from '../navigation'
+import { origineBilanIA } from '../navigation'
 import { Ecran, Icone } from './Cadre'
 import { CopierIA } from './CopierIA'
 
 export function AnalyseIA({ d }: { d: Donnees }) {
   const [info, montrer] = useState(false)
   const { texte, nombre, revus, exercices } = analyseIA(d, Date.now())
-  return <Ecran fixe titre="Bilan IA" retour={provenance() === 'progres' ? 'progres' : 'progres/seances'} classe="outil-ia"
+  return <Ecran fixe titre="Bilan IA" retour={origineBilanIA()} classe="outil-ia"
     action={<button className="ia-info" aria-label="À propos de la bêta" aria-expanded={info} onClick={() => montrer(!info)}><span className="ia-beta">Bêta</span><Icone n="info" /></button>}>
     <div className="ia-flux defile">
       {info && <p className="precision-exo">Seules les {MAX_SEANCES_IA} dernières séances avec des exercices comparables du programme actif sont retenues. Les noms personnalisés, les notes, tes mesures et tes gênes restent dans l’app. Rien n’est envoyé automatiquement.</p>}
