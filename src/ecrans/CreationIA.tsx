@@ -6,6 +6,7 @@ import { NIVEAUX, OBJECTIFS, type Profil } from '../donnees/profil'
 import { changerLigne, LIMITES, minutes, texteLigne, texteRepos, type Programme } from '../donnees/programme'
 import { aller } from '../navigation'
 import { Compteur, Ecran, Icone, Nom } from './Cadre'
+import { CopierIA } from './CopierIA'
 import { Dessin } from './Dessin'
 import { Nombre } from './Nombre'
 
@@ -17,38 +18,6 @@ type Props = {
   nomVoulu: string
   apercu: boolean
   importer: (p: Programme) => Promise<void>
-}
-
-/** Le presse-papiers n'est jamais lu. Si le navigateur refuse la copie, le texte reste sélectionnable. */
-function Copier({ texte, correction = false }: { texte: string; correction?: boolean }) {
-  const [visible, montrer] = useState(false)
-  const [etat, afficher] = useState<'pret' | 'copie' | 'manuel'>('pret')
-  const champ = useRef<HTMLTextAreaElement>(null)
-  const copier = async () => {
-    try {
-      await navigator.clipboard.writeText(texte)
-      afficher('copie')
-    } catch {
-      montrer(true)
-      afficher('manuel')
-      requestAnimationFrame(() => {
-        champ.current?.focus()
-        champ.current?.select()
-      })
-    }
-  }
-  const nom = correction ? 'la demande de correction' : 'le prompt'
-  return <>
-    <div className="ia-copie">
-      <button type="button" className="secondaire" aria-live="polite" onClick={copier}>
-        {etat === 'copie' ? <><Icone n="fait" />{correction ? 'Demande copiée' : 'Prompt copié'}</> : `Copier ${nom}`}
-      </button>
-      <button type="button" className="texte-lien" aria-label={`${visible ? 'Masquer' : 'Voir'} ${nom}`} aria-expanded={visible}
-        onClick={() => montrer(!visible)}>{visible ? 'Masquer' : 'Voir'}</button>
-    </div>
-    {visible && <textarea ref={champ} aria-label={correction ? 'Demande de correction' : 'Prompt à copier'} readOnly value={texte} rows={6} />}
-    {etat === 'manuel' && visible && <p role="status">Utilise la commande « Copier » de ton appareil sur le texte sélectionné.</p>}
-  </>
 }
 
 export function CreationIA({ d, profil, cat, nomVoulu, apercu, importer }: Props) {
@@ -94,7 +63,7 @@ export function CreationIA({ d, profil, cat, nomVoulu, apercu, importer }: Props
       try { await importer({ ...projet, nom }) }
       catch { attendre(false); afficherEchec(true) }
     }
-    return <Ecran key="apercu" fixe titre="Aperçu" retour={RACINE} classe="creation-ia" action={<small className="ia-beta">Bêta</small>}
+    return <Ecran key="apercu" fixe titre="Aperçu" retour={RACINE} classe="outil-ia" action={<small className="ia-beta">Bêta</small>}
       pied={<>
         {!enregistrement && (souci || echec) && <p className="erreur" role="alert">{souci || 'Création impossible. Réessaie.'}</p>}
         <button className="principal" disabled={enregistrement || !!souci} onClick={creer}>{enregistrement ? 'Création…' : 'Créer ce programme'}</button>
@@ -137,7 +106,7 @@ export function CreationIA({ d, profil, cat, nomVoulu, apercu, importer }: Props
     modifier(null)
     afficherEchec(false)
   }
-  return <Ecran key="preparer" fixe titre="Créer avec une IA" retour="programme" classe="creation-ia"
+  return <Ecran key="preparer" fixe titre="Créer avec une IA" retour="programme" classe="outil-ia"
     action={<button className="ia-info" aria-label="À propos de la bêta" aria-expanded={info} onClick={() => montrerInfo(!info)}><span className="ia-beta">Bêta</span><Icone n="info" /></button>}
     pied={choix.size > 0 && <button className="principal" disabled={!texte.trim() || !!erreur} onClick={verifier}>Voir le programme<Icone n="droite" /></button>}>
     <div className="ia-flux defile">
@@ -150,7 +119,7 @@ export function CreationIA({ d, profil, cat, nomVoulu, apercu, importer }: Props
             <small>{NIVEAUX[profil.niveau].nom} · {lieuIA(profil)}</small>
           </div>
           <p>Colle le prompt dans l’IA de ton choix. Il contient ces réglages et {choix.size === 1 ? 'un exercice compatible' : `${choix.size} exercices compatibles`}{[...choix.values()].some((e) => e.preference === 'favori') && ', avec tes favoris indiqués'}.</p>
-          <Copier texte={promptIA(profil, choix, d.preferences)} />
+          <CopierIA texte={promptIA(profil, choix, d.preferences)} />
         </section>
         <section className="carte">
           <div className="ia-etape">
@@ -162,7 +131,7 @@ export function CreationIA({ d, profil, cat, nomVoulu, apercu, importer }: Props
           {erreur && <div className="ia-erreur" ref={probleme}>
             <p role="alert" className="erreur">{erreur}</p>
             <p>Envoie cette demande à la même IA, puis remplace la réponse ci-dessus.</p>
-            <Copier correction texte={correctionIA(erreur)} />
+            <CopierIA correction texte={correctionIA(erreur)} />
           </div>}
         </section>
         {!erreur && <p className="petit-texte">Tu pourras vérifier et ajuster les séances avant de créer un nouveau programme.</p>}

@@ -2,7 +2,13 @@
 
 ## Où on en est
 
-**2.65.0 sur `essai` uniquement** — « Programme → Créer un programme → Créer avec une IA » en bêta. L’entrée et l’adresse `#/programme/nouveau/ia` sont réservées à Fit App essai. La fonction d’analyse de la progression reste pour plus tard.
+**2.66.0 sur `essai` uniquement** — « Progrès → Analyser mes progrès » en bêta (`#/progres/ia`). Dans « Mon profil → Mon entraînement », âge, taille, poids et gênes sont directement accessibles.
+
+- Le prompt d’analyse se consulte et se copie à tout moment. Il reprend le profil sportif, les objectifs actuels et au maximum les 12 dernières séances du programme actif avec des résultats comparables. Les exercices écartés ou concernés par une gêne sont filtrés localement. Les noms personnalisés, les notes, les mesures corporelles et les dates exactes restent dans l’app.
+- Le repère de 4 séances, idéalement deux passages par exercice, aide à choisir le moment. En dessous de 4 ou sans exercice répété, le prompt demande quoi observer, sans changement chiffré. Sinon, l’IA peut conseiller de continuer, de consolider ou de proposer au plus deux ajustements. La personne choisit ensuite quoi modifier. Aucun import de réponse d’analyse ni envoi automatique.
+- Dans « Mon entraînement », « Poids » ouvre directement la saisie. « Noter » revient aux réglages avec la nouvelle valeur. « Voir mes pesées » conserve l’accès à la courbe. Depuis « Progrès », la validation revient à la courbe. Les programmes existants, le format 27 et les migrations restent inchangés.
+
+**2.65.0 sur `essai` uniquement** — « Programme → Créer un programme → Créer avec une IA » en bêta. L’entrée et l’adresse `#/programme/nouveau/ia` sont réservées à Fit App essai.
 
 - La personne copie le prompt dans l’IA de son choix. Il contient l’objectif, l’expérience, le lieu, le matériel, le nombre et la durée des séances, les indications de rythme et le catalogue compatible avec les favoris. Les gênes servent au filtrage sur le téléphone. Aucun envoi automatique, aucun nom personnalisé, aucune mesure corporelle, aucun historique.
 - La réponse `fit-programme-1` se colle dans l’app. Fit App contrôle les séances, les identifiants, les unités et les limites avant de montrer l’aperçu. En cas d’erreur, la personne peut copier une demande de correction pour la même IA. L’aperçu permet de renommer le programme et d’ajuster séries, répétitions, secondes et repos.

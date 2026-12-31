@@ -5,7 +5,7 @@ import { actuel, avisCible, noterPesee, POIDS, refusCible, suiviCible } from '..
 import { BUTS, type But, type Cible } from '../donnees/profil'
 import { exerciceDuBut } from '../donnees/progres'
 import { texteNombre } from '../donnees/seance'
-import { retour } from '../navigation'
+import { remplacerPar, retour } from '../navigation'
 import { defile, Feuille, Icone, LigneCible, Segments, Vide } from './Cadre'
 import { CompteARebours } from './Hyrox'
 import { Dessin } from './Dessin'
@@ -31,11 +31,12 @@ export function MesObjectifs({ d }: { d: Donnees }) {
   )
 }
 
-export function Peser({ d, fermer, ecrire }: { d: Donnees; fermer: string; ecrire: (x: Ecriture, a?: { texte: string; refaire?: Ecriture }) => void }) {
+export function Peser({ d, fermer, valider = fermer, courbe, ecrire }: { d: Donnees; fermer: string; valider?: string; courbe?: string; ecrire: (x: Ecriture) => void }) {
   const [kg, setKg] = useState(d.pesees.at(-1)?.kg ?? 70)
   return (
-    <Feuille titre="Mon poids" bouton="Annuler" fermer={fermer} pied={<button className="principal" onClick={() => { ecrire({ pesees: noterPesee(d.pesees, kg, Date.now()) }); retour(fermer) }}>Noter</button>}>
-      <Nombre nom="Mon poids" unite="kg" valeur={kg} pas={0.5} max={POIDS.max} changer={(n) => setKg(Math.max(POIDS.min, n ?? POIDS.min))} />
+    <Feuille titre="Mon poids" bouton="Annuler" fermer={fermer} pied={<button className="principal" onClick={() => { ecrire({ pesees: noterPesee(d.pesees, kg, Date.now()) }); retour(valider) }}>Noter</button>}>
+      <Nombre nom="Mon poids" unite="kg" valeur={kg} pas={0.5} min={POIDS.min} max={POIDS.max} changer={(n) => n !== null && setKg(n)} />
+      {courbe && d.pesees.length > 0 && <button className="texte-lien" onClick={() => remplacerPar(courbe)}>Voir mes pesées</button>}
     </Feuille>
   )
 }

@@ -19,6 +19,9 @@ export function catalogueIA(profil: Profil, cat: Catalogue, genes: Gene[]): Cata
 export const lieuIA = (p: Profil) => p.lieu === 'salle' ? LIEUX.salle.nom
   : `À la maison · ${p.materiel.map((m) => MATERIEL[m]).join(', ') || 'Sans matériel'}`
 
+export const profilIA = (p: Profil) =>
+  `Objectif « ${OBJECTIFS[p.objectif].nom} » (${OBJECTIFS[p.objectif].aide}). Expérience d’entraînement « ${NIVEAUX[p.niveau].nom} » (${NIVEAUX[p.niveau].aide}). ${lieuIA(p)}.`
+
 export function promptIA(p: Profil, choix: Catalogue, preferences: Preferences): string {
   const liste = [...choix.values()]
   if (!liste.length) return ''
@@ -30,7 +33,7 @@ export function promptIA(p: Profil, choix: Catalogue, preferences: Preferences):
   const tempo = preferences.mode === 'guide' ? preferences.tempo : 3.5
   return [
     'Crée un programme hebdomadaire simple et équilibré pour Fit App. Réponds en français.',
-    `Objectif « ${OBJECTIFS[p.objectif].nom} » (${OBJECTIFS[p.objectif].aide}). Expérience d’entraînement « ${NIVEAUX[p.niveau].nom} » (${NIVEAUX[p.niveau].aide}). ${lieuIA(p)}.`,
+    profilIA(p),
     `Crée exactement ${p.jours} séances d’environ ${p.duree} minutes chacune. Adapte le volume à mon niveau, varie les groupes musculaires et prévois la récupération. Privilégie mes favoris quand ils conviennent.`,
     `Pour la durée, compte ${ECHAUFFEMENT / 60} min au début de chaque séance, puis 2 min par exercice, ${tempo} s par répétition ou la durée des séries en secondes. Ajoute le repos entre les séries du même exercice uniquement.`,
     'Réponds uniquement avec un objet JSON valide, sans commentaire, Markdown ou champ supplémentaire. Je choisirai mes jours et mes charges dans Fit App.',

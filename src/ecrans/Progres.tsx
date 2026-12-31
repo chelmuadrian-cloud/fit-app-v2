@@ -9,7 +9,9 @@ import {
 import { resteAViser } from '../donnees/objectifs'
 import { estCardio, paliers, texteCote, texteKilos, texteNombre, texteSeries, type ExerciceFait, type SeanceFaite } from '../donnees/seance'
 import { joursPrevus } from '../donnees/semaine'
+import { ESSAI } from '../identite'
 import { origineSeance, provenance, remplacerPar, retour } from '../navigation'
+import { AnalyseIA } from './AnalyseIA'
 import { ChoixDifficulte, Etoiles, FeuilleNote } from './Avis'
 import { useChoix, defile, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
 import { Graphique } from './Graphique'
@@ -44,6 +46,7 @@ export function Progres(props: Props) {
   const avecSuivi = nom === 'exercices' || nom === 'exercice'
   const liste = useMemo(() => avecSuivi ? suivis(d.historique) : [], [avecSuivi, d.historique])
   const f = nom === 'seance' && d.historique.find((x) => x.id === a)
+  if (ESSAI && nom === 'ia' && d.profil) return <AnalyseIA d={d} />
   if (f && f.sport) return <UneSeanceDeSport key={f.id} d={d} f={f} ecrire={ecrire} />
   if (f) {
     const [i, j] = (b === 'serie' || b === 'exo' || b === 'note' ? k ?? '' : '').split('-').map(Number)
@@ -65,6 +68,9 @@ export function Progres(props: Props) {
       <Ecran key={vue} fixe titre="Progrès" retour={provenance() === 'programme' && vue === 'seances' && sportif ? 'programme' : undefined} action={vue === 'objectifs' && d.profil && !plein && !sportif ? <Rond n="plus" nom="Nouvel objectif" vers="progres/objectif" ton="fort" /> : undefined}
         entete={<Segments nom="Affichage" valeur={vue === 'objectifs' ? 'progres' : `progres/${vue}`} choix={choix} choisir={remplacerPar} />}>
         {!sportif && bilanDu(d.historique, d.bilan, Date.now()) && <a className="rappel" href="#/progres/bilan"><b>Ton bilan de deux mois</b><Icone n="droite" /></a>}
+        {ESSAI && vue === 'objectifs' && d.profil && (!sportif || d.programme) && <a className="ligne groupe acces-ia" href="#/progres/ia">
+          <span className="nom-ligne">Analyser mes progrès</span><small className="ia-beta">Bêta</small><Icone n="droite" />
+        </a>}
         {vue === 'objectifs' && (sportif ? <HeuresDeSport d={d} /> : d.profil ? <MesObjectifs d={d} /> : <Vide n="cible" action={<a className="principal" href="#/questions/1">Commencer</a>}>Crée d’abord ton profil.</Vide>)}
         {vue === 'seances' && (d.historique.length ? <Historique historique={d.historique} /> : rien)}
         {vue === 'exercices' && (!liste.length ? <Vide n="haltere" action={!sportif && <a className="secondaire" href="#/programme">Programme</a>}>Tes exercices apparaîtront ici après ta première séance en salle.</Vide> : (

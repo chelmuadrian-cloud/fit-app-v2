@@ -1,9 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { AGE, ageActuel, DUREES, JOURS, LIEUX, MACHINES, MATERIEL, NIVEAUX, OBJECTIFS, PERSONNAGES, TAILLE, type Brouillon, type Profil } from '../donnees/profil'
 import { POIDS } from '../donnees/objectifs'
-import { texteNombre } from '../donnees/seance'
 import { NOMBRE_QUESTIONS } from '../navigation'
-import { Ecran, Feuille, Icone } from './Cadre'
+import { Ecran, Feuille } from './Cadre'
 import { Nombre } from './Nombre'
 
 const cles = <T extends object>(o: T) => Object.keys(o) as (keyof T)[]
@@ -51,8 +50,8 @@ function Reponses({ n, b, choisir }: { n: number; b: Brouillon; choisir: (x: Bro
   )
 }
 
-/** L'âge, la taille et le poids : facultatifs, sous le personnage. Le poids se change dans sa propre page une fois l'app commencée. */
-function Mesures({ b, choisir, poids, genes }: { b: Brouillon; choisir: (x: Brouillon) => void; poids: ReactNode; genes?: ReactNode }) {
+/** Les mêmes réglages facultatifs au démarrage et dans Mon entraînement. */
+export function Mesures({ b, choisir, poids, genes }: { b: Brouillon; choisir: (x: Brouillon) => void; poids: ReactNode; genes?: ReactNode }) {
   return (
     <>
       <div className="groupe">
@@ -61,7 +60,7 @@ function Mesures({ b, choisir, poids, genes }: { b: Brouillon; choisir: (x: Brou
         {poids}
         {genes}
       </div>
-      <p className="petit-texte">Facultatif. Tu choisis toi-même la charge de départ de chaque exercice.</p>
+      {!genes && <p className="petit-texte">Facultatif. Tu choisis toi-même la charge de départ de chaque exercice.</p>}
     </>
   )
 }
@@ -85,13 +84,11 @@ export function Question({ n, depart, surSuite, surRetour }: { n: number; depart
 }
 
 /** Une seule réponse à changer, depuis Moi. Chaque toucher est gardé. */
-export function UneReponse({ n, profil, poids, genes, changer }: { n: number; profil: Profil; poids?: number; genes: number; changer: (p: Profil) => void }) {
+export function UneReponse({ n, profil, changer }: { n: number; profil: Profil; changer: (p: Profil) => void }) {
   const choisir = (x: Brouillon) => changer({ ...profil, ...x })
   return (
-    <Feuille titre={n === 6 ? 'Mon corps' : TITRES[n - 1]} fermer="moi/profil">
-      {n !== 6 && <Reponses n={n} b={profil} choisir={choisir} />}
-      {n === 6 && <Mesures b={profil} choisir={choisir} poids={<a className="ligne" href="#/moi/poids"><span className="nom-ligne">Poids</span><em>{poids ? `${texteNombre(poids)}\u00a0kg` : 'À noter'}</em><Icone n="droite" /></a>}
-        genes={<a className="ligne" href="#/moi/genes"><span className="nom-ligne">Gênes et douleurs</span><em>{genes ? `${genes} zone${genes > 1 ? 's' : ''}` : 'Aucune'}</em><Icone n="droite" /></a>} />}
+    <Feuille titre={TITRES[n - 1]} fermer="moi/profil">
+      <Reponses n={n} b={profil} choisir={choisir} />
     </Feuille>
   )
 }

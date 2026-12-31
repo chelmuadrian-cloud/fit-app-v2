@@ -13,8 +13,8 @@ import { Nombre } from './Nombre'
 const kilos = (n: number) => `${texteNombre(n)}\u00a0kg`
 const VUES = Object.entries(VUES_POIDS) as [VuePoids, string][]
 
-/** Le poids du corps dans le temps. Une seule page, ouverte depuis le personnage ou depuis les objectifs. */
-export function MonPoids({ d, page, racine, retour, ecrire }: { d: Donnees; page: string[]; racine: string; retour: string; ecrire: (x: Ecriture, a?: { texte: string; refaire?: Ecriture }) => void }) {
+/** La courbe est accessible depuis Mon entraînement et depuis les objectifs. */
+export function MonPoids({ d, page, racine, retour, apresPesee, ecrire }: { d: Donnees; page: string[]; racine: string; retour: string; apresPesee?: string; ecrire: (x: Ecriture, a?: { texte: string; refaire?: Ecriture }) => void }) {
   const [vue, setVue] = useState<VuePoids>('mois')
   const [recul, setRecul] = useState(0)
   const l = d.pesees, t = Date.now()
@@ -45,7 +45,7 @@ export function MonPoids({ d, page, racine, retour, ecrire }: { d: Donnees; page
         )}
       </Ecran>
       {page[0] === 'pesees' && liste.length > 0 && <Feuille titre={p.titre} fermer={racine}><ul className="liste">{liste.map((x) => <Ligne key={x.le} nom={dateCourte(x.le)} valeur={kilos(x.kg)} vers={`${racine}/jour/${x.le}`} />)}</ul></Feuille>}
-      {page[0] === 'noter' && <Peser d={d} fermer={racine} ecrire={ecrire} />}
+      {page[0] === 'noter' && <Peser d={d} fermer={racine} valider={apresPesee} ecrire={ecrire} />}
       {choisie && (
         <Feuille key={choisie.le} titre={dateCourte(choisie.le)} fermer={racine}>
           <Nombre nom="Poids" unite="kg" valeur={choisie.kg} pas={0.5} min={POIDS.min} max={POIDS.max} changer={(kg) => kg !== null && ecrire({ pesees: corrigerPesee(l, choisie.le, kg) })} />
