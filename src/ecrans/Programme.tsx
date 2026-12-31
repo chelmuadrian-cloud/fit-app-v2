@@ -179,7 +179,7 @@ function Nouveau({ d, cat, profil, ajouter, choisirNom }: Props & { cat: Catalog
   }
   return (
     <div className="pile">
-      <Nom valeur={nom} changer={setNom} />
+      <label className="nom-programme"><Nom valeur={nom} changer={setNom} /><Icone n="crayon" /></label>
       {/* qui a choisi « Hyrox » dans son profil n'a qu'une seule proposition : le vrai programme Hyrox */}
       {profil.objectif !== 'hyrox' && <button className="choix" onClick={proposer}><b>Proposé pour moi</b><span>Séances et jours prêts, à ajuster</span></button>}
       {incomplet && <p className="petit-texte" role="status">Pas assez d’exercices compatibles pour remplir chaque séance. Vérifie ton matériel et les exercices écartés, ou choisis « Vide ».</p>}

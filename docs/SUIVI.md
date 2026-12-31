@@ -2,6 +2,8 @@
 
 ## Où on en est
 
+**2.67.1 sur `essai` uniquement** — Dans « Créer un programme », un crayon à droite du nom indique que le champ est modifiable. Le toucher permet d’écrire directement dans le champ.
+
 **2.67.0 sur `essai` uniquement** — « Créer avec une IA » s’ouvre sur les réglages préremplis du profil. « Valider et voir le prompt » enregistre les changements de but, niveau, lieu, matériel, fréquence et durée dans le profil. Quitter cet écran avant validation conserve les valeurs précédentes. Le crayon permet de revoir les réglages depuis le prompt.
 
 - Le prompt regroupe les identifiants par unité. L’IA renvoie un bloc de texte avec une ligne `PROGRAMME nom`, puis une ligne `SEANCE nom` par séance et une ligne `identifiant séries quantité repos` par exercice. La quantité suit l’unité du catalogue et le repos est en secondes. Les anciennes réponses JSON `fit-programme-1` restent acceptées, avec les mêmes contrôles.

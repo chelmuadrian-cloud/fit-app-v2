@@ -534,6 +534,9 @@ i.prevu { border-color: var(--jaune) !important; }
 .puces-jours i { padding: 3px 8px; border: 1px solid #4d7b98; border-radius: 9px; background: var(--profond); font-size: 13px; line-height: 1.3; font-weight: 650; font-style: normal; }
 .milieu-page { align-self: center; }
 .pile { display: grid; gap: 12px; }
+.nom-programme { display: grid; align-items: center; min-width: 0; }
+.nom-programme .nom { grid-area: 1 / 1; min-width: 0; padding-right: 46px; }
+.nom-programme .icone { grid-area: 1 / 1; justify-self: end; margin-right: 14px; width: 18px; height: 18px; color: var(--turquoise); pointer-events: none; }
 .choix { display: grid; align-content: center; gap: 2px; min-height: 68px; padding: 10px 16px; border: 1px solid var(--trait); border-radius: 16px; background: var(--carte); text-align: left; }
 .choix b { font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
 .choix span { font-size: 15px; color: var(--doux); }
