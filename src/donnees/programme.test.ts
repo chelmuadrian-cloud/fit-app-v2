@@ -46,9 +46,9 @@ describe('programme proposé', () => {
 
   it('applique séries, répétitions et repos de l’objectif', () => {
     const dev = cat.get('developpe')!, curl = cat.get('curl')!
-    expect(nouvelleLigne(dev, { objectif: 'force', niveau: 'avance' })).toMatchObject({ series: 4, min: 4, max: 6, repos: 180 })
-    expect(nouvelleLigne(curl, { objectif: 'muscle', niveau: 'debutant' })).toMatchObject({ series: 2, min: 10, max: 15, repos: 75 })
-    expect(nouvelleLigne(cat.get('pompes')!, { objectif: 'force', niveau: 'moyen' })).toMatchObject({ min: 8, max: 15 })
+    expect(nouvelleLigne(dev, { objectif: 'force', niveau: 'avance' })).toMatchObject({ series: 4, min: 6, max: 6, repos: 180 })
+    expect(nouvelleLigne(curl, { objectif: 'muscle', niveau: 'debutant' })).toMatchObject({ series: 2, min: 15, max: 15, repos: 75 })
+    expect(nouvelleLigne(cat.get('pompes')!, { objectif: 'force', niveau: 'moyen' })).toMatchObject({ min: 15, max: 15 })
     expect(nouvelleLigne(cat.get('gainage')!, base)).toMatchObject({ min: 30, max: 45 })
   })
 })
@@ -69,11 +69,11 @@ describe('modifications', () => {
     expect(deplacer(['a', 'b'], 0, -1)).toEqual(['a', 'b'])
   })
   it('règle tout le programme sans toucher aux durées', () => {
-    const r = { series: 5, min: 6, max: 8, repos: 100 }
+    const r = { series: 5, reps: 8, repos: 100 }
     const q = toutRegler(p, cat, { gros: r, petit: r })
     for (const x of q.seances.flatMap((y) => y.exercices)) {
       expect(x.series).toBe(5)
-      expect([x.min, x.max]).toEqual(x.exercice === 'gainage' ? [30, 45] : [6, 8])
+      expect([x.min, x.max]).toEqual(x.exercice === 'gainage' ? [30, 45] : [8, 8])
     }
   })
   it('signale les muscles oubliés, seulement s’ils sont possibles', () => {

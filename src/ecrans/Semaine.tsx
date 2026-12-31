@@ -140,7 +140,7 @@ export function UnJour({ base, ici, date, suite, ...c }: Contexte & { base: stri
           <ul className="liste">
             {reste.map((y) => {
               const s = 'seance' in y && prog.seances.find((z) => z.id === y.seance), nom = nomCase(y, prog, cat)
-              return <li key={s ? s.id : nom}><button className="ligne" aria-label={`Prévoir ${nom}`} onClick={() => changer(prevoir(prog, y, jour, souvent, Date.now()))}>{tete(y)}<span className="deux-lignes"><b>{nom}</b>{s && <small>{s.exercices.length ? `${minutes(s, cat, d.preferences.mode)}\u00a0min` : 'Vide'}</small>}</span><Icone n="plus" /></button></li>
+              return <li key={s ? s.id : nom}><button className="ligne" aria-label={`Prévoir ${nom}`} onClick={() => changer(prevoir(prog, y, jour, souvent, Date.now()))}>{tete(y)}<span className="deux-lignes"><b>{nom}</b>{s && <small>{s.exercices.length ? `${minutes(s, cat, d.preferences.mode, d.preferences.tempo)}\u00a0min` : 'Vide'}</small>}</span><Icone n="plus" /></button></li>
             })}
             <Ligne nom={cardiosDe(prog, t).length ? 'Autre cardio' : 'Cardio'} vers={`${ici}/cardio${souvent ? '/semaine' : ''}`} />
           </ul>

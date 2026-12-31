@@ -19,16 +19,19 @@ const c = (id: string, ...h: SeanceFaite[]) => conseiller(l, cat.get(id)!, h, T,
 describe('avec du poids', () => {
   it('ne propose rien sans passé', () => expect(c('squat')).toBeNull())
   it('monte quand le haut est atteint partout, selon le matériel', () => {
-    expect(c('squat', f(3, 'squat', 60, [12, 12, 12]))).toMatchObject({ poids: 62.5, nombres: [8, 8, 8] })
+    expect(c('squat', f(3, 'squat', 60, [12, 12, 12]))).toMatchObject({ poids: 62.5, nombres: [12, 12, 12] })
     expect(c('curl', f(3, 'curl', 10, [12, 12, 13]))?.poids).toBe(11)
     expect(normal(c('squat', f(3, 'squat', 60, [12, 12, 12]))?.texte)).toBe('12 répétitions réussies partout : passe de 60 kg à 62,5 kg.')
   })
   it('garde si une série manque, n’est pas au bout, ou si c’était dur', () => {
     expect(c('squat', f(3, 'squat', 60, [12, 12]))?.poids).toBe(60)
-    expect(c('squat', f(3, 'squat', 60, [12, 11, 10]))).toMatchObject({ poids: 60, nombres: [12, 11, 10] })
+    expect(c('squat', f(3, 'squat', 60, [12, 11, 10]))).toMatchObject({ poids: 60, nombres: [12, 12, 12] })
     expect(c('squat', f(3, 'squat', 60, [12, 12, 12], 'dur'))?.poids).toBe(60)
   })
-  it('allège après deux séances sous le minimum, pas après une', () => {
+  it('ne monte jamais une petite charge pour alléger après deux séances sous la cible', () => {
+    expect(c('squat', f(3, 'squat', 1, [10, 10, 10]), f(7, 'squat', 1, [9, 9, 9]))?.poids).toBe(1)
+  })
+  it('allège après deux séances sous l’objectif, pas après une', () => {
     expect(c('squat', f(3, 'squat', 60, [7, 6, 6]))?.poids).toBe(60)
     expect(c('squat', f(3, 'squat', 60, [7, 6, 6]), f(6, 'squat', 60, [7, 7, 8]))?.poids).toBe(55)
     // déjà allégé la dernière fois : on ne baisse pas encore
@@ -46,8 +49,8 @@ describe('avec du poids', () => {
 })
 
 describe('sans poids', () => {
-  it('ajoute une répétition, ou 5 secondes, sans dépasser le maximum', () => {
-    expect(c('pompes', f(3, 'pompes', null, [10, 9, 12]))?.nombres).toEqual([11, 10, 12])
+  it('respecte les répétitions choisies et progresse encore de 5 secondes en durée', () => {
+    expect(c('pompes', f(3, 'pompes', null, [10, 9, 12]))).toBeNull()
     expect(conseiller({ series: 2, min: 30, max: 45 }, cat.get('gainage')!, [f(3, 'gainage', null, [35, 43])], T)?.nombres).toEqual([40, 45])
   })
   it('propose une variante possible au maximum', () => {

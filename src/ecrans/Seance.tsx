@@ -10,7 +10,7 @@ import { proposer } from '../donnees/coach'
 import { geneDe, menager } from '../donnees/genes'
 import { equivalents, nouvelleLigne, texteQuantite } from '../donnees/programme'
 import {
-  aFaireIci, ajouterSerie, annoter, apresSerie, automatique, changerRepos, chargeARevoir, corriger, derniereFaite, derniereFois, derniereNotee, dureeSeance, estCardio, faireQuandMeme, faitesEnCours, finPrevue, horloge, interrompre, justeAvant, laisserLeTemps, lancerChrono, lancerGuide, mettreEnPause, nombreSeries,
+  aFaire, aFaireIci, ajouterSerie, annoter, apresSerie, automatique, changerRepos, chargeARevoir, corriger, derniereFaite, derniereFois, derniereNotee, dureeSeance, estCardio, faireQuandMeme, faitesEnCours, finPrevue, horloge, interrompre, justeAvant, laisserLeTemps, lancerChrono, lancerGuide, mettreEnPause, nombreSeries,
   paliers, pasFinie, passerBaisse, passerExercice, passerRepos, poidsSuivant, PREFERENCES, PREPARATION, preparation, remplacer, repetitions, reposFini, reprendre, sauterEchauffement, seriefinie, seriesDuTour, terminer, texteCote, texteDuree, texteKilos, texteNombre, texteSeries, totalRepetitions, volume,
   type Correction, type EnCours, type Ressenti, type SeanceFaite,
 } from '../donnees/seance'
@@ -222,7 +222,8 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
   // sans repos après, on annonce la suite : il n'y aura pas d'autre écran pour la lire
   const suite = e.phase === 'serie' ? apresSerie(e) : null
   const ensuite = !a.chauffe && suite && suite.repos === 0 && suite.i !== e.i ? e.lignes[suite.i] : undefined
-  const texteEnsuite = ensuite && <p className="avant">Ensuite : <b>{ensuite.nom}, {texteQuantite(ensuite.min, ensuite.max, ensuite.unite)}{ensuite.unite === 'rep' ? ' fois' : ''}</b></p>
+  const suivant = ensuite && aFaire(ensuite)
+  const texteEnsuite = ensuite && suivant && <p className="avant">Ensuite : <b>{ensuite.nom}, {texteQuantite(suivant.min, suivant.max, ensuite.unite)}{ensuite.unite === 'rep' ? ' fois' : ''}</b></p>
   const cote = l.cote ? ` ${texteCote(l.cote)}` : ''
   const conseil = chargeARevoir(e) ? 'Poids calculé hors limite. Indique la charge réelle.' : a.chauffe ? `${PART[a.k]}. Ne compte pas.` : l.faites.length === 0 ? l.conseil?.texte : undefined
   // drop set : le nouveau poids tout de suite, et de quoi s'en passer
@@ -435,7 +436,7 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
         {baisse && e.poids !== null ? <p className="geant kilos">{l.deux ? '2\u00a0×\u00a0' : ''}{texteNombre(e.poids)}<small>{'\u00a0'}kg</small></p> : chrono !== null
           ? <p className="geant" role="timer">{chrono < 0 ? -chrono : horloge(chrono)}</p>
           : <p className="geant">{a.min === a.max ? a.min : `${a.min} à ${a.max}`}</p>}
-        <p className="serie">{baisse ? `${texteQuantite(l.min, l.max, 'rep')} répétitions${cote}, sans repos` : chrono !== null && chrono >= 0 ? `objectif ${texteQuantite(l.min, l.max, 's')}` : UNITES[l.unite] + cote}</p>
+        <p className="serie">{baisse ? `${texteQuantite(a.min, a.max, 'rep')} répétitions${cote}, sans repos` : chrono !== null && chrono >= 0 ? `objectif ${texteQuantite(l.min, l.max, 's')}` : UNITES[l.unite] + cote}</p>
       </div>
       {l.charge && <Nombre nom="Poids" unite="kg" deux={l.deux} valeur={e.poids} pas={PAS_KG} max={POIDS_MAX} vide changer={(poids) => changer({ ...actuel.current, poids })} />}
       {baisse && <p className="avant">20{'\u00a0'}% de moins, au demi-kilo.</p>}

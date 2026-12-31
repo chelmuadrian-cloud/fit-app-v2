@@ -21,7 +21,7 @@ const passee: SeanceFaite = {
 describe('déroulement', () => {
   it('enchaîne séries, repos et exercices jusqu’au bilan', () => {
     let e: EnCours = { ...debut(), poids: 50 }
-    expect(e.nombre).toBe(8)
+    expect(e.nombre).toBe(12)
     e = seriefinie(e, [], T + 10_000)
     expect([e.phase, e.i, e.finRepos, e.poids]).toEqual(['repos', 0, T + 70_000, 50])
     e = seriefinie(reposFini(e, T + 70_000), [], T + 90_000)
@@ -33,17 +33,17 @@ describe('déroulement', () => {
     e = seriefinie(e, [], T + 200_000)
     expect(e.phase).toBe('bilan')
     const f = terminer(e, T + 210_000)!
-    expect(f.exercices.map((x) => x.series.map((y) => y.nombre))).toEqual([[8, 8], [8], [40]])
-    expect(volume(f)).toBe(50 * 8 + 50 * 8)
+    expect(f.exercices.map((x) => x.series.map((y) => y.nombre))).toEqual([[12, 12], [12], [40]])
+    expect(volume(f)).toBe(50 * 12 + 50 * 12)
     expect(dureeSeance(f)).toBe(210_000)
     expect(lireSeanceFaite(JSON.parse(JSON.stringify(f)))).toEqual(f)
   })
-  it('préremplit avec la dernière fois, série par série', () => {
+  it('reprend la charge précédente et les répétitions programmées', () => {
     let e = debut([passee])
-    expect([e.poids, e.nombre]).toEqual([60, 10])
+    expect([e.poids, e.nombre]).toEqual([60, 12])
     e = seriefinie({ ...e, poids: 62.5 }, [passee], T)
-    // le poids du jour l'emporte, les répétitions viennent de la même série la dernière fois
-    expect([e.poids, e.nombre]).toEqual([62.5, 8])
+    // le poids du jour l'emporte, les répétitions restent celles du programme
+    expect([e.poids, e.nombre]).toEqual([62.5, 12])
     expect(derniereFois('developpe', [passee, { ...passee, id: 'q', debut: 5000, exercices: [] }])?.series).toHaveLength(2)
     expect(derniereFois('squat', [passee])).toBeNull()
   })

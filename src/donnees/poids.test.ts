@@ -42,7 +42,7 @@ describe('le poids choisi dans le programme', () => {
     expect(faire(l, d, T + 3 * J).vus).toEqual([42.5, 42.5, 42.5])
   })
   it('l’emporte s’il a été changé depuis la dernière séance', () => {
-    const d = { ...vide, historique: [faire(ligne('developpe', { poids: { kg: 3, le: T } }), vide, T + J).f] }
+    const d = { ...vide, historique: [faire(ligne('developpe', { poids: { kg: 3, le: T } }), vide, T + J, 8).f] }
     const l = choisi(40, T + 2 * J)
     expect(faire(l, d, T + 3 * J).vus).toEqual([40, 40, 40])
     expect(net(proposer(l, cat.get('developpe')!, d, T + 3 * J, cat)!.texte)).toBe('Tu as choisi 40 kg. Dernière fois : 3 kg.')
@@ -74,8 +74,8 @@ describe('le poids choisi dans le programme', () => {
   })
   it('se lit dans la liste', () => {
     const l = ligne('developpe')
-    expect(net(texteLigne(l, cat.get('developpe')!, 42.5))).toBe('3 × 8 à 12, 42,5 kg, repos 1 min')
-    expect(net(texteLigne(l, cat.get('developpe')!))).toBe('3 × 8 à 12, repos 1 min')
+    expect(net(texteLigne(l, cat.get('developpe')!, 42.5))).toBe('3 × 12, 42,5 kg, repos 1 min')
+    expect(net(texteLigne(l, cat.get('developpe')!))).toBe('3 × 12, repos 1 min')
     const h = ligne('farmers', { kg: 24, min: 50, max: 50 })
     expect(net(texteLigne(h, cat.get('farmers')!, 24))).toBe('3 × 50 m à 2 × 24 kg, repos 1 min')
     expect(net(texteLigne(h, cat.get('farmers')!, 16))).toBe('3 × 50 m, 2 × 16 kg, repos 1 min')
@@ -102,7 +102,7 @@ describe('le premier poids, selon le poids du corps', () => {
   const kg = (id: string, d: D) => poidsDepart(cat.get(id)!, d, T)?.kg ?? null
   it('montre sa formule, arrondit vers le bas, et attend une confirmation', () => {
     const c = proposer(ligne('developpe'), cat.get('developpe')!, pese(70.5), T, cat)!
-    expect(c).toMatchObject({ poids: 20, depart: true, nombres: [8, 8, 8] })
+    expect(c).toMatchObject({ poids: 20, depart: true, nombres: [12, 12, 12] })
     expect(net(c.texte)).toBe('Départ prudent : 20 kg avec la barre (30 % de 70,5 kg). À ajuster.')
     expect(net(proposer(ligne('curl'), cat.get('curl')!, pese(70), T, cat)!.texte)).toMatch(/4 kg par haltère \(6 % de 70 kg\)/)
   })
@@ -138,12 +138,12 @@ describe('l’âge et la taille', () => {
     expect(lireProfil(plein)).toEqual(plein)
     for (const x of [{ age: { ans: 5, le: T } }, { age: 35 }, { age: { ans: 35 } }, { taille: 1.78 }, { taille: 400 }]) expect(lireProfil({ ...profil, ...x })).toBeNull()
   })
-  it('avant 18 ans et dès 65 ans, un nouveau programme fait 10 à 15 répétitions, même en force', () => {
+  it('avant 18 ans et dès 65 ans, un nouveau programme vise 15 répétitions, même en force', () => {
     const plages = (ans?: number) => new Set(creerProgramme({ ...profil, objectif: 'force', ...(ans && { age: { ans, le: Date.now() } }) }, cat).seances.flatMap((s) => s.exercices).filter((l) => cat.get(l.exercice)!.unite === 'rep').map((l) => `${l.min}-${l.max}`))
-    expect(plages(70)).toEqual(new Set(['10-15']))
-    expect(plages(16)).toEqual(new Set(['10-15']))
+    expect(plages(70)).toEqual(new Set(['15-15']))
+    expect(plages(16)).toEqual(new Set(['15-15']))
     expect(plages(40)).toEqual(plages())
-    expect(plages(40)).toContain('4-6')
+    expect(plages(40)).toContain('6-6')
     // une durée ou une distance ne change pas
     expect(nouvelleLigne(cat.get('gainage')!, { ...profil, age: { ans: 70, le: T } }, T)).toMatchObject({ min: 30, max: 45 })
   })

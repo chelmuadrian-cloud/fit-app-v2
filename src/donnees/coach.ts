@@ -1,3 +1,4 @@
+import { objectifRep, objectifsRep } from './repetitions'
 import { maximumInitial } from './charges'
 import { pasPoids, possible, VARIANTES, type Catalogue, type Exercice } from './exercices'
 import type { Donnees } from './base'
@@ -25,11 +26,14 @@ const semaines = (ms: number) => Math.floor(ms / (7 * JOUR))
 /** Le poids de référence : le plus lourd, ou celui de la première série quand chacune a le sien (voir ecarts). */
 const reference = (f: Fois, l: Pick<Ligne, 'ecarts'>) => (l.ecarts ? f.series[0].poids : poidsMax(f))
 const poidsMax = (f: Fois) => f.series.reduce<number | null>((m, s) => (s.poids !== null && (m === null || s.poids > m) ? s.poids : m), null)
-/** Au moins la moitié des séries sous le minimum. */
-const sousLeBas = (f: Fois, min: number) => f.series.filter((s) => s.nombre < min).length * 2 >= f.series.length
-const alleger = (poids: number, part: number, pas: number) => Math.max(pas, Math.min(poids - pas, Math.round((poids * (1 - part)) / pas) * pas))
+/** Comparer chaque série à son propre objectif, dans l'ordre du programme. */
+const sousObjectif = (f: Fois, l: Pick<Ligne, 'max' | 'repetitions'>) =>
+  f.series.filter((s, k) => s.nombre < objectifRep(l, k)).length * 2 >= f.series.length
+const alleger = (poids: number, part: number, pas: number) => poids <= pas ? poids : Math.max(pas, Math.min(poids - pas, Math.round((poids * (1 - part)) / pas) * pas))
 
-export function conseiller(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'ecarts' | 'saut' | 'deux' | 'place'>, e: Exercice, h: SeanceFaite[], t: number, cat?: Catalogue, profil?: Profil | null): Conseil | null {
+type Objectif = Pick<Ligne, 'series' | 'min' | 'max' | 'repetitions' | 'kg' | 'ecarts' | 'saut' | 'deux' | 'place'>
+
+export function conseiller(l: Objectif, e: Exercice, h: SeanceFaite[], t: number, cat?: Catalogue, profil?: Profil | null): Conseil | null {
   // un atelier Hyrox garde sa charge officielle : c'est la distance qui progresse (voir hyrox.ts)
   if (l.kg) return null
   const [d, avant] = foisPrecedentes(e.id, h, l.place)
@@ -39,7 +43,8 @@ export function conseiller(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'eca
   const trou = absence(d.le, h, t)
   const baisse = trou >= 28 * JOUR ? 0.2 : trou >= 14 * JOUR ? 0.1 : 0
   const complet = d.series.length >= l.series
-  const haut = complet && d.series.every((s) => s.nombre >= l.max)
+  const haut = complet && d.series.every((s, k) => s.nombre >= objectifRep(l, k))
+  const cibles = objectifsRep(l)
   const poids = e.charge ? reference(d, l) : null
   // cinq étoiles à chaque série : c'était déjà très dur, on n'en rajoute pas
   const limite = d.series.every((s) => s.difficulte === 5)
@@ -47,37 +52,39 @@ export function conseiller(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'eca
 
   if (poids !== null && poids > 0 && e.unite === 'rep') {
     const pas = l.saut ?? pasPoids(e)
+    const but = l.repetitions ? 'les répétitions prévues' : `${l.max} répétitions`
     if (baisse) {
       const p = alleger(poids, baisse, pas)
-      return { poids: p, nombres: nombres(() => l.min), texte: `Reprise après ${semaines(trou)} semaines sans séance\u00a0: ${kg(p)} au lieu de ${kg(poids)}.` }
+      if (p === poids) return { poids, nombres: cibles, texte: `Reprise après ${semaines(trou)} semaines sans séance. Garde ${kg(poids)} si tu es à l’aise.` }
+      return { poids: p, nombres: cibles, texte: `Reprise après ${semaines(trou)} semaines sans séance\u00a0: ${kg(p)} au lieu de ${kg(poids)}.` }
     }
     if (haut) {
-      if (d.ressenti === 'dur' || limite) return { poids, nombres: nombres((n) => n), texte: `Tout est réussi, mais c’était ${limite ? 'très ' : ''}dur\u00a0: garde ${kg(poids)} cette fois.` }
-      if (poids + pas > maximumInitial(l)) return { poids, nombres: nombres((n) => n), texte: 'Vérifie les poids par série avant d’augmenter la charge.' }
-      return { poids: poids + pas, nombres: nombres(() => l.min), texte: `${l.max} répétitions réussies partout\u00a0: passe de ${kg(poids)} à ${kg(poids + pas)}.` }
+      if (d.ressenti === 'dur' || limite) return { poids, nombres: cibles, texte: `Tout est réussi, mais c’était ${limite ? 'très ' : ''}dur\u00a0: garde ${kg(poids)} cette fois.` }
+      if (poids + pas > maximumInitial(l)) return { poids, nombres: cibles, texte: 'Vérifie les poids par série avant d’augmenter la charge.' }
+      return { poids: poids + pas, nombres: cibles, texte: `${l.repetitions ? 'Objectifs atteints' : `${l.max} répétitions réussies partout`}\u00a0: passe de ${kg(poids)} à ${kg(poids + pas)}.` }
     }
     const pAvant = avant ? reference(avant, l) : null
-    if (avant && pAvant !== null && pAvant <= poids && sousLeBas(d, l.min) && sousLeBas(avant, l.min)) {
+    if (avant && pAvant !== null && pAvant <= poids && sousObjectif(d, l) && sousObjectif(avant, l)) {
       const p = alleger(poids, 0.1, pas)
-      return { poids: p, nombres: nombres(() => l.min), texte: `Deux séances sous ${l.min} répétitions\u00a0: allège à ${kg(p)} pour mieux repartir.` }
+      if (p < poids) return { poids: p, nombres: cibles, texte: `Deux séances sous ${but}\u00a0: allège à ${kg(p)} pour mieux repartir.` }
     }
-    return { poids, nombres: nombres((n) => n), texte: `Garde ${kg(poids)}. Vise ${l.max} répétitions à chaque série pour monter.` }
+    return { poids, nombres: cibles, texte: `Garde ${kg(poids)}. Vise ${but} pour chaque série.` }
   }
   if (e.charge && e.unite === 'rep') return null
 
   if (e.unite === 'm') return null
-  const pas = e.unite === 's' ? 5 : 1
-  const mot = e.unite === 's' ? 'secondes' : 'répétitions'
+  // Les répétitions sont choisies par la personne. Ne pas substituer le résultat précédent.
+  if (e.unite === 'rep' && (!haut || baisse || limite || d.ressenti === 'dur')) return null
   if (baisse) return { poids: null, nombres: nombres((n) => n * (1 - baisse)), texte: `Reprise après ${semaines(trou)} semaines sans séance\u00a0: vise un peu moins que la dernière fois.` }
   if (haut) {
     const v = cat && profil ? VARIANTES[e.id]?.map((id) => cat.get(id)).find((x) => x && possible(x, profil)) : undefined
     return v
-      ? { poids: null, nombres: nombres(() => l.max), variante: v.id, texte: `Tu es au maximum\u00a0: remplace par ${v.nom}, plus dur.` }
-      : { poids: null, nombres: nombres(() => l.max), texte: `Tu es au maximum. Ralentis la descente, ou monte le maximum dans Programme.` }
+      ? { poids: null, nombres: cibles, variante: v.id, texte: `Objectif atteint\u00a0: remplace par ${v.nom}, plus dur.` }
+      : { poids: null, nombres: cibles, texte: `Objectif atteint. Tu peux ajuster la cible dans Programme.` }
   }
   if (d.ressenti === 'dur' || limite) return { poids: null, nombres: nombres((n) => n), texte: `C’était ${limite ? 'très ' : ''}dur\u00a0: refais la même chose.` }
-  const suite = nombres((n) => Math.max(l.min, Math.min(l.max, n + pas)))
-  return { poids: null, nombres: suite, texte: `Vise ${suite[0]} ${mot}${e.unite === 's' ? '' : ' à la première série'}, ${suite[0] > serie(0) ? `${suite[0] - serie(0)} de plus que la dernière fois` : 'comme la dernière fois'}.` }
+  const suite = nombres((n) => Math.max(l.min, Math.min(l.max, n + 5)))
+  return { poids: null, nombres: suite, texte: `Vise ${suite[0]} secondes, ${suite[0] > serie(0) ? `${suite[0] - serie(0)} de plus que la dernière fois` : 'comme la dernière fois'}.` }
 }
 
 /* ---- Le poids proposé ---- */
@@ -109,13 +116,13 @@ export function poidsDepart(e: Exercice, d: Pick<Connu, 'pesees' | 'profil'>, t:
 /** Une gêne allège une fois de 20 %, comme après quatre semaines d'arrêt. Ensuite le poids ne monte plus tant qu'elle dure. */
 export const ALLEGER_GENE = 0.2
 /** Ce que la séance proposera, en ménageant les gênes. Le poids que la personne choisit elle-même n'est jamais changé. */
-export function proposer(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'poids' | 'ecarts' | 'saut' | 'deux' | 'place'>, e: Exercice, d: Connu, t: number, cat?: Catalogue): Conseil | null {
+export function proposer(l: Objectif & Pick<Ligne, 'poids'>, e: Exercice, d: Connu, t: number, cat?: Catalogue): Conseil | null {
   const c = proposerSansGene(l, e, d, t, cat), g = geneDe(e, d.genes)
   if (!g) return c
   const avant = derniereFois(e.id, d.historique, l.place), dernier = (l.ecarts ? avant?.series[0] : avant?.series.at(-1))?.poids ?? null
   if (l.poids && l.poids.le > Math.max(g.le, avant?.le ?? 0)) return c
   const kg = (x: number) => texteKilos(x, l.deux), debut = `${g.zones}\u00a0: ${g.evite ? 'à éviter. Sinon, ' : ''}`
-  const nombres = Array.from({ length: Math.max(l.series, 1) }, () => l.min)
+  const nombres = e.unite === 'rep' ? objectifsRep(l) : Array.from({ length: l.series }, () => l.min)
   const base = e.charge ? c?.poids ?? dernier ?? l.kg ?? null : null
   if (base !== null && base > 0) {
     // une séance a déjà été faite avec cette gêne : on ne descend pas à chaque fois, et on ne monte pas
@@ -124,16 +131,16 @@ export function proposer(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'poids
     return { poids: p, nombres, ...(c?.depart && { depart: true as const }), texte: p < base ? `${debut}${kg(p)} au lieu de ${kg(base)} (−20\u00a0%). À ajuster.` : `${debut}commence à ${kg(p)}, sans forcer.` }
   }
   if (e.charge) return c
-  return { poids: null, nombres, texte: e.unite === 'rep' ? `${debut}arrête-toi à ${l.min} répétitions, sans forcer.` : `${debut}va doucement, et arrête si ça augmente.` }
+  return { poids: null, nombres, texte: e.unite === 'rep' ? `${debut}ne force pas pour atteindre le nombre prévu.` : `${debut}va doucement, et arrête si ça augmente.` }
 }
 
 /** Le poids choisi depuis la dernière fois, sinon la progression, sinon un départ prudent. */
-function proposerSansGene(l: Pick<Ligne, 'series' | 'min' | 'max' | 'kg' | 'poids' | 'ecarts' | 'saut' | 'deux' | 'place'>, e: Exercice, d: Connu, t: number, cat?: Catalogue): Conseil | null {
+function proposerSansGene(l: Objectif & Pick<Ligne, 'poids'>, e: Exercice, d: Connu, t: number, cat?: Catalogue): Conseil | null {
   const c = conseiller(l, e, d.historique, t, cat, d.profil)
   if (!e.charge) return c
   const avant = derniereFois(e.id, d.historique, l.place)
   const kg = (x: number) => texteKilos(x, l.deux)
-  const nombres = Array.from({ length: Math.max(l.series, 1) }, () => l.min)
+  const nombres = e.unite === 'rep' ? objectifsRep(l) : Array.from({ length: l.series }, () => l.min)
   if (l.poids && l.poids.le > (avant?.le ?? 0)) {
     if (c?.poids === l.poids.kg) return c
     const dernier = (l.ecarts ? avant?.series[0] : avant?.series.at(-1))?.poids

@@ -40,7 +40,7 @@ describe('l’échauffement', () => {
     expect([e.phase, e.i, e.finRepos, e.poids, e.nombre]).toEqual(['repos', 0, T + 2 * MIN, 45, 4])
     expect([derniereFaite(e)?.chauffe, derniereNotee(e)]).toEqual([true, null])
     e = seriefinie(reposFini(e, T + 2 * MIN), h, T + 3 * MIN)
-    expect([aFaire(e.lignes[0]), e.poids]).toEqual([{ chauffe: false, k: 0, n: 3, min: 8, max: 12 }, 60])
+    expect([aFaire(e.lignes[0]), e.poids]).toEqual([{ chauffe: false, k: 0, n: 3, min: 12, max: 12 }, 60])
     e = seriefinie(reposFini(e, T + 4 * MIN), h, T + 5 * MIN)
     expect([e.finRepos, derniereFaite(e)?.chauffe]).toEqual([T + 7 * MIN, false])
   })
@@ -105,7 +105,7 @@ describe('un poids par série', () => {
     const h = [fois('developpe', [[20, 12], [22, 12], [24, 12]])]
     expect(conseiller(l, e, h, T, cat)?.poids).toBe(22.5)
     expect(conseiller(ligne('developpe'), e, h, T, cat)?.poids).toBe(26.5)
-    expect(net(texteLigne(l, e, 22.5))).toBe('3 × 8 à 12, 22,5 à 26,5 kg, repos 2 min')
+    expect(net(texteLigne(l, e, 22.5))).toBe('3 × 12, 22,5 à 26,5 kg, repos 2 min')
     const d = { historique: h, pesees: [], profil: null, genes: [{ zone: 'epaule' as const, cote: 'g' as const, evite: false, le: T - J }] }
     expect(poidsPropose(l, e, d, T, cat)).toBeLessThan(20)
   })
@@ -120,12 +120,12 @@ describe('la progression', () => {
     const f = (...d: number[]) => conseiller(ligne('developpe'), e, [fois('developpe', d.map((x) => [40, 12, x]))], T, cat)!
     expect(f(5, 5, 5)).toMatchObject({ poids: 40, texte: expect.stringMatching(/très dur/) })
     expect([f(5, 5, 4).poids, f(4, 4, 4).poids]).toEqual([42.5, 42.5])
-    const p = conseiller(ligne('pompes'), cat.get('pompes')!, [fois('pompes', [[null, 9, 5], [null, 9, 5], [null, 9, 5]])], T, cat)!
-    expect([p.nombres, net(p.texte)]).toEqual([[9, 9, 9], 'C’était très dur : refais la même chose.'])
+    const p = conseiller(ligne('pompes'), cat.get('pompes')!, [fois('pompes', [[null, 12, 5], [null, 12, 5], [null, 12, 5]])], T, cat)
+    expect(p).toBeNull()
   })
-  it('sans rien régler, propose exactement comme avant', () => {
+  it('reprend le poids et respecte les répétitions du programme', () => {
     const d = { historique: [fois('developpe', [[40, 10], [42.5, 9], [40, 8]])], pesees: [], profil: null }
-    expect(proposer(ligne('developpe'), e, d, T, cat)).toMatchObject({ poids: 42.5, nombres: [10, 9, 8] })
+    expect(proposer(ligne('developpe'), e, d, T, cat)).toMatchObject({ poids: 42.5, nombres: [12, 12, 12] })
   })
 })
 
@@ -139,7 +139,7 @@ describe('par jambe ou par bras', () => {
     const s = suivis([f])[0]
     expect([points(s, 'volume')[0].valeur, points(s, 'total')[0].valeur, points(s, 'nombre')[0].valeur, points(s, 'poids')[0].valeur]).toEqual([320, 32, 8, 10])
     expect(lireSeanceFaite(JSON.parse(JSON.stringify(f)))).toEqual(f)
-    expect(net(texteLigne(ligne('fentes', { cote: 'jambe' }), cat.get('fentes')!, 9))).toBe('3 × 8 à 12 par jambe, 9 kg, repos 2 min')
+    expect(net(texteLigne(ligne('fentes', { cote: 'jambe' }), cat.get('fentes')!, 9))).toBe('3 × 12 par jambe, 9 kg, repos 2 min')
   })
   it('en Guidé, une série fait les deux côtés et note par côté', () => {
     const e = { ...debut([ligne('fentes', { cote: 'jambe' })], [], 'guide'), poids: 10, chrono: T }
@@ -150,7 +150,7 @@ describe('par jambe ou par bras', () => {
   })
   it('allonge la durée estimée, comme l’échauffement', () => {
     const s = (x: Partial<Ligne>) => duree({ id: 's', nom: 's', exercices: [ligne('fentes', x)] }, cat)
-    expect(s({ cote: 'jambe' }) - s({})).toBe(3 * 10 * 3.5)
+    expect(s({ cote: 'jambe' }) - s({})).toBe(3 * 12 * 3.5)
     expect(s({ echauffement: 2 }) - s({})).toBe(160)
   })
 })

@@ -8,7 +8,8 @@ import { geneDe } from '../donnees/genes'
 import { texteKg } from '../donnees/hyrox'
 import { changerLigne, coteDe, ECHAUFFEMENTS, enchainer, enleverLigne, LIMITES, reglable, SAUTS, texteQuantite, texteRepos, type Ligne, type Seance } from '../donnees/programme'
 import { BAISSES, chauffes, ecart, ENTRE, PARTS_CHAUFFE, poidsDesBaisses, texteCote, texteNombre } from '../donnees/seance'
-import { remplacerPar, retour } from '../navigation'
+import { objectifsRep, reglerReps } from '../donnees/repetitions'
+import { provenance, remplacerPar, retour } from '../navigation'
 import { aUnApercu } from './Apercu'
 import { Case, Compteur, Ecran, Feuille, Icone, Ligne as Lien, Rond, Segments } from './Cadre'
 import { Dessin } from './Dessin'
@@ -88,9 +89,11 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
   ].filter(Boolean)
   const detail = e.muscles.length ? e.muscles.map((m) => MUSCLES[m]).join(' · ') : 'Cardio'
   const poids = lies ? 'Poids par tour' : 'Poids par série'
-  const fin = <button type="button" className="principal" onClick={() => retour(ici)}>Terminé</button>
+  const parSerie = lies ? 'Répétitions par tour' : 'Répétitions par série'
+  const retourDetail = volet === 'quantite' && provenance() === `${ici}/options` ? `${ici}/options` : ici
+  const fin = <button type="button" className="principal" onClick={() => retour(retourDetail)}>Terminé</button>
   const sousPage = (titre: string, contenu: ReactNode) => (
-    <Ecran key={titre} fixe classe="un-exercice detail-exercice" titre={titre} retour={ici} pied={fin}>
+    <Ecran key={titre} fixe classe="un-exercice detail-exercice" titre={titre} retour={retourDetail} pied={fin}>
       <b className="titre-mouvement">{e.nom}</b>
       {contenu}
     </Ecran>
@@ -100,6 +103,19 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
     <PoidsDesSeries l={l} e={e} kg={kg} mot={lies ? 'tour' : 'série'} poser={poser} />
     <button className="secondaire" disabled={!variable} onClick={() => changer(changerLigne(prog, s.id, l.id, { ecarts: undefined }), 'Même poids partout.')}>Même poids partout</button>
   </>)
+  if (volet === 'quantite' && u === 'rep') {
+    const valeurs = objectifsRep(l)
+    return sousPage(mot, <>
+      <div className="groupe poids-series defile">
+        {valeurs.map((valeur, i) => (
+          <Nombre key={i} rang nom={`${lies ? 'Tour' : 'Série'} ${i + 1}`} valeur={valeur} unite="rép." min={1} max={max} pas={1} changer={(v) => {
+            if (v !== null && Number.isInteger(v)) poser(reglerReps(valeurs.map((n, k) => i === k ? v : n)))
+          }} />
+        ))}
+      </div>
+      <button type="button" className="secondaire" disabled={!l.repetitions} onClick={() => poser(reglerReps([valeurs[0]]))}>Mettre {valeurs[0]} partout</button>
+    </>)
+  }
   if (volet === 'quantite') return sousPage(mot, <>
     <div className="groupe">
       <Compteur nom={`${mot}, min`} texte={q(l.min)} valeur={l.min} min={bas} max={max} pas={pas} changer={(min) => poser({ min, max: Math.max(min, l.max) })} />
@@ -108,6 +124,7 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
     <p className="precision-exo">Choisis la même valeur pour le minimum et le maximum si tu veux un nombre fixe.</p>
   </>)
   if (volet === 'options' && (options || aide.length)) return sousPage('Options', <div className="options-exo defile">
+    {r && l.series > 1 && <ul className="liste"><Lien nom={parSerie} vers={`${ici}/quantite`} valeur={l.repetitions ? 'Variables' : 'Identiques'} /></ul>}
     {r?.charge && <>
       <div className="groupe">
         <Compteur nom="Échauffement" texte={String(n)} valeur={n} min={0} max={ECHAUFFEMENTS} pas={1} changer={(x) => poser({ echauffement: x || undefined })} />
@@ -151,7 +168,9 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
         <a className="identite-exo" href={`#/${ici}/${aUnApercu(e.id) ? 'apercu' : 'actions'}`} aria-label={`${aUnApercu(e.id) ? 'Voir le mouvement' : 'Modifier'} : ${e.nom}`}>{identite}</a>
         <div className="groupe essentiels">
           <Compteur nom={lies ? 'Tours' : 'Séries'} texte={String(l.series)} valeur={l.series} min={1} max={LIMITES.series} pas={1} changer={(series) => poser({ series })} />
-          <a className="quantite-exo" href={`#/${ici}/quantite`}><span>{mot}</span><b>{texteQuantite(l.min, l.max, u)}<Icone n="crayon" /></b></a>
+          {u === 'rep' && !l.repetitions
+            ? <Nombre rang nom={mot} unite="" valeur={l.max} min={1} max={max} pas={1} changer={(v) => { if (v !== null && Number.isInteger(v)) poser(reglerReps([v])) }} />
+            : <a className="quantite-exo" href={`#/${ici}/quantite`}><span>{mot}</span><b>{l.repetitions ? (l.series <= 3 ? l.repetitions.join(' · ') : lies ? 'Par tour' : 'Par série') : texteQuantite(l.min, l.max, u)}<Icone n="crayon" /></b></a>}
           {e.charge && <Nombre rang nom={l.deux ? 'Par main' : variable ? 'Poids initial' : 'Poids'} unite="kg" valeur={kg} pas={PAS_KG} max={maximumInitial(l)} vide depart={departDe(e)} changer={(kg) => poser({ poids: kg ? { kg, le: Date.now() } : undefined })} />}
           <Compteur nom={lies ? 'Repos du tour' : 'Repos'} texte={texteRepos(l.repos)} valeur={l.repos} min={0} max={LIMITES.repos} pas={15} changer={(repos) => poser({ repos })} />
         </div>

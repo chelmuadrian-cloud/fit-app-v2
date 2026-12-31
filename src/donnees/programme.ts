@@ -1,4 +1,5 @@
 import { nouvelId } from './id'
+import { ajusterReps, objectifRep, objectifsRep, reglerReps } from './repetitions'
 export { nouvelId } from './id'
 import { possible, SANS_AVIS, VARIANTES, type Catalogue, type Exercice, type Muscle, MUSCLES, type Role } from './exercices'
 import { geneDe, type Gene } from './genes'
@@ -13,6 +14,7 @@ import { lireDates, lireExceptions, lirePlan, proposerJours, type Case, type Exc
  * kg : la charge officielle d'un atelier Hyrox. Proposée la première fois, puis c'est le dernier poids noté qui compte.
  * poids : celui que la personne a choisi, et quand. Il l'emporte tant que l'exercice n'a pas été refait depuis.
  * Tout ce qui suit est facultatif, et absent tant que la personne n'y touche pas :
+ * repetitions : objectifs distincts par série. Sans cette liste, le maximum historique sert de cible.
  * ecarts : « un poids par série », en kg par rapport à la première. Ainsi la progression, une gêne ou une reprise déplacent toutes les séries ensemble.
  * echauffement : nombre de séries légères avant, de 1 à 3. saut : de combien le poids augmente quand on progresse.
  * cote : les répétitions se comptent par jambe, par bras ou par côté.
@@ -23,7 +25,7 @@ import { lireDates, lireExceptions, lirePlan, proposerJours, type Case, type Exc
  */
 export type Ligne = {
   id: string; exercice: string; series: number; min: number; max: number; repos: number; kg?: number; poids?: { kg: number; le: number }
-  ecarts?: number[]; echauffement?: number; saut?: number; cote?: Cote; deux?: true; groupe?: string; drop?: Drop; entre?: number; place?: string
+  repetitions?: number[]; ecarts?: number[]; echauffement?: number; saut?: number; cote?: Cote; deux?: true; groupe?: string; drop?: Drop; entre?: number; place?: string
 }
 /** Drop set : une ou deux baisses de poids, sans repos, après la dernière série ou après chacune. Il se règle exercice par exercice, jamais pour toute la séance. */
 export type Drop = { baisses: 1 | 2; chaque?: true }
@@ -50,22 +52,19 @@ export function lieuDe(p: Pick<Programme, 'base'>): Profil['lieu'] | null {
 }
 
 /* ---- Séries, répétitions, repos selon l'objectif ---- */
-type Reglage = { series: number; min: number; max: number; repos: number }
+export type Reglage = { series: number; reps: number; repos: number }
 export const REGLAGES: Record<Profil['objectif'], { gros: Reglage; petit: Reglage }> = {
-  force: { gros: { series: 4, min: 4, max: 6, repos: 180 }, petit: { series: 3, min: 8, max: 10, repos: 120 } },
-  muscle: { gros: { series: 3, min: 8, max: 12, repos: 120 }, petit: { series: 3, min: 10, max: 15, repos: 75 } },
-  forme: { gros: { series: 3, min: 10, max: 15, repos: 75 }, petit: { series: 2, min: 12, max: 15, repos: 45 } },
-  hyrox: { gros: { series: 3, min: 8, max: 12, repos: 90 }, petit: { series: 3, min: 12, max: 15, repos: 45 } },
+  force: { gros: { series: 4, reps: 6, repos: 180 }, petit: { series: 3, reps: 10, repos: 120 } },
+  muscle: { gros: { series: 3, reps: 12, repos: 120 }, petit: { series: 3, reps: 15, repos: 75 } },
+  forme: { gros: { series: 3, reps: 15, repos: 75 }, petit: { series: 2, reps: 15, repos: 45 } },
+  hyrox: { gros: { series: 3, reps: 12, repos: 90 }, petit: { series: 3, reps: 15, repos: 45 } },
 }
 
 export function nouvelleLigne(e: Exercice, p: Pick<Profil, 'objectif' | 'niveau' | 'age'>, t = Date.now()): Ligne {
   const r = REGLAGES[p.objectif][e.gros ? 'gros' : 'petit']
   const effort = e.role === 'cardio' || e.role === 'atelier'
-  let { min, max } = r
-  // sans poids à ajouter, 4 à 6 répétitions n'ont pas de sens : on en fait plus
-  if (!e.charge && max < 15) [min, max] = [8, 15]
-  if (enDouceur(p, t)) [min, max] = [10, 15]
-  if (e.fixe) [min, max] = e.fixe
+  const max = e.fixe?.[1] ?? (enDouceur(p, t) || !e.charge ? 15 : r.reps)
+  const min = e.unite === 'rep' ? max : e.fixe?.[0] ?? max
   return {
     id: nouvelId(), exercice: e.id, min, max,
     series: Math.max(1, (effort ? 3 : r.series) - (p.niveau === 'debutant' ? 1 : 0)),
@@ -76,7 +75,7 @@ export function nouvelleLigne(e: Exercice, p: Pick<Profil, 'objectif' | 'niveau'
 /* ---- Durée estimée ---- */
 export const ECHAUFFEMENT = 8 * 60
 const INSTALLATION = 120
-export function duree(s: Seance, cat: Catalogue, mode: Preferences['mode'] = 'libre'): number {
+export function duree(s: Seance, cat: Catalogue, mode: Preferences['mode'] = 'libre', tempo = 3.5): number {
   return s.exercices.reduce((t, l, i) => {
     const e = cat.get(l.exercice)
     // dans un superset, on ne se repose qu'après le dernier
@@ -84,12 +83,18 @@ export function duree(s: Seance, cat: Catalogue, mode: Preferences['mode'] = 'li
     // Comme preparation(), compter le délai à l'entrée de chaque exercice suivant du tour.
     const transitions = mode === 'guide' && i > 0 && enchaine(s.exercices, i - 1) && e?.unite !== 'm'
       ? l.series * (l.entre ?? ENTRE.depart) : 0
-    const q = (l.min + l.max) / 2
-    const effort = e?.unite === 's' ? q : e?.unite === 'm' ? q * (e.id === 'course' ? 0.33 : e.fixe && e.fixe[0] >= 100 ? 0.27 : 1.2) : q * 3.5
-    return t + transitions + l.series * effort * (l.cote ? 2 : 1) + (l.series - 1) * repos + (l.echauffement ?? 0) * 80 + (l.drop ? (l.drop.chaque ? l.series : 1) * l.drop.baisses * (effort * (l.cote ? 2 : 1) + 10) : 0) + INSTALLATION
+    let travail = 0
+    for (let k = 0; k < l.series; k++) {
+      const q = e?.unite === 'rep' ? objectifRep(l, k) : (l.min + l.max) / 2
+      const effort = e?.unite === 's' ? q : e?.unite === 'm' ? q * (e.id === 'course' ? 0.33 : e.fixe && e.fixe[0] >= 100 ? 0.27 : 1.2) : q * (mode === 'guide' ? tempo : 3.5)
+      const secondes = effort * (l.cote ? 2 : 1)
+      travail += secondes
+      if (l.drop && (l.drop.chaque || k === l.series - 1)) travail += l.drop.baisses * (secondes + 10)
+    }
+    return t + transitions + travail + (l.series - 1) * repos + (l.echauffement ?? 0) * 80 + INSTALLATION
   }, s.exercices.length ? ECHAUFFEMENT : 0)
 }
-export const minutes = (s: Seance, cat: Catalogue, mode: Preferences['mode'] = 'libre') => Math.max(5, Math.round(duree(s, cat, mode) / 60 / 5) * 5)
+export const minutes = (s: Seance, cat: Catalogue, mode: Preferences['mode'] = 'libre', tempo?: number) => Math.max(5, Math.round(duree(s, cat, mode, tempo) / 60 / 5) * 5)
 
 /* ---- Programme proposé ---- */
 const MODELES: Record<string, { nom: string; roles: Role[] }> = {
@@ -201,7 +206,10 @@ export function regrouper(l: Ligne[]): Ligne[] {
   }
   return r
 }
-const ranger = (s: Seance): Seance => (s.exercices.some((l) => l.groupe) ? { ...s, exercices: regrouper(s.exercices) } : s)
+const ranger = (s: Seance): Seance => {
+  const lignes = s.exercices.some((l) => l.groupe) ? regrouper(s.exercices) : s.exercices
+  return { ...s, exercices: lignes.map(ajusterReps) }
+}
 /** Enchaîne ces exercices avec celui d'où l'on part : ils viennent à côté du premier et prennent ses séries et son repos. Seul, il quitte son superset. */
 export const enchainer = (p: Programme, seance: string, depart: string, ids: string[]): Programme =>
   changerSeance(p, seance, (s) => {
@@ -249,7 +257,7 @@ export function bouger(l: Ligne[], i: number, sens: 1 | -1): Ligne[] {
 export const remplacerLigne = (p: Programme, seance: string, ligne: string, x: Partial<Ligne>): Programme =>
   changerSeance(p, seance, (s) => ({ ...s, exercices: s.exercices.map((l) => {
     if (l.id !== ligne) return l
-    const { kg: _k, poids: _p, ecarts: _e, echauffement: _c, saut: _s, cote: _t, deux: _d, drop: _b, place: _m, ...reste } = l
+    const { kg: _k, poids: _p, repetitions: _r, ecarts: _e, echauffement: _c, saut: _s, cote: _t, deux: _d, drop: _b, place: _m, ...reste } = l
     return { ...reste, ...x, ...(l.groupe && { series: l.series, repos: l.repos }) }
   }) }))
 export const changerLigne = (p: Programme, seance: string, ligne: string, x: Partial<Ligne>): Programme =>
@@ -292,8 +300,8 @@ export function toutRegler(p: Programme, cat: Catalogue, r: { gros: Reglage; pet
       exercices: s.exercices.map((l) => {
         const e = cat.get(l.exercice)
         if (!e || e.role === 'cardio' || e.role === 'atelier') return l
-        const x = r[e.gros ? 'gros' : 'petit']
-        return e.unite === 'rep' && !e.fixe ? { ...l, ...x } : { ...l, series: x.series, repos: x.repos }
+        const { series, reps, repos } = r[e.gros ? 'gros' : 'petit']
+        return { ...l, series, repos, ...(e.unite === 'rep' && !e.fixe && reglerReps([reps])) }
       }),
     })),
   }
@@ -328,8 +336,11 @@ export function lireProgramme(x: unknown, cat: Catalogue): Programme | null {
       if (!entier(l.min, 1, LIMITES.quantite[e.unite]) || !entier(l.max, l.min, LIMITES.quantite[e.unite])) return null
       if (l.kg !== undefined && !(typeof l.kg === 'number' && l.kg > 0 && l.kg <= POIDS_MAX)) return null
       if (l.poids !== undefined && !(l.poids && typeof l.poids.kg === 'number' && l.poids.kg > 0 && l.poids.kg <= POIDS_MAX && Number.isFinite(l.poids.le))) return null
+      // Une option illisible ne doit pas invalider tout le programme.
+      const reps = e.unite === 'rep' && !l.kg && Array.isArray(l.repetitions) && l.repetitions.length === l.series
+        && l.repetitions.every((v) => entier(v, 1, LIMITES.quantite.rep)) ? reglerReps([...l.repetitions]) : {}
       // avant la version 0.17, un exercice mis à la place d'un atelier Hyrox gardait sa charge officielle
-      exercices.push({ id: l.id, exercice: l.exercice, series: l.series, min: l.min, max: l.max, repos: l.repos, ...(l.kg !== undefined && aCharge(l.exercice) && { kg: l.kg }), ...(l.poids && { poids: { kg: l.poids.kg, le: l.poids.le } }), ...lireOptions(l) })
+      exercices.push({ id: l.id, exercice: l.exercice, series: l.series, min: l.min, max: l.max, repos: l.repos, ...reps, ...(l.kg !== undefined && aCharge(l.exercice) && { kg: l.kg }), ...(l.poids && { poids: { kg: l.poids.kg, le: l.poids.le } }), ...lireOptions(l) })
     }
     // un superset abîmé redevient des exercices normaux
     seances.push(ranger({ id: s.id, nom: s.nom.slice(0, 40), exercices }))
@@ -359,5 +370,10 @@ const texteCharge = (l: Ligne, kg: number) => {
   const tous = Array.from({ length: l.series }, (_, k) => poidsSerie(l, k, kg) ?? kg), [a, b] = [Math.min(...tous), Math.max(...tous)]
   return `${l.deux ? '2\u00a0×\u00a0' : ''}${a === b ? texteKg(l.exercice, a) : `${String(a).replace('.', ',')} à ${texteKg(l.exercice, b)}`}`
 }
+const texteSeriesPrevues = (l: Ligne, e: Exercice) => {
+  if (e.unite === 'rep' && l.repetitions) return objectifsRep(l).join(' · ') + ' rép.'
+  const quantite = e.unite === 'rep' ? String(l.max) : texteQuantite(l.min, l.max, e.unite)
+  return l.series > 1 ? `${l.series}\u00a0×\u00a0${quantite}` : quantite + (e.unite === 'rep' ? '\u00a0répétitions' : '')
+}
 /** kg : le poids que la séance proposera. */
-export const texteLigne = (l: Ligne, e: Exercice, kg: number | null = null) => `${l.series > 1 ? `${l.series}\u00a0×\u00a0` : ''}${texteQuantite(l.min, l.max, e.unite)}${l.series === 1 && e.unite === 'rep' ? '\u00a0répétitions' : ''}${l.cote ? ` ${texteCote(l.cote)}` : ''}${l.kg && (kg === null || kg === l.kg) ? ` à ${texteKg(l.exercice, l.kg)}` : kg ? `, ${texteCharge(l, kg)}` : ''}${l.drop && reglable(l, e)?.charge ? ', drop set' : ''}${l.repos ? `, repos\u00a0${texteRepos(l.repos)}` : ''}`
+export const texteLigne = (l: Ligne, e: Exercice, kg: number | null = null) => `${texteSeriesPrevues(l, e)}${l.cote ? ` ${texteCote(l.cote)}` : ''}${l.kg && (kg === null || kg === l.kg) ? ` à ${texteKg(l.exercice, l.kg)}` : kg ? `, ${texteCharge(l, kg)}` : ''}${l.drop && reglable(l, e)?.charge ? ', drop set' : ''}${l.repos ? `, repos\u00a0${texteRepos(l.repos)}` : ''}`

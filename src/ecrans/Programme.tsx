@@ -3,7 +3,7 @@ import { tousLesProgrammes, type Donnees } from '../donnees/base'
 import { poidsPropose } from '../donnees/coach'
 import { catalogue, MUSCLES, type Catalogue, type Muscle, type Perso } from '../donnees/exercices'
 import { LIEUX, type Profil } from '../donnees/profil'
-import { bouger, changerSeance, creerProgramme, enchaine, enleverLigne, enleverSeance, lieuDe, LIMITES, minutes, musclesOublies, NOM_PROGRAMME, programmeVide, REGLAGES, texteLigne, texteRepos, toutRegler, type Ligne as LigneProg, type Programme as Prog, type Seance } from '../donnees/programme'
+import { bouger, changerSeance, creerProgramme, enchaine, enleverLigne, enleverSeance, lieuDe, LIMITES, minutes, musclesOublies, NOM_PROGRAMME, programmeVide, REGLAGES, texteLigne, texteRepos, toutRegler, type Reglage, type Programme as Prog, type Seance } from '../donnees/programme'
 import { comparables, meilleure, texteTemps, totalDe } from '../donnees/course'
 import { aRedemander, cleGene, geneDe, nomGene } from '../donnees/genes'
 import { versionMaison, type Hyrox } from '../donnees/hyrox'
@@ -208,7 +208,7 @@ function UnProgramme({ ouvert, ...c }: Contexte & { ouvert: AEnlever }) {
       {n > 0 && <h2>Mes séances</h2>}
       {n > 0 && (
         <ul className="liste defile">
-          {prog.seances.map((s) => rang(s.id, s.nom, { seance: s.id }, [s.exercices.length ? `${minutes(s, cat, d.preferences.mode)}\u00a0min` : 'Vide', sans({ seance: s.id }) && 'sans jour'].filter(Boolean).join(', '), `seance/${s.id}`, s.exercices.filter((l) => geneDe(cat.get(l.exercice)!, d.genes)).length))}
+          {prog.seances.map((s) => rang(s.id, s.nom, { seance: s.id }, [s.exercices.length ? `${minutes(s, cat, d.preferences.mode, d.preferences.tempo)}\u00a0min` : 'Vide', sans({ seance: s.id }) && 'sans jour'].filter(Boolean).join(', '), `seance/${s.id}`, s.exercices.filter((l) => geneDe(cat.get(l.exercice)!, d.genes)).length))}
           {machines.map((x) => rang(x.cardio, nomCardio(cat.get(x.cardio)!.nom), x, `${x.minutes}\u00a0min`, `cardio/${x.cardio}`))}
           {prog.hyrox && <CourseComplete {...c} />}
         </ul>
@@ -322,14 +322,12 @@ function PlusSeance({ prog, seance: s, changer, racine }: Contexte & { seance: S
   )
 }
 
-type Valeurs = Pick<LigneProg, 'series' | 'min' | 'max' | 'repos'>
-function Reglages({ v, changer }: { v: Valeurs; changer: (x: Partial<Valeurs>) => void }) {
+function Reglages({ v, changer }: { v: Reglage; changer: (x: Partial<Reglage>) => void }) {
   const lim = LIMITES.quantite.rep
   return (
     <div className="groupe">
       <Compteur nom="Séries" texte={String(v.series)} valeur={v.series} min={1} max={LIMITES.series} pas={1} changer={(series) => changer({ series })} />
-      <Compteur nom="Répétitions, min" texte={String(v.min)} valeur={v.min} min={1} max={lim} pas={1} changer={(min) => changer({ min, max: Math.max(min, v.max) })} />
-      <Compteur nom="Répétitions, max" texte={String(v.max)} valeur={v.max} min={1} max={lim} pas={1} changer={(max) => changer({ max, min: Math.min(max, v.min) })} />
+      <Compteur nom="Répétitions" texte={String(v.reps)} valeur={v.reps} min={1} max={lim} pas={1} changer={(reps) => changer({ reps })} />
       <Compteur nom="Repos" texte={texteRepos(v.repos)} valeur={v.repos} min={0} max={LIMITES.repos} pas={15} changer={(repos) => changer({ repos })} />
     </div>
   )
