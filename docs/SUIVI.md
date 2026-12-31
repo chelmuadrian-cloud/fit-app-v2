@@ -2,6 +2,11 @@
 
 ## Où on en est
 
+**2.70.0 sur `essai` uniquement** — La fiche d’une séance donne directement accès aux actions de l’ancien menu à trois points. Le crayon permet de modifier le titre sur place. « Changer l’ordre » apparaît sous la liste dès deux exercices. « Supprimer la séance » reste distinct de « Commencer » et donne accès à « Annuler ».
+
+- Tester un titre vide, une séance avec un seul exercice, une longue liste et un superset. Vérifier qu’après une suppression, « Annuler » restaure la séance et sa planification.
+- Aucun changement du format des données, des programmes à l’ouverture ni du traitement des favoris et exercices écartés.
+
 **2.69.0 sur `essai` uniquement** — « Bilan IA » reste en haut de Séances, Exercices et Objectifs. Le retour retrouve l’onglet de départ. Dans « Mon sport », le bilan reste lié à la présence d’un programme.
 
 - « Mon exercice » regroupe les actions sur la fiche. Le crayon renomme, le bouton d’information montre le mouvement ou la fiche d’un exercice personnel. « Favori » et « Écarter des suggestions » concernent les préférences. « Remplacer » et « Enlever de la séance » concernent la séance et restent annulables. Les réglages avancés gardent leur écran.

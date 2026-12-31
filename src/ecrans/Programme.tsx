@@ -12,7 +12,7 @@ import { CARDIO_MINUTES, cardiosDe, court, datesAVenir, enleverCardio, joursDe, 
 import { remplacerPar, retour } from '../navigation'
 import { ESSAI } from '../identite'
 import { CreationIA } from './CreationIA'
-import { Nom, defile, Compteur, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
+import { Nom, Compteur, Ecran, Feuille, Icone, Ligne, Segments, Vide } from './Cadre'
 import { Apercu } from './Apercu'
 import { LancerCourse } from './CourseHyrox'
 import { Dessin } from './Dessin'
@@ -89,7 +89,6 @@ export function Programme(props: Props) {
     return (
       <>
         <UneSeance key={seance.id} {...c} seance={seance} ordre={b === 'ordre'} ouvert={lireEnlever(props.page.slice(3))} />
-        {b === 'plus' && <PlusSeance {...c} seance={seance} />}
         {b === 'lancer' && <Lancer {...c} seance={seance} fermer={base} />}
       </>
     )
@@ -311,14 +310,20 @@ function UneSeance({ prog, cat, seance: s, changer, d, racine, ordre, ouvert }: 
   const base = `${racine}/seance/${s.id}`
   const n = s.exercices.length
   const visee = s.exercices.find((l) => l.id === ouvert?.id), nomVise = visee && cat.get(visee.exercice)!.nom
+  const renommer = (nom: string) => changer(changerSeance(prog, s.id, (y) => ({ ...y, nom })))
   const deplacer = (i: number, sens: 1 | -1) => changer(changerSeance(prog, s.id, (y) => ({ ...y, exercices: bouger(y.exercices, i, sens) })))
+  const supprimer = () => {
+    changer(enleverSeance(prog, s.id), `« ${s.nom} » supprimée.`)
+    retour('programme')
+  }
   return (
     <Ecran fixe titre={s.nom} retour={ordre ? base : 'programme'} classe="compact exercices-programme"
-      action={ordre ? <button className="ok" onClick={() => retour(base)}>OK</button> : <Rond n="points" nom="Options de la séance" vers={`${base}/plus`} />}
+      nomme={ordre ? undefined : { nom: s.nom, libelle: 'Nom de la séance', changer: renommer }}
+      action={ordre && <button className="ok" onClick={() => retour(base)}>OK</button>}
       pied={n > 0 && !d.encours && !ordre && <a className="principal" href={`#/${base}/lancer`}><Icone n="jouer" />Commencer</a>}>
       {!ordre && <ChaqueSemaine prog={prog} quoi={{ seance: s.id }} basculer={(j, jours) => changer(poserSeance(prog, s.id, j, !jours.includes(j), Date.now()))} />}
       {n === 0 && <Vide n="plus">Aucun exercice</Vide>}
-      <ul className={`liste ${defile(n)} ${ordre ? 'a-bouton' : ''} ${n > 5 ? 'serree' : ''}`}>
+      <ul className={`liste defile ${ordre ? 'a-bouton' : ''} ${n > 5 ? 'serree' : ''}`}>
         {s.exercices.map((l, i) => {
           const e = cat.get(l.exercice)!
           // un superset : une barre à gauche relie ses exercices, et son titre dit les tours et le repos
@@ -338,19 +343,14 @@ function UneSeance({ prog, cat, seance: s, changer, d, racine, ordre, ouvert }: 
         })}
       </ul>
       <Enlever ouvert={ouvert} base={base} nom={visee && nomVise} enlever={() => { if (visee) changer(enleverLigne(prog, s.id, visee.id), `${nomVise} enlevé.`); retour(base) }} />
-      {!ordre && n < LIMITES.exercices && <a className="secondaire" href={`#/${racine}/ajouter/${s.id}`}><Icone n="plus" />Exercices</a>}
+      {!ordre && <>
+        <div className="deux outils-seance">
+          {n < LIMITES.exercices && <a className="secondaire" href={`#/${racine}/ajouter/${s.id}`}><Icone n="plus" />Exercices</a>}
+          {n > 1 && <a className="secondaire" href={`#/${base}/ordre`}><Icone n="ordre" />Changer l’ordre</a>}
+        </div>
+        <button type="button" className="texte-danger supprimer-seance" onClick={supprimer}><Icone n="poubelle" />Supprimer la séance</button>
+      </>}
     </Ecran>
-  )
-}
-
-function PlusSeance({ prog, seance: s, changer, racine }: Contexte & { seance: Seance }) {
-  const base = `${racine}/seance/${s.id}`
-  return (
-    <Feuille titre="Séance" fermer={base}>
-      <NomGarde libelle="Nom de la séance" nom={s.nom} garder={(nom) => changer(changerSeance(prog, s.id, (y) => ({ ...y, nom })))} />
-      {s.exercices.length > 1 && <ul className="liste"><Ligne nom="Changer l’ordre" onClick={() => remplacerPar(`${base}/ordre`)} /></ul>}
-      <ul className="liste"><Ligne nom="Supprimer" ton="danger" onClick={() => { changer(enleverSeance(prog, s.id), `« ${s.nom} » supprimée.`); retour('programme') }} /></ul>
-    </Feuille>
   )
 }
 

@@ -1262,7 +1262,21 @@ textarea.code { display: block; resize: none; padding: 11px 14px; line-height: 1
 .reglages-perso .nuancier { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 2px; }
 .reglages-perso .nuancier.cinq { grid-template-columns: repeat(5, 1fr); }
 .reglages-perso .nuancier button { justify-self: center; width: 100%; }
-.mon-programme.fixe .corps > .defile { min-height: 60px; }
+:is(.mon-programme, .exercices-programme).fixe .corps > .defile { min-height: 60px; }
+.exercices-programme .barre :is(.nom, .ok) { min-height: 44px; }
+.exercices-programme .a-bouton .rond { width: 44px; height: 44px; }
+.outils-seance .secondaire { min-height: 46px; padding-inline: 6px; font-size: 15px; }
+.supprimer-seance { display: flex; align-self: center; align-items: center; gap: 6px; font-size: 14px; }
+.supprimer-seance .icone { width: 18px; height: 18px; }
+@media (max-height: 640px) {
+  .exercices-programme .liste .ligne { padding: 4px 8px; gap: 8px; }
+  .exercices-programme .liste .dessin { width: 40px; height: 40px; }
+  .exercices-programme .deux-lignes small { font-size: 13px; }
+}
+@media (max-width: 370px) {
+  .exercices-programme .corps { padding-inline: 10px; gap: 8px; }
+  .outils-seance .secondaire { font-size: 14px; gap: 4px; padding-inline: 3px; }
+}
 .question .corps { display: flex; flex-direction: column; }
 .question .corps > :not(.materiel, .mesures-depart) { flex: none; }
 .mesures-depart summary { display: flex; align-items: center; gap: 10px; min-height: 48px; color: var(--turquoise); font-weight: 600; cursor: pointer; }

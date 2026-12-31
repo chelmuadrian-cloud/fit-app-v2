@@ -15,6 +15,7 @@ export const TRACES = {
   corps: 'M12 6.200a2.100 2.100 0 1 0 0-4.200 2.100 2.100 0 0 0 0 4.200zM5 12.500l3-4h8l3 4M8.800 9v5.500M15.200 9v5.500M8.800 14.500h6.400M9.300 14.500V22M14.700 14.500V22',
   cible: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   etincelle: 'M10 3c1 7 2 8 9 9-7 1-8 2-9 9-1-7-2-8-9-9 7-1 8-2 9-9ZM19 2v6m-3-3h6',
+  ordre: 'M7 20V4M3 8l4-4 4 4M17 4v16m-4-4 4 4 4-4',
   echange: 'M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7', suivant: 'M6 5l9 7-9 7zM18 5v14', refaire: 'M4 9h10a5 5 0 0 1 0 10H8M4 9l4-4M4 9l4 4',
   sac: 'M5 8h14l1 12H4zM9 8a3 3 0 0 1 6 0', coupe: 'M7 4h10v6a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3.5 5M17 6h3c0 3-1 5-3.5 5M12 15v5M8.5 20h7',
   chrono: 'M12 21a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM12 10v4l2.5 1.5M9.5 3h5M12 3v3',
@@ -84,17 +85,24 @@ export function Fait() {
 }
 
 /** Un nom qui se change sur place, avec un crayon. origine : le nom qui revient si on efface tout. */
-type Nomme = { nom: string; changer: (x: string) => void; origine?: string }
+type Nomme = { nom: string; changer: (x: string) => void; origine?: string; libelle?: string }
 function useNommer(n: Nomme | undefined) {
   const [ecrit, setEcrit] = useState<string | null>(null)
   const garder = () => {
-    const x = ecrit?.trim()
     setEcrit(null)
-    if (n && x !== undefined && x !== n.nom && (x || n.origine)) n.changer(x)
+    if (!n || ecrit === null || ecrit === n.nom) return
+    const x = ecrit.trim()
+    if (x !== n.nom && (x || n.origine)) n.changer(x)
   }
   return {
-    crayon: n && ecrit === null && <Rond n="crayon" nom="Changer le nom" onClick={() => setEcrit(n.nom)} />,
-    champ: n && ecrit !== null && <input className="nom" aria-label="Nom de l’exercice" placeholder={n.origine} autoFocus value={ecrit} maxLength={40} autoComplete="off" enterKeyHint="done" onChange={(e) => setEcrit(e.target.value)} onBlur={garder} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />,
+    garder,
+    crayon: n && ecrit === null && <Rond n="crayon" nom={n.libelle ? `Modifier le ${n.libelle.toLowerCase()}` : 'Changer le nom'} onClick={() => setEcrit(n.nom)} />,
+    champ: n && ecrit !== null && <input className="nom" aria-label={n.libelle ?? 'Nom de l’exercice'} placeholder={n.origine} autoFocus value={ecrit} maxLength={40} autoComplete="off" enterKeyHint="done"
+      onFocus={(e) => e.currentTarget.select()} onChange={(e) => setEcrit(e.target.value)} onBlur={garder}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur()
+        if (e.key === 'Escape') { e.preventDefault(); setEcrit(null) }
+      }} />,
   }
 }
 
@@ -133,7 +141,7 @@ function useDefilement(cadre: React.RefObject<HTMLElement | null>, cle: string, 
 export function Ecran({ titre, logo, choix, memoire, nomme, retour, action, entete, pied, classe = '', fixe = false, children }: {
   titre: string; logo?: ReactNode; choix?: string; memoire?: string; nomme?: Nomme; retour?: string | (() => void); action?: ReactNode; entete?: ReactNode; pied?: ReactNode; classe?: string; fixe?: boolean; children: ReactNode
 }) {
-  const corps = useRef<HTMLDivElement>(null), { crayon, champ } = useNommer(nomme)
+  const corps = useRef<HTMLDivElement>(null), { crayon, champ, garder } = useNommer(nomme)
   const [sens] = useState(sensActuel)
   useDefilement(corps, memoire ?? 'page')
   return (
@@ -141,7 +149,7 @@ export function Ecran({ titre, logo, choix, memoire, nomme, retour, action, ente
       <header className={retour ? 'barre' : 'barre racine'}>
         {retour && <Rond n="retour" nom="Retour" onClick={() => (typeof retour === 'string' ? revenir(retour) : retour())} />}
         {champ || <h1>{logo}{choix ? <a className="titre" href={`#/${choix}`} aria-label={`${titre}, changer`}><span>{titre}</span><Icone n="bas" /></a> : <span>{titre}</span>}<Fait /></h1>}
-        {crayon || (action ?? (retour ? <span /> : null))}
+        {champ ? <button type="button" className="ok" onMouseDown={(e) => e.preventDefault()} onClick={garder}>OK</button> : crayon || (action ?? (retour ? <span /> : null))}
       </header>
       {entete && <div className="entete">{entete}</div>}
       <div className="corps" ref={corps}>{children}</div>

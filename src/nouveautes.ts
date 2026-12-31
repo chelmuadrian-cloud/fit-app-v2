@@ -3,6 +3,7 @@ import { ESSAI, PREFIXE } from './identite'
 /** Trois lignes au plus, courtes, dites du côté de la personne. La plus récente en premier. À compléter quand une publication change quelque chose de visible. */
 export type Nouveaute = { version: string; lignes: [string, string?, string?] }
 export const NOUVEAUTES: Nouveaute[] = [
+  ...(ESSAI ? [{ version: '2.70.0', lignes: ['Le crayon à côté du titre renomme ta séance.', 'Change l’ordre directement sous les exercices.', 'Tu peux aussi supprimer la séance depuis sa fiche.'] } satisfies Nouveaute] : []),
   ...(ESSAI ? [{ version: '2.69.0', lignes: ['Ouvre Bilan IA depuis chaque onglet de Progrès.', 'Retrouve les actions sur la fiche de ton exercice.', 'Tu peux le remplacer ou l’enlever directement.'] } satisfies Nouveaute] : []),
   ...(ESSAI ? [{ version: '2.68.1', lignes: ['Le crayon rond permet de modifier les noms.', 'Tu peux renommer un exercice depuis sa fiche.'] } satisfies Nouveaute] : []),
   ...(ESSAI ? [{ version: '2.68.0', lignes: ['Progrès s’ouvre sur tes séances.', 'Retrouve « Bilan IA » en haut de Séances.', 'Un seul bouton pour ajouter un objectif.'] } satisfies Nouveaute] : []),
