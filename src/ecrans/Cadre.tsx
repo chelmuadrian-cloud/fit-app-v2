@@ -161,7 +161,7 @@ export function Ecran({ titre, logo, choix, memoire, nomme, retour, action, ente
 const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Un panneau qui monte du bas. « OK » quand chaque réglage est déjà pris, une croix quand rien n'est encore fait. Il se ferme avec le bouton, en touchant à côté, en le tirant vers le bas, ou avec le retour du téléphone. renommer : le titre se change, avec un crayon à côté. origine : le nom qui revient si on efface tout. */
-export function Feuille({ titre, fermer, bouton = 'OK', pied, renommer, origine, children }: { titre: string; renommer?: (x: string) => void; origine?: string; fermer: string | (() => void); bouton?: string; pied?: ReactNode; children: ReactNode }) {
+export function Feuille({ titre, fermer, bouton = 'OK', pied, action, renommer, origine, children }: { titre: string; renommer?: (x: string) => void; origine?: string; fermer: string | (() => void); bouton?: string; pied?: ReactNode; action?: ReactNode; children: ReactNode }) {
   const f = useRef<HTMLDialogElement>(null)
   const vivant = useRef(false)
   const tire = useRef<number | null>(null)
@@ -205,6 +205,7 @@ export function Feuille({ titre, fermer, bouton = 'OK', pied, renommer, origine,
         }} onPointerMove={bouger} onPointerUp={lacher} onPointerCancel={lacher}>
           {bouton === 'OK' ? <button type="button" className="ok" onClick={partir}>OK</button> : <Rond n="croix" nom={bouton} onClick={partir} />}
           {crayon}
+          {!champ && action}
           {champ || <h2><span>{titre}</span><Fait /></h2>}
         </header>
         <div className="feuille-corps">{children}</div>

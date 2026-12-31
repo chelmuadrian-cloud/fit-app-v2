@@ -30,7 +30,7 @@ export function analyseIA(d: Pick<Donnees, 'programme' | 'profil' | 'historique'
   const seances = new Map((d.programme?.seances ?? []).map((s, i) => {
     const lignes = s.exercices.flatMap((l, j) => {
       const e = cat.get(l.exercice)
-      if (!e || geneDe(e, d.genes) || e.preference === 'ecarte') return []
+      if (!e || geneDe(e, d.genes)) return []
       const nom = e.perso ? `Exercice personnalisé (${MUSCLES[e.muscles[0]]})` : e.origine ?? e.nom
       const repere = `S${i + 1}.${j + 1}`
       return [{ repere, l, e, texte: `${repere} ${nom} · ${objectif(l, e)}` }]

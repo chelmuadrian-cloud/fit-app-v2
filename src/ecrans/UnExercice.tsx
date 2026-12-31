@@ -10,7 +10,7 @@ import { changerLigne, coteDe, ECHAUFFEMENTS, enchainer, enleverLigne, LIMITES, 
 import { BAISSES, chauffes, ecart, ENTRE, PARTS_CHAUFFE, poidsDesBaisses, texteCote, texteKilos, texteNombre } from '../donnees/seance'
 import { objectifsRep, reglerReps } from '../donnees/repetitions'
 import { provenance, remplacerPar, retour } from '../navigation'
-import { aUnApercu, ChoixExercice } from './Apercu'
+import { aUnApercu, Favori } from './Apercu'
 import { Case, Compteur, Ecran, Feuille, Icone, Ligne as Lien, Rond, Segments } from './Cadre'
 import { Dessin } from './Dessin'
 import { ChoixPartie } from './Exercices'
@@ -169,6 +169,7 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
   return (
     <>
       <Ecran key="fiche" classe="un-exercice fiche-exercice" titre={lies ? 'Superset' : 'Mon exercice'} retour={base}
+        action={<Favori e={e} d={d} changerPerso={changerPerso} />}
         pied={<button className="principal" onClick={valider}><Icone n="fait" />Terminé</button>}>
         {lies && (
           <div className="onglets" role="group" aria-label="Exercices du superset">
@@ -183,7 +184,6 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
           </a>
           <Rond n="crayon" nom="Modifier le nom de l’exercice" vers={`${ici}/nom`} />
         </div>
-        <ChoixExercice e={e} d={d} changerPerso={changerPerso} />
         <div className="groupe essentiels">
           <Compteur nom={lies ? 'Tours' : 'Séries'} texte={String(l.series)} valeur={l.series} min={1} max={LIMITES.series} pas={1} changer={(series) => poser({ series })} />
           {u === 'rep' && !l.repetitions

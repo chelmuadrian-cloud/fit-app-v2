@@ -2,6 +2,11 @@
 
 ## Où on en est
 
+**2.71.0 sur `essai` uniquement** — Un cœur dans l’en-tête de « Mon exercice », des aperçus et des fiches cardio ajoute ou retire le favori. Le cœur plein est jaune. Dans le catalogue, le filtre apparaît avec le premier favori et se désactive quand le dernier est retiré.
+
+- « Écarter » et « Réintégrer » disparaissent. Les anciennes exclusions restent lisibles dans les sauvegardes sans influencer le catalogue, les remplacements, les programmes proposés, le coach ou les deux fonctions IA. Les favoris existants restent actifs.
+- Remplacer un exercice ne change aucune préférence. Tester le retrait du dernier cœur après avoir coché un exercice, le renommage et un nom long sur petit écran. Aucune migration des programmes ou de l’historique.
+
 **2.70.0 sur `essai` uniquement** — La fiche d’une séance donne directement accès aux actions de l’ancien menu à trois points. Le crayon permet de modifier le titre sur place. « Changer l’ordre » apparaît sous la liste dès deux exercices. « Supprimer la séance » reste distinct de « Commencer » et donne accès à « Annuler ».
 
 - Tester un titre vide, une séance avec un seul exercice, une longue liste et un superset. Vérifier qu’après une suppression, « Annuler » restaure la séance et sa planification.

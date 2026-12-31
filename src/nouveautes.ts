@@ -3,6 +3,7 @@ import { ESSAI, PREFIXE } from './identite'
 /** Trois lignes au plus, courtes, dites du côté de la personne. La plus récente en premier. À compléter quand une publication change quelque chose de visible. */
 export type Nouveaute = { version: string; lignes: [string, string?, string?] }
 export const NOUVEAUTES: Nouveaute[] = [
+  ...(ESSAI ? [{ version: '2.71.0', lignes: ['Touche le cœur sur la fiche pour ajouter un favori.', 'Le filtre apparaît dès ton premier favori.', 'Les exercices écartés sont de nouveau disponibles.'] } satisfies Nouveaute] : []),
   ...(ESSAI ? [{ version: '2.70.0', lignes: ['Le crayon à côté du titre renomme ta séance.', 'Change l’ordre directement sous les exercices.', 'Tu peux aussi supprimer la séance depuis sa fiche.'] } satisfies Nouveaute] : []),
   ...(ESSAI ? [{ version: '2.69.0', lignes: ['Ouvre Bilan IA depuis chaque onglet de Progrès.', 'Retrouve les actions sur la fiche de ton exercice.', 'Tu peux le remplacer ou l’enlever directement.'] } satisfies Nouveaute] : []),
   ...(ESSAI ? [{ version: '2.68.1', lignes: ['Le crayon rond permet de modifier les noms.', 'Tu peux renommer un exercice depuis sa fiche.'] } satisfies Nouveaute] : []),
@@ -11,7 +12,7 @@ export const NOUVEAUTES: Nouveaute[] = [
   ...(ESSAI ? [{ version: '2.66.0', lignes: ['Analyse tes progrès avec une IA en bêta.', 'Tes mesures sont directement dans « Mon entraînement ».', 'Après une pesée, tu retrouves tes réglages.'] } satisfies Nouveaute] : []),
   ...(ESSAI ? [{ version: '2.65.0', lignes: ['Créer avec une IA est disponible en bêta.', 'Copie le prompt, puis colle la réponse dans Programme.', 'Vérifie les séances avant de les ajouter.'] } satisfies Nouveaute] : []),
   { version: '2.64.0', lignes: ['Tes objectifs restent ceux du programme.', 'Note ce que tu fais sans changer la suite.', 'Sur la fiche, tu choisis si tu appliques un conseil.'] },
-  { version: '2.63.0', lignes: ['Retrouve tes favoris et écarte des exercices.', 'Cherche par muscle et matériel, comme « dos haltères ».', 'Des repères pour tes premières séances.'] },
+  { version: '2.63.0', lignes: ['Retrouve tes exercices favoris.', 'Cherche par muscle et matériel, comme « dos haltères ».', 'Des repères pour tes premières séances.'] },
   { version: '2.62.0', lignes: ['Crée un programme depuis le haut de la page.', 'Les options sont à côté du programme choisi.', 'Tu décides quand augmenter la charge.'] },
   { version: '2.61.0', lignes: ['En guidé, le chrono suit la durée proposée.', 'Tes charges tiennent compte des étoiles et des gênes.', 'Le bilan compare ta première et ta dernière séance.'] },
   { version: '2.60.0', lignes: ['Choisis un seul nombre de répétitions.', 'Dans Options, règle les répétitions de chaque série.', 'Pendant le repos, ajuste le nombre réellement fait.'] },

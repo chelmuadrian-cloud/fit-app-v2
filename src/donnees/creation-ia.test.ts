@@ -35,7 +35,8 @@ describe('prompt de création', () => {
     expect(texte).toContain('Mes favoris — pompes')
     expect(texte).toMatch(/En secondes — .*gainage/)
     expect(texte).toContain('Sans matériel')
-    expect(texte).not.toMatch(/privé|perso-prive|\bpont\b|developpe|1234567|189|87|douleur/i)
+    expect(texte).toMatch(/\bpont\b/)
+    expect(texte).not.toMatch(/privé|perso-prive|developpe|1234567|189|87|douleur/i)
     expect(choix.has('squat')).toBe(false)
     expect(choix.has('perso-prive')).toBe(false)
     const salle = { ...p, lieu: 'salle' as const }
@@ -77,10 +78,13 @@ describe('réponse en texte simple', () => {
     test(texte)
     test('```text\n' + texte.replaceAll('\n', '\r\n').replaceAll('SEANCE', 'Séance').replaceAll(' ', '\u00a0') + '\n```')
   })
+  it('accepte dans une réponse un exercice compatible autrefois écarté', () => {
+    expect(lireReponseIA(texte.replace('pompes', 'pont'), profil, choix)).toHaveProperty('programme')
+  })
   it('ne devine pas les quantités, ne crée rien pour un bloc partiel, des charges ou du texte en trop', () => {
     for (const ligne of ['pompes 3 10', 'pompes 3 10 60 5kg', 'pompes 3 10-12 60', 'pompes 3 8 -1',
       'pompes 0 8 60', 'pompes 11 10 90', 'pompes 3 101 60', 'gainage 3 10801 60', 'pompes 3 10 601',
-      'squat 3 10 90', 'pont 2 3 4', 'perso-prive 2 3 4', 'pompes 3 10 60\npompes 2 5 30', 'Voici mon bilan']) {
+      'squat 3 10 90', 'curl 2 3 4', 'perso-prive 2 3 4', 'pompes 3 10 60\npompes 2 5 30', 'Voici mon bilan']) {
       expect(lireReponseIA(texte.replace('pompes 3 10 60', ligne), profil, choix)).toHaveProperty('erreur')
     }
     for (const x of [texte.split('SEANCE B')[0], texte + '\nSEANCE C', texte.replace('SEANCE A', ''), texte.replace('SEANCE B', 'SEANCE A'),
@@ -124,7 +128,7 @@ describe('coller une réponse', () => {
   })
   it('rejette chaque ligne invalide sans importer une partie ni renvoyer le texte collé dans la correction', () => {
     for (const exercices of [[], [null], [pompes, pompes], Array(31).fill(pompes),
-      ...['inconnu', 'perso-prive', 'squat', 'pont', 'course', '__proto__', 'texte-confidentiel'].map((id) => [{ ...pompes, id }]),
+      ...['inconnu', 'perso-prive', 'squat', 'curl', 'course', '__proto__', 'texte-confidentiel'].map((id) => [{ ...pompes, id }]),
       ...[{ series: 0 }, { series: 11 }, { series: '2' }, { repos: 601 }, { repos: -1 }, { repetitions: 2.5 }, { repetitions: 101 },
         { repetitions: [12] }, { id: 'gainage' }, { poids: 50 }, { kg: 15 }, { secondes: 30 }, { place: 'a' }].map((x) => [{ ...pompes, ...x }]),
       [{ ...gainage, secondes: LIMITES.quantite.s + 1 }]]) {

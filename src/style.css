@@ -100,6 +100,8 @@ nav a > span { max-width: 100%; padding: 0 3px; overflow: hidden; text-overflow:
 .feuille header { position: relative; flex: none; display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 16px 12px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .feuille header::before { content: ''; position: absolute; top: 7px; left: calc(50% - 20px); width: 40px; height: 5px; border-radius: 3px; background: #5f8199; }
 .feuille header h2 { flex: 1; display: flex; align-items: center; padding-right: 32px; margin: 0; font-size: 20px; font-weight: 700; color: var(--encre); letter-spacing: -0.02em; line-height: 1.2; }
+.feuille header:has(.favori-exo) { gap: 6px; }
+.feuille header:has(.favori-exo) h2 { padding-right: 25px; font-size: clamp(18px, 5.5vw, 20px); overflow-wrap: anywhere; }
 .feuille-corps { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 14px; align-content: start; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; padding: 4px 16px calc(20px + var(--bas)); }
 .feuille .pied { padding-bottom: calc(12px + var(--bas)); }
 
@@ -239,17 +241,14 @@ input::placeholder { color: var(--doux); font-weight: 400; }
 .choix-exo :is(button, a), .puces .filtre-favoris { display: flex; align-items: center; justify-content: center; gap: 7px; }
 .choix-exo :is(button, a) { min-height: 44px; padding: 3px 5px; border: 1px solid var(--trait); border-radius: 13px; background: var(--carte); font-size: 15px; font-weight: 600; line-height: 1.2; text-wrap: balance; }
 .choix-exo :is(button, a):active { filter: brightness(1.2); }
-.choix-exo button:disabled { opacity: 0.45; }
 .choix-exercices .vide { padding-block: 24px; }
 .choix-exo .icone, .filtre-favoris .icone { width: 18px; height: 18px; }
-.choix-exo [aria-pressed=true] { color: var(--jaune); border-color: var(--jaune); }
-.choix-exo [aria-pressed=true] .icone, .filtre-favoris[aria-pressed=true] .icone { fill: currentColor; }
-.choix-exo p { grid-column: 1 / -1; font-size: 14px; color: var(--doux); }
+.favori-exo .icone, .filtre-favoris .icone { color: var(--encre); }
+.puces .filtre-favoris { width: 44px; border-radius: 50%; }
+.puces .filtre-favoris[aria-pressed=true] { background: var(--carte); border-color: var(--jaune); }
+.favori-exo[aria-pressed=true] .icone, .filtre-favoris[aria-pressed=true] .icone { color: var(--jaune); fill: currentColor; }
 @media (max-width: 420px) {
   .choix-exo :is(button, a) { font-size: 14px; gap: 4px; }
-}
-@media (max-width: 374px) {
-  .choix-exo button:not(.danger) span { max-width: 13ch; }
 }
 .repere-favori .icone { width: 15px; height: 15px; margin-right: 5px; color: var(--jaune); fill: currentColor; vertical-align: -1px; }
 .choix-exercices .puces[aria-label="Filtrer"] > * { min-height: 44px; padding-inline: 12px; font-size: 14px; }

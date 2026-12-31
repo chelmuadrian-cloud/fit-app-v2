@@ -9,6 +9,7 @@ import {
   plein, plusJours, poserCardio, prevoir, sauter, seanceCardio, semaineDe, texteJour, texteJourCourt, texteJours, texteMois, trouverPrevu, type Etat, type Prevu, type PrevuEtat, type Quoi,
 } from '../donnees/semaine'
 import { aller, remplacerPar, retour } from '../navigation'
+import { Favori } from './Apercu'
 import { useChoix, Compteur, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide, type Trace } from './Cadre'
 import { Dessin } from './Dessin'
 import type { Contexte } from './Programme'
@@ -195,10 +196,10 @@ export function PanneauDeplacer({ nom, x, toutes, fermer, mois, pris, deja, pose
 /** Les machines. */
 export function ChoisirCardio({ prog, cat, profil, fermer, choisir }: Contexte & { fermer: string; choisir: (cardio: string) => void }) {
   const [tout, setTout] = useState(false)
-  const l = [...cat.values()].filter((e) => e.cardio && e.preference !== 'ecarte' && (tout || possible(e, profil))).sort(favorisDabord)
+  const l = [...cat.values()].filter((e) => e.cardio && (tout || possible(e, profil))).sort(favorisDabord)
   return (
     <Feuille titre="Cardio" fermer={fermer} bouton="Fermer">
-      {!l.length && <p className="petit-texte">Aucun cardio disponible. Tu peux retrouver les exercices écartés dans le catalogue.</p>}
+      {!l.length && <p className="petit-texte">Aucun cardio disponible avec ce matériel.</p>}
       <ul className="liste">
         {l.map((e) => {
           const pose = joursDe(prog, { cardio: e.id })
@@ -222,14 +223,15 @@ export function ChaqueSemaine({ prog, quoi, basculer }: { prog: Contexte['prog']
 }
 
 /** Une machine : une durée, des jours. */
-export function UnCardio({ prog, cat, d, changer, demarrer, renommer, exercice }: Contexte & { exercice: string }) {
+export function UnCardio({ prog, cat, d, changerPerso, changer, demarrer, renommer, exercice }: Contexte & { exercice: string }) {
   const e = cat.get(exercice)!
   const pose = cardiosDe(prog, Date.now()).find((c) => c.cardio === exercice)
   const [duree, setDuree] = useState(pose?.minutes ?? MINUTES_DEPART)
   const jours = joursDe(prog, { cardio: exercice })
   const poser = (l: number[], m = duree) => changer(poserCardio(prog, exercice, m, l, Date.now()))
   return (
-    <Feuille titre={nomCardio(e.nom)} renommer={(x) => renommer(e.id, x)} origine={nomCardio(nomDOrigine(e.id) ?? '') || undefined} fermer="programme" pied={!d.encours && <button className="principal" onClick={() => demarrer(seanceCardio(exercice, duree, cat))}><Icone n="jouer" />Commencer</button>}>
+    <Feuille titre={nomCardio(e.nom)} action={<Favori e={e} d={d} changerPerso={changerPerso} />}
+      renommer={(x) => renommer(e.id, x)} origine={nomCardio(nomDOrigine(e.id) ?? '') || undefined} fermer="programme" pied={!d.encours && <button className="principal" onClick={() => demarrer(seanceCardio(exercice, duree, cat))}><Icone n="jouer" />Commencer</button>}>
       <div className="groupe">
         <Compteur nom="Durée" texte={`${duree}\u00a0min`} valeur={duree} min={CARDIO_MINUTES.min} max={CARDIO_MINUTES.max} pas={CARDIO_MINUTES.pas} changer={(m) => { setDuree(m); if (pose) poser(jours, m) }} />
       </div>

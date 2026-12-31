@@ -1,7 +1,7 @@
 import { nouvelId } from './id'
 import { ajusterReps, objectifRep, objectifsRep, reglerReps } from './repetitions'
 export { nouvelId } from './id'
-import { favorisDabord, pourProgramme, proposable, technique, SANS_AVIS, VARIANTES, type Catalogue, type Exercice, type Muscle, MUSCLES, type Role } from './exercices'
+import { favorisDabord, pourProgramme, possible, technique, SANS_AVIS, VARIANTES, type Catalogue, type Exercice, type Muscle, MUSCLES, type Role } from './exercices'
 import { geneDe, type Gene } from './genes'
 import { leVrai } from './pret'
 import { enDouceur, type Profil } from './profil'
@@ -162,7 +162,7 @@ export function creerProgramme(p: Profil, cat: Catalogue, t = Date.now(), cardio
 export function musclesOublies(prog: Programme, cat: Catalogue, p: Profil): Muscle[] {
   const faits = new Set<Muscle>()
   for (const s of prog.seances) for (const l of s.exercices) for (const m of [...(cat.get(l.exercice)?.muscles ?? []), ...(cat.get(l.exercice)?.aide ?? [])]) faits.add(m)
-  const travaillables = new Set([...cat.values()].filter((e) => proposable(e, p)).flatMap((e) => e.muscles))
+  const travaillables = new Set([...cat.values()].filter((e) => possible(e, p)).flatMap((e) => e.muscles))
   return (Object.keys(MUSCLES) as Muscle[]).filter((m) => travaillables.has(m) && !faits.has(m) && !SANS_AVIS.includes(m))
 }
 
@@ -170,7 +170,7 @@ export function musclesOublies(prog: Programme, cat: Catalogue, p: Profil): Musc
 export function equivalents(e: Exercice, cat: Catalogue, p: Profil): Exercice[] {
   const variantes = VARIANTES[e.id] ?? []
   const rang = (x: Exercice) => variantes.includes(x.id) ? 0 : x.role === e.role ? 1 : 2
-  return [...cat.values()].filter((x) => x.id !== e.id && proposable(x, p) &&
+  return [...cat.values()].filter((x) => x.id !== e.id && possible(x, p) &&
     (x.role === e.role || x.muscles.includes(e.muscles[0]) || variantes.includes(x.id)))
     .sort((a, b) => Number(technique(a, p)) - Number(technique(b, p)) || rang(a) - rang(b) || favorisDabord(a, b))
 }

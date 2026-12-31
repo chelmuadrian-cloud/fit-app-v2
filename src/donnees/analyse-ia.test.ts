@@ -79,7 +79,7 @@ describe('analyse de progression par copier-coller', () => {
     expect(analyseIA(d, t).texte).toContain('aucun changement chiffré')
   })
 
-  it('filtre localement les exercices écartés ou concernés par une gêne et masque les noms personnels', () => {
+  it('respecte les gênes et masque les noms personnels sans tenir compte des anciennes exclusions', () => {
     const d = donnees([seance(1)], [cible, { ...cible, exercice: 'prive' }])
     d.perso.push({ id: 'prive', nom: 'Machine privée', muscle: 'dos', materiel: 'corps', unite: 'rep' })
     d.genes = [{ zone: 'epaule', cote: 'd', le: t, evite: true }]
@@ -89,6 +89,8 @@ describe('analyse de progression par copier-coller', () => {
     expect(r.nombre).toBe(0)
     d.genes = []
     d.perso[0].preference = 'ecarte'
-    expect(analyseIA(d, t).texte).not.toContain('Développé')
+    const bilan = analyseIA(d, t).texte
+    expect(bilan).toContain('Développé')
+    expect(bilan).not.toMatch(/priv/i)
   })
 })

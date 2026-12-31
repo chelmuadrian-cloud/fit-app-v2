@@ -8,7 +8,7 @@ import { mouvement } from '../scene3d'
 import { assembler, enFiches, lireFiche } from '../synchro/fiches'
 import { appliquer, renommerExercice, charger, enregistrer, lireDonnees, VIDE, type Donnees } from './base'
 import { proposer } from './coach'
-import { catalogue, changerPreference, chercherExercices, lirePerso, EXERCICES, MUSCLES, PRECISIONS, trouve, travaille, unOuDeux, type Muscle, type Precision } from './exercices'
+import { catalogue, basculerFavori, chercherExercices, lirePerso, EXERCICES, MUSCLES, PRECISIONS, trouve, travaille, unOuDeux, type Muscle, type Precision } from './exercices'
 import { ZONES } from './genes'
 import { PRETS } from './pret'
 import type { Profil } from './profil'
@@ -137,8 +137,7 @@ describe('le programme d’essai de l’ancienne app', () => {
 })
 
 describe('Choix du catalogue', () => {
-  const avec = (id: string) => catalogue(changerPreference([], cat.get(id)!, 'favori'))
-  const sans = (id: string) => catalogue(changerPreference([], cat.get(id)!, 'ecarte'))
+  const avec = (id: string) => catalogue(basculerFavori([], cat.get(id)!))
   it('croise muscle et équipement, y compris sans accents et dans un autre ordre', () => {
     const liste = (q: string) => chercherExercices(EXERCICES, q, profil).map((e) => e.id)
     expect(liste('dos haltères')).toContain('rowing-halteres')
@@ -149,19 +148,19 @@ describe('Choix du catalogue', () => {
     expect(liste('hammer curl')).toContain('curl-marteau')
   })
   it('retrouve un exercice renommé par ses deux noms et conserve son choix', () => {
-    const perso = changerPreference([], cat.get('squat')!, 'favori')
+    const perso = basculerFavori([], cat.get('squat')!)
     const d = { ...VIDE, profil, perso }
     const apres = appliquer(d, renommerExercice(d, 'squat', 'Mon mouvement'))
     const e = catalogue(apres.perso).get('squat')!
-    expect(e.preference).toBe('favori')
+    expect(e.favori).toBe(true)
     expect(trouve(e, 'mon mouvement')).toBe(2)
     expect(trouve(e, 'squat à la barre')).toBe(2)
-    const x = changerPreference(apres.perso, e, 'ecarte')
-    expect(x).toEqual([{ id: 'squat', nom: 'Mon mouvement', preference: 'ecarte' }])
-    expect(changerPreference(x, e, 'ecarte')).toEqual([{ id: 'squat', nom: 'Mon mouvement' }])
+    const x = basculerFavori(apres.perso, e)
+    expect(x).toEqual([{ id: 'squat', nom: 'Mon mouvement' }])
+    expect(basculerFavori(x, e)).toEqual(apres.perso)
     expect(lirePerso({ ...x[0], preference: 'inconnue' })).toEqual({ id: 'squat', nom: 'Mon mouvement' })
   })
-  it('garde exercice personnel, favoris et exclusions en sauvegarde et en synchronisation', () => {
+  it('conserve les anciennes sauvegardes et synchronise les favoris sans réactiver les exclusions', () => {
     const d = { ...VIDE, ...lue('format-27') }
     const perso = d.perso
     expect(lireSauvegarde(JSON.stringify(creerSauvegarde(d)))).toMatchObject({ sauvegarde: { perso } })
@@ -171,12 +170,14 @@ describe('Choix du catalogue', () => {
     expect(autre.perso).toEqual(expect.arrayContaining(perso))
     expect(autre.programme!.seances).toEqual(d.programme!.seances)
     const c = catalogue(autre.perso)
-    const reset = changerPreference(autre.perso, c.get('perso-abc')!, 'favori')
+    const reset = basculerFavori(autre.perso, c.get('perso-abc')!)
     expect(reset.find((x) => x.id === 'perso-abc')).toEqual({ id: 'perso-abc', nom: 'Mon mouvement', muscle: 'dos', materiel: 'corps', unite: 'rep' })
     const choix = [...c.values()]
-    expect(chercherExercices(choix, '', profil, 'ecarte').map((x) => x.id)).toEqual(['squat'])
-    expect(chercherExercices(choix, '', profil, 'favori').map((x) => x.id)).toEqual(['curl-marteau', 'perso-abc'])
-    expect(chercherExercices(choix, 'squat', profil).some((x) => x.id === 'squat')).toBe(false)
+    expect(chercherExercices(choix, '', profil, true).map((x) => x.id)).toEqual(['curl-marteau', 'perso-abc'])
+    expect(chercherExercices(choix, 'squat', profil).some((x) => x.id === 'squat')).toBe(true)
+    const squat = c.get('squat')!
+    expect(squat.favori).toBeFalsy()
+    expect(catalogue(basculerFavori(autre.perso, squat)).get('squat')!.favori).toBe(true)
   })
   it('n’inclut un favori complémentaire que si son rôle, le matériel et les gênes le permettent', () => {
     const c = avec('curl-marteau')
@@ -187,10 +188,10 @@ describe('Choix du catalogue', () => {
     expect(ids(composer('jambes', profil, avec('leg-extension')))).not.toContain('leg-extension')
     expect(ids(composer('jambes', { ...profil, niveau: 'debutant' }, avec('squat')))).not.toContain('squat')
   })
-  it('ne propose pas un mouvement écarté en remplacement ou dans un nouveau programme', () => {
-    const c = sans('squat')
-    expect(equivalents(c.get('presse')!, c, profil).some((x) => x.id === 'squat')).toBe(false)
-    expect(composer('jambes', profil, c).exercices.some((x) => x.exercice === 'squat')).toBe(false)
-    expect(c.get('squat')).toBeDefined()
+  it('ignore les anciennes exclusions en remplacement et dans un nouveau programme', () => {
+    const c = catalogue([{ id: 'squat', nom: cat.get('squat')!.nom, preference: 'ecarte' }])
+    expect(equivalents(c.get('presse')!, c, profil).map((x) => x.id)).toContain('squat')
+    const jambes = (liste: typeof cat) => composer('jambes', profil, liste).exercices.map((x) => x.exercice)
+    expect(jambes(c)).toEqual(jambes(cat))
   })
 })

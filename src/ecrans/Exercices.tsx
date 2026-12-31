@@ -1,5 +1,5 @@
-import { Fragment, useState } from 'react'
-import { catalogue, chercherExercices, MUSCLES, nomMuscle, possible, PRECISIONS, precisionsDe, technique, texteMaterielExercice, travaille, type PreferenceExercice, type Exercice, type Muscle, type Cree, type Precision } from '../donnees/exercices'
+import { Fragment, useEffect, useState } from 'react'
+import { catalogue, chercherExercices, MUSCLES, nomMuscle, possible, PRECISIONS, precisionsDe, technique, texteMaterielExercice, travaille, type Exercice, type Muscle, type Cree, type Precision } from '../donnees/exercices'
 import { revenant } from '../donnees/coach'
 import { geneDe, menager } from '../donnees/genes'
 import { MATERIEL } from '../donnees/profil'
@@ -28,10 +28,7 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; avec?:
   const setMuscle = (m: Groupe) => { choisirMuscle(m); setPartie(null) }
   const [cherche, setCherche] = useState('')
   const [tout, setTout] = useState(false)
-  const [filtre, filtrer] = useState<PreferenceExercice>()
-  const ecartes = d.perso.filter((x) => x.preference === 'ecarte').length
-  const favoris = d.perso.some((x) => x.preference === 'favori')
-  const basculer = (choix: PreferenceExercice) => filtrer(filtre === choix ? undefined : choix)
+  const [filtre, filtrer] = useState(false)
   /** Deux ou trois exercices cochés : l'un après l'autre, ou enchaînés. */
   const [mode, setMode] = useState<'suite' | 'superset'>('suite')
   /** Un exercice déjà dans la séance, à enchaîner : on le prend là où il est, ou on en met un autre. */
@@ -41,14 +38,16 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; avec?:
   const ancien = ligne && cat.get(ligne.exercice)!
 
   const mots = cherche.trim()
-  const proches = !!ancien && !muscle && !mots && !tout && !filtre
   const groupe = !avec ? [] : avec.groupe ? s!.exercices.filter((l) => l.groupe === avec.groupe) : [avec]
   // les autres exercices de la séance : ils restent dans la liste, avec un mot pour le dire
   const ailleurs = (s?.exercices ?? []).filter((l) => l !== ligne && !groupe.includes(l)), fois = (id: string) => ailleurs.filter((l) => l.exercice === id).length
   const exclus = new Set([...groupe, ...(ligne ? [ligne] : [])].map((l) => l.exercice))
+  const favoris = d.perso.some((x) => x.preference === 'favori' && !exclus.has(x.id))
+  useEffect(() => { if (!favoris) filtrer(false) }, [favoris])
+  const proches = !!ancien && !muscle && !mots && !tout && !filtre
   const reste = avec ? LIMITES.superset - groupe.length : LIMITES.exercices - (s?.exercices.length ?? 0)
   const candidats = proches ? equivalents(ancien, cat, profil) : [...cat.values()].filter((e) =>
-    filtre === 'ecarte' || tout || coches.includes(e.id) || possible(e, profil))
+    tout || coches.includes(e.id) || possible(e, profil))
   const disponibles = candidats.filter((e) => !exclus.has(e.id))
   const tous = menager(proches ? disponibles : chercherExercices(disponibles, mots, profil, filtre), d.genes)
   // un muscle choisi : ceux qui le visent d'abord, puis ceux où il aide
@@ -93,7 +92,7 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; avec?:
     setCoches([...coches, p.id])
     setMuscle(null)
     setCherche('')
-    filtrer(undefined)
+    filtrer(false)
     retour(page)
   }
   const n = coches.length, enchainable = !ligne && !avec && n > 1 && n <= LIMITES.superset, deplacables = avec ? coches.filter(fois) : [], vu = apercu && !exclus.has(apercu) ? cat.get(apercu) : undefined
@@ -107,9 +106,8 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; avec?:
             {!s && <Nom libelle="Nom de la séance" valeur={nom} changer={setNom} />}
             <input type="search" placeholder="Nom, muscle ou matériel" aria-label="Chercher un exercice" value={cherche} enterKeyHint="search" onChange={(e) => setCherche(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} />
             <div className="puces" role="group" aria-label="Filtrer">
-              <button className="filtre-favoris" aria-pressed={filtre === 'favori'} onClick={() => basculer('favori')}><Icone n="merci" />Favoris</button>
-              {ecartes > 0 && <button aria-pressed={filtre === 'ecarte'} onClick={() => basculer('ecarte')}>Écartés ({ecartes})</button>}
-              {profil.lieu === 'maison' && filtre !== 'ecarte' && <button aria-pressed={!tout} onClick={() => setTout(!tout)}>Mon matériel</button>}
+              {favoris && <button className="filtre-favoris" aria-label="Favoris" aria-pressed={filtre} onClick={() => filtrer(!filtre)}><Icone n="merci" /></button>}
+              {profil.lieu === 'maison' && <button aria-pressed={!tout} onClick={() => setTout(!tout)}>Mon matériel</button>}
               <a className="puce" href={`#/${page}/muscle`}><Icone n="corps" />Par muscle</a>
               <button aria-pressed={muscle === 'cardio'} onClick={() => setMuscle(muscle === 'cardio' ? null : 'cardio')}>Cardio</button>
             </div>
@@ -132,7 +130,7 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; avec?:
           {groupes.map(([titre, l]) => l.length > 0 && <Fragment key={titre}>{titre && <li className="titre-liste"><h2>{titre}</h2></li>}{l.map((e) => {
             const oui = coches.includes(e.id)
             const texte = <span className="deux-lignes">
-              <b>{e.preference === 'favori' && <span className="repere-favori" role="img" aria-label="Favori"><Icone n="merci" /></span>}{e.nom}</b>
+              <b>{e.favori && <span className="repere-favori" role="img" aria-label="Favori"><Icone n="merci" /></span>}{e.nom}</b>
               <small>{technique(e, profil) && 'Technique · '}{!fois(e.id) ? detail(e) : `Déjà dans ta séance${fois(e.id) > 1 ? `, ${fois(e.id)} fois` : ''}`}</small>
               <Marque t={geneDe(e, d.genes)} />
             </span>
@@ -140,23 +138,17 @@ export function Exercices(c: Contexte & { seance?: Seance; ligne?: Ligne; avec?:
             return (
               <li key={e.id}>
                 <VoirDessin e={e} vers={vers} />
-                {e.preference === 'ecarte' ? <a className="ligne" href={`#/${vers}`}>{texte}<Icone n="droite" /></a>
-                  : ligne ? <button className="ligne" onClick={() => prendre(e)}>{texte}</button>
+                {ligne ? <button className="ligne" onClick={() => prendre(e)}>{texte}</button>
                   : <button className="ligne" role="checkbox" aria-checked={oui} disabled={!oui && n >= reste} onClick={() => cocher(e.id)}>{texte}<Case oui={oui} /></button>}
               </li>
             )
           })}</Fragment>)}
         </ul>}
-        {!liste.length && (filtre === 'favori' && !favoris
-          ? <Vide n="merci" action={<button className="secondaire" onClick={() => filtrer(undefined)}>Voir les exercices</button>}>Touche l’image d’un exercice, puis « Favori ».</Vide>
-          : <Vide n="loupe" action={<button className="secondaire" onClick={() => { setMuscle(null); filtrer(undefined); setCherche(''); setTout(false) }}>Effacer les filtres</button>}>Aucun résultat</Vide>)}
+        {!liste.length && <Vide n="loupe" action={<button className="secondaire" onClick={() => { setMuscle(null); filtrer(false); setCherche(''); setTout(false) }}>Effacer les filtres</button>}>Aucun résultat</Vide>}
         {proches && <button className="secondaire" onClick={() => setTout(true)}>Tous les exercices</button>}
       </Ecran>
       {vu && <Apercu key={vu.id} e={vu} d={d} fermer={page} changerPerso={changerPerso}
-        exclusion={(ecarte) => {
-          if (ecarte) setCoches((l) => l.filter((id) => id !== vu.id))
-          else if (filtre === 'ecarte' && ecartes === 1) filtrer(undefined)
-        }} changerPreferences={changerPreferences} renommer={c.renommer} pied={
+        changerPreferences={changerPreferences} renommer={c.renommer} pied={
         ligne ? <button className="principal" onClick={() => prendre(vu)}>Remplacer par celui-ci</button>
           : coches.includes(vu.id) ? <button className="secondaire" onClick={() => { cocher(vu.id); retour(page) }}>Ne plus le choisir</button>
             : <button className="principal" disabled={n >= reste} onClick={() => { cocher(vu.id); retour(page) }}>Choisir</button>} />}

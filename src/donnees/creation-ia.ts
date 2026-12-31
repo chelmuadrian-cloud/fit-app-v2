@@ -1,5 +1,5 @@
 import type { Donnees, Ecriture } from './base'
-import { favorisDabord, proposable, technique, type Catalogue, type Exercice } from './exercices'
+import { favorisDabord, possible, technique, type Catalogue, type Exercice } from './exercices'
 import { geneDe, type Gene } from './genes'
 import { LIEUX, MATERIEL, NIVEAUX, OBJECTIFS, type Profil } from './profil'
 import { ECHAUFFEMENT, LIMITES, nouvelId, programmeVide, type Ligne, type Programme } from './programme'
@@ -11,7 +11,7 @@ const unite = (e: Exercice) => e.unite === 's' ? 'secondes' : 'repetitions'
 
 /** Même sélection pour le prompt et le contrôle au retour. Aucun texte libre du profil ne sort. */
 export function catalogueIA(profil: Profil, cat: Catalogue, genes: Gene[]): Catalogue {
-  const choix = [...cat.values()].filter((e) => !e.perso && e.unite !== 'm' && proposable(e, profil)
+  const choix = [...cat.values()].filter((e) => !e.perso && e.unite !== 'm' && possible(e, profil)
     && !technique(e, profil) && !geneDe(e, genes))
   return new Map(choix.sort(favorisDabord).map((e) => [e.id, e]))
 }
@@ -26,7 +26,7 @@ export function promptIA(p: Profil, choix: Catalogue, preferences: Preferences):
   const liste = [...choix.values()]
   if (!liste.length) return ''
   const reps = liste.filter((e) => e.unite === 'rep'), secondes = liste.filter((e) => e.unite === 's')
-  const favoris = liste.filter((e) => e.preference === 'favori')
+  const favoris = liste.filter((e) => e.favori)
   const ids = (exercices: Exercice[]) => exercices.map((e) => e.id).join(', ')
   const tempo = preferences.mode === 'guide' ? preferences.tempo : 3.5
   return [

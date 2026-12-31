@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bilan, bilanDu, conseiller, proposer, repereDebutant } from './coach'
-import { catalogue, changerPreference, VARIANTES } from './exercices'
+import { catalogue, VARIANTES } from './exercices'
 import { equivalents } from './programme'
 import type { Profil } from './profil'
 import type { Difficulte, Ressenti, SeanceFaite } from './seance'
@@ -184,12 +184,13 @@ describe('Suggestions et premiers repères', () => {
   const ligne = { ...l, id: 'a', exercice: 'pompes', repos: 60, repetitions: [12, 10, 8] }
   const s = { id: 's', nom: 'S', exercices: [ligne] }
   const debutant = { ...profil, niveau: 'debutant' as const }
-  it('écarte une variante refusée et n’insiste pas si la suivante touche une gêne', () => {
+  it('ignore les anciennes exclusions mais respecte toujours les gênes', () => {
     const p = { ...profil, lieu: 'salle' as const }
     const h = [note(3, 'pompes', null), note(7, 'pompes', null)]
-    const c = catalogue(changerPreference([], cat.get('developpe-halteres')!, 'ecarte'))
-    expect(conseiller(l, cat.get('pompes')!, h, T, c, p)?.variante).toBe('pompes-pike')
-    expect(conseiller(l, cat.get('pompes')!, h, T, c, p, [{ zone: 'coude', cote: 'g', le: T, evite: true }])?.variante).toBeUndefined()
+    const c = catalogue([{ id: 'developpe-halteres', nom: cat.get('developpe-halteres')!.nom, preference: 'ecarte' }])
+    expect(conseiller(l, cat.get('pompes')!, h, T, c, p)?.variante).toBe('developpe-halteres')
+    expect(conseiller(l, cat.get('pompes')!, h, T, c, profil)?.variante).toBe('pompes-pike')
+    expect(conseiller(l, cat.get('pompes')!, h, T, c, profil, [{ zone: 'coude', cote: 'g', le: T, evite: true }])?.variante).toBeUndefined()
   })
   it('limite l’aide aux trois premières séances de musculation du débutant', () => {
     const h = [{ ...f(7, 'velo', null, [900]), seance: 'cardio' }, note(-1)]

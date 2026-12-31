@@ -28,10 +28,11 @@ export type Role =
   | 'genoux' | 'fente' | 'hanches' | 'mollets' | 'pousse' | 'pousse-haut' | 'tire' | 'tire-haut'
   | 'epaules' | 'biceps' | 'triceps' | 'avantbras' | 'abdos' | 'cardio' | 'atelier'
 
-export type PreferenceExercice = 'favori' | 'ecarte'
-type Choix = { preference?: PreferenceExercice }
+// Les anciennes sauvegardes peuvent conserver « ecarte ». Seuls les favoris ont un effet dans le catalogue.
+type Choix = { preference?: 'favori' | 'ecarte' }
 
-export type Exercice = Choix & {
+export type Exercice = {
+  favori?: boolean
   id: string
   nom: string
   role: Role
@@ -182,7 +183,7 @@ const AUTRES_NOMS: Record<string, string> = {
 
 /** Un exercice que la personne a créé. */
 export type Cree = Choix & { id: string; nom: string; muscle: Muscle; precis?: Precision; materiel: Mat | 'salle' | 'corps'; unite: 'rep' | 's' }
-/** Un exercice du catalogue renommé, mis en favori ou écarté. */
+/** Un exercice du catalogue renommé ou mis en favori. */
 export type Renomme = Choix & { id: string; nom: string }
 /** Ce que la personne a changé dans la bibliothèque. Les identifiants des deux sortes ne se croisent jamais : un exercice créé commence par « perso- ». */
 export type Perso = Cree | Renomme
@@ -193,7 +194,7 @@ const ROLE_PERSO: Record<Muscle, Role> = {
   fessiers: 'hanches', cuisses: 'genoux', ischios: 'hanches', mollets: 'mollets', avantbras: 'avantbras',
 }
 export const depuisPerso = (p: Cree): Exercice => ({
-  id: p.id, nom: p.nom, ...(p.preference && { preference: p.preference }), role: ROLE_PERSO[p.muscle], muscles: [p.muscle], aide: [], precis: p.precis ? [p.precis] : [], precisAide: [], consigne: '', perso: true,
+  id: p.id, nom: p.nom, ...(p.preference === 'favori' && { favori: true }), role: ROLE_PERSO[p.muscle], muscles: [p.muscle], aide: [], precis: p.precis ? [p.precis] : [], precisAide: [], consigne: '', perso: true,
   maison: p.materiel === 'corps' ? CORPS : p.materiel === 'salle' ? null : [[p.materiel]],
   gros: ['pectoraux', 'dos', 'cuisses', 'fessiers', 'ischios'].includes(p.muscle),
   unite: p.unite, charge: p.materiel !== 'corps' && p.materiel !== 'elastiques', ...(p.unite === 's' ? { fixe: [30, 45] as [number, number] } : {}),
@@ -229,18 +230,18 @@ export const catalogue = (perso: Perso[] = []): Catalogue => {
     if (estCree(p)) cat.set(p.id, depuisPerso(p))
     else {
       const e = cat.get(p.id)
-      if (e) cat.set(e.id, { ...e, ...(p.nom !== e.nom && { nom: p.nom, origine: e.nom }), ...(p.preference && { preference: p.preference }) })
+      if (e) cat.set(e.id, { ...e, ...(p.nom !== e.nom && { nom: p.nom, origine: e.nom }), ...(p.preference === 'favori' && { favori: true }) })
     }
   }
   return cat
 }
 
 /** Une fiche par exercice. Garder la fiche neutre pour que le retrait se synchronise aussi. */
-export function changerPreference(perso: Perso[], e: Exercice, choix: PreferenceExercice): Perso[] {
+export function basculerFavori(perso: Perso[], e: Exercice): Perso[] {
   const avant = perso.find((x) => x.id === e.id)
-  if (!avant) return [...perso, { id: e.id, nom: e.nom, preference: choix }]
+  if (!avant) return [...perso, { id: e.id, nom: e.nom, preference: 'favori' }]
   const { preference, ...reste } = avant
-  const apres = preference === choix ? reste : { ...reste, preference: choix }
+  const apres: Perso = preference === 'favori' ? reste : { ...reste, preference: 'favori' }
   return perso.map((x) => x === avant ? apres : x)
 }
 
@@ -250,17 +251,14 @@ export const nomDOrigine = (id: string): string | undefined => EXERCICES.find((e
 export const possible = (e: Exercice, p: Pick<Profil, 'lieu' | 'materiel'>): boolean =>
   p.lieu === 'salle' || !!e.maison?.some((liste) => liste.every((m) => p.materiel.includes(m)))
 
-export const proposable = (e: Exercice, p: Pick<Profil, 'lieu' | 'materiel'>) =>
-  e.preference !== 'ecarte' && possible(e, p)
-
 export const technique = (e: Exercice, p: Pick<Profil, 'niveau'>) => p.niveau === 'debutant' && !!e.avance
 
 /** Un exercice d’isolation ne remplace pas le mouvement principal dans un programme généré. */
 export const pourProgramme = (e: Exercice, p: Profil) =>
-  !e.perso && proposable(e, p) && !technique(e, p) &&
-  (!e.horsProposition || (e.preference === 'favori' && (e.gros || !GROS.includes(e.role))))
+  !e.perso && possible(e, p) && !technique(e, p) &&
+  (!e.horsProposition || (!!e.favori && (e.gros || !GROS.includes(e.role))))
 
-export const favorisDabord = (a: Exercice, b: Exercice) => Number(b.preference === 'favori') - Number(a.preference === 'favori')
+export const favorisDabord = (a: Exercice, b: Exercice) => Number(!!b.favori) - Number(!!a.favori)
 
 /** Plus dur, avec un peu plus de matériel si on en a. Dans l'ordre de préférence. */
 export const VARIANTES: Record<string, string[]> = {
@@ -315,11 +313,11 @@ function recherche(texte: string) {
 }
 export const trouve = (e: Exercice, texte: string) => recherche(texte)(e)
 
-export function chercherExercices(exercices: Exercice[], texte: string, p: Profil, filtre?: PreferenceExercice) {
+export function chercherExercices(exercices: Exercice[], texte: string, p: Profil, favorisSeuls = false) {
   const note = recherche(texte)
   const resultats = []
   for (const e of exercices) {
-    if (filtre ? e.preference !== filtre : e.preference === 'ecarte') continue
+    if (favorisSeuls && !e.favori) continue
     const rang = note(e)
     if (rang) resultats.push({ e, rang })
   }

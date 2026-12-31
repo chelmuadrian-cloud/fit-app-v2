@@ -1,6 +1,6 @@
 import { objectifsRep } from './repetitions'
 import { arrondi, chargesPossibles, poidsSerie } from './charges'
-import { pasPoids, proposable, technique, VARIANTES, type Catalogue, type Exercice } from './exercices'
+import { pasPoids, possible, technique, VARIANTES, type Catalogue, type Exercice } from './exercices'
 import type { Donnees } from './base'
 import { conseilGene, geneDe } from './genes'
 import type { Profil } from './profil'
@@ -105,7 +105,7 @@ export function conseiller(l: Objectif, e: Exercice, h: SeanceFaite[], t: number
     }
     return { ...garder('Deux séances maîtrisées.'), proposition: { poids: suivant } }
   }
-  const v = cat && profil ? VARIANTES[e.id]?.map((id) => cat.get(id)).find((x) => x && proposable(x, profil) && !technique(x, profil) && !geneDe(x, genes)) : undefined
+  const v = cat && profil ? VARIANTES[e.id]?.map((id) => cat.get(id)).find((x) => x && possible(x, profil) && !technique(x, profil) && !geneDe(x, genes)) : undefined
   return v ? { ...garder(`Tu peux essayer ${v.nom}.`), variante: v.id } : garder('Tu peux ajuster la cible dans Programme.')
 }
 

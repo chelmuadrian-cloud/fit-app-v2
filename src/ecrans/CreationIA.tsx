@@ -125,7 +125,7 @@ export function CreationIA({ d, profil, cat, nomVoulu, etape, enregistrerProfil,
     pied={choix.size > 0 && <button className="principal" disabled={!texte.trim() || !!erreur} onClick={verifier}>Voir le programme<Icone n="droite" /></button>}>
     <div className="ia-flux defile">
       {info && <p className="precision-exo">Fit App ne transmet rien automatiquement. Si l’IA affiche une erreur avant de répondre, colle le prompt dans une nouvelle conversation. Vérifie le résultat avant de créer ton programme.</p>}
-      {!choix.size ? <p>Il ne reste aucun exercice compatible. Vérifie ton matériel et les exercices écartés dans ton profil.</p> : <>
+      {!choix.size ? <p>Il ne reste aucun exercice compatible. Vérifie ton matériel dans ton profil.</p> : <>
         <section className="carte">
           <h2><span>1</span>Demande ton programme</h2>
           <button className="ia-modifier" aria-label="Modifier les réglages" onClick={() => retour(RACINE)}>

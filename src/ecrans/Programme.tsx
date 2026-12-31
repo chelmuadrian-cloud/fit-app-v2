@@ -181,7 +181,7 @@ function Nouveau({ d, cat, profil, ajouter, choisirNom }: Props & { cat: Catalog
       <Nom libelle="Nom du programme" valeur={nom} changer={setNom} />
       {/* qui a choisi « Hyrox » dans son profil n'a qu'une seule proposition : le vrai programme Hyrox */}
       {profil.objectif !== 'hyrox' && <button className="choix" onClick={proposer}><b>Proposé pour moi</b><span>Séances et jours prêts, à ajuster</span></button>}
-      {incomplet && <p className="petit-texte" role="status">Pas assez d’exercices compatibles pour remplir chaque séance. Vérifie ton matériel et les exercices écartés, ou choisis « Vide ».</p>}
+      {incomplet && <p className="petit-texte" role="status">Pas assez d’exercices compatibles pour remplir chaque séance. Vérifie ton matériel ou choisis « Vide ».</p>}
       <button className="choix" onClick={() => ouvrir('hyrox')}><b>Hyrox</b><span>Les 8 ateliers, avec ou sans date</span></button>
       <button className="choix" onClick={() => ajouter(programmeVide(choisi, profil))}><b>Vide</b><span>Je crée mes séances</span></button>
       {ESSAI && <button className="choix" onClick={() => ouvrir('ia')}><b>Créer avec une IA <small className="ia-beta">Bêta</small></b><span>Copie le prompt et colle la réponse</span></button>}
