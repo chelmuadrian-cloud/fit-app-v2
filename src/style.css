@@ -1187,7 +1187,7 @@ textarea.code { display: block; resize: none; padding: 11px 14px; line-height: 1
 
 /* Portrait du profil et de la salle. */
 :is(.magasin, .mon-perso) .barre h1:has(.fait > i) > span:first-child { max-width: none; }
-.accueil .portrait:has(.modifier) .decor { filter: brightness(.85) saturate(.86) blur(1.2px); }
+.accueil .portrait:has(.modifier) .decor { filter: brightness(.85) saturate(.86); }
 .studio {
   isolation: isolate;
   background: radial-gradient(ellipse 60% 92% at 48% 49%, #577b87 0%, #244859 63%, #102c41 100%);
