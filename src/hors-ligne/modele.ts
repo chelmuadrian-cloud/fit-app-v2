@@ -14,7 +14,7 @@ export function ecrireServiceWorker(base: string, version: string, fichiers: str
   return `const BASE=${JSON.stringify(base)},PREFIXE=${JSON.stringify(PREFIXE)},CACHE=${JSON.stringify(PREFIXE + version)},CACHE3D=${JSON.stringify(`${PREFIXE}3d-${trois.version}`)};
 const DEMANDE=${A_LA_DEMANDE};
 const FICHIERS=${JSON.stringify([base, ...adresses(base, fichiers)])},TROISD=${JSON.stringify(adresses(base, trois.fichiers))};
-const CONTENUS=${JSON.stringify(trois.contenus ?? {})};
+const CONTENUS=${JSON.stringify(trois.contenus ?? {})},RESSOURCES3D=new Set(TROISD);
 // À la mise à jour, recopier une ressource 3D seulement si son contenu correspond
 // à celui de la nouvelle version. L'ancien cache reste intact jusqu'à l'activation.
 async function reprendre(ancien,c,u){
@@ -49,7 +49,16 @@ self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
   if(e.request.method!=='GET'||u.origin!==location.origin||!u.pathname.startsWith(BASE))return;
   const cle=e.request.mode==='navigate'?BASE:u.pathname;
-  e.respondWith(caches.open(CACHE).then(c=>c.match(cle)).then(r=>r||caches.open(CACHE3D).then(c=>c.match(cle))).then(r=>r||(DEMANDE.test(u.pathname)?fetch(e.request).then(async n=>{if(n.ok){const c=n.clone();await caches.open(CACHE3D).then(k=>k.put(cle,c)).catch(()=>{})}return n}):fetch(e.request))));
+  // Le manifeste indique déjà où lire chaque fichier, même au premier affichage.
+  const aGarder=DEMANDE.test(cle);
+  e.respondWith((async()=>{
+    const cache=await caches.open(aGarder||RESSOURCES3D.has(cle)?CACHE3D:CACHE);
+    const gardee=await cache.match(cle);
+    if(gardee)return gardee;
+    const r=await fetch(e.request);
+    if(aGarder&&r.ok)await cache.put(cle,r.clone()).catch(()=>{});
+    return r;
+  })());
 });
 `
 }

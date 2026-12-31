@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { accepterAmis, actualiser, annulerInvitation, changerChoix, dejaBravo, direBravo, retirerAmi, useCercle, type Ami, type Cercle } from '../amis/cercle'
+import { ESSAI } from '../identite'
 import { placer, type Quelquun } from '../amis/carte'
 import { preparer } from '../amis/images-carte'
 import { cleDe, lookVu, maVitrine, ouVoir, quandVu, quoiVu, REPOS, reposDe, trophesDe } from '../amis/ma-vitrine'
 import type { Choix, SeanceVue } from '../amis/vitrine'
-import { SPORT_NOM } from '../atelier'
+import { DECOR, decorDe, lookDe, SPORT_NOM, type Look, type Lieu } from '../atelier'
+import { TENUE } from '../donnees/boutique'
 import { MESSAGES, raison, SERVEUR, useConnexion, useCoupe, type Connexion } from '../compte/client'
 import { ACCORD_AMIS, ACCORD_SYNCHRO } from '../compte/codes'
 import type { Donnees } from '../donnees/base'
@@ -19,20 +21,20 @@ import { Case, Ecran, Feuille, Icone, Ligne, Segments, Vide } from './Cadre'
 import { nomInvitation, TesDonnees } from './Compte'
 import { Erreur, useDemande } from './FormulaireCompte'
 import { Inviter, LienRecu } from './Inviter'
-import { CADRAGES, Portrait } from './Portrait'
+import { CADRAGES, cadrageVisage, Portrait } from './Portrait'
 import { Medaille } from './Trophees'
 
 const ICI = 'salle/amis'
 
-/** À droite du titre de l'accueil : moi, ou ma ville. Sans serveur, il n'y a pas d'autres personnes : les étoiles prennent la place. Dans le code et les adresses, la ville s'appelle toujours « amis ». */
+/** À droite du titre de l'accueil : moi, ou ma ville. En essai, la carte reste locale. Dans le code et les adresses, la ville s'appelle toujours « amis ». */
 export function Vue({ ici, d }: { ici: 'moi' | 'amis'; d: Donnees }) {
   // l'accueil est affiché, plus rien ne presse : la ville se prépare, elle s'ouvrira d'un coup
   useEffect(() => {
-    if (ici !== 'moi' || !SERVEUR) return
+    if (ici !== 'moi' || (!SERVEUR && !ESSAI)) return
     const t = setTimeout(preparer, 2500)
     return () => clearTimeout(t)
   }, [ici])
-  return SERVEUR
+  return SERVEUR || ESSAI
     ? <Segments nom="Qui regarder" choix={[['moi', 'Moi'], ['amis', 'Ma ville']]} valeur={ici} choisir={(x) => (x === ici ? undefined : x === 'amis' ? aller(ICI) : retour('salle'))} />
     : <Etoiles historique={d.historique} />
 }
@@ -68,13 +70,20 @@ export function MesAmis({ d, page, titre }: { d: Donnees; page: string[]; titre:
   const poses = useMemo(() => placer(gens, Date.now(), centre?.id), [gens, centre?.id])
   const tete = { titre, choix: 'salle/mode', action: <Vue ici="amis" d={d} /> }
   if (!c || !oui) {
-    // sans compte, ou avant d'avoir dit oui : la ville est là quand même, avec moi dedans. Rien ne part du téléphone.
+    const pied = ESSAI
+      ? !d.profil && <a className="principal" href="#/salle/mode">Commencer</a>
+      : <a className="principal" href={`#/${ICI}/retrouver`}>Retrouver des personnes</a>
     return (
       <>
-        <Ecran {...tete} fixe classe="avec-carte" pied={<a className="principal" href={`#/${ICI}/retrouver`}>Retrouver des personnes</a>}>
+        <Ecran {...tete} fixe classe="avec-carte" pied={pied}>
           <Carte poses={poses} centre={null} ouvrir={() => aller('moi/personnage')} />
+          {ESSAI && page[0] === 'portraits' && <ul className="rangee" aria-label="Exemples de cadrage">
+            {(['salle', 'raquettes', 'velo'] as const).flatMap((lieu) => (['femme', 'homme'] as const).map((perso) =>
+              <li key={lieu + perso}><div><Vignette lieu={lieu} look={lookDe(TENUE, perso)} /><b>{lieu === 'salle' ? 'Salle' : lieu === 'velo' ? 'Vélo' : 'Neige'}</b></div></li>
+            ))}
+          </ul>}
         </Ecran>
-        {page[0] === 'retrouver' && (c ? <Accepter d={d} c={c} /> : <SansCompte coupe={coupe} />)}
+        {!ESSAI && page[0] === 'retrouver' && (c ? <Accepter d={d} c={c} /> : <SansCompte coupe={coupe} />)}
       </>
     )
   }
@@ -132,7 +141,21 @@ function Accepter({ d, c }: { d: Donnees; c: Connexion }) {
 export function Visage({ a }: { a: Ami }) {
   const v = a.vitrine
   if (!v) return <span className="visage vide-visage" aria-hidden="true">{a.surnom.slice(0, 1).toUpperCase()}</span>
-  return <span className="visage"><Portrait ou={{ lieu: ouVoir(v).lieu, geste: 'droit' }} look={lookVu(v)} materiel={[]} cadrage={CADRAGES.visage} apres nom="" /></span>
+  return <Vignette lieu={ouVoir(v).lieu} look={lookVu(v)} initiale={a.surnom.slice(0, 1).toUpperCase()} />
+}
+
+function Vignette({ lieu, look, initiale }: { lieu: Lieu; look: Look; initiale?: string }) {
+  const [erreur, echec] = useState(false)
+  const cadre = cadrageVisage(look.perso, lieu)
+  if (!erreur) return <span className="visage"><Portrait ou={{ lieu, geste: 'droit' }} look={look} materiel={[]} cadrage={cadre} apres nom="" siErreur={() => echec(true)} /></span>
+  // Sans WebGL, ne jamais attribuer à quelqu'un le visage d'un modèle d'essai.
+  if (!ESSAI || initiale !== undefined) return <span className="visage vide-visage" aria-hidden="true">{initiale}</span>
+  const style = ({ x, y, l }: typeof cadre) => ({ width: 100 * DECOR.l / l + '%', left: 50 - 100 * x / l + '%', top: 50 - 100 * y / l + '%' })
+  const modele = look.perso === 'h' ? 'homme' : 'femme'
+  return <span className="visage"><div className="portrait">
+    <img className="decor" style={style(cadre)} src={decorDe(lieu)} alt="" />
+    <img className="decor" style={style(cadrageVisage(look.perso, 'salle'))} src={`${import.meta.env.BASE_URL}personnages/corps-${modele}.webp`} alt="Exemple préenregistré" />
+  </div></span>
 }
 
 /** Depuis quand, en un mot : « Hier », « Jeudi », « 9 jours ». */

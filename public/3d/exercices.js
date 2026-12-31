@@ -134,10 +134,44 @@ mv('foot','qua mol|isc fes|abd add',deux({h:.95,z:0,t:12,hd:10,H:[{rel:[.30,-.30
 /* unihockey : la canne à deux mains */
 mv('unihockey','qua fes|dor obl|abd',deux({h:.86,z:-.10,t:30,hd:-8,H:[{abs:[.02,.98,.26],pole:[1,-.3,-.5],pal:[0,-.4,-1],g:1,kn:[-.35,-.62,.5]},{abs:[.20,.70,.46],pole:[1,-.4,-.4],pal:[.3,-.3,-1],g:1,kn:[.35,-.62,.5]}],F:[{x:.20,z:.20,yaw:14,out:.3},{x:.20,z:-.26,p:14,yaw:18,out:.3}]}),{pr:(P,K)=>{const m=K.link(.0135,mt('#f2c531',.4)),gr=K.link(.017,mt('#1b2430',.9)),p=Gr(Bx(.055,.075,.24,mt('#e5484d',.5),[0,0,0],[0,0,0],.02)),b=G(new T.SphereGeometry(.045,20,14),mt('#ffffff',.5));return[[Gr(m,gr,p,b),w=>{const a=w.L.g.clone(),d=w.R.g.clone().sub(a),h=a.clone().addScaledVector(d.clone().normalize(),-.09),k=(a.y-.05)/Math.max(.05,-d.y),e=a.clone().addScaledVector(d,k);m.between(h,e);gr.between(h,a.clone().addScaledVector(d,1.15));p.position.copy(e).add(v(.0,-.005,.10));p.rotation.set(0,.25,0);b.position.set(e.x+.07,.045,e.z+.24)}]]}});
 const tete=(o,B,dy,dz=0)=>w=>{const h=B.b[Fit3D.bi.head];o.position.copy(h.position).add(v(0,dy,dz).applyQuaternion(h.quaternion));o.quaternion.copy(h.quaternion)};
+/* Casque de route. Les nervures épousent la coque, de la nuque au front.
+   La jugulaire et la coque suivent ensemble l'os de la tête. */
+const casqueVelo=()=>{
+ const mousse=mt('#162937',.76),blanc=mt('#e7f0f3',.38),vert=mt('#16bcb1',.39);
+ const base=Lat([[.088,-.012],[.099,-.006],[.10,.008],[.096,.038],[.082,.065],[.06,.086],[.032,.098],[.0001,.102]],mousse);
+ base.scale.z=1.27;
+ const g=Gr(base);
+ // Les ouvertures s'élargissent au sommet et se referment aux extrémités.
+ const nervure=(angle,largeur,mat)=>{
+  const points=[],faces=[];
+  for(let j=0;j<=24;j++){
+   const t=(j/24-.5)*Math.PI,r=Math.cos(t);
+   for(let i=0;i<=6;i++){
+    const a=angle+largeur*(i/3-1)*(1-.22*r*r),k=1+.045*Math.sin(i*Math.PI/6);
+    points.push(.102*r*Math.sin(a)*k,.109*r*Math.cos(a)*k,.139*Math.sin(t));
+    const n=j*7+i;
+    if(i&&j)faces.push(n-8,n-1,n,n-8,n,n-7);
+   }
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));geo.setIndex(faces);geo.computeVertexNormals();
+  g.add(G(geo,mat));
+ };
+ nervure(0,.237,blanc);
+ for(const s of [-1,1]){
+  nervure(s*.46,.23,blanc);nervure(s*.89,.20,vert);nervure(s*1.31,.23,blanc);
+  const attache=v(s*.069,-.078,.023);
+  for(const p of [v(s*.091,0,.045),v(s*.085,0,-.07),v(s*.022,-.132,.054)]){
+   g.add(G(new T.TubeGeometry(new T.LineCurve3(attache,p),1,.004,6),mousse));
+  }
+ }
+ g.rotation.x=-.09;
+ return Gr(g);
+};
 /* vélo : le geste du vélo de la salle, sur un vrai vélo, casque sur la tête */
 mv('cycliste','qua fes|isc mol|abd',Array.from({length:8},(_,i)=>{const a=i/8*Math.PI*2,f=q=>({x:.10,y:.30+.165*Math.cos(q)-.05,z:.10+.165*Math.sin(q),p:14+10*Math.sin(q),yaw:2,out:.02});return{ha:1.06,z:-.12,t:42,hd:-26,H:{abs:[.20,1.08,.52],pole:[.7,-.6,-.6],pal:[0,-1,-.2],g:1,kn:[1,0,0]},F:[f(a),f(a+Math.PI)]}}),{T:1100,lin:1,libre:1,pr:(P,K,B)=>{const s=(B.Lt+B.Lk)/.8,cad=mt('#e5484d',.35),R=.345,ar=-.40,av=.72,bb=[0,.36*s,.10*s],sel=[0,.90*s,-.17*s],dir=[0,1.0*s,.50*s],t=(a,b,r=.018,m=cad)=>{const o=K.link(r,m);o.between(v(...a),v(...b));return o},roue=z=>Gr(G(new T.TorusGeometry(R,.022,10,64),K.MA.rub,[0,R+.02,z],[0,R90,0]),G(new T.TorusGeometry(R-.03,.008,8,64),K.MA.steel,[0,R+.02,z],[0,R90,0]),...Array.from({length:14},(_,i)=>{const o=Cy(.0022,2*R-.05,K.MA.steel,[0,R+.02,z],[i*Math.PI/14,0,0],6);return o}),Cy(.022,.09,K.MA.steel,[0,R+.02,z],[0,0,R90]));
- const cas=Gr(Lat([[.112,-.012],[.128,.0],[.126,.055],[.105,.112],[.06,.143],[.0001,.150]],mt('#f4f7f8',.35)),Bx(.03,.012,.20,mt('#3fd6cd'),[0,.146,0]));cas.scale.set(.90,1.0,1.16);
- return[[Gr(roue(ar),roue(av),t(bb,sel),t(bb,[0,.90*s,.44*s]),t([0,.86*s,-.155*s],[0,.94*s,.44*s]),t(bb,[.045,R+.02,ar],.012),t(bb,[-.045,R+.02,ar],.012),t([0,.84*s,-.15*s],[.045,R+.02,ar],.010),t([0,.84*s,-.15*s],[-.045,R+.02,ar],.010),t([0,.88*s,.43*s],[.04,R+.02,av],.014),t([0,.88*s,.43*s],[-.04,R+.02,av],.014),t([0,.88*s,.43*s],dir,.017),t(dir,[0,1.08*s,.52*s],.014),Cy(.014,.50,K.MA.dark,[0,1.08*s,.52*s],[0,0,R90]),Bx(.14,.05,.26,K.MA.pad,[0,.915*s,-.17*s]),Cy(.09,.012,K.MA.steel,bb,[0,0,R90])),()=>{}],[cas,tete(cas,B,.074,.050)],...[0,1].map(i=>{const o=Gr(K.link(.012,K.MA.steel)),p=K.box(.09,.02,.08,K.MA.dark);return[Gr(o,p),w=>{const q=i?w.R:w.L,x=(i?-1:1)*.055;const so=q.sole.clone().add(v(0,-.012,.05));o.children[0].between(v(x,bb[1],bb[2]),v(x,so.y,so.z));p.position.set(q.sole.x,so.y,so.z)}]})]}});
+ const cas=casqueVelo();
+ return[[Gr(roue(ar),roue(av),t(bb,sel),t(bb,[0,.90*s,.44*s]),t([0,.86*s,-.155*s],[0,.94*s,.44*s]),t(bb,[.045,R+.02,ar],.012),t(bb,[-.045,R+.02,ar],.012),t([0,.84*s,-.15*s],[.045,R+.02,ar],.010),t([0,.84*s,-.15*s],[-.045,R+.02,ar],.010),t([0,.88*s,.43*s],[.04,R+.02,av],.014),t([0,.88*s,.43*s],[-.04,R+.02,av],.014),t([0,.88*s,.43*s],dir,.017),t(dir,[0,1.08*s,.52*s],.014),Cy(.014,.50,K.MA.dark,[0,1.08*s,.52*s],[0,0,R90]),Bx(.14,.05,.26,K.MA.pad,[0,.915*s,-.17*s]),Cy(.09,.012,K.MA.steel,bb,[0,0,R90])),()=>{}],[cas,tete(cas,B,.060,.004)],...[0,1].map(i=>{const o=Gr(K.link(.012,K.MA.steel)),p=K.box(.09,.02,.08,K.MA.dark);return[Gr(o,p),w=>{const q=i?w.R:w.L,x=(i?-1:1)*.055;const so=q.sole.clone().add(v(0,-.012,.05));o.children[0].between(v(x,bb[1],bb[2]),v(x,so.y,so.z));p.position.set(q.sole.x,so.y,so.z)}]})]}});
 /* raquettes et bâtons */
 mv('raquettes','qua fes|mol isc|abd',deux({h:.95,z:0,t:13,hd:-8,H:[{abs:[.25,.98,.36],pole:[.6,-1,-.6],pal:[-1,0,0],g:1,kn:[0,1,.1]},{abs:[.26,.94,.10],pole:[.6,-1,-.6],pal:[-1,0,0],g:1,kn:[0,1,.1]}],F:[{x:.15,z:-.30,y:.03,p:22,yaw:4,out:.08},{x:.15,z:.28,y:.05,p:-6,yaw:4,out:.08}]}),{pr:(P,K,B)=>{const alu=mt('#cfd8de',.4);
  const l=[];for(const S of'LR'){const pole=K.link(.009,alu),po=K.link(.0145,mt('#1b2430',.9)),pan=Cy(.05,.01,K.MA.dark),raq=Gr(G(new T.TorusGeometry(.155,.013,8,40),mt('#cf3530',.5),null,[R90,0,0]),Bx(.10,.012,.30,K.MA.dark));raq.children[0].scale.set(.62,1.55,1);

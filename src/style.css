@@ -529,7 +529,7 @@ i.prevu { border-color: var(--jaune) !important; }
 .grille b { font-size: 28px; font-weight: 700; }
 .personnages { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .personnages .choix { padding: 6px 6px 12px; justify-items: center; gap: 8px; }
-.personnages img { width: 100%; height: auto; max-height: 34dvh; object-fit: cover; object-position: top; border-radius: 11px; display: block; }
+.personnages img { width: 100%; height: auto; max-height: 34dvh; aspect-ratio: 450/700; object-fit: contain; background: radial-gradient(ellipse, #406c77, #16344c); border-radius: 11px; display: block; }
 .feuille .personnages img { max-height: 24dvh; }
 .materiel { display: grid; gap: 9px; }
 .cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -542,7 +542,7 @@ i.prevu { border-color: var(--jaune) !important; }
 .portrait .decor { position: absolute; max-width: none; }
 .portrait .moi, .portrait .plein { position: absolute; inset: 0; width: 100%; height: 100%; }
 .portrait .plein { object-fit: cover; object-position: 50% 42%; }
-.portrait .moi { animation: venir 0.3s; }
+.portrait .moi { object-fit: contain; animation: venir 0.3s; }
 .portrait .attend { position: absolute; left: 50%; bottom: 14px; width: 26px; height: 26px; margin-left: -13px; border: 3px solid #ffffff66; border-top-color: #fff; border-radius: 50%; animation: tourner 0.9s linear infinite; }
 @keyframes tourner { to { transform: rotate(1turn); } }
 .portrait p { position: absolute; inset: auto 12px 12px; width: fit-content; margin: auto; padding: 5px 14px; border-radius: 16px; background: #0b1f33d9; font-size: 14px; font-weight: 600; text-align: center; }
@@ -644,7 +644,6 @@ i.prevu { border-color: var(--jaune) !important; }
 .magasin .corps { padding: 0; gap: 0; }
 /* l'image prend la place qui reste */
 .magasin .corps > .portrait { flex: 1 1 150px; min-height: 110px; border-width: 0 0 1px; border-radius: 0; }
-.magasin .moi { object-fit: contain; }
 .magasin .corps > .segments { margin: 11px 16px 0; }
 .magasin .segments button { padding: 0 2px; font-size: 15px; }
 .magasin .pied { min-height: 80px; display: grid; align-content: center; }
@@ -974,11 +973,11 @@ section { display: grid; gap: 10px; }
   .plan-sport .plan-bas { height: 60px; margin-top: 4px; }
   /* deux choses ce jour-là : le jour se lit déjà dans la bande */
   .plan-sport .plan-jour:has(+ .plan-quoi > span + span) { display: none; }
-  .accueil:has(.plan-sport) .portrait { min-height: 66px; }
   .seances-sport.fixe .corps > .defile { min-height: 132px; }
   .seances-sport .corps { gap: 9px; padding-block: 9px; }
 }
 @media (max-width: 350px) {
+  .accueil .ses-etoiles .etoiles svg { width: 14px; height: 14px; }
   .compteur { grid-template-columns: 1fr 44px 74px 44px; }
   .compteur .fois { min-width: 42px; padding: 0 8px; }
   .compteur > span { padding-right: 4px; font-size: 15px; }
@@ -1108,8 +1107,10 @@ textarea.code { display: block; resize: none; padding: 11px 14px; line-height: 1
 .accueil:has(.plan) .portrait { min-height: 88px; }
 .fixe .corps > .records.defile { min-height: 60px; }
 @media (max-height: 610px) {
-  .accueil:has(+ .en-cours) .tuile { padding: 3px 10px; min-height: 46px; }
-  .accueil:has(+ .en-cours) .barre { padding-block: calc(4px + var(--haut)) 4px; }
+  .accueil:has(.plan-sport) .pied { padding-block: 6px; }
+  .accueil:has(.plan-sport) .pied .principal { min-height: 50px; }
+  .accueil:has(.plan-sport) .tuile, .accueil:has(+ .en-cours) .tuile { padding: 3px 10px; min-height: 46px; }
+  .accueil:has(.plan-sport) .barre, .accueil:has(+ .en-cours) .barre { padding-block: calc(4px + var(--haut)) 4px; }
   .accueil:has(.plan-sport):has(+ .en-cours) .corps .portrait { min-height: 54px; }
   .accueil:has(.plan-sport):has(+ .en-cours) .portrait .modifier { top: 4px; }
   .fixe .corps > .records.defile { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; min-height: 76px; }
@@ -1187,7 +1188,7 @@ textarea.code { display: block; resize: none; padding: 11px 14px; line-height: 1
 
 /* Portrait du profil et de la salle. */
 :is(.magasin, .mon-perso) .barre h1:has(.fait > i) > span:first-child { max-width: none; }
-.accueil .portrait:has(.modifier) .decor { filter: brightness(.85) saturate(.86) blur(1.2px); }
+.accueil .portrait:has(.modifier) .decor { filter: brightness(.85) saturate(.86); }
 .studio {
   isolation: isolate;
   background: radial-gradient(ellipse 60% 92% at 48% 49%, #577b87 0%, #244859 63%, #102c41 100%);
@@ -1253,3 +1254,22 @@ nav a[aria-current] svg { stroke-width: 2.4; }
 .articles .prix { background: #112a3c; }
 .articles .acquis { color: var(--doux); }
 .articles .porte { color: var(--turquoise); background: #123643; }
+
+/* Test des personnages. Même repère de 1 200 × 1 320 que les portraits. */
+.comparatif .corps { gap: 10px; }
+.comparatif .plans { display: grid; gap: 10px; }
+.comparatif figure { margin: 0; text-align: center; }
+.comparatif figcaption { color: var(--doux); padding-top: 6px; font-weight: 650; font-size: 15px; }
+.comparatif .cadre { width: 100%; position: relative; overflow: hidden; border-radius: 16px; background: radial-gradient(ellipse at 50% 45%, #739695, #375d6c 50%, #1f3e55 88%); }
+.comparatif .portrait { position: absolute; inset: 0; min-height: 0; border: 0; border-radius: 0; background: transparent; }
+.comparatif [data-vue="visage"] .decor { display: none; }
+.comparatif .gros-plan { position: absolute; width: 100%; left: 0; }
+.comparatif .terrasse { position: absolute; aspect-ratio: 1200 / 1320; left: 50%; transform: translateX(-50%); top: -26.596%; }
+.comparatif .terrasse img { position: absolute; max-width: none; }
+.comparatif .terrasse .decor, .comparatif .calcule { position: absolute; width: 100%; inset: 0; }
+.comparatif .terrasse img:not(.decor) { z-index: 2; }
+.comparatif .terrasse .h { top: 23.61%; left: 33.3%; width: 34.28%; }
+.comparatif .terrasse .f { top: 29.49%; left: 35.05%; width: 30.49%; }
+.comparatif [data-vue="pied"] .terrasse:not(:has(.calcule))::before { content: ""; position: absolute; left: 42%; top: 80%; z-index: 1; width: 31%; height: 5%; transform: skewY(-12deg); background: radial-gradient(ellipse at 33% center, #17202b73, transparent 65%); }
+.comparatif [data-vue="salle"] .terrasse { top: -35.143%; }
+.comparatif [data-vue="salle"] .decor { filter: brightness(.85) saturate(.86); }

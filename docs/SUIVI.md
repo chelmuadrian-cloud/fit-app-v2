@@ -2,7 +2,9 @@
 
 ## Où on en est
 
-**2.56.0 en essai** — Historique par 30 séances, calculs partagés pour le coach, les trophées et les points. Limite commune pour les charges, correction locale des anciennes valeurs hors limite, transitions des supersets incluses en mode guidé. Chargement 3D progressif et réutilisation des ressources inchangées. Sur le serveur, le plafond des comptes s’applique à l’inscription et laisse deux membres se lier.
+**2.57.0 en essai** — « Ma ville » reprend la lumière du soir à Fribourg. Les décors du plateau, du parc et de la vieille ville sont assemblés avant publication. Les appareils, les amis et l’avion restent indépendants. Sur la version d’essai, le lien #/salle/amis ouvre la carte sans compte, même avant la création du profil.
+
+**2.56.0** — Historique par 30 séances, calculs partagés pour le coach, les trophées et les points. Limite commune pour les charges, correction locale des anciennes valeurs hors limite, transitions des supersets incluses en mode guidé. Chargement 3D progressif et réutilisation des ressources inchangées. Sur le serveur, le plafond des comptes s’applique à l’inscription et laisse deux membres se lier.
 
 **2.55.0** — Un seul portrait en boutique, dans la salle. Dessins des exercices transparents. Ouverture de 3,5 secondes avec chargement parallèle des scripts et préparation du portrait. Les images déjà calculées restent réutilisables.
 
@@ -182,9 +184,9 @@ Soutenir l'app (version 2.15.0, migration 0004 du serveur) :
 La carte commune (version 2.14.0) :
 - « Mes amis » ouvre une carte de Fribourg vue de haut : la salle en plein air, basket, foot, unihockey, piste de course, route à vélo, montagne, avec la cathédrale, la Sarine et ses ponts. On glisse, on zoome à deux doigts, un bouton montre tout. La rangée du bas va à la personne ; la toucher ouvre son profil. Me toucher ouvre « Ce que je montre ».
 - Chacun est là où il a fait sa dernière séance (`src/amis/carte.ts`). Moi d'abord, puis du plus récent au plus ancien : le premier garde la machine. Prise : l'exercice d'avant, sinon une place libre du plateau, puis les allées. Sept jours sans séance : le canapé, le téléphone à la main. Qui ne montre pas sa place reste dans la rangée.
-- Depuis la version 2.15.2, la carte se dessine sur une toile de la taille de l'écran (`Carte.tsx`), plus dans une très grande image que le téléphone devait redessiner à chaque zoom : c'est ce qui laissait des zones vides en dézoomant. Trois finesses (`src/amis/images-carte.ts`) : une vue d'ensemble de 190 Ko livrée avec l'app, toujours dessinée en dessous ; 20 morceaux moyens ; 80 morceaux fins, seulement là où l'on regarde. Un morceau pas encore arrivé laisse voir la finesse d'en dessous, jamais un trou.
+- La carte se dessine sur une toile de la taille de l’écran (Carte.tsx). Le panorama de 281 ko et la planche des machines de 168 ko font partie du cache hors ligne. Une grille de 4 × 5 morceaux affine le décor à la demande, avec quatre morceaux plus précis autour de la terrasse. Le fond reste visible pendant le chargement. Les images décodées des morceaux sont libérées à la sortie.
 - La carte se prépare depuis l'accueil, 2 secondes et demie après l'ouverture, sauf économie de données. Les personnes se dessinent une fois la descente finie, d'abord en taille normale, plus finement quand on s'approche ; les ronds de la rangée passent après.
-- Les images sont fabriquées par `outils/carte/rendre.py` : « carte » (une heure), « machines », puis « assembler », qui écrit aussi `src/amis/planche.json`, la place des machines vides et des guirlandes sur une seule image. Les morceaux se téléchargent quand on s'en sert, puis restent pour le hors-ligne.
+- Régénérer le panorama et les 20 morceaux avec « python3 outils/carte/rendre.py carte ». Les trois illustrations WebP de référence et leur calage sur le monde de 3 500 × 4 090 points se trouvent dans outils/carte/fribourg. Les commandes « machines » puis « assembler » mettent à jour uniquement la planche des appareils, les guirlandes et src/amis/planche.json. Les décors des portraits restent à part.
 - Les personnes sont dessinées sur le téléphone, une fois, avec leur tenue, vues du même endroit et sous la même lumière, puis gardées. Les nombres de la vue sont à trois endroits (`carte.ts`, `atelier.js`, `rendre.py`) ; un test vérifie qu'ils sont les mêmes.
 - Un nouvel exercice sur machine : ajouter sa place dans `MACHINES`, puis `python3 outils/carte/rendre.py machines` et `assembler`.
 

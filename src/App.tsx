@@ -12,6 +12,7 @@ import { debuter, dupliquer, nouvelId, type Ligne, type Programme as Prog, type 
 import { CARDIO, commencer, mettreEnPause, revenirEnSeance, type Preferences } from './donnees/seance'
 import { signaler } from './coche'
 import { aMontrer, derniereVue, noterVue, type Nouveaute } from './nouveautes'
+import { ESSAI } from './identite'
 import { MesAmis } from './ecrans/Amis'
 import { Arrivee } from './ecrans/Arrivee'
 import { Boutique } from './ecrans/Boutique'
@@ -278,7 +279,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       )}
       {alerte}
       {aVerifier && ecran === 'salle' && !page.length && <a className="bandeau" href={`#/progres/seance/${aVerifier.id}`}>Poids hors limite à vérifier · {aVerifier.nom}</a>}
-      {ecran === 'salle' && (page[0] === 'trophees' ? <Trophees d={d} /> : page[0] === 'boutique' && profil ? <Boutique d={d} page={page[1]} ecrire={ecrire} /> : page[0] === 'sport' ? <ChoisirSport d={d} ecrire={ecrire} /> : page[0] === 'amis' && (profil || connecte) && SERVEUR ? <MesAmis d={d} page={page.slice(1)} titre={sportif ? 'Mon sport' : 'Ma salle'} />
+      {ecran === 'salle' && (page[0] === 'trophees' ? <Trophees d={d} /> : page[0] === 'boutique' && profil ? <Boutique d={d} page={page[1]} ecrire={ecrire} /> : page[0] === 'sport' ? <ChoisirSport d={d} ecrire={ecrire} /> : page[0] === 'amis' && (ESSAI || ((profil || connecte) && SERVEUR)) ? <MesAmis d={d} page={page.slice(1)} titre={sportif ? 'Mon sport' : 'Ma salle'} />
         : <>{sportif ? <AccueilSport d={d} page={page} ecrire={ecrire} /> : <Salle {...gestes} />}{page[0] === 'mode' && <ChoisirMode d={d} ecrire={ecrire} />}</>)}
       {ecran === 'programme' && sportif && <SeancesSport d={d} page={page} ecrire={ecrire} />}
       {ecran === 'programme' && !sportif && (

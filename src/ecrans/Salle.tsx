@@ -7,7 +7,7 @@ import { minutes } from '../donnees/programme'
 import { texteNombre } from '../donnees/seance'
 import { affichageJour, debutJour, enDate, faitQuand, JOURS_SEMAINE, journee, lireDate, lundi, nomCardio, nomCase, numeroJour, plusJours, prochaine, sansJour, semaineDe, texteJour, texteJourCourt } from '../donnees/semaine'
 import { trophees } from '../donnees/trophees'
-import { NOM } from '../identite'
+import { ESSAI, NOM } from '../identite'
 import { Bravos, Vue } from './Amis'
 import { Etoiles } from './Boutique'
 import { Bulle } from './Bulle'
@@ -25,6 +25,7 @@ export function Salle(props: DuProgramme) {
     return (
       <Ecran titre={NOM} logo={<Drapeau />} classe="accueil" pied={<a className="principal" href="#/salle/mode">Commencer</a>}>
         <div className="portrait"><img className="plein" src={`${import.meta.env.BASE_URL}3d/lieux/depart.webp`} alt="Deux personnages dans la salle en plein air" /></div>
+        {ESSAI && <a className="secondaire" href="#/salle/amis">Voir ma ville</a>}
         {SERVEUR && <a className="secondaire" href="#/moi/compte">J’ai un compte ou un code</a>}
         {!installee() && <Installer />}
       </Ecran>
@@ -56,7 +57,7 @@ export function Moi({ d, accueil }: { d: Donnees; accueil?: boolean }) {
   const t = maTenue(d), ou = ouEst(d), surnom = useConnexion()?.compte.surnom
   return (
     <Portrait ou={t.pose ? { ...ou, geste: t.pose } : ou} look={lookDe(t, d.profil!.personnage)} materiel={t.materiel} cadrage={CADRAGES.corps} nom={`Ton personnage, ${SPORT_NOM[ou.lieu]}`}>
-      {accueil && SERVEUR && <span className="ses-etoiles"><Etoiles historique={d.historique} /></span>}
+      {accueil && (SERVEUR || ESSAI) && <span className="ses-etoiles"><Etoiles historique={d.historique} /></span>}
       {accueil && <Bravos d={d} />}
       {!accueil && surnom && <span className="mon-nom"><Bulle nom={surnom} b={t.bulle} /></span>}
       <a className="modifier" href="#/moi/personnage" aria-label="Modifier mon personnage"><Icone n="crayon" /></a>

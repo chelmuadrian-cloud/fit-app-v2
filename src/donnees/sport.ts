@@ -30,7 +30,7 @@ export const SPORTS = {
   ski: { nom: 'Ski', genres: ['sortie'], minutes: 240, metres: false, lieu: 'autre' },
   snowboard: { nom: 'Snowboard', genres: ['sortie'], minutes: 240, metres: false, lieu: 'autre' },
   'ski-de-fond': { nom: 'Ski de fond', genres: ['sortie', 'entrainement'], minutes: 90, metres: true, lieu: 'autre' },
-  vtt: { nom: 'VTT', genres: ['sortie', 'entrainement'], minutes: 120, metres: true, lieu: 'autre' },
+  vtt: { nom: 'VTT', genres: ['sortie', 'entrainement'], minutes: 120, metres: true, lieu: 'velo' },
   tennis: { nom: 'Tennis', genres: ['entrainement', 'match', 'loisir'], minutes: 60, metres: false, lieu: 'autre' },
   badminton: { nom: 'Badminton', genres: ['entrainement', 'match', 'loisir'], minutes: 60, metres: false, lieu: 'autre' },
   pingpong: { nom: 'Ping-pong', genres: ['entrainement', 'match', 'loisir'], minutes: 60, metres: false, lieu: 'autre' },
