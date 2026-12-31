@@ -30,7 +30,7 @@ export function cadrePortrait(cadrage: Cadrage, largeur: number, hauteur: number
 }
 
 /** Une personne dans son décor. Le décor est livré avec l'app ; la personne se dessine une fois, puis l'image est gardée. */
-export function Portrait({ ou, look, materiel, cadrage = CADRAGES.corps, studio, apres, nom, children }: { ou: Ou; look: Look; materiel: string[]; cadrage?: Cadrage; studio?: 'silhouette'; apres?: boolean; nom: string; children?: ReactNode }) {
+export function Portrait({ ou, look, materiel, cadrage = CADRAGES.corps, studio, apres, nom, siErreur, children }: { ou: Ou; look: Look; materiel: string[]; cadrage?: Cadrage; studio?: 'silhouette'; apres?: boolean; nom: string; siErreur?: () => void; children?: ReactNode }) {
   const boite = useRef<HTMLDivElement>(null)
   const [taille, setTaille] = useState<[number, number] | null>(null)
   useEffect(() => {
@@ -65,7 +65,7 @@ export function Portrait({ ou, look, materiel, cadrage = CADRAGES.corps, studio,
       setEtat('attend')
       dessiner(demande, () => actif, apres, apercu)
         .then((url) => { if (url && actif) { termine = true; setImage({ url, cadre }); setEtat('') } })
-        .catch((e) => { if (actif) { console.warn('fit-app : portrait impossible', e); setEtat('erreur') } })
+        .catch((e) => { if (actif) { console.warn('fit-app : portrait impossible', e); setEtat('erreur'); siErreur?.() } })
     }
     // Premier portrait immédiat. Regrouper les changements rapides de tenue ou de couleur.
     const delai = image ? setTimeout(charger, 60) : undefined

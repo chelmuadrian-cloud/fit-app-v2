@@ -15,6 +15,7 @@ import { lireTiroirs } from '../synchro/stock'
 import { Ecran, Feuille, Ligne, Vide } from './Cadre'
 import { Compte, TesDonnees } from './Compte'
 import { Genes } from './Genes'
+import { PersonnagesEssai } from './PersonnagesEssai'
 import { Personnage } from './Personnage'
 import { installee, Installer } from './Installer'
 import { MonPoids } from './Poids'
@@ -45,6 +46,7 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
     else setLue(r.sauvegarde)
   }
   const connexion = useConnexion(), coupe = useCoupe(), { quoi } = useSynchro()
+  if (ESSAI && page[0] === 'personnages') return <PersonnagesEssai />
   if (SERVEUR && page[0] === 'compte') return <Compte d={d} page={page.slice(1)} dire={dire} />
   if (p && page[0] === 'poids') return <MonPoids d={d} page={page.slice(1)} racine="moi/poids" retour="moi/question/6" ecrire={ecrire} />
   if (p && page[0] === 'genes') return <Genes d={d} page={page.slice(1)} ecrire={ecrire} />
@@ -87,6 +89,7 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
             {!installee() && <Ligne nom="Installer l’app" vers="moi/installer" />}
           </ul>
           <ul className="liste">
+            {ESSAI && <Ligne nom="Comparer les personnages" vers="moi/personnages" />}
             <li><span className="ligne"><span>Version</span><em>{__VERSION__}{ESSAI ? ' · essai' : ''}{pret ? ' · hors ligne' : ''}</em></span></li>
             {(p || d.historique.length > 0) && <Ligne nom="Tout effacer" ton="danger" vers="moi/effacer" />}
           </ul>

@@ -16,18 +16,37 @@ const dec=(s,A)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.len
 const BASE=()=>(window.FIT3D_BASE||'')+'cheveux/',tl=new T.TextureLoader(),TX={},tex=n=>TX[n]??=new Promise((ok,ko)=>tl.load(BASE()+n,t=>{t.encoding=T.sRGBEncoding;t.anisotropy=8;t.flipY=true;ok(t)},undefined,ko)),GEO={};
 const LIVRES={'h-court':['cheveux','court-h.webp'],'f-queue':['cheveux','queue-f.webp']};
 /* couvre-chef : les cheveux au-dessus de son bord ne dépassent pas */
-const matCheveux=t=>{const m=new T.MeshStandardMaterial({map:t,alphaTest:.25,side:T.DoubleSide,roughness:.79,envMapIntensity:.34,skinning:true}),u=m.userData.u={uCh:{value:new T.Vector4(0,0,0,9)}};
- m.onBeforeCompile=q=>{Object.assign(q.uniforms,u);q.vertexShader='varying vec3 vR;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvR=position;');q.fragmentShader=E.BRUIT+'\nvarying vec3 vR;uniform vec4 uCh;\n'+q.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif(dot(vR,uCh.xyz)>uCh.w)discard;\nfloat finesse=1.-smoothstep(.00035,.002,length(fwidth(vR)));\nfloat meches=n3(vec3(vR.x*660.,vR.y*55.,vR.z*90.));\ndiffuseColor.rgb*=1.+finesse*(meches-.5)*.55;')
- // Certaines mèches présentent le revers de leur surface au contre-jour.
- // Teinter ces reflets évite les plaques argentées sur les cheveux foncés.
- .replace('#include <tonemapping_fragment>',`// Une mèche qui passe le seuil alpha masque le cuir chevelu, pas de trou vers le décor.
-  gl_FragColor.a=1.;
-  vec3 teinte=diffuse/max(.025,max(diffuse.r,max(diffuse.g,diffuse.b)));
-  vec3 reflet=min(gl_FragColor.rgb, diffuseColor.rgb*2.2+.028);
-  gl_FragColor.rgb=mix(reflet,teinte*dot(reflet,vec3(.35,.50,.15)),.32);
-  #include <tonemapping_fragment>`);};m.customProgramCacheKey=()=>'chev2';return m};
+const matCheveux=(t,coupe)=>{
+ const m=new T.MeshStandardMaterial({map:t,alphaTest:.25,side:T.DoubleSide,roughness:.62,envMapIntensity:.34,skinning:true});
+ const u=m.userData.u={uCh:{value:new T.Vector4(0,0,0,9)}};
+ m.onBeforeCompile=q=>{
+  Object.assign(q.uniforms,u);
+  q.vertexShader='varying vec3 vR;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvR=position;');
+  q.fragmentShader=E.BRUIT+'\nvarying vec3 vR;uniform vec4 uCh;\n'+q.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+   if(dot(vR,uCh.xyz)>uCh.w)discard;
+   // Le relief suit les mèches de la texture. Pas de rayures fixes sur le front.
+   float detail=1.-smoothstep(.00045,.004,length(fwidth(vR)));
+   float fibre=n3(vec3(vR.x*535.+sin(98.*vR.y+35.*vR.z)*2.,vR.y*86.,vR.z*120.));
+   // Mèches courbes sur la coupe courte, tirées vers l'attache sur la queue.
+   float phase=${coupe==='h-court'?'vR.x*680.+sin(vR.z*72.+vR.x*45.)*4.+vR.y*158.':coupe==='f-queue'?'atan(vR.x,vR.y-1.50)*63.+vR.z*34.+sin(vR.z*28.+vR.x*98.)*1.3':'vR.x*516.+vR.z*52.'};
+   float relief=sin(phase+fibre*2.)+.71*sin(phase*2.2+fibre);
+   float fin=1.-smoothstep(.8,3.,fwidth(phase));
+   float lumiere=1.+.17*fin*relief;
+   float meche=dot(diffuseColor.rgb,vec3(.30,.59,.11))/max(.0001,dot(diffuse,vec3(.30,.59,.11)));
+   float fil=clamp(.95+1.36*(meche-.32)+detail*(fibre-.5)*.53,.41,1.70);
+   diffuseColor.rgb*=fil*lumiere;
+  `).replace('#include <tonemapping_fragment>',`
+   gl_FragColor.a=1.;
+   vec3 teinte=diffuse/max(.025,max(diffuse.r,max(diffuse.g,diffuse.b)));
+   float contrejour=1.-abs(dot(normalize(vViewPosition),normalize(vNormal)));
+   vec3 bord=teinte*vec3(.115,.090,.07)*contrejour*contrejour*min(1.,fil)*lumiere;
+   vec3 reflet=min(gl_FragColor.rgb,diffuseColor.rgb*2.5+.018);
+   gl_FragColor.rgb=mix(reflet,teinte*dot(reflet,vec3(.35,.50,.15)),.22)+bord;
+   #include <tonemapping_fragment>`);
+ };m.customProgramCacheKey=()=>'chev3'+(coupe||'');return m
+};
 const coiffure=async(B,style)=>{const s=B.s;if(!COIFFURES[s].includes(style))style=COIFFURES[s][0];const k=s+'-'+style;B.coif??={};if(B.coif[k])return B.coif[k];
- if(LIVRES[k]){const o=B.px.cheveux,q=new T.SkinnedMesh(o.geometry,matCheveux(await tex(LIVRES[k][1])));q.material.map.flipY=o.material.map.flipY;q.material.map.needsUpdate=true;q.bind(B.m.skeleton,B.m.bindMatrix);return B.coif[k]=finir(q)}
+ if(LIVRES[k]){const o=B.px.cheveux,q=new T.SkinnedMesh(o.geometry,matCheveux(await tex(LIVRES[k][1]),k));q.material.map.flipY=o.material.map.flipY;q.material.map.needsUpdate=true;q.bind(B.m.skeleton,B.m.bindMatrix);return B.coif[k]=finir(q)}
  const d=await(GEO[k]??=fetch(BASE()+k+'.json').then(r=>{if(!r.ok)throw new Error('coiffure');return r.json()})),g=new T.BufferGeometry(),p=Float32Array.from(dec(d.p,Int16Array),x=>x/16000),n=p.length/3,si=new Uint8Array(n*4),sw=new Uint8Array(n*4),c=d.c&&dec(d.c);
  for(let i=0;i<n;i++){si[i*4]=bi.head;si[i*4+1]=bi.chest;sw[i*4+1]=c?c[i]:0;sw[i*4]=255-sw[i*4+1]}
  g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('uv',new T.BufferAttribute(Float32Array.from(dec(d.u,Uint16Array),x=>x/65535),2));g.setIndex(new T.BufferAttribute(dec(d.i,Uint16Array),1));g.computeVertexNormals();g.setAttribute('skinIndex',new T.BufferAttribute(si,4));g.setAttribute('skinWeight',new T.BufferAttribute(sw,4,true));
@@ -350,8 +369,9 @@ F.habiller=async(B,l)=>{const cle=JSON.stringify([l.peau,l.cheveux,l.teinte,l.ha
  if(sport){
   // Une nuance plus dense aux manches, sans texture supplémentaire.
   const {c1,c2,c3}=hautTissu.userData.u;
-  c1.value.multiplyScalar(.60);
-  c2.value.copy(c1.value).multiplyScalar(.46);
+  c1.value.multiplyScalar(.57);
+  if(l.chaut==='turquoise')c1.value.lerp(lin('#a2d9dc'),.15);
+  c2.value.copy(c1.value).multiplyScalar(.30);
   c3.value.copy(c1.value).lerp(lin('#d8f5f1'),.26);
  }
  if(haut==='veste'){
