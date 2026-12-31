@@ -51,11 +51,11 @@ function habillerEssai(): Plugin {
   return {
     name: 'essai',
     apply: 'build',
-    // Ces deux gros plans ne servent qu’à la comparaison en essai.
+    // Les illustrations et les rendus de secours ne servent qu’à la comparaison en essai.
     // Les émettre avant la génération de la liste des fichiers hors ligne.
     buildStart() {
-      for (const nom of ['homme', 'femme']) {
-        const fileName = `personnages/${nom}.webp`
+      for (const nom of readdirSync('essai/personnages').filter((f) => f.endsWith('.webp'))) {
+        const fileName = `personnages/${nom}`
         this.emitFile({ type: 'asset', fileName, source: readFileSync('essai/' + fileName) })
       }
     },

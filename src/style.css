@@ -1265,10 +1265,10 @@ nav a[aria-current] svg { stroke-width: 2.4; }
 .comparatif .gros-plan { position: absolute; width: 100%; left: 0; }
 .comparatif .terrasse { position: absolute; aspect-ratio: 1200 / 1320; left: 50%; transform: translateX(-50%); top: -26.596%; }
 .comparatif .terrasse img { position: absolute; max-width: none; }
-.comparatif .terrasse .decor { width: 100%; inset: 0; }
+.comparatif .terrasse .decor, .comparatif .calcule { position: absolute; width: 100%; inset: 0; }
 .comparatif .terrasse img:not(.decor) { z-index: 2; }
 .comparatif .terrasse .h { top: 23.61%; left: 33.3%; width: 34.28%; }
 .comparatif .terrasse .f { top: 29.49%; left: 35.05%; width: 30.49%; }
-.comparatif [data-vue="pied"] .terrasse::before { content: ""; position: absolute; left: 42%; top: 80%; z-index: 1; width: 31%; height: 5%; transform: skewY(-12deg); background: radial-gradient(ellipse at 33% center, #17202b73, transparent 65%); }
+.comparatif [data-vue="pied"] .terrasse:not(:has(.calcule))::before { content: ""; position: absolute; left: 42%; top: 80%; z-index: 1; width: 31%; height: 5%; transform: skewY(-12deg); background: radial-gradient(ellipse at 33% center, #17202b73, transparent 65%); }
 .comparatif [data-vue="salle"] .terrasse { top: -35.143%; }
 .comparatif [data-vue="salle"] .decor { filter: brightness(.85) saturate(.86); }
