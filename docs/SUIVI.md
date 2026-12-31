@@ -2,7 +2,12 @@
 
 ## Où on en est
 
-**2.73.0 sur `essai` uniquement** — Suite de l’audit 2.63.0 actualisé en 2.72.0. Aucun changement de format, aucune migration et aucun recalcul des programmes enregistrés. La mise en production reste soumise à la validation du propriétaire.
+**2.73.0 · publication sur `main`** — Le propriétaire a validé le passage de 2.59.3 à 2.73.0. Les trois onglets de Progrès, « Bilan IA » et « Créer avec une IA » sont ouverts en production. Les deux outils IA sont en bêta et fonctionnent par copier-coller volontaire. Les démonstrations restent sur `essai`. Le serveur de comptes est inchangé.
+
+- Les sauvegardes passent du format 25 au format 27. Les répétitions par série et les favoris restent disponibles. Les anciennes exclusions ne sont plus utilisées. Aucun recalcul des programmes à l’ouverture. Les changements proposés par le coach demandent une action explicite.
+- Les 733 tests et la compilation de production passent en local. Sur un profil fictif, mise à jour de la version 2.59.3 par « Mettre à jour », puis reprise hors ligne en 2.73.0. Le profil, les deux programmes, l’historique et la série déjà faite sont identiques avant et après.
+
+**2.73.0 · validation sur `essai`** — Suite de l’audit 2.63.0 actualisé en 2.72.0. Aucun changement de format depuis la 2.72.0, aucune migration et aucun recalcul des programmes enregistrés.
 
 - **Séries et tours (A01, A02, A04).** En guidé, arrêter à zéro ramène à la préparation avec le poids saisi. Au bilan, « + 1 tour » reprend tous les membres actifs du superset et permet de corriger ce tour. Pause nomme la série précédente et l’exercice à venir quand ils diffèrent.
 - **Exercices (A03, A08, A10, D02).** Les cibles compatibles, y compris 12 puis 10, passent au mouvement de remplacement. La charge de l’ancien est retirée. En séance, seules les cibles restantes suivent. « Matériel manquant » donne accès au remplacement manuel. La dernière note de difficulté aide le coach. « Proposition » apparaît sur les lignes concernées, avec validation explicite dans la fiche. Le nombre choisi pour un superset reste visible après recherche.

@@ -5,14 +5,13 @@ import { actuel, avisCible, noterPesee, POIDS, refusCible, resteAViser, suiviCib
 import { BUTS, type But, type Cible } from '../donnees/profil'
 import { exerciceDuBut } from '../donnees/progres'
 import { texteNombre } from '../donnees/seance'
-import { ESSAI } from '../identite'
 import { provenance, remplacerPar, retour } from '../navigation'
-import { defile, Feuille, Icone, LigneCible, Segments, Vide } from './Cadre'
+import { defile, Feuille, Icone, LigneCible, Segments } from './Cadre'
 import { CompteARebours } from './Hyrox'
 import { Dessin } from './Dessin'
 import { Nombre } from './Nombre'
 
-export const ONGLET_OBJECTIFS = ESSAI ? 'progres/objectifs' : 'progres'
+export const ONGLET_OBJECTIFS = 'progres/objectifs'
 const unite = (q: But['quoi']) => BUTS[q].unite.replace('répétitions', 'rép.').replace('secondes', 's').replace('minutes', 'min')
 const avec = (n: number, q: But['quoi']) => `${texteNombre(n)}\u00a0${unite(q)}`
 
@@ -20,9 +19,8 @@ const avec = (n: number, q: But['quoi']) => `${texteNombre(n)}\u00a0${unite(q)}`
 export function MesObjectifs({ d }: { d: Donnees }) {
   const l = d.profil!.cibles
   const course = prochaineCourse([...(d.programme ? [d.programme] : []), ...d.autres], Date.now())
-  const ajouter = ESSAI && resteAViser(l) && <a className="principal" href="#/progres/objectif"><Icone n="plus" />Ajouter un objectif</a>
+  const ajouter = resteAViser(l) && <a className="principal" href="#/progres/objectif"><Icone n="plus" />Ajouter un objectif</a>
   if (!l.length && !course) {
-    if (!ESSAI) return <Vide n="cible" action={<a className="principal" href="#/progres/objectif">Choisir un objectif</a>}>Vise un poids, une durée ou un nombre.</Vide>
     return <div className="vide premier-objectif">
       <Icone n="cible" />
       <h2>Quel objectif veux-tu atteindre ?</h2>
@@ -31,7 +29,7 @@ export function MesObjectifs({ d }: { d: Donnees }) {
     </div>
   }
   return <>
-    {ESSAI && <h2>Mes objectifs</h2>}
+    <h2>Mes objectifs</h2>
     <ul className={`liste ${defile(l.length + (course ? 1 : 0))}`}>
       {course && <CompteARebours {...course} />}
       {l.map((c, i) => {
@@ -66,7 +64,7 @@ const proposer = (q: But['quoi'], a: number): number =>
 /** Choisir ou changer un objectif. n : sa place, absente pour un nouveau. */
 export function UnObjectif({ d, n, enregistrer }: { d: Donnees; n?: number; enregistrer: (x: Ecriture) => Promise<void> }) {
   const origine = provenance()
-  const fermer = ESSAI && (origine === 'moi/poids' || origine === 'progres/poids') ? origine : ONGLET_OBJECTIFS
+  const fermer = origine === 'moi/poids' || origine === 'progres/poids' ? origine : ONGLET_OBJECTIFS
   const profil = d.profil!, avant: Cible | undefined = n === undefined ? undefined : profil.cibles[n]
   const pris = new Set(profil.cibles.filter((c) => c !== avant).map((c) => c.quoi))
   const libres = (g: Genre) => (g === 'force' ? ORDRE : CLES.filter((q) => genre(q) === g)).filter((q) => !pris.has(q))

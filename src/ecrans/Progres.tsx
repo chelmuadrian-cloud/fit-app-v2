@@ -9,7 +9,6 @@ import {
 import { resteAViser } from '../donnees/objectifs'
 import { dureeSeance, estCardio, paliers, texteCote, texteDuree, texteKilos, texteNombre, texteSeries, type ExerciceFait, type SeanceFaite } from '../donnees/seance'
 import { joursPrevus } from '../donnees/semaine'
-import { ESSAI } from '../identite'
 import { ongletProgres, origineSeance, provenance, remplacerPar, retour } from '../navigation'
 import { AnalyseIA } from './AnalyseIA'
 import { ChoixDifficulte, Etoiles, FeuilleNote } from './Avis'
@@ -24,10 +23,10 @@ import { MinutesEtKm, Nombre, PAS_KG, pasNombre, UNITES } from './Nombre'
 import { Ressentis } from './Seance'
 
 type Props = { d: Donnees; page: string[]; ecrire: (x: Ecriture, annulable?: { texte: string; refaire?: Ecriture }) => void; enregistrer: (x: Ecriture) => Promise<void> }
-const SEANCES = ['progres/seances', ESSAI ? 'Séances' : 'Historique'] as const
+const SEANCES = ['progres/seances', 'Séances'] as const
 const EXERCICES = ['progres/exercices', 'Exercices'] as const
 const OBJECTIFS = [ONGLET_OBJECTIFS, 'Objectifs'] as const
-const VUES = ESSAI ? [SEANCES, EXERCICES, OBJECTIFS] : [OBJECTIFS, SEANCES, EXERCICES]
+const VUES = [SEANCES, EXERCICES, OBJECTIFS]
 /** Avec « Mon sport », les heures d'abord ; les exercices restent là pour qui en a. */
 const VUES_SPORT = [['progres', 'Heures'], SEANCES] as const
 
@@ -35,7 +34,6 @@ const PAR_PAGE = 30
 const mois = new Intl.DateTimeFormat('fr-CH', { month: 'short' })
 
 function resumeHistorique(f: SeanceFaite) {
-  if (!ESSAI) return `${dateCourte(f.debut)} · ${resumeSeance(f)}`
   if (f.sport || f.course || estCardio(f)) return resumeSeance(f)
   const n = f.exercices.filter((e) => e.series.length).length
   return `${texteDuree(dureeSeance(f))} · ${n} exercice${n > 1 ? 's' : ''}`
@@ -49,9 +47,9 @@ function Historique({ historique }: Pick<Donnees, 'historique'>) {
       {parDate(historique).slice(0, limite).map((x) => {
         const date = new Date(x.debut)
         return <li key={x.id}><a className="ligne" href={`#/progres/seance/${x.id}`}>
-          {ESSAI && <time className="date-seance" dateTime={date.toISOString()} aria-label={texteDate(x.debut)}>
+          <time className="date-seance" dateTime={date.toISOString()} aria-label={texteDate(x.debut)}>
             <b>{date.getDate()}</b><small>{mois.format(date)}{date.getFullYear() !== annee && ` ${date.getFullYear()}`}</small>
-          </time>}
+          </time>
           <span className="deux-lignes"><b>{x.nom}</b><small>{resumeHistorique(x)}</small></span><Icone n="droite" />
         </a></li>
       })}
@@ -63,13 +61,13 @@ function Historique({ historique }: Pick<Donnees, 'historique'>) {
 function ExercicesSuivis({ liste, sportif }: { liste: Suivi[]; sportif: boolean }) {
   if (!liste.length) return <Vide n="haltere" action={!sportif && <a className="secondaire" href="#/programme">Programme</a>}>Tes exercices apparaîtront ici après ta première séance en salle.</Vide>
   return <>
-    {ESSAI && <h2>Évolution par exercice</h2>}
+    <h2>Évolution par exercice</h2>
     <ul className={`liste ${defile(liste.length)}`}>
       {liste.map((x) => {
         const derniere = x.seances[x.seances.length - 1]
         return <li key={x.id}><a className="ligne" href={`#/progres/exercice/${x.id}`}>
           <Dessin id={x.id} />
-          <span className="deux-lignes"><b>{x.nom}</b><small>{ESSAI && 'Dernière fois · '}{texteSeries(derniere.series, x.unite, derniere.deux)}</small></span>
+          <span className="deux-lignes"><b>{x.nom}</b><small>Dernière fois · {texteSeries(derniere.series, x.unite, derniere.deux)}</small></span>
           <Icone n="droite" />
         </a></li>
       })}
@@ -83,7 +81,7 @@ export function Progres(props: Props) {
   const avecSuivi = nom === 'exercices' || nom === 'exercice'
   const liste = useMemo(() => avecSuivi ? suivis(d.historique) : [], [avecSuivi, d.historique])
   const f = nom === 'seance' && d.historique.find((x) => x.id === a)
-  if (ESSAI && nom === 'ia' && d.profil) return <AnalyseIA d={d} />
+  if (nom === 'ia' && d.profil) return <AnalyseIA d={d} />
   if (f && f.sport) return <UneSeanceDeSport key={f.id} d={d} f={f} ecrire={ecrire} />
   if (f) {
     const [i, j] = (b === 'serie' || b === 'exo' || b === 'note' ? k ?? '' : '').split('-').map(Number)
@@ -96,22 +94,20 @@ export function Progres(props: Props) {
 
   const plein = !!d.profil && !resteAViser(d.profil.cibles)
   const sportif = !!d.profil && d.sport.mode === 'sport'
-  const vue = ongletProgres(nom, sportif, ESSAI)
+  const vue = ongletProgres(nom, sportif)
   const adresse = vue === 'heures' ? 'progres' : vue === 'objectifs' ? ONGLET_OBJECTIFS : `progres/${vue}`
   const avecExercices = sportif && (avecSuivi ? liste.length > 0 : d.historique.some((f) => f.exercices.some((e) => e.series.length)))
   const choix = sportif ? (avecExercices ? [...VUES_SPORT, EXERCICES] : VUES_SPORT) : VUES
-  const action = ESSAI
-    ? d.profil && (!sportif || d.programme) && <a className="secondaire bilan-ia" href="#/progres/ia"><Icone n="etincelle" />Bilan IA</a>
-    : vue === 'objectifs' && d.profil && !plein && <Rond n="plus" nom="Nouvel objectif" vers="progres/objectif" ton="fort" />
+  const action = d.profil && (!sportif || d.programme) && <a className="secondaire bilan-ia" href="#/progres/ia"><Icone n="etincelle" />Bilan IA</a>
   return (
     <>
-      <Ecran key={vue} fixe titre="Progrès" classe={ESSAI && vue !== 'heures' ? 'progres' : ''} retour={provenance() === 'programme' && vue === 'seances' && sportif ? 'programme' : undefined} action={action || undefined}
+      <Ecran key={vue} fixe titre="Progrès" classe={vue !== 'heures' ? 'progres' : ''} retour={provenance() === 'programme' && vue === 'seances' && sportif ? 'programme' : undefined} action={action || undefined}
         entete={<Segments nom="Affichage" valeur={adresse} choix={choix} choisir={(x) => x !== adresse && remplacerPar(x)} />}>
-        {!sportif && (!ESSAI || vue === 'seances') && bilanDu(d.historique, d.bilan, Date.now()) && <a className="rappel" href="#/progres/bilan"><b>Ton bilan de deux mois</b><Icone n="droite" /></a>}
+        {!sportif && vue === 'seances' && bilanDu(d.historique, d.bilan, Date.now()) && <a className="rappel" href="#/progres/bilan"><b>Ton bilan de deux mois</b><Icone n="droite" /></a>}
         {vue === 'heures' && <HeuresDeSport d={d} />}
         {vue === 'objectifs' && (d.profil ? <MesObjectifs d={d} /> : <Vide n="cible" action={<a className="principal" href="#/questions/1">Commencer</a>}>Crée d’abord ton profil.</Vide>)}
         {vue === 'seances' && (d.historique.length ? <>
-          {ESSAI && <h2>Historique des séances</h2>}
+          <h2>Historique des séances</h2>
           <Historique historique={d.historique} />
         </> : <Vide n="calendrier">Rien pour l’instant. Ta première séance s’affichera ici.</Vide>)}
         {vue === 'exercices' && <ExercicesSuivis liste={liste} sportif={sportif} />}

@@ -34,10 +34,10 @@ export function lireAdresse(hash: string): Lieu {
 }
 
 /** Un objectif ouvert garde son onglet en arrière-plan. Mon sport démarre sur les heures. */
-export function ongletProgres(page: string | undefined, sportif: boolean, essai: boolean) {
+export function ongletProgres(page: string | undefined, sportif: boolean) {
   if (page === 'seances' || page === 'exercices') return page
   if (sportif) return 'heures'
-  if (page === 'objectif' || page === 'objectifs' || !essai) return 'objectifs'
+  if (page === 'objectif' || page === 'objectifs') return 'objectifs'
   return 'seances'
 }
 

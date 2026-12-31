@@ -18,13 +18,13 @@ function navigateur() {
   return { h, l, ouvrir }
 }
 
-it('ouvre Progrès sur les séances en essai et garde les fiches dans leur onglet', () => {
-  expect(ongletProgres(undefined, false, true)).toBe('seances')
-  expect(ongletProgres('seances', false, true)).toBe('seances')
-  expect(ongletProgres('exercices', false, true)).toBe('exercices')
-  expect(ongletProgres('objectif', false, true)).toBe('objectifs')
-  expect(ongletProgres('objectifs', false, true)).toBe('objectifs')
-  expect(ongletProgres(undefined, false, false)).toBe('objectifs')
+it('ouvre Progrès sur les séances et garde les fiches dans leur onglet', () => {
+  expect(ongletProgres(undefined, false)).toBe('seances')
+  expect(ongletProgres('seances', false)).toBe('seances')
+  expect(ongletProgres('exercices', false)).toBe('exercices')
+  expect(ongletProgres('objectif', false)).toBe('objectifs')
+  expect(ongletProgres('objectifs', false)).toBe('objectifs')
+  expect(ongletProgres('ia', false)).toBe('seances')
 })
 
 it('revient au bon onglet après Bilan IA, même après avoir rechargé la page', () => {
@@ -47,9 +47,9 @@ it('revient à Progrès pour un accès direct au bilan ou une provenance hors on
 })
 
 it('conserve les heures en premier dans Mon sport et permet de revoir les séances', () => {
-  expect(ongletProgres(undefined, true, true)).toBe('heures')
-  expect(ongletProgres('seances', true, true)).toBe('seances')
-  expect(ongletProgres('exercices', true, true)).toBe('exercices')
+  expect(ongletProgres(undefined, true)).toBe('heures')
+  expect(ongletProgres('seances', true)).toBe('seances')
+  expect(ongletProgres('exercices', true)).toBe('exercices')
 })
 
 it('revient à la liste de séances, au calendrier ou aux dates du mouvement, avec un repli sûr', () => {

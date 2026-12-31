@@ -10,7 +10,6 @@ import { aAdapter, versionMaison, type Hyrox } from '../donnees/hyrox'
 import { TEMPO, texteNombre, type Preferences } from '../donnees/seance'
 import { CARDIO_MINUTES, cardiosDe, court, datesAVenir, enleverCardio, joursDe, nomCardio, nomCase, poserSeance, proposerJours, recuperation, sansJour, seanceCardio, seancePrete, texteJourCourt, texteQuand, type Quoi } from '../donnees/semaine'
 import { remplacerPar, retour } from '../navigation'
-import { ESSAI } from '../identite'
 import { CreationIA } from './CreationIA'
 import { Nom, Compteur, Ecran, Feuille, Icone, Ligne, Segments, Vide } from './Cadre'
 import { Apercu } from './Apercu'
@@ -51,7 +50,7 @@ export function Programme(props: Props) {
   if (!d.profil) return <Ecran titre="Programme"><Vide n="calendrier" action={<a className="principal" href="#/questions/1">Commencer</a>}>Quelques questions, et ton programme est prêt.</Vide></Ecran>
   const cat = catalogue(d.perso), profil = d.profil, tous = tousLesProgrammes(d), prog = d.programme
   const neuf = { ...props, profil, cat, choisirNom: setNomVoulu }, [ou, ...suite] = props.page
-  if (ESSAI && ou === 'nouveau' && suite[0] === 'ia') return <CreationIA d={d} profil={profil} cat={cat} nomVoulu={nomVoulu} etape={suite[1]} enregistrerProfil={props.validerProfilIA} importer={props.importerIA} />
+  if (ou === 'nouveau' && suite[0] === 'ia') return <CreationIA d={d} profil={profil} cat={cat} nomVoulu={nomVoulu} etape={suite[1]} enregistrerProfil={props.validerProfilIA} importer={props.importerIA} />
   if (ou === 'nouveau' && suite[0] === 'hyrox' && tous.length < LIMITES.programmes) return <NouvelHyrox profil={profil} cat={cat} genes={d.genes} nomVoulu={nomVoulu} noms={tous.map((p) => p.nom)} ajouter={props.ajouter} ateliers={suite[1] === 'ateliers'} />
   if (!tous.length) return <Ecran titre="Programme"><div className="milieu-page"><Nouveau {...neuf} /></div></Ecran>
   const dessus = (
@@ -184,7 +183,7 @@ function Nouveau({ d, cat, profil, ajouter, choisirNom }: Props & { cat: Catalog
       {incomplet && <p className="petit-texte" role="status">Pas assez d’exercices compatibles pour remplir chaque séance. Vérifie ton matériel ou choisis « Vide ».</p>}
       <button className="choix" onClick={() => ouvrir('hyrox')}><b>Hyrox</b><span>Les 8 ateliers, avec ou sans date</span></button>
       <button className="choix" onClick={() => ajouter(programmeVide(choisi, profil))}><b>Vide</b><span>Je crée mes séances</span></button>
-      {ESSAI && <button className="choix" onClick={() => ouvrir('ia')}><b>Créer avec une IA <small className="ia-beta">Bêta</small></b><span>Copie le prompt et colle la réponse</span></button>}
+      <button className="choix" onClick={() => ouvrir('ia')}><b>Créer avec une IA <small className="ia-beta">Bêta</small></b><span>Copie le prompt et colle la réponse</span></button>
       <ul className="liste"><Ligne nom="Gênes et douleurs" valeur={d.genes.length ? `${d.genes.length} zone${d.genes.length > 1 ? 's' : ''}` : 'Aucune'} vers="moi/genes" /></ul>
     </div>
   )
