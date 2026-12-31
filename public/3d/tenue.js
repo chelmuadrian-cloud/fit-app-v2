@@ -80,7 +80,7 @@ const HAUT={
   const bord=(i,x,y,z,s)=>Math.min(s-.009,c(x,y,z)-.017);
   const plis=drape(.004);
   return {...coupe,
-   ecart:(i,x,y)=>M.bras[i]>.4?.013+.014*sm(.1,L,M.tb[i]):.011,
+   ecart:(i,x,y)=>M.bras[i]>.4?.009+.009*sm(.1,L,M.tb[i]):.012,
    tombe:{...coupe.tombe,plis:.008,evase:.007},
    zone:(i,x,y,z,s)=>Math.max(-bord(i,x,y,z,s),raglan(i,x,y)),
    trait:(i,x,y,z,s)=>Math.min(bord(i,x,y,z,s),Math.abs(raglan(i,x,y))+.001),
@@ -88,7 +88,7 @@ const HAUT={
    plis:(i,x,y,z,s)=>{
     const h=y-bas, ourlet=.0025*sm(.018,.006,s);
     const taille=sm(.02,.06,h)*sm(.24,.08,h)*(1-M.bras[i]);
-    return ourlet+plis(i,x,y,z,s)+taille*.0038*Math.sin(h*78+5*Math.sin(12*x+8*z));
+    return ourlet+plis(i,x,y,z,s)+taille*.0058*Math.sin(h*101+3*Math.sin(13*x+8*z));
    }};
  },
  manches:(M,b)=>{const c=col(M,.036,.96),bas=M.hy-.012;return{sdf:(i,x,y,z)=>Math.min(c(x,y,z),y-bas,manche(M,i,1.94)),ecart:(i,x,y)=>M.bras[i]>.4?.0055:.0052,mini:(i,x,y)=>.0035+b(y),lisse:8,tombe:{haut:M.sy-.12,bas,pente:M.h?.24:.36,plis:.0018},zone:(i,x,y,z,s)=>Math.max(.013-c(x,y,z),M.bras[i]>.3?.018-manche(M,i,1.94):-1),rayure:[0,.0035],trait:(i,x,y,z)=>M.bras[i]>.4?M.ab[i]*.04:.1,plis:(i,x,y,z,s)=>drape(.0022)(i,x,y,z,s)+(M.bras[i]>.5?.0016*Math.sin(M.tb[i]*46+2*bruit(x*20,y*20,z*20))*sm(.7,.95,M.tb[i])*(1-sm(1.1,1.35,M.tb[i])):0)}},

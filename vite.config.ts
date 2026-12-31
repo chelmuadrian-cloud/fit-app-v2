@@ -51,6 +51,14 @@ function habillerEssai(): Plugin {
   return {
     name: 'essai',
     apply: 'build',
+    // Ces deux gros plans ne servent qu’à la comparaison en essai.
+    // Les émettre avant la génération de la liste des fichiers hors ligne.
+    buildStart() {
+      for (const nom of ['homme', 'femme']) {
+        const fileName = `personnages/${nom}.webp`
+        this.emitFile({ type: 'asset', fileName, source: readFileSync('essai/' + fileName) })
+      }
+    },
     configResolved: (c) => { sortie = c.build.outDir },
     transformIndexHtml: (page) => page.replaceAll(identite(false).NOM, NOM),
     closeBundle() {

@@ -529,7 +529,7 @@ i.prevu { border-color: var(--jaune) !important; }
 .grille b { font-size: 28px; font-weight: 700; }
 .personnages { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .personnages .choix { padding: 6px 6px 12px; justify-items: center; gap: 8px; }
-.personnages img { width: 100%; height: auto; max-height: 34dvh; object-fit: cover; object-position: top; border-radius: 11px; display: block; }
+.personnages img { width: 100%; height: auto; max-height: 34dvh; aspect-ratio: 450/700; object-fit: contain; background: radial-gradient(ellipse, #406c77, #16344c); border-radius: 11px; display: block; }
 .feuille .personnages img { max-height: 24dvh; }
 .materiel { display: grid; gap: 9px; }
 .cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -1253,3 +1253,22 @@ nav a[aria-current] svg { stroke-width: 2.4; }
 .articles .prix { background: #112a3c; }
 .articles .acquis { color: var(--doux); }
 .articles .porte { color: var(--turquoise); background: #123643; }
+
+/* Test des personnages. Même repère de 1 200 × 1 320 que les portraits. */
+.comparatif .corps { gap: 10px; }
+.comparatif .plans { display: grid; gap: 10px; }
+.comparatif figure { margin: 0; text-align: center; }
+.comparatif figcaption { color: var(--doux); padding-top: 6px; font-weight: 650; font-size: 15px; }
+.comparatif .cadre { width: 100%; position: relative; overflow: hidden; border-radius: 16px; background: radial-gradient(ellipse at 50% 45%, #739695, #375d6c 50%, #1f3e55 88%); }
+.comparatif .portrait { position: absolute; inset: 0; min-height: 0; border: 0; border-radius: 0; background: transparent; }
+.comparatif [data-vue="visage"] .decor { display: none; }
+.comparatif .gros-plan { position: absolute; width: 100%; left: 0; }
+.comparatif .terrasse { position: absolute; aspect-ratio: 1200 / 1320; left: 50%; transform: translateX(-50%); top: -26.596%; }
+.comparatif .terrasse img { position: absolute; max-width: none; }
+.comparatif .terrasse .decor { width: 100%; inset: 0; }
+.comparatif .terrasse img:not(.decor) { z-index: 2; }
+.comparatif .terrasse .h { top: 23.61%; left: 33.3%; width: 34.28%; }
+.comparatif .terrasse .f { top: 29.49%; left: 35.05%; width: 30.49%; }
+.comparatif [data-vue="pied"] .terrasse::before { content: ""; position: absolute; left: 42%; top: 80%; z-index: 1; width: 31%; height: 5%; transform: skewY(-12deg); background: radial-gradient(ellipse at 33% center, #17202b73, transparent 65%); }
+.comparatif [data-vue="salle"] .terrasse { top: -35.143%; }
+.comparatif [data-vue="salle"] .decor { filter: brightness(.85) saturate(.86); }
