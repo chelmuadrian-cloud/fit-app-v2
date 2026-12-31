@@ -1,12 +1,12 @@
 import { objectifsRep } from './repetitions'
 import { arrondi, chargesPossibles, poidsSerie } from './charges'
-import { pasPoids, possible, VARIANTES, type Catalogue, type Exercice } from './exercices'
+import { pasPoids, proposable, technique, VARIANTES, type Catalogue, type Exercice } from './exercices'
 import type { Donnees } from './base'
 import { conseilGene, geneDe } from './genes'
 import type { Profil } from './profil'
-import { LIMITES, nouvelId, type Ligne } from './programme'
+import { LIMITES, nouvelId, type Ligne, type Seance } from './programme'
 import { suivis, type Suivi } from './progres'
-import { derniereFois, estCardio, foisPrecedentes, poidsChoisi, poidsInitial, poidsReference, texteKilos, type Fois, type SeanceFaite, type Serie } from './seance'
+import { derniereFois, estCardio, foisPrecedentes, poidsChoisi, poidsInitial, poidsReference, texteCote, texteKilos, type Fois, type SeanceFaite, type Serie } from './seance'
 import { estSport } from './sport'
 
 const JOUR = 86_400_000
@@ -45,7 +45,7 @@ const difficile = (d: Fois) => d.ressenti === 'dur' || d.series.some((s) => s.di
 const manqueNet = (d: Fois, cibles: number[]) =>
   d.series.filter((s, k) => s.nombre <= cibles[k] * 0.8).length * 2 >= cibles.length
 
-export function conseiller(l: Objectif, e: Exercice, h: SeanceFaite[], t: number, cat?: Catalogue, profil?: Profil | null): Conseil | null {
+export function conseiller(l: Objectif, e: Exercice, h: SeanceFaite[], t: number, cat?: Catalogue, profil?: Profil | null, genes?: Donnees['genes']): Conseil | null {
   if (l.kg || e.unite === 'm') return null
   const [d, avant, debut] = foisPrecedentes(e.id, h, l.place)
   if (!d) return null
@@ -98,7 +98,7 @@ export function conseiller(l: Objectif, e: Exercice, h: SeanceFaite[], t: number
     }
     return { ...garder('Deux séances maîtrisées à la même charge.'), proposition: { poids: suivant } }
   }
-  const v = cat && profil ? VARIANTES[e.id]?.map((id) => cat.get(id)).find((x) => x && possible(x, profil)) : undefined
+  const v = cat && profil ? VARIANTES[e.id]?.map((id) => cat.get(id)).find((x) => x && proposable(x, profil) && !technique(x, profil) && !geneDe(x, genes)) : undefined
   return v ? { ...garder(`Tu peux essayer ${v.nom}.`), variante: v.id } : garder('Tu peux ajuster la cible dans Programme.')
 }
 
@@ -112,9 +112,7 @@ export function proposer(l: Objectif & Pick<Ligne, 'poids'>, e: Exercice, d: Con
     const dernier = avant && poidsReference(avant, l)
     return { poids: choix, nombres: objectifs(l, e), texte: `Tu as choisi ${texteKilos(choix, l.deux)}.${dernier ? ` Dernière fois\u00a0: ${texteKilos(dernier, avant?.deux)}.` : ''}` }
   }
-  const c = conseiller(l, e, d.historique, t, cat, d.profil)
-  const variante = c?.variante && cat?.get(c.variante)
-  return variante && geneDe(variante, d.genes) ? null : c
+  return conseiller(l, e, d.historique, t, cat, d.profil, d.genes)
 }
 
 /** Le poids affiché dans le programme : exactement celui de la première série de la prochaine séance. */
@@ -129,10 +127,34 @@ export function revenant(e: Exercice, autres: Ligne[], d: Connu, t: number, cat?
   return { place: nouvelId(), ...(l.deux && { deux: true as const }), ...(l.cote && { cote: l.cote }), ...(kg && { poids: { kg, le: t } }) }
 }
 
+const musculation = (f: SeanceFaite) => !estSport(f) && !estCardio(f) && !f.course
+
+/** Une seule indication dans le choix Libre / Guidé, limitée aux trois premières séances. */
+export function repereDebutant(s: Seance, cat: Catalogue, d: Pick<Donnees, 'profil' | 'historique'>, t: number) {
+  const l = s.exercices[0]
+  if (d.profil?.niveau !== 'debutant' || !l) return null
+  let n = 0
+  for (const f of d.historique) {
+    if (f.debut > t || !musculation(f)) continue
+    n++
+    if (n === 3) return null
+  }
+  if (n === 2) return 'Les étoiles sont facultatives. Une étoile signifie « très facile », cinq « très dur ».'
+  if (n === 1) return 'Après une série, tu peux corriger le résultat pour noter ce que tu as vraiment fait.'
+  if (l.groupe) return 'En superset, tu enchaînes les exercices du groupe avant de te reposer. Cela fait un tour.'
+  const e = cat.get(l.exercice)
+  if (!e || e.unite !== 'rep') return 'Une série correspond à un passage sur un exercice. Le repos sépare les séries.'
+  const rep = objectifsRep(l)
+  const cote = l.cote ? ` ${texteCote(l.cote)}` : ''
+  const depart = l.echauffement ? 'Après l’échauffement, fais' : 'Fais'
+  const cible = l.repetitions ? `${rep.join(', puis ')} répétitions` : `${l.series} série${l.series > 1 ? 's' : ''} de ${rep[0]} répétition${rep[0] > 1 ? 's' : ''}`
+  return `${e.nom} · ${depart} ${cible}${cote}.`
+}
+
 /* ---- Bilan tous les deux mois ---- */
 // Le rappel et le bilan portent sur les mêmes séances de musculation.
 function periodeBilan(h: SeanceFaite[], dernier: number | null, t: number) {
-  const seances = h.filter((f) => !estSport(f) && !estCardio(f) && !f.course && f.debut <= t && (dernier === null || f.debut >= dernier))
+  const seances = h.filter((f) => musculation(f) && f.debut <= t && (dernier === null || f.debut >= dernier))
   const depuis = dernier ?? seances.reduce((x, f) => Math.min(x, f.debut), t)
   return { depuis, seances }
 }

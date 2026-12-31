@@ -222,7 +222,20 @@ input::placeholder { color: var(--doux); font-weight: 400; }
 .voir > i { position: absolute; right: 3px; bottom: 5px; width: 20px; height: 20px; display: grid; place-items: center; border: 1px solid var(--trait); border-radius: 50%; background: var(--profond); color: var(--encre); }
 .voir .i-jouer { width: 11px; height: 11px; margin-left: 1px; }
 .voir + .ligne { padding-left: 6px; }
-.apercu { display: flex; height: min(46dvh, 100dvh - 376px, 380px); margin: 0 -16px; }
+.voir .i-info { width: 17px; height: 17px; }
+.choix-exo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.choix-exo button, .puces .filtre-favoris { display: flex; align-items: center; justify-content: center; gap: 7px; }
+.choix-exo button { min-height: 44px; border: 1px solid var(--trait); border-radius: 13px; background: var(--carte); font-size: 15px; font-weight: 600; }
+.choix-exo button:disabled { opacity: 0.45; }
+.choix-exercices .vide { padding-block: 24px; }
+.choix-exo .icone, .filtre-favoris .icone { width: 18px; height: 18px; }
+.choix-exo [aria-pressed=true] { color: var(--jaune); border-color: var(--jaune); }
+.choix-exo [aria-pressed=true] .icone, .filtre-favoris[aria-pressed=true] .icone { fill: currentColor; }
+.choix-exo p { grid-column: 1 / -1; font-size: 14px; color: var(--doux); }
+.repere-favori .icone { width: 15px; height: 15px; margin-right: 5px; color: var(--jaune); fill: currentColor; vertical-align: -1px; }
+.choix-exercices .puces[aria-label="Filtrer"] > * { min-height: 44px; padding-inline: 12px; font-size: 14px; }
+.feuille-corps:has(.apercu) { gap: 10px; }
+.apercu { display: flex; height: clamp(145px, 88dvh - 368px, 380px); margin: 0 -16px; }
 .dessin-seul { position: absolute; inset: 0; display: grid; place-items: center; }
 .dessin-seul .dessin { width: auto; height: 86%; aspect-ratio: 1; }
 .fiche { display: grid; gap: 4px; margin: 0; }
@@ -524,6 +537,7 @@ i.prevu { border-color: var(--jaune) !important; }
 .manque b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .manque button, .manque a { min-height: 42px; display: grid; place-items: center; padding: 0 15px; border: 1px solid var(--trait); border-radius: 21px; background: var(--carte); font-weight: 650; }
 .manque a, .manque .fort { border-color: var(--jaune); color: var(--jaune); }
+.repere-debutant { padding: 10px 12px; border-left: 3px solid var(--turquoise); border-radius: 4px 12px 12px 4px; background: var(--carte); font-size: 15px; text-wrap: pretty; }
 .legende-mode { text-align: center; text-wrap: balance; font-size: 15px; color: var(--doux); }
 .conseil { font-weight: 600; color: var(--jaune); font-size: 15px; padding: 0 4px; }
 

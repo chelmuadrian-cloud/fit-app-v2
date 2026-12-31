@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import type { Pose } from '../donnees/agenda'
-import { catalogue, nomDOrigine, possible } from '../donnees/exercices'
+import { catalogue, favorisDabord, nomDOrigine, possible } from '../donnees/exercices'
 import { minutes } from '../donnees/programme'
 import { journeeSport, moisSport, nomComplet } from '../donnees/sport'
 import { texteDate } from '../donnees/progres'
@@ -195,9 +195,10 @@ export function PanneauDeplacer({ nom, x, toutes, fermer, mois, pris, deja, pose
 /** Les machines. */
 export function ChoisirCardio({ prog, cat, profil, fermer, choisir }: Contexte & { fermer: string; choisir: (cardio: string) => void }) {
   const [tout, setTout] = useState(false)
-  const l = [...cat.values()].filter((e) => e.cardio && (tout || possible(e, profil)))
+  const l = [...cat.values()].filter((e) => e.cardio && e.preference !== 'ecarte' && (tout || possible(e, profil))).sort(favorisDabord)
   return (
     <Feuille titre="Cardio" fermer={fermer} bouton="Fermer">
+      {!l.length && <p className="petit-texte">Aucun cardio disponible. Tu peux retrouver les exercices écartés dans le catalogue.</p>}
       <ul className="liste">
         {l.map((e) => {
           const pose = joursDe(prog, { cardio: e.id })

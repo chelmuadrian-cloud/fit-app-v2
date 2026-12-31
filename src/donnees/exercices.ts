@@ -28,7 +28,10 @@ export type Role =
   | 'genoux' | 'fente' | 'hanches' | 'mollets' | 'pousse' | 'pousse-haut' | 'tire' | 'tire-haut'
   | 'epaules' | 'biceps' | 'triceps' | 'avantbras' | 'abdos' | 'cardio' | 'atelier'
 
-export type Exercice = {
+export type PreferenceExercice = 'favori' | 'ecarte'
+type Choix = { preference?: PreferenceExercice }
+
+export type Exercice = Choix & {
   id: string
   nom: string
   role: Role
@@ -55,7 +58,7 @@ export type Exercice = {
   perso?: boolean
   /** Le nom dans l'app, quand la personne lui en a donné un autre. La recherche trouve les deux. */
   origine?: string
-  /** Se choisit à la main ou comme remplacement, jamais dans le programme proposé. */
+  /** Réservé au catalogue et aux remplacements, sauf favori compatible. */
   horsProposition?: true
   /** Une poulie avec une poignée dans chaque main : on peut compter « 2 × ». */
   poignees?: true
@@ -130,7 +133,7 @@ export const EXERCICES: Exercice[] = [
   ex('rameur-duree', 'Rameur à la durée', 'atelier', ['dorsaux', 'trapezes', 'cuisses'], ['biceps'], [['rameur']], 'Pousse avec les jambes, puis ouvre le buste, puis tire les bras.', { unite: 's', fixe: [300, 300], charge: false, cardio: true }),
   ex('skierg-duree', 'SkiErg à la durée', 'atelier', ['dorsaux'], ['abdos', 'triceps'], [['skierg']], 'Tire avec le buste et les abdos, puis finis avec les bras.', { unite: 's', fixe: [300, 300], charge: false, cardio: true }),
   ex('course-duree', 'Course à la durée', 'cardio', [], ['cuisses', 'mollets'], CORPS, 'Foulée courte et relâchée. Tu dois pouvoir parler.', { unite: 's', fixe: [600, 600], charge: false, cardio: true }),
-  // version 2.27 : ils se choisissent à la main ou comme remplacement, le programme proposé garde ses choix
+  // Exercices complémentaires de la version 2.27.
   ...([
     ex('dips', 'Dips aux barres', 'pousse', ['pectoraux', 'triceps'], ['epaule-avant'], null, 'Bras tendus, puis descends jusqu’aux coudes à angle droit. Avec un lest, note son poids.', { avance: true }),
     ex('ecartes-inclines', 'Écartés inclinés haltères', 'pousse', ['pectoraux'], ['epaule-avant'], [['halteres', 'banc']], 'Coudes à peine pliés, ouvre large sans descendre sous les épaules.', { gros: false }),
@@ -177,11 +180,10 @@ const AUTRES_NOMS: Record<string, string> = {
   'curl-inverse': 'reverse curls barbell', 'poignets-flexion': 'wrist curls', 'poignets-extension': 'reverse wrist curls wrist extensions', crunch: 'crunches sit ups',
 }
 
-/** Un exercice ajouté par la personne. */
 /** Un exercice que la personne a créé. */
-export type Cree = { id: string; nom: string; muscle: Muscle; precis?: Precision; materiel: Mat | 'salle' | 'corps'; unite: 'rep' | 's' }
-/** Un exercice de l'app auquel la personne a donné un autre nom. Tout le reste vient du catalogue. */
-export type Renomme = { id: string; nom: string }
+export type Cree = Choix & { id: string; nom: string; muscle: Muscle; precis?: Precision; materiel: Mat | 'salle' | 'corps'; unite: 'rep' | 's' }
+/** Un exercice du catalogue renommé, mis en favori ou écarté. */
+export type Renomme = Choix & { id: string; nom: string }
 /** Ce que la personne a changé dans la bibliothèque. Les identifiants des deux sortes ne se croisent jamais : un exercice créé commence par « perso- ». */
 export type Perso = Cree | Renomme
 export const estCree = (p: Perso): p is Cree => 'muscle' in p
@@ -191,7 +193,7 @@ const ROLE_PERSO: Record<Muscle, Role> = {
   fessiers: 'hanches', cuisses: 'genoux', ischios: 'hanches', mollets: 'mollets', avantbras: 'avantbras',
 }
 export const depuisPerso = (p: Cree): Exercice => ({
-  id: p.id, nom: p.nom, role: ROLE_PERSO[p.muscle], muscles: [p.muscle], aide: [], precis: p.precis ? [p.precis] : [], precisAide: [], consigne: '', perso: true,
+  id: p.id, nom: p.nom, ...(p.preference && { preference: p.preference }), role: ROLE_PERSO[p.muscle], muscles: [p.muscle], aide: [], precis: p.precis ? [p.precis] : [], precisAide: [], consigne: '', perso: true,
   maison: p.materiel === 'corps' ? CORPS : p.materiel === 'salle' ? null : [[p.materiel]],
   gros: ['pectoraux', 'dos', 'cuisses', 'fessiers', 'ischios'].includes(p.muscle),
   unite: p.unite, charge: p.materiel !== 'corps' && p.materiel !== 'elastiques', ...(p.unite === 's' ? { fixe: [30, 45] as [number, number] } : {}),
@@ -202,14 +204,15 @@ export function lirePerso(x: unknown): Perso | null {
   const p = x as Record<string, unknown>
   const nom = typeof p.nom === 'string' ? p.nom.trim().slice(0, 40) : ''
   if (typeof p.id !== 'string' || !nom) return null
-  if (nomDOrigine(p.id)) return { id: p.id, nom }
+  const choix: Choix = p.preference === 'favori' || p.preference === 'ecarte' ? { preference: p.preference } : {}
+  if (nomDOrigine(p.id)) return { id: p.id, nom, ...choix }
   if (!/^perso-[a-z0-9-]+$/.test(p.id)) return null
   if (typeof p.muscle !== 'string' || !Object.hasOwn(MUSCLES, p.muscle)) return null
   if (typeof p.materiel !== 'string' || !(Object.hasOwn(MATERIEL, p.materiel) || p.materiel === 'salle' || p.materiel === 'corps')) return null
   if (p.unite !== 'rep' && p.unite !== 's') return null
   // une précision illisible, ou d'un autre muscle : la famille reste
   const precis = typeof p.precis === 'string' && estPrecision(p.precis) && PRECISIONS[p.precis].de === p.muscle ? { precis: p.precis } : {}
-  return { id: p.id, nom, muscle: p.muscle as Muscle, ...precis, materiel: p.materiel as Cree['materiel'], unite: p.unite }
+  return { id: p.id, nom, ...choix, muscle: p.muscle as Muscle, ...precis, materiel: p.materiel as Cree['materiel'], unite: p.unite }
 }
 
 /** Peut se faire avec un poids dans chaque main : la personne dit si elle en a un ou deux. Pas pour une barre, ni pour un atelier Hyrox, qui a sa propre règle. */
@@ -221,14 +224,43 @@ export function unOuDeux(e: Pick<Exercice, 'charge' | 'maison' | 'perso' | 'role
 export type Catalogue = Map<string, Exercice>
 /** Les exercices de l'app, avec le nom que la personne leur donne, puis ceux qu'elle a créés. */
 export const catalogue = (perso: Perso[] = []): Catalogue => {
-  const noms = new Map(perso.filter((p) => !estCree(p)).map((p) => [p.id, p.nom]))
-  return new Map([...EXERCICES.map((e) => { const n = noms.get(e.id); return n && n !== e.nom ? { ...e, nom: n, origine: e.nom } : e }), ...perso.filter(estCree).map(depuisPerso)].map((e) => [e.id, e]))
+  const cat = new Map(EXERCICES.map((e) => [e.id, e]))
+  for (const p of perso) {
+    if (estCree(p)) cat.set(p.id, depuisPerso(p))
+    else {
+      const e = cat.get(p.id)
+      if (e) cat.set(e.id, { ...e, ...(p.nom !== e.nom && { nom: p.nom, origine: e.nom }), ...(p.preference && { preference: p.preference }) })
+    }
+  }
+  return cat
 }
+
+/** Une fiche par exercice. Garder la fiche neutre pour que le retrait se synchronise aussi. */
+export function changerPreference(perso: Perso[], e: Exercice, choix: PreferenceExercice): Perso[] {
+  const avant = perso.find((x) => x.id === e.id)
+  if (!avant) return [...perso, { id: e.id, nom: e.nom, preference: choix }]
+  const { preference, ...reste } = avant
+  const apres = preference === choix ? reste : { ...reste, preference: choix }
+  return perso.map((x) => x === avant ? apres : x)
+}
+
 /** Le nom que l'app donne à cet exercice, ou rien s'il a été créé. */
 export const nomDOrigine = (id: string): string | undefined => EXERCICES.find((e) => e.id === id)?.nom
 
 export const possible = (e: Exercice, p: Pick<Profil, 'lieu' | 'materiel'>): boolean =>
   p.lieu === 'salle' || !!e.maison?.some((liste) => liste.every((m) => p.materiel.includes(m)))
+
+export const proposable = (e: Exercice, p: Pick<Profil, 'lieu' | 'materiel'>) =>
+  e.preference !== 'ecarte' && possible(e, p)
+
+export const technique = (e: Exercice, p: Pick<Profil, 'niveau'>) => p.niveau === 'debutant' && !!e.avance
+
+/** Un exercice d’isolation ne remplace pas le mouvement principal dans un programme généré. */
+export const pourProgramme = (e: Exercice, p: Profil) =>
+  !e.perso && proposable(e, p) && !technique(e, p) &&
+  (!e.horsProposition || (e.preference === 'favori' && (e.gros || !GROS.includes(e.role))))
+
+export const favorisDabord = (a: Exercice, b: Exercice) => Number(b.preference === 'favori') - Number(a.preference === 'favori')
 
 /** Plus dur, avec un peu plus de matériel si on en a. Dans l'ordre de préférence. */
 export const VARIANTES: Record<string, string[]> = {
@@ -256,13 +288,43 @@ export function travaille(e: Pick<Exercice, 'muscles' | 'aide' | 'precis' | 'pre
   if (p) return e.precis.includes(p) ? 'vise' : e.precisAide.includes(p) ? 'aide' : null
   return e.muscles.includes(m) ? 'vise' : e.aide.includes(m) ? 'aide' : null
 }
-/** 2 : le nom le dit, en français ou en anglais. 1 : ses muscles le disent, même par leur nom savant. 0 : rien à voir. Accents et majuscules ne comptent pas. */
-export function trouve(e: Exercice, cherche: string): 0 | 1 | 2 {
-  const mots = sansAccent(cherche).split(/\s+/).filter(Boolean), dans = (t: string) => mots.every((m) => t.includes(m))
-  if (dans(`${sansAccent(e.nom)} ${sansAccent(e.origine ?? '')} ${AUTRES_NOMS[e.id] ?? ''}`)) return 2
-  const parties = [...e.muscles, ...e.precis]
-  // un seul muscle doit répondre à tous les mots : « arrière cuisse » ne trouve pas un exercice d'arrière d'épaule et de cuisse
-  return parties.some((x) => dans(`${sansAccent(estPrecision(x) ? `${MUSCLES[PRECISIONS[x].de]} ${PRECISIONS[x].nom}` : MUSCLES[x])} ${AUTRES_MOTS[x]}`)) ? 1 : 0
+/** Index par objet, reconstruit si le nom ou le matériel change. Les alias restent recherchables. */
+const index = new WeakMap<Exercice, { nom: string; termes: string[] }>()
+function motsDe(e: Exercice) {
+  const connu = index.get(e)
+  if (connu) return connu
+  const nom = sansAccent(`${e.nom} ${e.origine ?? ''} ${AUTRES_NOMS[e.id] ?? ''}`)
+  const materiel = sansAccent(texteMaterielExercice(e)) + (e.maison?.some((l) => !l.length) ? ' poids du corps' : '')
+  // Ne pas réunir deux muscles différents pour faire correspondre une recherche.
+  const parties = [...e.muscles, ...e.precis].map((x) =>
+    sansAccent(`${estPrecision(x) ? `${MUSCLES[PRECISIONS[x].de]} ${PRECISIONS[x].nom}` : MUSCLES[x]} ${AUTRES_MOTS[x]}`))
+  const entree = { nom, termes: [`${nom} ${materiel}`, ...parties.map((m) => `${m} ${materiel}`)] }
+  index.set(e, entree)
+  return entree
+}
+
+/** Le nom passe avant les combinaisons nom ou muscle et matériel. */
+function recherche(texte: string) {
+  const mots = sansAccent(texte).split(/\s+/).filter(Boolean)
+  const dans = (s: string) => mots.every((m) => s.includes(m))
+  return (e: Exercice): 0 | 1 | 2 => {
+    if (!mots.length) return 2
+    const { nom, termes } = motsDe(e)
+    return dans(nom) ? 2 : termes.some(dans) ? 1 : 0
+  }
+}
+export const trouve = (e: Exercice, texte: string) => recherche(texte)(e)
+
+export function chercherExercices(exercices: Exercice[], texte: string, p: Profil, filtre?: PreferenceExercice) {
+  const note = recherche(texte)
+  const resultats = []
+  for (const e of exercices) {
+    if (filtre ? e.preference !== filtre : e.preference === 'ecarte') continue
+    const rang = note(e)
+    if (rang) resultats.push({ e, rang })
+  }
+  return resultats.sort((a, b) => b.rang - a.rang || Number(technique(a.e, p)) - Number(technique(b.e, p)) ||
+    favorisDabord(a.e, b.e)).map((x) => x.e)
 }
 
 export function texteMaterielExercice(e: Exercice): string {

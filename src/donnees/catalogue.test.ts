@@ -6,9 +6,9 @@ import { IDBFactory } from 'fake-indexeddb'
 import { DESSINS } from '../dessins'
 import { mouvement } from '../scene3d'
 import { assembler, enFiches, lireFiche } from '../synchro/fiches'
-import { charger, enregistrer, lireDonnees, VIDE, type Donnees } from './base'
+import { appliquer, renommerExercice, charger, enregistrer, lireDonnees, VIDE, type Donnees } from './base'
 import { proposer } from './coach'
-import { catalogue, EXERCICES, MUSCLES, PRECISIONS, trouve, travaille, unOuDeux, type Muscle, type Precision } from './exercices'
+import { catalogue, changerPreference, chercherExercices, lirePerso, EXERCICES, MUSCLES, PRECISIONS, trouve, travaille, unOuDeux, type Muscle, type Precision } from './exercices'
 import { ZONES } from './genes'
 import { PRETS } from './pret'
 import type { Profil } from './profil'
@@ -133,5 +133,64 @@ describe('le programme d’essai de l’ancienne app', () => {
     const d = lireDonnees({ profil, perso, programme: { id: 'p', nom: 'P', base: '', seances: [{ id: 's', nom: 'S', exercices: [{ id: 'l', exercice: 'perso-a', series: 3, min: 8, max: 12, repos: 60 }] }], plan: [] } })!
     expect([d.perso, d.programme!.seances[0].exercices[0].exercice]).toEqual([perso, 'perso-a'])
     expect(lireSauvegarde(JSON.stringify(creerSauvegarde(d)))).toMatchObject({ sauvegarde: { perso } })
+  })
+})
+
+describe('Choix du catalogue', () => {
+  const avec = (id: string) => catalogue(changerPreference([], cat.get(id)!, 'favori'))
+  const sans = (id: string) => catalogue(changerPreference([], cat.get(id)!, 'ecarte'))
+  it('croise muscle et équipement, y compris sans accents et dans un autre ordre', () => {
+    const liste = (q: string) => chercherExercices(EXERCICES, q, profil).map((e) => e.id)
+    expect(liste('dos haltères')).toContain('rowing-halteres')
+    expect(liste('HALTERES   Dos')).toEqual(liste('dos haltères'))
+    expect(liste('dos haltères')).not.toContain('rowing-barre')
+    expect(liste('jambes poids du corps')).toContain('squat-corps')
+    expect(liste('sans matériel')).toContain('pompes')
+    expect(liste('hammer curl')).toContain('curl-marteau')
+  })
+  it('retrouve un exercice renommé par ses deux noms et conserve son choix', () => {
+    const perso = changerPreference([], cat.get('squat')!, 'favori')
+    const d = { ...VIDE, profil, perso }
+    const apres = appliquer(d, renommerExercice(d, 'squat', 'Mon mouvement'))
+    const e = catalogue(apres.perso).get('squat')!
+    expect(e.preference).toBe('favori')
+    expect(trouve(e, 'mon mouvement')).toBe(2)
+    expect(trouve(e, 'squat à la barre')).toBe(2)
+    const x = changerPreference(apres.perso, e, 'ecarte')
+    expect(x).toEqual([{ id: 'squat', nom: 'Mon mouvement', preference: 'ecarte' }])
+    expect(changerPreference(x, e, 'ecarte')).toEqual([{ id: 'squat', nom: 'Mon mouvement' }])
+    expect(lirePerso({ ...x[0], preference: 'inconnue' })).toEqual({ id: 'squat', nom: 'Mon mouvement' })
+  })
+  it('garde exercice personnel, favoris et exclusions en sauvegarde et en synchronisation', () => {
+    const d = { ...VIDE, ...lue('format-27') }
+    const perso = d.perso
+    expect(lireSauvegarde(JSON.stringify(creerSauvegarde(d)))).toMatchObject({ sauvegarde: { perso } })
+    const fiches = new Map([...enFiches(d)].map(([k, v]) => [k, lireFiche(k, v, perso)]))
+    const autre = assembler(fiches, { ...VIDE })
+    expect(autre.perso).toHaveLength(3)
+    expect(autre.perso).toEqual(expect.arrayContaining(perso))
+    expect(autre.programme!.seances).toEqual(d.programme!.seances)
+    const c = catalogue(autre.perso)
+    const reset = changerPreference(autre.perso, c.get('perso-abc')!, 'favori')
+    expect(reset.find((x) => x.id === 'perso-abc')).toEqual({ id: 'perso-abc', nom: 'Mon mouvement', muscle: 'dos', materiel: 'corps', unite: 'rep' })
+    const choix = [...c.values()]
+    expect(chercherExercices(choix, '', profil, 'ecarte').map((x) => x.id)).toEqual(['squat'])
+    expect(chercherExercices(choix, '', profil, 'favori').map((x) => x.id)).toEqual(['curl-marteau', 'perso-abc'])
+    expect(chercherExercices(choix, 'squat', profil).some((x) => x.id === 'squat')).toBe(false)
+  })
+  it('n’inclut un favori complémentaire que si son rôle, le matériel et les gênes le permettent', () => {
+    const c = avec('curl-marteau')
+    const ids = (s: Programme['seances'][number]) => s.exercices.map((x) => x.exercice)
+    expect(ids(composer('tirer', profil, c))).toContain('curl-marteau')
+    expect(ids(composer('tirer', { ...profil, lieu: 'maison' }, c))).not.toContain('curl-marteau')
+    expect(ids(composer('tirer', profil, c, new Map(), [{ zone: 'coude', cote: 'd', evite: true, le: 1 }]))).not.toContain('curl-marteau')
+    expect(ids(composer('jambes', profil, avec('leg-extension')))).not.toContain('leg-extension')
+    expect(ids(composer('jambes', { ...profil, niveau: 'debutant' }, avec('squat')))).not.toContain('squat')
+  })
+  it('ne propose pas un mouvement écarté en remplacement ou dans un nouveau programme', () => {
+    const c = sans('squat')
+    expect(equivalents(c.get('presse')!, c, profil).some((x) => x.id === 'squat')).toBe(false)
+    expect(composer('jambes', profil, c).exercices.some((x) => x.exercice === 'squat')).toBe(false)
+    expect(c.get('squat')).toBeDefined()
   })
 })

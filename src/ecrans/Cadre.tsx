@@ -8,7 +8,7 @@ export const TRACES = {
   lien: 'M9.500 14.500l5-5M11 7l2-2a4.200 4.200 0 0 1 6 6l-2 2M13 17l-2 2a4.200 4.200 0 0 1-6-6l2-2', crayon: 'M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 3L8.500 18.500zM14.500 6l3.500 3.500',
  
   retour: 'M15 5l-7 7 7 7', droite: 'M9 5l7 7-7 7', haut: 'M5 15l7-7 7 7', bas: 'M5 9l7 7 7-7',
-  plus: 'M12 5v14M5 12h14', fait: 'M5 13l4.5 4.5L19 7', croix: 'M6 6l12 12M18 6L6 18',
+  plus: 'M12 5v14M5 12h14', moins: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8 12h8', fait: 'M5 13l4.5 4.5L19 7', croix: 'M6 6l12 12M18 6L6 18',
   points: 'M5 12h.01M12 12h.01M19 12h.01', pause: 'M9 6v12M15 6v12', jouer: 'M8 5.5v13l11-6.5z',
   coeur: 'M3 12h4l2.5-6 4 12 2.5-6h5', partager: 'M12 15V4M8 7.5L12 3.5l4 4M5 12v7h14v-7',
   poubelle: 'M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13', info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 7.8h.01',

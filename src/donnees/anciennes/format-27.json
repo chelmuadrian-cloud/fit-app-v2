@@ -1,0 +1,19 @@
+{
+  "app": "fit-app-v2", "format": 27, "creeLe": "2026-12-31T12:00:00.000Z",
+  "profil": { "objectif": "muscle", "niveau": "moyen", "lieu": "salle", "materiel": [], "jours": 3, "duree": 45, "personnage": "femme", "cibles": [] },
+  "programme": {
+    "id": "prog1", "nom": "Mon programme", "base": "muscle|moyen|salle||3|45", "plan": [],
+    "seances": [{
+      "id": "s1", "nom": "Séance 1", "exercices": [
+        { "id": "l1", "exercice": "pompes", "series": 3, "min": 12, "max": 12, "repetitions": [12,10,8], "repos": 60 },
+        { "id": "l2", "exercice": "squat", "series": 3, "min": 10, "max": 10, "repos": 120 }
+      ]
+    }]
+  },
+  "historique": [], "pesees": [], "autres": [], "perso": [
+    { "id": "curl-marteau", "nom": "Curl marteau", "preference": "favori" },
+    { "id": "squat", "nom": "Squat à la barre", "preference": "ecarte" },
+    { "id": "perso-abc", "nom": "Mon mouvement", "muscle": "dos", "materiel": "corps", "unite": "rep", "preference": "favori" }
+  ], "buts": [], "genes": [],
+  "sport": { "mode": "salle", "principal": null, "rythme": 1, "plan": [], "passees": [] }
+}

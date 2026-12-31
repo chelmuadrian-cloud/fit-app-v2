@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { tousLesProgrammes, type Donnees } from '../donnees/base'
-import { poidsPropose } from '../donnees/coach'
+import { poidsPropose, repereDebutant } from '../donnees/coach'
 import { catalogue, MUSCLES, type Catalogue, type Muscle, type Perso } from '../donnees/exercices'
 import { LIEUX, type Profil } from '../donnees/profil'
 import { bouger, changerSeance, creerProgramme, enchaine, enleverLigne, enleverSeance, lieuDe, LIMITES, minutes, musclesOublies, NOM_PROGRAMME, programmeVide, REGLAGES, texteLigne, texteRepos, toutRegler, type Reglage, type Programme as Prog, type Seance } from '../donnees/programme'
@@ -73,7 +73,7 @@ export function Programme(props: Props) {
     return (
       <>
         <UnExercice key={ligne.groupe ?? ligne.id} {...c} seance={seance} ligne={ligne} />
-        {props.page[4] === 'apercu' && aUnApercu(ligne.exercice) && <Apercu e={cat.get(ligne.exercice)!} d={d} fermer={`${c.racine}/ligne/${seance.id}/${ligne.id}`} changerPreferences={props.changerPreferences} renommer={props.renommer} />}
+        {props.page[4] === 'apercu' && aUnApercu(ligne.exercice) && <Apercu e={cat.get(ligne.exercice)!} d={d} fermer={`${c.racine}/ligne/${seance.id}/${ligne.id}`} changerPreferences={props.changerPreferences} changerPerso={props.changerPerso} renommer={props.renommer} />}
       </>
     )
   }
@@ -163,11 +163,18 @@ function Nouveau({ d, cat, profil, ajouter, surHyrox }: Props & { cat: Catalogue
   const propose = n ? `Programme ${n + 1}` : NOM_PROGRAMME
   const [nom, setNom] = useState(propose)
   const choisi = nom.trim().slice(0, 40) || propose
+  const [incomplet, avertir] = useState(false)
+  const proposer = () => {
+    const programme = creerProgramme(profil, cat, Date.now(), [], d.genes)
+    if (programme.seances.some((s) => !s.exercices.length)) return avertir(true)
+    ajouter({ ...programme, nom: choisi })
+  }
   return (
     <div className="pile">
       <Nom valeur={nom} changer={setNom} />
       {/* qui a choisi « Hyrox » dans son profil n'a qu'une seule proposition : le vrai programme Hyrox */}
-      {profil.objectif !== 'hyrox' && <button className="choix" onClick={() => ajouter({ ...creerProgramme(profil, cat, Date.now(), [], d.genes), nom: choisi })}><b>Proposé pour moi</b><span>Séances et jours prêts, à ajuster</span></button>}
+      {profil.objectif !== 'hyrox' && <button className="choix" onClick={proposer}><b>Proposé pour moi</b><span>Séances et jours prêts, à ajuster</span></button>}
+      {incomplet && <p className="petit-texte" role="status">Pas assez d’exercices compatibles pour remplir chaque séance. Vérifie ton matériel et les exercices écartés, ou choisis « Vide ».</p>}
       <button className="choix" onClick={() => { surHyrox(choisi === propose ? '' : choisi); remplacerPar('programme/nouveau/hyrox') }}><b>Hyrox</b><span>Les 8 ateliers, avec ou sans date</span></button>
       <button className="choix" onClick={() => ajouter(programmeVide(choisi, profil))}><b>Vide</b><span>Je crée mes séances</span></button>
       <ul className="liste"><Ligne nom="Gênes et douleurs" valeur={d.genes.length ? `${d.genes.length} zone${d.genes.length > 1 ? 's' : ''}` : 'Aucune'} vers="moi/genes" /></ul>
@@ -275,12 +282,14 @@ export function Lancer({ d, prog, cat, seance: s, cardio, fermer, demarrer, chan
   const [duree, setDuree] = useState(() => cardiosDe(prog, Date.now()).find((c) => c.cardio === cardio)?.minutes ?? 20)
   const p = d.preferences, borne = (x: number) => Math.max(TEMPO.min, Math.min(TEMPO.max, x))
   const titre = s ? s.nom : nomCardio(cat.get(cardio!)!.nom)
+  const repere = s && !prog.hyrox && repereDebutant(s, cat, d, Date.now())
   return (
     <Feuille titre={titre} fermer={fermer} bouton="Fermer" pied={<button className="principal" onClick={() => demarrer(s ?? seanceCardio(cardio!, duree, cat))}><Icone n="jouer" />Commencer</button>}>
       {s ? (
         <>
           <Segments nom="Mode" valeur={p.mode} choix={[['libre', 'Libre'], ['guide', 'Guidé']]} choisir={(mode) => changerPreferences({ ...p, mode })} />
           <p className="legende-mode">{p.mode === 'libre' ? 'Tu valides chaque série.' : 'Les bips donnent le rythme, sans les mains.'}</p>
+          {repere && <p className="repere-debutant">{repere}</p>}
           {p.mode === 'guide' && <div className="groupe"><Compteur nom="Vitesse de répétition" texte={`${texteNombre(p.tempo)}\u00a0s`} valeur={p.tempo} min={TEMPO.min} max={TEMPO.max} pas={TEMPO.pas} changer={(x) => changerPreferences({ ...p, tempo: borne(x) })} /></div>}
         </>
       ) : <div className="groupe"><Compteur nom="Durée" texte={`${duree}\u00a0min`} valeur={duree} min={CARDIO_MINUTES.min} max={CARDIO_MINUTES.max} pas={CARDIO_MINUTES.pas} changer={setDuree} /></div>}

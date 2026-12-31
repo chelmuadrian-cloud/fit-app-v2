@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { bilan, bilanDu, conseiller, proposer } from './coach'
-import { catalogue, VARIANTES } from './exercices'
+import { bilan, bilanDu, conseiller, proposer, repereDebutant } from './coach'
+import { catalogue, changerPreference, VARIANTES } from './exercices'
 import { equivalents } from './programme'
 import type { Profil } from './profil'
 import type { Difficulte, Ressenti, SeanceFaite } from './seance'
@@ -171,4 +171,31 @@ describe('bilan', () => {
 it('ne propose pas de progression au-delà de la limite, même avec des écarts par série', () => {
   expect(c('squat', f(1, 'squat', 1000, [12, 12, 12]))?.poids).toBe(1000)
   expect(conseiller({ ...l, ecarts: [0, 10, 5] }, cat.get('curl')!, [f(1, 'curl', 990, [12, 12, 12])], T)?.poids).toBe(990)
+})
+
+describe('Suggestions et premiers repères', () => {
+  const ligne = { ...l, id: 'a', exercice: 'pompes', repos: 60, repetitions: [12, 10, 8] }
+  const s = { id: 's', nom: 'S', exercices: [ligne] }
+  const debutant = { ...profil, niveau: 'debutant' as const }
+  it('écarte une variante refusée et n’insiste pas si la suivante touche une gêne', () => {
+    const p = { ...profil, lieu: 'salle' as const }
+    const h = [note(3, 'pompes', null), note(7, 'pompes', null)]
+    const c = catalogue(changerPreference([], cat.get('developpe-halteres')!, 'ecarte'))
+    expect(conseiller(l, cat.get('pompes')!, h, T, c, p)?.variante).toBe('pompes-pike')
+    expect(conseiller(l, cat.get('pompes')!, h, T, c, p, [{ zone: 'coude', cote: 'g', le: T, evite: true }])?.variante).toBeUndefined()
+  })
+  it('limite l’aide aux trois premières séances de musculation du débutant', () => {
+    const h = [{ ...f(7, 'velo', null, [900]), seance: 'cardio' }, note(-1)]
+    const aide = (...faites: SeanceFaite[]) => repereDebutant(s, cat, { profil: debutant, historique: [...h, ...faites] }, T)
+    expect(aide()).toContain('12, puis 10, puis 8')
+    expect(aide(note(1))).toContain('corriger')
+    expect(aide(note(1), note(3))).toContain('étoiles')
+    expect(aide(note(1), note(3), note(5))).toBeNull()
+    expect(repereDebutant(s, cat, { profil, historique: [] }, T)).toBeNull()
+    expect(repereDebutant({ ...s, exercices: [] }, cat, { profil: debutant, historique: [] }, T)).toBeNull()
+  })
+  it('explique le tour si le premier exercice est en superset', () => {
+    const exercices = [ligne, { ...ligne, id: 'b', exercice: 'squat' }].map((x) => ({ ...x, groupe: 'g' }))
+    expect(repereDebutant({ ...s, exercices }, cat, { profil: debutant, historique: [] }, T)).toContain('superset')
+  })
 })

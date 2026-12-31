@@ -1,7 +1,7 @@
 import { nouvelId } from './id'
 import { ajusterReps, objectifRep, objectifsRep, reglerReps } from './repetitions'
 export { nouvelId } from './id'
-import { possible, SANS_AVIS, VARIANTES, type Catalogue, type Exercice, type Muscle, MUSCLES, type Role } from './exercices'
+import { favorisDabord, pourProgramme, proposable, technique, SANS_AVIS, VARIANTES, type Catalogue, type Exercice, type Muscle, MUSCLES, type Role } from './exercices'
 import { geneDe, type Gene } from './genes'
 import { leVrai } from './pret'
 import { enDouceur, type Profil } from './profil'
@@ -127,7 +127,7 @@ export function modeles(p: Profil): string[] {
 /** Une séance d'un modèle, avec le matériel qu'on a. vus : ce qui est déjà dans la semaine, pour varier. */
 export function composer(modele: string, p: Profil, cat: Catalogue, vus: Map<string, number> = new Map(), genes: Gene[] = []): Seance {
   // les exercices de cardio d'avant la version 0.12 (vélo, corde) restent possibles en salle, dans une séance Hyrox
-  const dispo = [...cat.values()].filter((e) => !e.perso && !e.horsProposition && !(e.cardio && (e.fixe?.[0] ?? 0) >= 300) && possible(e, p) && !geneDe(e, genes)?.evite)
+  const dispo = [...cat.values()].filter((e) => pourProgramme(e, p) && !(e.cardio && (e.fixe?.[0] ?? 0) >= 300) && !geneDe(e, genes)?.evite)
   const { nom, roles } = MODELES[modele]
   const s: Seance = { id: nouvelId(), nom, exercices: [] }
   for (const role of roles) {
@@ -135,10 +135,9 @@ export function composer(modele: string, p: Profil, cat: Catalogue, vus: Map<str
     const pris = new Set(s.exercices.map((l) => l.exercice))
     const tous = dispo.filter((e) => e.role === role && !pris.has(e.id))
     const choix = dispo.some((e) => e.role === role && !e.secours) ? tous.filter((e) => !e.secours) : tous
-    const adaptes = p.niveau === 'debutant' && choix.some((e) => !e.avance) ? choix.filter((e) => !e.avance) : choix
-    // on varie : d'abord ce qui est le moins vu dans la semaine, parmi ce qui ménage le mieux une gêne
-    const varies = adaptes.sort((a, b) => (vus.get(a.id) ?? 0) - (vus.get(b.id) ?? 0)), doux = varies.filter((x) => !geneDe(x, genes))
-    const e = (doux.length ? doux : varies)[0]
+    // D'abord les mouvements qui ménagent la zone, puis la variété et les préférences.
+    const doux = choix.filter((x) => !geneDe(x, genes))
+    const e = (doux.length ? doux : choix).sort((a, b) => (vus.get(a.id) ?? 0) - (vus.get(b.id) ?? 0) || favorisDabord(a, b))[0]
     if (!e) continue
     vus.set(e.id, (vus.get(e.id) ?? 0) + 1)
     s.exercices.push(nouvelleLigne(e, p))
@@ -163,16 +162,17 @@ export function creerProgramme(p: Profil, cat: Catalogue, t = Date.now(), cardio
 export function musclesOublies(prog: Programme, cat: Catalogue, p: Profil): Muscle[] {
   const faits = new Set<Muscle>()
   for (const s of prog.seances) for (const l of s.exercices) for (const m of [...(cat.get(l.exercice)?.muscles ?? []), ...(cat.get(l.exercice)?.aide ?? [])]) faits.add(m)
-  const travaillables = new Set([...cat.values()].filter((e) => possible(e, p)).flatMap((e) => e.muscles))
+  const travaillables = new Set([...cat.values()].filter((e) => proposable(e, p)).flatMap((e) => e.muscles))
   return (Object.keys(MUSCLES) as Muscle[]).filter((m) => travaillables.has(m) && !faits.has(m) && !SANS_AVIS.includes(m))
 }
 
 /** Remplaçants : même rôle d'abord, puis même muscle principal. */
 export function equivalents(e: Exercice, cat: Catalogue, p: Profil): Exercice[] {
-  const l = [...cat.values()].filter((x) => x.id !== e.id && possible(x, p))
-  const dur = (VARIANTES[e.id] ?? []).flatMap((id) => l.filter((x) => x.id === id))
-  const reste = l.filter((x) => !dur.includes(x))
-  return [...dur, ...reste.filter((x) => x.role === e.role), ...reste.filter((x) => x.role !== e.role && x.muscles.some((m) => m === e.muscles[0]))]
+  const variantes = VARIANTES[e.id] ?? []
+  const rang = (x: Exercice) => variantes.includes(x.id) ? 0 : x.role === e.role ? 1 : 2
+  return [...cat.values()].filter((x) => x.id !== e.id && proposable(x, p) &&
+    (x.role === e.role || x.muscles.includes(e.muscles[0]) || variantes.includes(x.id)))
+    .sort((a, b) => Number(technique(a, p)) - Number(technique(b, p)) || rang(a) - rang(b) || favorisDabord(a, b))
 }
 
 /* ---- Modifications : chaque fonction rend un nouveau programme ---- */

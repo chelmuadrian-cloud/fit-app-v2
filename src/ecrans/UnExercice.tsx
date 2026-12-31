@@ -10,7 +10,7 @@ import { changerLigne, coteDe, ECHAUFFEMENTS, enchainer, enleverLigne, LIMITES, 
 import { BAISSES, chauffes, ecart, ENTRE, PARTS_CHAUFFE, poidsDesBaisses, texteCote, texteKilos, texteNombre } from '../donnees/seance'
 import { objectifsRep, reglerReps } from '../donnees/repetitions'
 import { provenance, remplacerPar, retour } from '../navigation'
-import { aUnApercu } from './Apercu'
+import { aUnApercu, ChoixExercice } from './Apercu'
 import { Case, Compteur, Ecran, Feuille, Icone, Ligne as Lien, Rond, Segments } from './Cadre'
 import { Dessin } from './Dessin'
 import { ChoixPartie } from './Exercices'
@@ -76,7 +76,9 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
   ].filter(Boolean)
 
   const indication = kg !== null && !chargesPossibles(l, kg) ? 'Vérifie les poids par série.'
-    : gene || l.kg || conseil?.depart ? aide[0] : e.consigne || aide[0]
+    : gene || l.kg || conseil?.depart ? aide[0]
+    : d.profil?.niveau === 'debutant' && e.charge && kg === null ? 'Touche le tiret pour saisir ta charge de départ. Tu peux aussi la noter en séance.'
+    : e.consigne || aide[0]
   const proposition = conseil?.proposition
   const suggestion = proposition && <button type="button" className="suggestion-exo" onClick={() => {
     poser('poids' in proposition ? { poids: { kg: proposition.poids, le: Date.now() } } : reglerReps(proposition.repetitions))
@@ -189,6 +191,7 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
         {indication && (!suggestion || indication !== conseil?.texte) && <div className="conseil-exo defile">{indication}</div>}
       </Ecran>
       {volet === 'actions' && <Feuille titre={e.nom} fermer={ici} bouton="Fermer">
+        <ChoixExercice e={e} d={d} changerPerso={changerPerso} />
         <ul className="liste">
           <Lien nom="Renommer" tete={<Icone n="crayon" />} onClick={() => remplacerPar(`${ici}/nom`)} />
           <Lien nom="Remplacer" tete={<Icone n="echange" />} onClick={() => remplacerPar(`${racine}/remplacer/${s.id}/${l.id}`)} />
