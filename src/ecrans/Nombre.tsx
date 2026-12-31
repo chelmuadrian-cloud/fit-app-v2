@@ -80,5 +80,3 @@ export function MinutesEtKm({ secondes, metres, changer }: { secondes: number; m
     </>
   )
 }
-
-/** Pas encore de poids, ou seulement une estimation : la personne confirme avant que ça parte. L'échauffement compte comme une première confirmation. */

@@ -7,7 +7,7 @@ import { lookDe, maTenue } from '../atelier'
 import { gains, REFUS } from '../donnees/boutique'
 import { nouveaux, type ButAtteint } from '../donnees/trophees'
 import { proposer } from '../donnees/coach'
-import { geneDe, menager } from '../donnees/genes'
+import { conseilGene, geneDe, menager } from '../donnees/genes'
 import { equivalents, nouvelleLigne, texteQuantite } from '../donnees/programme'
 import {
   aFaire, aFaireIci, ajouterSerie, annoter, apresSerie, automatique, changerRepos, chargeARevoir, choisirPoids, corriger, derniereFaite, derniereFois, derniereNotee, dureeSeance, estCardio, faireQuandMeme, faitesEnCours, finPrevue, horloge, interrompre, justeAvant, laisserLeTemps, lancerChrono, lancerGuide, mettreEnPause, nombreSeries,
@@ -224,9 +224,9 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
   const mouvementActuel = cat.get(l.exercice)
   const gene = mouvementActuel && d.genes.length ? geneDe(mouvementActuel, d.genes) : null
   const conseil = chargeARevoir(e) ? 'Poids calculé hors limite. Indique la charge réelle.'
-    : gene?.evite ? `${gene.zones} à éviter. Tu peux remplacer cet exercice.`
+    : gene ? conseilGene(gene)
     : a.chauffe ? `${PART[a.k]}. Ne compte pas.`
-    : !l.faites.length && (l.unite !== 's' || gene) && l.conseil && (l.conseil.poids === null || l.conseil.poids === e.poids) ? l.conseil.texte : undefined
+    : !l.faites.length && l.unite !== 's' && l.conseil && (!l.conseil.proposition || l.conseil.depart) && (l.conseil.poids === null || l.conseil.poids === e.poids) ? l.conseil.texte : undefined
   // drop set : le nouveau poids tout de suite, et de quoi s'en passer
   const baisse = e.baisse && l.drop ? { titre: e.poids === null ? 'Baisse le poids' : `Baisse à ${texteKilos(e.poids, l.deux)}`, ou: `${l.nom}${l.drop.baisses > 1 ? ` · baisse ${e.baisse}/${l.drop.baisses}` : ''}` } : null
   const sansElle = baisse && <button className="texte-lien" onClick={() => changer(passerBaisse(actuel.current, d.historique, Date.now()))}>Passer la baisse</button>

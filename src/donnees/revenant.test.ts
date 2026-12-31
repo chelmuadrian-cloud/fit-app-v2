@@ -37,20 +37,20 @@ describe('un exercice qui revient dans la même séance', () => {
   it('chaque place garde son poids : le léger de la fin ne fait pas baisser le lourd du début, ni l’inverse', () => {
     const [, lourd, , leger] = ex(avecFin()), e = cat.get('squat')!
     const h = [seance('f1', T, [fait('squat', 80, 12, T), fait('squat', 40, 9, T + 100, 'm1')])], t = T + 3 * JOUR
-    expect([poidsPropose(lourd, e, donnees(h), t, cat), poidsPropose(leger, e, donnees(h), t, cat)]).toEqual([82.5, 40])
+    expect([poidsPropose(lourd, e, donnees(h), t, cat), poidsPropose(leger, e, donnees(h), t, cat)]).toEqual([80, 40])
     expect(derniereFois('squat', h)!.series.map((s) => s.poids)).toEqual([80, 80, 80])
     expect(derniereFois('squat', h, 'm1')!.series.map((s) => s.poids)).toEqual([40, 40, 40])
     // une autre séance, avec le squat une seule fois, suit le lourd et ne dit rien au léger
     const g = [...h, { ...seance('f2', T + 2 * JOUR, [fait('squat', 90, 8, T + 2 * JOUR)]), seance: 's9' }]
     expect([poidsPropose(lourd, e, donnees(g), t, cat), poidsPropose(leger, e, donnees(g), t, cat)]).toEqual([90, 40])
-    // pareil avec une gêne : chacun s'allège depuis son propre poids
+    // pareil avec une gêne : chaque place conserve sa propre référence
     const gene = { ...donnees(g), genes: [{ zone: 'genou' as const, evite: false, le: t - 1 }] }
-    expect(poidsPropose(leger, e, gene, t, cat)!).toBeLessThan(40)
-    expect(poidsPropose(lourd, e, gene, t, cat)!).toBeGreaterThan(60)
+    expect(poidsPropose(leger, e, gene, t, cat)!).toBe(40)
+    expect(poidsPropose(lourd, e, gene, t, cat)!).toBe(90)
   })
   it('des séances faites avant : rien ne change', () => {
     const h = [seance('f1', T, [fait('squat', 80, 12, T)])], l = ligne('s', 'squat'), e = cat.get('squat')!
-    expect(conseiller(l, e, h, T + JOUR, cat)?.poids).toBe(82.5)
+    expect(conseiller(l, e, h, T + JOUR, cat)?.poids).toBe(80)
     // une course Hyrox revient huit fois sans place : tout reste ensemble, comme avant
     const huit = [seance('h', T, [fait('course', 0, 1000, T), fait('course', 0, 1000, T + 9)])]
     expect(derniereFois('course', huit)!.series).toHaveLength(6)
@@ -77,7 +77,7 @@ describe('un exercice qui revient dans la même séance', () => {
     const f = terminer(e, T + 100)!
     expect(f.exercices.map((x) => [x.exercice, x.place, x.series[0].poids, x.series.length])).toEqual([['developpe', undefined, 50, 3], ['squat', undefined, 80, 3], ['presse', undefined, 50, 3], ['squat', 'm1', 40, 2], ['developpe', 'm2', 50, 2]])
     expect(lireSeanceFaite(JSON.parse(JSON.stringify(f)))).toEqual(f)
-    expect(ouvrir([f], T + JOUR).lignes.map((l) => l.conseil?.poids)).toEqual([52.5, 82.5, 52.5, 42.5, 52.5])
+    expect(ouvrir([f], T + JOUR).lignes.map((l) => l.conseil?.poids)).toEqual([50, 80, 50, 40, 50])
   })
   it('Progrès réunit les deux ; les amis voient l’exercice une fois', () => {
     const h = [seance('f1', T, [fait('squat', 80, 10, T), fait('squat', 40, 15, T + 100, 'm1')])], [s] = suivis(h)

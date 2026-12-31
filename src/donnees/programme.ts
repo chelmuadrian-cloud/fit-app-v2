@@ -16,7 +16,7 @@ import { lireDates, lireExceptions, lirePlan, proposerJours, type Case, type Exc
  * Tout ce qui suit est facultatif, et absent tant que la personne n'y touche pas :
  * repetitions : objectifs distincts par série. Sans cette liste, le maximum historique sert de cible.
  * ecarts : « un poids par série », en kg par rapport à la première. Ainsi la progression, une gêne ou une reprise déplacent toutes les séries ensemble.
- * echauffement : nombre de séries légères avant, de 1 à 3. saut : de combien le poids augmente quand on progresse.
+ * echauffement : nombre de séries légères avant, de 1 à 3. saut : palier disponible pour une proposition de charge.
  * cote : les répétitions se comptent par jambe, par bras ou par côté.
  * deux : le poids est celui d'un haltère, et on en prend deux (2 × 15 kg).
  * groupe : les lignes voisines qui ont le même forment un superset, voir regrouper().

@@ -61,7 +61,7 @@ function Mesures({ b, choisir, poids, genes }: { b: Brouillon; choisir: (x: Brou
         {poids}
         {genes}
       </div>
-      <p className="petit-texte">Facultatif. Sert à te proposer un premier poids et des séries adaptées.</p>
+      <p className="petit-texte">Facultatif. Tu choisis toi-même la charge de départ de chaque exercice.</p>
     </>
   )
 }

@@ -98,8 +98,13 @@ describe('en séance', () => {
     const l = { ...plan, exercice: 'squat' }
     let e = debut(l)
     for (let k = 0; k < 3; k++) e = passerRepos(seriefinie({ ...e, poids: 40 }, [], T + k), T + k)
-    const suivant = (n: number) => conseiller(l, cat.get('squat')!, [terminer(corriger(e, { nombre: n }, { i: 0, k: 1 }), T + 5)!], T + 86_400_000)
-    expect(suivant(10)).toMatchObject({ poids: 42.5, nombres: [12, 10, 8] })
-    expect(suivant(9)).toMatchObject({ poids: 40, nombres: [12, 10, 8] })
+    const suivant = (n: number) => {
+      const fin = terminer(corriger(e, { nombre: n }, { i: 0, k: 1 }), T + 5)!
+      fin.exercices[0].series[2].difficulte = 2
+      const h = [0, 3, 6].map((j) => ({ ...fin, id: String(j), debut: T + j * 86_400_000 }))
+      return conseiller({ ...l, saut: 2 }, cat.get('squat')!, h, T + 9 * 86_400_000)
+    }
+    expect(suivant(10)).toMatchObject({ poids: 40, nombres: [12, 10, 8], proposition: { poids: 42 } })
+    expect(suivant(9)?.proposition).toBeUndefined()
   })
 })

@@ -106,7 +106,9 @@ function Bilan({ d, ecrire }: Props) {
             <Dessin id={suivi.id} taille="petit" />
             <span className="deux-lignes"><b>{suivi.nom}</b><small>
               {charge && `À ${texteKilos(charge, deux)} · `}
-              {mesure === 'poids' ? texteKilos(de, deux) : texteMesure(de, mesure, suivi)} → {mesure === 'poids' ? texteKilos(a, deux) : texteMesure(a, mesure, suivi)}
+              {mesure === 'effort' ? `Dernière série plus facile · ${de}\u00a0→\u00a0${a}\u00a0★`
+                : mesure === 'poids' ? `${texteKilos(de, deux)} → ${texteKilos(a, deux)}`
+                : `${texteMesure(de, mesure, suivi)} → ${texteMesure(a, mesure, suivi)}`}
             </small></span>
           </span></li>
         ))}</ul>

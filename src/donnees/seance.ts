@@ -102,7 +102,7 @@ export type Fois = Derniere & { ressenti: Ressenti | null }
 type Memoire = { derniere?: Derniere; coach: Fois[] }
 
 // appliquer() remplace la liste à chaque modification. Un seul parcours par historique,
-// sans confondre deux places d'un même exercice. Le coach n'utilise que deux séances.
+// sans confondre deux places d'un même exercice. Trois séances suffisent, même pour un débutant.
 const memoires = new WeakMap<SeanceFaite[], Map<string, Memoire>>()
 const clePlace = (id: string, place?: string) => JSON.stringify([id, place])
 function indexer(h: SeanceFaite[]) {
@@ -111,7 +111,7 @@ function indexer(h: SeanceFaite[]) {
     const seance = new Map<string, Derniere>()
     for (const e of f.exercices) {
       const cle = clePlace(e.exercice, e.place)
-      if (index.get(cle)?.coach.length === 2) continue
+      if (index.get(cle)?.coach.length === 3) continue
       const v: Derniere = seance.get(cle) ?? { le: f.debut, series: [] }
       for (const s of e.series) v.series.push(s)
       if (e.deux) v.deux = true
@@ -158,7 +158,7 @@ export function chargeARevoir(e: EnCours): boolean {
 /** Le même contrôle avant une série guidée, avec ou sans repos avant elle. */
 export function choisirPoids(e: EnCours): boolean {
   const l = e.lignes[e.i]
-  return chargeARevoir(e) || (l.charge && !l.faites.length && (e.poids === null || (!!l.conseil?.depart && !l.chauffe?.faites.length)))
+  return chargeARevoir(e) || (!l.faites.length && ((l.charge && e.poids === null) || (!!l.conseil?.depart && !l.chauffe?.faites.length)))
 }
 
 /** La moitié du poids, les trois quarts, puis presque tout, avec de moins en moins de répétitions. */

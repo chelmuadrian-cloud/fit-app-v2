@@ -4,10 +4,10 @@ import { signaler } from '../coche'
 import { arrondi, chargesPossibles, maximumInitial, poidsSerie, POIDS_MAX } from '../donnees/charges'
 import { poidsPropose, proposer } from '../donnees/coach'
 import { estCree, MUSCLES, nomDOrigine, pasPoids, precisionsDe, unOuDeux, type Cree, type Exercice, type Perso } from '../donnees/exercices'
-import { geneDe, texteTouche } from '../donnees/genes'
+import { geneDe } from '../donnees/genes'
 import { texteKg } from '../donnees/hyrox'
 import { changerLigne, coteDe, ECHAUFFEMENTS, enchainer, enleverLigne, LIMITES, reglable, SAUTS, texteQuantite, texteRepos, type Ligne, type Seance } from '../donnees/programme'
-import { BAISSES, chauffes, ecart, ENTRE, PARTS_CHAUFFE, poidsDesBaisses, texteCote, texteNombre } from '../donnees/seance'
+import { BAISSES, chauffes, ecart, ENTRE, PARTS_CHAUFFE, poidsDesBaisses, texteCote, texteKilos, texteNombre } from '../donnees/seance'
 import { objectifsRep, reglerReps } from '../donnees/repetitions'
 import { provenance, remplacerPar, retour } from '../navigation'
 import { aUnApercu } from './Apercu'
@@ -19,8 +19,6 @@ import { Nombre, PAS_KG } from './Nombre'
 import { majuscule } from './Semaine'
 
 
-/** Ce que donne le premier « + » quand aucun poids n'est connu. */
-const departDe = (e: Pick<Exercice, 'maison'>) => (e.maison?.[0]?.[0] === 'barre' ? 20 : 5)
 /** Un exercice créé avant : on peut dire plus tard quelle partie il travaille. */
 function SaPartie({ e, perso, changer }: { e: Exercice; perso: Perso[]; changer: (l: Perso[]) => Promise<void> }) {
   if (!e.perso || !precisionsDe(e.muscles[0]).length) return null
@@ -32,7 +30,7 @@ function SaPartie({ e, perso, changer }: { e: Exercice; perso: Perso[]; changer:
  * Le poids de chaque série dans son propre cadre. Changer la première change toutes les autres, qui gardent leur écart avec elle ;
  * changer une autre ne change qu'elle. Quand on progresse, elles montent donc ensemble.
  */
-function PoidsDesSeries({ l, e, kg, mot, poser }: { l: Ligne; e: Exercice; kg: number | null; mot: string; poser: (x: Partial<Ligne>) => void }) {
+function PoidsDesSeries({ l, kg, mot, poser }: { l: Ligne; kg: number | null; mot: string; poser: (x: Partial<Ligne>) => void }) {
   const series = Array.from({ length: l.series }, (_, k) => k)
   const regler = (k: number, v: number | null) => {
     if (k === 0 || kg === null) return poser({ poids: v ? { kg: v, le: Date.now() } : undefined })
@@ -42,7 +40,7 @@ function PoidsDesSeries({ l, e, kg, mot, poser }: { l: Ligne; e: Exercice; kg: n
   }
   return (
     <div className="groupe poids-series defile">
-      {series.map((k) => <Nombre key={k} rang nom={`Poids, ${mot} ${k + 1}`} court={`${majuscule(mot)} ${k + 1}`} unite="kg" vide={k === 0} valeur={poidsSerie(l, k, kg)} pas={PAS_KG} max={k === 0 ? maximumInitial(l) : POIDS_MAX} depart={departDe(e)} changer={(v) => regler(k, v)} />)}
+      {series.map((k) => <Nombre key={k} rang nom={`Poids, ${mot} ${k + 1}`} court={`${majuscule(mot)} ${k + 1}`} unite="kg" vide={k === 0} valeur={poidsSerie(l, k, kg)} pas={PAS_KG} max={k === 0 ? maximumInitial(l) : POIDS_MAX} changer={(v) => regler(k, v)} />)}
     </div>
   )
 }
@@ -78,7 +76,14 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
   ].filter(Boolean)
 
   const indication = kg !== null && !chargesPossibles(l, kg) ? 'Vérifie les poids par série.'
-    : gene?.evite ? texteTouche(gene) : gene || l.kg ? aide[0] : e.consigne || aide[0]
+    : gene || l.kg || conseil?.depart ? aide[0] : e.consigne || aide[0]
+  const proposition = conseil?.proposition
+  const suggestion = proposition && <button type="button" className="suggestion-exo" onClick={() => {
+    poser('poids' in proposition ? { poids: { kg: proposition.poids, le: Date.now() } } : reglerReps(proposition.repetitions))
+  }}>
+    <span>{conseil.texte}</span>
+    <b>{'poids' in proposition ? `Essayer ${texteKilos(proposition.poids, l.deux)}` : lies ? '+1 rép. au dernier tour' : '+1 rép. en dernière série'}</b>
+  </button>
   const transition = <Compteur nom={'Entre les exercices, en\u00a0Guidé'} classe="large" texte={texteRepos(l.entre ?? ENTRE.depart)} valeur={l.entre ?? ENTRE.depart} min={ENTRE.min} max={ENTRE.max} pas={ENTRE.pas} changer={(entre) => poser({ entre })} />
   const ici = `${racine}/ligne/${s.id}/${l.id}`, volet = page[4]
   const variable = !!l.ecarts?.slice(0, l.series).some((x) => x !== 0)
@@ -101,7 +106,7 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
   )
   if (volet === 'poids' && r?.charge) return sousPage(poids, <>
     <p className="precision-exo">La première charge décale les suivantes. Les autres se règlent séparément.{l.deux && ' Poids par main.'}</p>
-    <PoidsDesSeries l={l} e={e} kg={kg} mot={lies ? 'tour' : 'série'} poser={poser} />
+    <PoidsDesSeries l={l} kg={kg} mot={lies ? 'tour' : 'série'} poser={poser} />
     <button className="secondaire" disabled={!variable} onClick={() => changer(changerLigne(prog, s.id, l.id, { ecarts: undefined }), 'Même poids partout.')}>Même poids partout</button>
   </>)
   if (volet === 'quantite' && u === 'rep') {
@@ -133,7 +138,7 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
         <Compteur nom="Drop set" texte={String(b)} valeur={b} min={0} max={BAISSES} pas={1} changer={(x) => poser({ drop: x ? { ...l.drop, baisses: x as 1 | 2 } : undefined })} />
         {!!b && <p className="precision-exo">{texteDrop} · Sans repos</p>}
         {b > 0 && l.series > 1 && <Segments nom="Quand faire le drop set" valeur={l.drop!.chaque ? 'chaque' : 'fin'} choix={[['fin', 'À la fin'], ['chaque', lies ? 'À chaque tour' : 'À chaque série']]} choisir={(x) => poser({ drop: { baisses: b as 1 | 2, ...(x === 'chaque' && { chaque: true as const }) } })} />}
-        <Compteur nom="Quand tu progresses" texte={`+${texteNombre(saut)}\u00a0kg`} valeur={sauts.indexOf(saut)} min={0} max={sauts.length - 1} pas={1} changer={(i) => poser({ saut: sauts[i] === pasPoids(e) ? undefined : sauts[i] })} />
+        <Compteur nom="Palier de poids" texte={`+${texteNombre(saut)}\u00a0kg`} valeur={sauts.indexOf(saut)} min={0} max={sauts.length - 1} pas={1} changer={(i) => poser({ saut: sauts[i] === pasPoids(e) ? undefined : sauts[i] })} />
       </div>
     </>}
     {(r || parMain) && <div className="groupe">
@@ -172,16 +177,16 @@ export function UnExercice({ page, prog, cat, seance: s, ligne: l, changer, reno
           {u === 'rep' && !l.repetitions
             ? <Nombre rang nom={mot} unite="" valeur={l.max} min={1} max={max} pas={1} changer={(v) => { if (v !== null && Number.isInteger(v)) poser(reglerReps([v])) }} />
             : <a className="quantite-exo" href={`#/${ici}/quantite`}><span>{mot}</span><b>{l.repetitions ? (l.series <= 3 ? l.repetitions.join(' · ') : lies ? 'Par tour' : 'Par série') : texteQuantite(l.min, l.max, u)}<Icone n="crayon" /></b></a>}
-          {e.charge && <Nombre rang nom={l.deux ? 'Par main' : variable ? 'Poids initial' : 'Poids'} unite="kg" valeur={kg} pas={PAS_KG} max={maximumInitial(l)} vide depart={departDe(e)} changer={(kg) => poser({ poids: kg ? { kg, le: Date.now() } : undefined })} />}
+          {e.charge && <Nombre rang nom={l.deux ? 'Par main' : variable ? 'Poids initial' : 'Poids'} unite="kg" valeur={kg} pas={PAS_KG} max={maximumInitial(l)} vide changer={(kg) => poser({ poids: kg ? { kg, le: Date.now() } : undefined })} />}
           <Compteur nom={lies ? 'Repos du tour' : 'Repos'} texte={texteRepos(l.repos)} valeur={l.repos} min={0} max={LIMITES.repos} pas={15} changer={(repos) => poser({ repos })} />
         </div>
-        <h2>Personnaliser</h2>
+        {suggestion ?? <h2>Personnaliser</h2>}
         <ul className="liste perso-exo">
           {r?.charge && <Lien nom={poids} vers={`${ici}/poids`} tete={<Icone n="haltere" />} valeur={variable ? <strong>Variables</strong> : 'Identiques'} />}
           {(options || aide.length > 0) && <Lien nom="Options" vers={`${ici}/options`} tete={<Icone n="reglage" />} valeur={resume.length ? <strong>{resume.join(' · ')}</strong> : options ? 'Réglages' : 'Conseils'} />}
           <Lien nom="Superset" vers={`${ici}/superset`} tete={<Icone n="lien" />} valeur={lies ? `${groupe.length} exercices` : 'Associer'} />
         </ul>
-        {indication && <div className="conseil-exo defile">{indication}</div>}
+        {indication && (!suggestion || indication !== conseil?.texte) && <div className="conseil-exo defile">{indication}</div>}
       </Ecran>
       {volet === 'actions' && <Feuille titre={e.nom} fermer={ici} bouton="Fermer">
         <ul className="liste">

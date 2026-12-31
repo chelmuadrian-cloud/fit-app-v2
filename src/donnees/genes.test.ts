@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { CORPS } from '../corps'
-import { ALLEGER_GENE, poidsPropose, proposer } from './coach'
+import { poidsPropose, proposer } from './coach'
 import { catalogue, EXERCICES, pasPoids, type Perso } from './exercices'
 import { aRedemander, changerGene, cleGene, concernes, encoreLa, geneDe, lireGenes, menager, nomGene, PLACES, REDEMANDER, texteTouche, ZONES, type Gene } from './genes'
 import { creerProgramme, equivalents, modeles, nouvelleLigne } from './programme'
@@ -30,10 +30,10 @@ describe('les zones', () => {
   it('se disent en français', () => {
     expect(PLACES.map(nomGene)).toEqual(['Nuque', 'Haut du dos', 'Bas du dos', 'Épaule gauche', 'Épaule droite', 'Coude gauche', 'Coude droit', 'Poignet gauche', 'Poignet droit', 'Hanche gauche', 'Hanche droite', 'Cuisse gauche', 'Cuisse droite', 'Genou gauche', 'Genou droit', 'Mollet gauche', 'Mollet droit', 'Cheville gauche', 'Cheville droite'])
     expect(texteTouche(geneDe(ex('squat'), [G('genou', true), G('genou', true, { cote: 'd' })])!)).toBe('Genou gauche et droit\u00a0: à éviter')
-    expect(texteTouche(geneDe(ex('squat'), [G('epaule'), G('genou')])!)).toBe('Épaule gauche, genou gauche\u00a0: plus léger')
+    expect(texteTouche(geneDe(ex('squat'), [G('epaule'), G('genou')])!)).toBe('Épaule gauche, genou gauche\u00a0: à ménager')
     expect(texteTouche(geneDe(ex('squat'), [G('epaule'), G('genou', true)])!)).toBe('Genou gauche\u00a0: à éviter')
-    expect(texteTouche(geneDe(ex('squat'), [G('epaule'), G('genou'), G('nuque')])!)).toBe('Épaule gauche, genou gauche…\u00a0: plus léger')
-    expect(texteTouche(geneDe(ex('squat'), [G('genou')])!)).toBe('Genou gauche\u00a0: plus léger')
+    expect(texteTouche(geneDe(ex('squat'), [G('epaule'), G('genou'), G('nuque')])!)).toBe('Épaule gauche, genou gauche…\u00a0: à ménager')
+    expect(texteTouche(geneDe(ex('squat'), [G('genou')])!)).toBe('Genou gauche\u00a0: à ménager')
   })
 })
 
@@ -101,7 +101,7 @@ describe('proposer autre chose', () => {
   })
 })
 
-describe('alléger', () => {
+describe('suspendre les hausses', () => {
   const faite = (id: string, poids: number, debut: number, n = 12): SeanceFaite => {
     const l = { ...nouvelleLigne(ex(id), profil), series: 1 }
     const e = commencer({ id: 's', nom: 'S', exercices: [l] }, cat, [], `f${debut}`, debut)
@@ -110,20 +110,20 @@ describe('alléger', () => {
   }
   const d = (historique: SeanceFaite[], genes: Gene[]) => ({ historique, genes, profil, pesees: [{ le: 1, kg: 80 }] })
   const l = { ...nouvelleLigne(ex('squat'), profil), series: 1 }
-  it('20 % de moins une seule fois, puis le même poids tant que ça dure, puis la progression reprend', () => {
-    expect(ALLEGER_GENE).toBe(0.2)
-    const h = [faite('squat', 100, T - 3 * J)]
-    // sans gêne, l'app aurait proposé 102,5
-    expect(proposer(l, ex('squat'), d(h, []), T, cat)!.poids).toBe(102.5)
+  it('une gêne suspend la proposition sans inventer une charge sûre', () => {
+    const h = [faite('squat', 100, T - 3 * J), faite('squat', 100, T - 6 * J)]
+    for (const f of h) f.exercices[0].series[0].difficulte = 2
+    expect(proposer(l, ex('squat'), d(h, []), T, cat)?.proposition).toEqual({ poids: 102.5 })
     const c = proposer(l, ex('squat'), d(h, [G('genou')]), T, cat)!
-    expect(c).toMatchObject({ poids: 80, nombres: [l.max] })
-    expect(c.texte).toBe('Genou gauche\u00a0: 80\u00a0kg au lieu de 100\u00a0kg. À ajuster.')
-    const h2 = [...h, faite('squat', 82.5, T + J)]
-    expect(proposer(l, ex('squat'), d(h2, [G('genou')]), T + 3 * J, cat)).toMatchObject({ poids: 82.5, texte: 'Genou gauche\u00a0: garde 82,5\u00a0kg, sans monter tant que ça gêne.' })
-    expect(proposer(l, ex('squat'), d(h2, []), T + 3 * J, cat)!.poids).toBe(85)
+    expect(c).toMatchObject({ poids: 100, nombres: [l.max], depart: true })
+    expect(c.proposition).toBeUndefined()
+    expect(c.texte).toContain('douleur')
   })
-  it('à éviter : le dit, et propose quand même un poids allégé', () => {
-    expect(proposer(l, ex('squat'), d([faite('squat', 100, T - 3 * J, 9)], [G('genou', true)]), T, cat)!.texte).toBe('Genou gauche\u00a0: à éviter. Sinon, 80\u00a0kg au lieu de 100\u00a0kg. À ajuster.')
+  it('une zone à éviter propose de remplacer ou passer le mouvement', () => {
+    const c = proposer(l, ex('squat'), d([faite('squat', 100, T - 3 * J, 9)], [G('genou', true)]), T, cat)!
+    expect(c.texte).toContain('Remplace ou passe')
+    expect(c.depart).toBe(true)
+    expect(c.proposition).toBeUndefined()
   })
   it('le poids que la personne choisit elle-même n’est jamais changé', () => {
     const h = [faite('squat', 100, T - 3 * J)]
@@ -132,7 +132,7 @@ describe('alléger', () => {
   it('ne cumule pas une reprise après absence et une gêne, ni deux zones sensibles', () => {
     const proposition = (kg: number, le: number, g: Gene[]) =>
       proposer(l, ex('squat'), d([faite('squat', kg, le)], g), T + 2 * J, cat)!.poids
-    expect(proposition(100, T - 35 * J, [G('genou')])).toBe(80)
+    expect(proposition(100, T - 35 * J, [G('genou')])).toBe(100)
     expect(proposition(80, T + J, [G('genou'), G('epaule', false, { le: T + 2 * J })])).toBe(80)
   })
   it('respecte la charge choisie avant la gêne tout en signalant la zone à éviter', () => {

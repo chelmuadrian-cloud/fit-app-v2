@@ -40,7 +40,7 @@ describe('chaque nouvel exercice est complet', () => {
     expect(equivalents(e, cat, profil).length).toBeGreaterThanOrEqual(2)
     // ses gênes ; comme « Tirage vertical », la prise serrée ne force sur aucune zone en particulier
     if (e.id !== 'tirage-serre') expect(Object.values(ZONES).some((z) => z.exercices.has(e.id))).toBe(true)
-    if (e.charge && !['dips', 'extension-lombaire'].includes(e.id)) expect(proposer({ series: 3, min: 8, max: 12 }, e, { historique: [], pesees: [{ le: 1, kg: 70 }], profil }, 2)?.depart).toBe(true)
+    if (e.charge) expect(proposer({ series: 3, min: 8, max: 12 }, e, { historique: [], pesees: [{ le: 1, kg: 70 }], profil }, 2)).toBeNull()
   })
   it('les zones ne nomment que des exercices qui existent', () => {
     for (const [nom, z] of Object.entries(ZONES)) for (const id of z.exercices) expect(cat.has(id), `${nom} : ${id}`).toBe(true)

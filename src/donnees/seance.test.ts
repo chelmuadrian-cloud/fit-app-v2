@@ -119,7 +119,7 @@ describe('mode Guidé', () => {
     const ouvrir = () => lancerGuide(commencer({ ...s, exercices: [l] }, cat, h, 'g', T, { mode: 'guide', tempo: 3 },
       (x) => conseiller(x, cat.get(x.exercice)!, h, T, cat)), T)
     let e = ouvrir()
-    for (const n of [40, 45]) {
+    for (const n of [35, 43]) {
       const a = aFaireIci(e)
       expect([a.min, a.max, e.nombre, bipsChrono(0, a.min, a.max).at(-1)!.dans]).toEqual([n, n, n, n])
       expect(finPrevue(e)).toBe(e.chrono! + n * 1000)
@@ -132,7 +132,15 @@ describe('mode Guidé', () => {
     l.min = l.max = 25
     expect(ouvrir().nombre).toBe(25)
   })
-  it('attend aussi la confirmation du premier poids estimé après un repos', () => {
+  it('ne lance pas seul un mouvement à ménager, même sans charge', () => {
+    const x = { ...s, exercices: [ligne('a', 'developpe', 1), ligne('b', 'pompes', 1)] }
+    const e = commencer(x, cat, [], 'e', T, { mode: 'guide', tempo: 3 }, (l) =>
+      l.id === 'b' ? { poids: null, nombres: [12], texte: 'À ménager', depart: true } : null)
+    const repos = seriefinie(e, [], T + 1000), suite = reposFini(repos, repos.finRepos)
+    expect([suite.i, suite.chrono, choisirPoids(suite)]).toEqual([1, null, true])
+    expect(lancerGuide(suite, T).chrono).toBe(T + 8000)
+  })
+  it('attend aussi la confirmation d’une charge à revoir après un repos', () => {
     const x = { ...s, exercices: [ligne('a', 'pompes', 1), ligne('b', 'developpe', 1)] }
     const e = commencer(x, cat, [], 'e', T, { mode: 'guide', tempo: 3 }, (l) =>
       l.id === 'b' ? { poids: 20, nombres: [12], texte: 'Départ', depart: true } : null)

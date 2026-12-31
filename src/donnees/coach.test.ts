@@ -1,62 +1,117 @@
 import { describe, expect, it } from 'vitest'
-import { absence, bilan, bilanDu, conseiller } from './coach'
+import { bilan, bilanDu, conseiller, proposer } from './coach'
 import { catalogue, VARIANTES } from './exercices'
 import { equivalents } from './programme'
 import type { Profil } from './profil'
-import type { Ressenti, SeanceFaite } from './seance'
+import type { Difficulte, Ressenti, SeanceFaite } from './seance'
 
 const J = 86_400_000, T = 200 * J
 const cat = catalogue()
 const profil: Profil = { objectif: 'muscle', niveau: 'moyen', lieu: 'maison', materiel: [], jours: 3, duree: 45, personnage: 'homme', cibles: [] }
 const l = { series: 3, min: 8, max: 12 }
-const normal = (x?: string) => x?.replaceAll('\u00a0', ' ')
 const f = (jours: number, exercice: string, poids: number | null, nombres: number[], ressenti: Ressenti | null = null): SeanceFaite => ({
   id: `${exercice}${jours}`, seance: 's', nom: 'S', debut: T - jours * J, fin: T - jours * J + 1, ressenti,
   exercices: [{ exercice, nom: exercice, unite: cat.get(exercice)!.unite, series: nombres.map((nombre, i) => ({ poids, nombre, le: i + 1 })) }],
 })
 const c = (id: string, ...h: SeanceFaite[]) => conseiller(l, cat.get(id)!, h, T, cat, profil)
 
-describe('avec du poids', () => {
-  it('ne propose rien sans passé', () => expect(c('squat')).toBeNull())
-  it('monte quand le haut est atteint partout, selon le matériel', () => {
-    expect(c('squat', f(3, 'squat', 60, [12, 12, 12]))).toMatchObject({ poids: 62.5, nombres: [12, 12, 12] })
-    expect(c('curl', f(3, 'curl', 10, [12, 12, 13]))?.poids).toBe(11)
-    expect(normal(c('squat', f(3, 'squat', 60, [12, 12, 12]))?.texte)).toBe('12 répétitions réussies partout : passe de 60 kg à 62,5 kg.')
+const note = (jours: number, id = 'squat', kg: number | null = 60, etoiles: Difficulte = 2, reps = [12, 12, 12]) => {
+  const seance = f(jours, id, kg, reps)
+  seance.exercices[0].series.at(-1)!.difficulte = etoiles
+  return seance
+}
+
+describe('progression à confirmer', () => {
+  it('garde la charge après une séance et attend une familiarisation plus longue en débutant', () => {
+    const avec = (niveau: Profil['niveau'], ...h: SeanceFaite[]) => conseiller(l, cat.get('squat')!, h, T, cat, { ...profil, niveau })
+    expect(c('squat')).toBeNull()
+    expect(c('squat', note(3))?.proposition).toBeUndefined()
+    expect(avec('debutant', note(3), note(6))?.proposition).toBeUndefined()
+    expect(avec('debutant', note(3), note(6), note(9))).toMatchObject({ poids: 60, proposition: { poids: 62.5 } })
+    expect(avec('avance', note(6), note(3))).toMatchObject({ poids: 60, proposition: { poids: 62.5 } })
+    expect(avec('moyen', note(3), note(6), note(9))).toMatchObject({ poids: 60, proposition: { poids: 62.5 } })
+    expect(avec('debutant', note(3), note(6), note(36))?.proposition).toBeUndefined()
   })
-  it('garde si une série manque, n’est pas au bout, ou si c’était dur', () => {
-    expect(c('squat', f(3, 'squat', 60, [12, 12]))?.poids).toBe(60)
-    expect(c('squat', f(3, 'squat', 60, [12, 11, 10]))).toMatchObject({ poids: 60, nombres: [12, 12, 12] })
-    expect(c('squat', f(3, 'squat', 60, [12, 12, 12], 'dur'))?.poids).toBe(60)
+  it('sans note, avec 3 étoiles à la fin ou un seul signal difficile, ne propose aucune hausse', () => {
+    const dur = note(3), premiere = note(3)
+    dur.ressenti = 'dur'
+    premiere.exercices[0].series[0].difficulte = 4
+    for (const x of [f(3, 'squat', 60, [12, 12, 12]), note(3, 'squat', 60, 3), note(3, 'squat', 60, 5), dur, premiere]) {
+      expect(c('squat', x, note(6))?.proposition).toBeUndefined()
+      expect(c('squat', note(2), x)?.proposition).toBeUndefined()
+    }
+    expect(c('squat', note(3), note(6, 'squat', 60, 3))?.proposition).toBeUndefined()
   })
-  it('ne monte jamais une petite charge pour alléger après deux séances sous la cible', () => {
-    expect(c('squat', f(3, 'squat', 1, [10, 10, 10]), f(7, 'squat', 1, [9, 9, 9]))?.poids).toBe(1)
+  it('écarte les séries manquantes, les changements de charge, de côté ou de matériel', () => {
+    const cote = note(3), deux = note(3), doute = note(3)
+    cote.exercices[0].cote = 'jambe'
+    deux.exercices[0].deux = true
+    doute.exercices[0].series[1].poids = null
+    for (const x of [cote, deux, doute, note(3, 'squat', 65), note(3, 'squat', 60, 1, [12, 12]), note(3, 'squat', 60, 1, [12, 11, 12])]) {
+      expect(c('squat', x, note(6))?.proposition).toBeUndefined()
+    }
+    expect(c('squat', note(3, 'squat', null))).toBeNull()
   })
-  it('allège après deux séances sous l’objectif, pas après une', () => {
-    expect(c('squat', f(3, 'squat', 60, [7, 6, 6]))?.poids).toBe(60)
-    expect(c('squat', f(3, 'squat', 60, [7, 6, 6]), f(6, 'squat', 60, [7, 7, 8]))?.poids).toBe(55)
-    // déjà allégé la dernière fois : on ne baisse pas encore
-    expect(c('squat', f(3, 'squat', 55, [7, 6, 6]), f(6, 'squat', 60, [7, 7, 7]))?.poids).toBe(55)
-    expect(c('curl', f(3, 'curl', 2, [5, 5, 5]), f(6, 'curl', 2, [5, 5, 5]))?.poids).toBe(1)
+  it('respecte les cibles personnalisées et le plafond de 5 % pour chaque série', () => {
+    const exercices = [note(2, 'curl', 20, 1, [12, 10, 8]), note(6, 'curl', 20, 2, [12, 10, 8])]
+    const avis = (ecart: number) => {
+      for (const x of exercices) x.exercices[0].series[2].poids = 20 + ecart
+      return conseiller({ ...l, repetitions: [12, 10, 8], ecarts: [0, 0, ecart] }, cat.get('curl')!, exercices, T, cat, profil)
+    }
+    expect(avis(0)).toMatchObject({ poids: 20, nombres: [12, 10, 8], proposition: { poids: 21 } })
+    expect(avis(-1)).toMatchObject({ poids: 20, nombres: [12, 10, 8], proposition: { repetitions: [12, 10, 9] } })
+    exercices[1].exercices[0].series[1].nombre = 9
+    expect(avis(0)?.proposition).toBeUndefined()
   })
-  it('baisse après une absence, même quand d’autres séances ont repris', () => {
-    expect(c('squat', f(15, 'squat', 60, [12, 12, 12]))?.poids).toBe(55)
-    expect(c('squat', f(30, 'squat', 60, [12, 12, 12]))?.poids).toBe(47.5)
-    expect(c('squat', f(20, 'squat', 60, [10, 10, 10]), f(2, 'curl', 10, [10]))?.poids).toBe(55)
-    expect(c('squat', f(20, 'squat', 60, [10, 10, 10]), f(12, 'curl', 10, [10]), f(4, 'curl', 10, [10]))?.poids).toBe(60)
-    expect(absence(T - 20 * J, [f(20, 'squat', 60, [1]), f(12, 'curl', 1, [1])], T)).toBe(12 * J)
+  it('attend deux passages espacés, sans confondre séances et jours de repos', () => {
+    for (const jours of [[1, 6], [3, 3], [3, 4], [3, 19], [14, 17]]) {
+      const avis = c('squat', ...jours.map((j) => note(j)))
+      expect(avis?.poids).toBe(60)
+      expect(avis?.proposition).not.toEqual({ poids: 62.5 })
+    }
+    const x = note(3)
+    x.exercices.push({ ...x.exercices[0], place: 'bis' })
+    expect(c('squat', x)?.proposition).toBeUndefined()
   })
-  it('se tait si aucun poids n’est noté', () => expect(c('squat', f(3, 'squat', null, [12, 12, 12]))).toBeNull())
+  it('deux échecs nets à la même charge permettent de proposer un allègement sans le forcer', () => {
+    const rate = (jour: number, kg = 60) => f(jour, 'squat', kg, [7, 7, 10], 'dur')
+    expect(c('squat', rate(3))?.proposition).toBeUndefined()
+    expect(c('squat', rate(3), rate(6))).toMatchObject({ poids: 60, depart: true, proposition: { poids: 55 } })
+    expect(c('squat', rate(3, 55), rate(6))?.proposition).toBeUndefined()
+    expect(c('squat', rate(3, 2), rate(6, 2))?.proposition).toBeUndefined()
+    const durs = c('squat', note(3, 'squat', 60, 5), note(6, 'squat', 60, 5))
+    expect(durs).toMatchObject({ poids: 60, depart: true })
+    expect(durs?.proposition).toBeUndefined()
+  })
+  it('respecte la charge officielle et les limites, même après des séances faciles', () => {
+    const e = cat.get('squat')!, h = [note(3), note(6)]
+    expect(conseiller({ ...l, kg: 60 }, e, h, T, cat, profil)).toBeNull()
+    const haut = [note(3, 'squat', 1000), note(6, 'squat', 1000)]
+    expect(conseiller(l, e, haut, T, cat, profil)?.proposition).toBeUndefined()
+    const petit = [3, 6].map((j) => note(j, 'curl', 5, 2, [100, 100, 100]))
+    expect(conseiller({ ...l, max: 100 }, cat.get('curl')!, petit, T, cat, profil)?.proposition).toBeUndefined()
+  })
+  it('mesure la pause de cet exercice, et respecte la reprise réglée à la main', () => {
+    const historique = [note(15), note(3, 'curl'), note(8, 'curl')]
+    expect(c('squat', ...historique)).toMatchObject({ poids: 60, proposition: { poids: 55 }, depart: true })
+    expect(c('squat', note(28))).toMatchObject({ poids: 60, proposition: { poids: 50 } })
+    const choisi = proposer({ ...l, poids: { kg: 45, le: T - J } }, cat.get('squat')!, { historique, profil }, T)
+    expect(choisi?.poids).toBe(45)
+    expect(choisi?.proposition).toBeUndefined()
+  })
 })
 
 describe('sans poids', () => {
-  it('respecte les répétitions choisies et progresse encore de 5 secondes en durée', () => {
+  it('conserve les temps réalisés dans la plage prévue', () => {
     expect(c('pompes', f(3, 'pompes', null, [10, 9, 12]))).toBeNull()
-    expect(conseiller({ series: 2, min: 30, max: 45 }, cat.get('gainage')!, [f(3, 'gainage', null, [35, 43])], T)?.nombres).toEqual([40, 45])
+    expect(conseiller({ series: 2, min: 30, max: 45 }, cat.get('gainage')!, [f(3, 'gainage', null, [35, 43])], T)?.nombres).toEqual([35, 43])
   })
-  it('propose une variante possible au maximum', () => {
-    expect(c('pompes', f(3, 'pompes', null, [12, 12, 12]))).toMatchObject({ variante: 'pompes-pike' })
-    expect(conseiller(l, cat.get('pompes')!, [f(3, 'pompes', null, [12, 12, 12])], T, cat, { ...profil, materiel: ['halteres', 'banc'] })?.variante).toBe('developpe-halteres')
-    expect(c('dips-banc', f(3, 'dips-banc', null, [12, 12, 12]))?.variante).toBeUndefined()
+  it('attend aussi deux séances maîtrisées avant une variante', () => {
+    const h = [note(3, 'pompes', null), note(7, 'pompes', null)]
+    expect(c('pompes', h[0])).toBeNull()
+    expect(c('pompes', ...h)).toMatchObject({ variante: 'pompes-pike' })
+    expect(conseiller(l, cat.get('pompes')!, h, T, cat, { ...profil, materiel: ['halteres', 'banc'] })?.variante).toBe('developpe-halteres')
+    expect(c('dips-banc', note(3, 'dips-banc', null), note(7, 'dips-banc', null))?.variante).toBeUndefined()
   })
   it('chaque variante existe et se trouve dans « Remplacer »', () => {
     const tout: Profil = { ...profil, lieu: 'salle' }
@@ -70,6 +125,13 @@ describe('sans poids', () => {
 
 describe('bilan', () => {
   const h = [f(60, 'squat', 60, [8, 8, 8]), f(30, 'squat', 65, [8, 8, 8]), f(2, 'squat', 62.5, [8, 8, 8]), f(50, 'pompes', null, [10]), f(5, 'pompes', null, [10])]
+  it('compare la difficulté de la dernière série uniquement à travail égal', () => {
+    const avant = note(60, 'squat', 40, 4), apres = note(3, 'squat', 40, 2)
+    expect(bilan([avant, apres], null, T).avancees).toMatchObject([{ mesure: 'effort', de: 4, a: 2 }])
+    expect(bilan([avant, f(3, 'squat', 40, [12, 12, 12])], null, T).avancees).toEqual([])
+    apres.exercices[0].series[1].nombre = 11
+    expect(bilan([avant, apres], null, T).avancees).toEqual([])
+  })
   it('arrive tous les deux mois', () => {
     expect(bilanDu(h, null, T)).toBe(true)
     expect(bilanDu(h, T - 10 * J, T)).toBe(false)

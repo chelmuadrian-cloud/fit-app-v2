@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { DEPART, poidsDepart, poidsPropose, proposer } from './coach'
+import { poidsPropose, proposer } from './coach'
 import { lireDonnees } from './base'
 import { catalogue } from './exercices'
 import { ATELIERS } from './hyrox'
@@ -34,12 +34,12 @@ function faire(l: Ligne, d: D, t: number, nombre?: number) {
 
 describe('le poids choisi dans le programme', () => {
   const choisi = (kg: number, le: number, x: Partial<Ligne> = {}) => ligne('developpe', { poids: { kg, le }, ...x })
-  it('sert à la première séance, puis la progression prend la suite', () => {
+  it('reste stable après la première séance', () => {
     const l = choisi(40, T)
     const un = faire(l, vide, T + J, 12)
     expect(un.vus).toEqual([40, 40, 40])
     const d = { ...vide, historique: [un.f] }
-    expect(faire(l, d, T + 3 * J).vus).toEqual([42.5, 42.5, 42.5])
+    expect(faire(l, d, T + 3 * J).vus).toEqual([40, 40, 40])
   })
   it('l’emporte s’il a été changé depuis la dernière séance', () => {
     const d = { ...vide, historique: [faire(ligne('developpe', { poids: { kg: 3, le: T } }), vide, T + J, 8).f] }
@@ -97,32 +97,30 @@ describe('le poids choisi dans le programme', () => {
   })
 })
 
-describe('le premier poids, selon le poids du corps', () => {
-  const pese = (kg: number, x: Partial<Profil> = {}): D => ({ ...vide, pesees: [{ le: T, kg }], profil: { ...profil, ...x } })
-  const kg = (id: string, d: D) => poidsDepart(cat.get(id)!, d, T)?.kg ?? null
-  it('montre sa formule, arrondit vers le bas, et attend une confirmation', () => {
-    const c = proposer(ligne('developpe'), cat.get('developpe')!, pese(70.5), T, cat)!
-    expect(c).toMatchObject({ poids: 20, depart: true, nombres: [12, 12, 12] })
-    expect(net(c.texte)).toBe('Départ prudent : 20 kg avec la barre (30 % de 70,5 kg). À ajuster.')
-    expect(net(proposer(ligne('curl'), cat.get('curl')!, pese(70), T, cat)!.texte)).toMatch(/4 kg par haltère \(6 % de 70 kg\)/)
-  })
-  it('compte 80 kg au plus, et part plus léger avant 18 ans et dès 65 ans', () => {
-    expect(kg('squat', pese(80))).toBe(27.5)
-    expect(kg('squat', pese(140))).toBe(27.5)
-    for (const [ans, attendu] of [[17, 17.5], [18, 27.5], [64, 27.5], [65, 17.5]]) expect(kg('squat', pese(80, { age: { ans, le: T } })), `${ans} ans`).toBe(attendu)
-  })
-  it('sans pesée, ou après une première séance, ne dit rien', () => {
-    expect(kg('squat', vide)).toBeNull()
-    const d = pese(70)
-    expect(proposer(ligne('squat'), cat.get('squat')!, { ...d, historique: [faire(ligne('squat', { poids: { kg: 60, le: T - 9 * J } }), vide, T - 8 * J).f] }, T, cat)?.depart).toBeUndefined()
-  })
-  it('chaque part appartient à un exercice qui se charge, et reste prudente', () => {
-    for (const [id, part] of Object.entries(DEPART)) {
-      expect(cat.get(id)?.charge, id).toBe(true)
-      expect(cat.get(id)!.unite, id).toBe('rep')
-      expect(part, id).toBeLessThanOrEqual(id === 'presse' ? 0.7 : 0.4)
-    }
-  })
+it('ne déduit jamais la charge des pesées', () => {
+  for (const poids of [45, 70, 140]) {
+    const d = { ...vide, pesees: [{ le: T, kg: poids }] }
+    expect(poidsPropose(ligne('squat'), cat.get('squat')!, d, T, cat)).toBeNull()
+    expect(faire(ligne('squat'), d, T).vus).toEqual([null, null, null])
+  }
+})
+
+it('dix séances faciles sans acceptation ne changent rien, une acceptation vaut dans le programme et la séance', () => {
+  const l = ligne('curl', { poids: { kg: 20, le: T } })
+  let d = vide
+  for (let i = 1; i <= 10; i++) {
+    const { vus, f } = faire(l, d, T + 3 * J * i, 12)
+    expect(vus).toEqual([20, 20, 20])
+    f.exercices[0].series[2].difficulte = 2
+    d = { ...d, historique: [...d.historique, f] }
+  }
+  const t = T + 33 * J, e = cat.get('curl')!
+  expect(proposer(l, e, d, t, cat)?.proposition).toEqual({ poids: 21 })
+  expect(poidsPropose(l, e, d, t, cat)).toBe(20)
+  const accepte = { ...l, poids: { kg: 21, le: t } }
+  expect(poidsPropose(accepte, e, d, t, cat)).toBe(21)
+  expect(proposer(accepte, e, d, t, cat)?.proposition).toBeUndefined()
+  expect(faire(accepte, d, t + 1).vus).toEqual([21, 21, 21])
 })
 
 describe('l’âge et la taille', () => {

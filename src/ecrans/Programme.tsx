@@ -52,10 +52,10 @@ export function Programme(props: Props) {
   const dessus = (
     <>
       {ou === 'choisir' && <Liste {...neuf} ouvert={lireEnlever(suite)} />}
-      {ou === 'nouveau' && <Feuille titre="Nouveau programme" bouton="Annuler" fermer="programme"><Nouveau {...neuf} /></Feuille>}
+      {ou === 'nouveau' && tous.length < LIMITES.programmes && <Feuille titre="Créer un programme" bouton="Annuler" fermer="programme"><Nouveau {...neuf} /></Feuille>}
     </>
   )
-  if (!prog) return <><Ecran titre="Programme" classe="compact"><EnCours /><Vide n="calendrier">Choisis le programme que tu veux suivre.</Vide></Ecran>{dessus}</>
+  if (!prog) return <><Ecran titre="Programme" classe="compact" action={<Creation nombre={tous.length} />}><MesProgrammes nombre={tous.length} /><Vide n="calendrier">Choisis le programme que tu veux suivre.</Vide></Ecran>{dessus}</>
   const c: Contexte = { ...props, profil, prog, cat, racine: `programme/${prog.id}` }
   // l'adresse d'un autre programme, gardée d'avant : on montre celui qui est en cours
   const [nom, a, b] = ou === prog.id ? suite : []
@@ -92,7 +92,7 @@ export function Programme(props: Props) {
   // le programme en cours, et ses panneaux
   return (
     <>
-      <UnProgramme key={prog.id} {...c} ouvert={nom === 'enlever' ? lireEnlever(suite) : null} />
+      <UnProgramme key={prog.id} {...c} nombre={tous.length} ouvert={nom === 'enlever' ? lireEnlever(suite) : null} />
       {dessus}
       {nom === 'cardio' && a && cat.get(a)?.cardio && <UnCardio key={a} {...c} exercice={a} />}
       {nom === 'ajout' && <ChoisirCardio {...c} fermer="programme" choisir={(x) => remplacerPar(`${c.racine}/cardio/${x}`)} />}
@@ -103,8 +103,23 @@ export function Programme(props: Props) {
   )
 }
 
-/** Le nom du programme en cours, avec sa flèche : toucher ouvre la liste. */
-const EnCours = ({ prog }: { prog?: Prog }) => <a className="en-cours-prog" href="#/programme/choisir" aria-haspopup="listbox" aria-label={prog ? `Programme en cours : ${prog.nom}. Changer` : 'Choisir un programme'}><span>{prog && <small>En cours</small>}<b>{prog?.nom ?? 'Choisis un programme'}</b></span><Icone n="bas" /></a>
+function Creation({ nombre }: { nombre: number }) {
+  if (nombre >= LIMITES.programmes) return <small>{LIMITES.programmes} programmes sur {LIMITES.programmes}</small>
+  return <a className="principal creer-prog" href="#/programme/nouveau"><Icone n="plus" />Créer un programme</a>
+}
+
+/** Le choix et les options sont deux cibles distinctes, dans la même carte. */
+function MesProgrammes({ prog, nombre }: { prog?: Prog; nombre: number }) {
+  return (
+    <div className="choix-programme">
+      <a className="en-cours-prog" href="#/programme/choisir" aria-haspopup="dialog">
+        <span><small>Mes programmes ({nombre})</small><b>{prog?.nom ?? 'Choisis un programme'}</b></span>
+        <Icone n="bas" />
+      </a>
+      {prog && <a className="options-prog" href={`#/programme/${prog.id}/plus`} aria-label={`Options de ${prog.nom}`}><Icone n="reglage" />Options</a>}
+    </div>
+  )
+}
 
 /** La liste déroulante. Toucher un programme le choisit : ses séances s'affichent, et le calendrier de « Ma salle » suit. Une touche longue pour l'enlever. */
 function Liste({ d, utiliser, supprimer, ouvert }: Props & { ouvert: AEnlever }) {
@@ -112,7 +127,7 @@ function Liste({ d, utiliser, supprimer, ouvert }: Props & { ouvert: AEnlever })
   const fermer = () => retour('programme')
   useEffect(() => {
     // elle se déroule de l'endroit même où l'on a touché
-    const x = f.current!, champ = document.querySelector('.ecran .en-cours-prog')?.getBoundingClientRect()
+    const x = f.current!, champ = document.querySelector('.ecran .choix-programme')?.getBoundingClientRect()
     if (champ) { x.style.top = `${champ.top}px`; x.style.left = `${champ.left}px`; x.style.width = `${champ.width}px`; x.style.maxHeight = `calc(100dvh - ${champ.top + 16}px)` }
     if (!x.open) x.showModal()
     x.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' })
@@ -121,7 +136,7 @@ function Liste({ d, utiliser, supprimer, ouvert }: Props & { ouvert: AEnlever })
   return (
     <>
       <dialog ref={f} className="deroule" aria-label="Changer de programme" onCancel={(e) => { e.preventDefault(); fermer() }} onClick={(e) => { if (e.target === f.current) fermer() }}>
-        <button type="button" className="en-cours-prog" aria-expanded onClick={fermer}><span>{actuel && <small>En cours</small>}<b>{actuel?.nom ?? 'Choisis un programme'}</b></span><Icone n="haut" /></button>
+        <button type="button" className="en-cours-prog" aria-expanded onClick={fermer}><span><b>Mes programmes ({l.length})</b></span><Icone n="haut" /></button>
         <ul role="listbox" aria-label="Mes programmes">
           {l.map((p) => {
             const oui = p === actuel, lieu = lieuDe(p), n = p.seances.length
@@ -129,13 +144,12 @@ function Liste({ d, utiliser, supprimer, ouvert }: Props & { ouvert: AEnlever })
               <LigneEnlevable key={p.id} id={p.id} nom={p.nom} base="programme/choisir" ouvert={ouvert} classe={oui ? 'oui' : ''}>
                 <button type="button" className="ligne" role="option" aria-selected={oui} onClick={() => { if (!oui) utiliser(p.id); fermer() }}>
                   {lieu ? <i className="lieu" role="img" aria-label={LIEUX[lieu].nom}><Icone n={lieu === 'maison' ? 'maison' : 'haltere'} /></i> : <i className="lieu" />}
-                  <span className="deux-lignes"><b>{p.nom}</b><small>{n ? `${n} séance${n > 1 ? 's' : ''}` : p.plan.length ? 'Cardio' : 'Vide'}</small></span>
+                  <span className="deux-lignes"><b>{p.nom}</b><small>{oui && 'Actif · '}{n ? `${n} séance${n > 1 ? 's' : ''}` : p.plan.length ? 'Cardio' : 'Vide'}</small></span>
                   {oui && <Icone n="fait" />}
                 </button>
               </LigneEnlevable>
             )
           })}
-          {l.length < LIMITES.programmes && <li className="nouveau"><button type="button" className="ligne" onClick={() => remplacerPar('programme/nouveau')}><i className="lieu"><Icone n="plus" /></i><span className="nom-ligne">Nouveau programme</span></button></li>}
         </ul>
       </dialog>
       <Enlever ouvert={ouvert} base="programme/choisir" nom={vise?.nom} enlever={() => vise && supprimer(vise)} />
@@ -178,7 +192,7 @@ function PucesJours({ prog, quoi }: { prog: Prog; quoi: Quoi }) {
 }
 
 /** Le programme en cours : ce qu'il contient. Le calendrier est dans « Ma salle ». */
-function UnProgramme({ ouvert, ...c }: Contexte & { ouvert: AEnlever }) {
+function UnProgramme({ ouvert, nombre, ...c }: Contexte & { ouvert: AEnlever; nombre: number }) {
   const { prog, cat, d, racine, profil, changer } = c, t = Date.now()
   const demande = aRedemander(d.genes, t), machines = cardiosDe(prog, t)
   const rang = (cle: string, nom: string, quoi: Quoi, detail: string, vers: string, gene = 0) => (
@@ -199,8 +213,8 @@ function UnProgramme({ ouvert, ...c }: Contexte & { ouvert: AEnlever }) {
   }
   const sans = (quoi: Quoi) => !joursDe(prog, quoi).length && !datesAVenir(prog, quoi, t).length, n = prog.seances.length + machines.length
   return (
-    <Ecran fixe titre="Programme" classe="compact mon-programme" memoire={racine} action={<Rond n="points" nom="Options du programme" vers={`${racine}/plus`} />}>
-      <EnCours prog={prog} />
+    <Ecran fixe titre="Programme" classe="compact mon-programme" memoire={racine} action={<Creation nombre={nombre} />}>
+      <MesProgrammes prog={prog} nombre={nombre} />
       {prog.hyrox && <EtatCourse {...c} />}
       <Avis prog={prog} cat={cat} profil={profil} />
       {demande && <ul className="liste"><Ligne nom={`${nomGene(demande)}\u00a0: toujours gêné\u00a0?`} vers={`moi/genes/${cleGene(demande)}`} /></ul>}
@@ -244,10 +258,10 @@ function Plus({ prog, d, racine, changer, dupliquer, supprimer }: Contexte) {
   const plein = tousLesProgrammes(d).length >= LIMITES.programmes
   const pleines = prog.seances.some((s) => s.exercices.length)
   return (
-    <Feuille titre="Programme" fermer="programme">
+    <Feuille titre={`Options · ${prog.nom}`} fermer="programme">
       <NomGarde nom={prog.nom} garder={(nom) => changer({ ...prog, nom })} />
       <ul className="liste">
-        {pleines && <Ligne nom="Séries et repos de tout" vers={`${racine}/reglages`} />}
+        {pleines && <Ligne nom="Séries et repos du programme" vers={`${racine}/reglages`} />}
         {pleines && <Ligne nom="Placer les séances pour moi" onClick={() => { changer(proposerJours(prog, Date.now()), 'Séances placées.'); retour('programme') }} />}
         {!plein && <Ligne nom="Copier" onClick={() => dupliquer(prog)} />}
       </ul>

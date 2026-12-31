@@ -41,7 +41,7 @@ export function Genes({ d, page, ecrire }: { d: Donnees; page: string[]; ecrire:
 
 const AIDE: Record<Mot, string> = {
   rien: 'Rien à signaler ici.',
-  gene: 'Tu fais ces exercices, avec 20\u00a0% de moins, sans monter tant que ça gêne.',
+  gene: 'Aucune hausse proposée. Si le mouvement fait mal, arrête et choisis un autre exercice.',
   evite: 'L’app te propose d’autres exercices. Rien n’est enlevé sans toi.',
 }
 function UneZone({ d, ou, ecrire }: { d: Donnees; ou: Pick<Gene, 'zone' | 'cote'>; ecrire: (x: Ecriture) => void }) {
