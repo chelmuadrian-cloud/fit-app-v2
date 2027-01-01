@@ -185,7 +185,8 @@ export function enleverSerie(f: SeanceFaite, i: number, k: number): SeanceFaite 
 }
 
 /* ---- Textes ---- */
-export const texteDate = (t: number) => new Date(t).toLocaleDateString('fr-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(',', '')
+const dateLongue = new Intl.DateTimeFormat('fr-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+export const texteDate = (t: number) => dateLongue.format(t).replace(',', '')
 const dateLocale = new Intl.DateTimeFormat('fr-CH', { day: 'numeric', month: 'short', year: '2-digit' })
 export const dateCourte = (t: number) => dateLocale.format(t)
 export function resumeSeance(f: SeanceFaite): string {
