@@ -22,6 +22,10 @@ export type Hyrox = {
 }
 export type Reponses = Pick<Hyrox, 'qui' | 'division' | 'date'>
 
+/** Les nouvelles séances à paliers et leurs lignes générées ont un préfixe
+ * alphanumérique. Garder la même ligne en remplaçant le mouvement la rend manuelle. */
+export const prefixePalier = (exercice = '') => `hyrox${exercice.replaceAll('-', '')}0`
+
 type Paire = readonly [open: number, pro: number]
 export type Paliers = readonly (readonly [series: number, quantite: number])[]
 export type Atelier = {

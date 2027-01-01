@@ -105,8 +105,11 @@ export const exerciceDuBut = (q: But['quoi']): string | null => (q === 'poids' ?
 /** Où en est la personne par rapport à son but : sa meilleure série, ou son poids le plus lourd. */
 export function avancement(b: But, h: SeanceFaite[]): { atteint: number; part: number; texte: string } {
   const id = exerciceDuBut(b.quoi), u = BUTS[b.quoi].unite
-  const series = h.flatMap((f) => f.exercices.filter((e) => e.exercice === id).flatMap((e) => e.series))
-  const atteint = Math.max(0, ...series.map((s) => (u === 'kg' ? s.poids ?? 0 : u === 'km' ? (s.distance ?? 0) / 1000 : u === 'minutes' ? Math.round(s.nombre / 6) / 10 : s.nombre)))
+  // Garder les secondes réelles pour le seuil du trophée. Seul le texte est arrondi.
+  let atteint = 0
+  for (const f of h) for (const e of f.exercices) if (e.exercice === id) for (const s of e.series) {
+    atteint = Math.max(atteint, u === 'kg' ? s.poids ?? 0 : u === 'km' ? (s.distance ?? 0) / 1000 : u === 'minutes' ? s.nombre / 60 : s.nombre)
+  }
   return { atteint, part: Math.min(1, atteint / b.valeur), texte: `${texteNombre(atteint)} sur ${texteNombre(b.valeur)} ${BUTS[b.quoi].unite}` }
 }
 

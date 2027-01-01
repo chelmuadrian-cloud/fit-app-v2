@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { avancement, corrigerSerie, enleverSerie, forceEstimee, mesures, points, records, suivis, texteMesure } from './progres'
 import type { ExerciceFait, SeanceFaite } from './seance'
+import { gains } from './boutique'
+import { suiviCible } from './objectifs'
+import { butGagne } from './trophees'
 
 const J = 86_400_000
 const normal = (x: string) => x.replace(/[\u00a0\u202f]/g, ' ')
@@ -13,6 +16,14 @@ const h = [
 ]
 
 describe('progrès', () => {
+  it.each([597, 598, 599, 600])('SPORT-05 — objectif, trophée et points vélo à %i secondes', (s) => {
+    const h = [{ ...f('velo', 1, ex('velo', 's', [null, s])), seance: 'cardio' }]
+    const but = { quoi: 'velo-min' as const, valeur: 10, depart: 0 }
+    expect(avancement(but, h).atteint).toBe(s / 60)
+    expect(suiviCible(but, h, []).atteint).toBe(s >= 600)
+    expect(!!butGagne(but, [], h, [])).toBe(s >= 600)
+    expect(gains(h).get('velo')!.total > 0).toBe(s >= 600)
+  })
   it('range par exercice, le plus récent en premier, séances dans l’ordre', () => {
     const s = suivis(h)
     expect(s.map((x) => x.id)).toEqual(['squat', 'tractions', 'gainage'])

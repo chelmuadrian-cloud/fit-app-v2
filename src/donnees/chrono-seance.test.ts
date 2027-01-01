@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { avancerChrono, raccourciActif, validerSerie } from './chrono-seance'
 import { catalogue } from './exercices'
-import { commencer, faitesEnCours, finPrevue, lancerGuide, lirePreferences, mettreEnPause, PREPARATION, reprendre } from './seance'
+import { commencer, confirmerCotes, cotesAConfirmer, faitesEnCours, finPrevue, lancerGuide, lirePreferences, lireSeanceFaite, mettreEnPause, PREPARATION, reprendre, terminer, volume } from './seance'
 import { seanceCardio } from './semaine'
 
 const T = 1_000_000, cat = catalogue()
@@ -109,5 +109,32 @@ describe('UX-01 — validation d’une série', () => {
     expect(validerSerie(x, [], T + 1300, T + 1200, T)).toBe(x)
     const t = x.chrono! + 9000
     expect(validerSerie(x, [], t, t - 100, T).lignes[0].faites[0].nombre).toBe(9)
+  })
+})
+
+describe('SPORT-07 — arrêt guidé par bras', () => {
+  const base = serie('curl')
+  const e = { ...base, lignes: base.lignes.map((x) => ({ ...x, cote: 'bras' as const })), poids: 10, chrono: T }
+  const arret = (n: number) => validerSerie(e, [], T + n * 3000, T + n * 3000 - 150, 0)
+  const relue = (x: typeof base) => lireSeanceFaite(JSON.parse(JSON.stringify(terminer(x, T + 95_000))))!
+  it('avant la première paire, aucune série ou charge fictive', () => {
+    expect(faitesEnCours(arret(0))).toBe(0)
+    const x = arret(1)
+    expect(cotesAConfirmer(x)).toEqual({ cote: 'bras', total: 1, paires: 0 })
+    expect(terminer(x, T + 4000)).toBeNull()
+    expect(faitesEnCours(confirmerCotes(x, [], T + 5000, 0))).toBe(0)
+    expect(confirmerCotes(x, [], T + 5000, 0.5)).toBe(x)
+  })
+  it('deux répétitions et la série complète donnent le volume réel après relecture', () => {
+    expect(volume(relue(arret(2)))).toBe(20)
+    expect(volume(relue(arret(24)))).toBe(240)
+  })
+  it('après trois répétitions, conserve la pause jusqu’à la confirmation du nombre par bras', () => {
+    const x = JSON.parse(JSON.stringify(arret(3)))
+    expect(cotesAConfirmer(x)).toEqual({ cote: 'bras', total: 3, paires: 1 })
+    expect(avancerChrono(x, [], T + 91_000, null)).toBeNull()
+    expect(faitesEnCours(x)).toBe(0)
+    expect(volume(relue(confirmerCotes(x, [], T + 92_000, 1)))).toBe(20)
+    expect(volume(relue(confirmerCotes(x, [], T + 92_000, 2)))).toBe(40)
   })
 })

@@ -17,6 +17,22 @@ const f = (jour: number, poids: number, n = 6, x: Partial<SeanceFaite> = {}, heu
 const g = (h: SeanceFaite[]) => h.map((x) => gains(h).get(x.id)!)
 
 describe('points', () => {
+  it('SPORT-06 — une séance refusée ne consomme pas le record suivant, quel que soit l’ordre d’ajout', () => {
+    const a = f(0, 60), b = f(2, 65)
+    for (const refusee of [f(1, 65, 2, {}, 18, 1), f(1, 70, 6, { prevu: { series: 13, jours: 3 } })]) {
+      for (const h of [[a, refusee, b], [b, a, refusee], [refusee, b, a]]) {
+        expect(totalGagne(h)).toBe(42)
+        expect(gains(h).get(b.id)!.records).toBe(10)
+      }
+    }
+  })
+  it('SPORT-06 — seule la séance retenue pour la journée sert de référence aux points', () => {
+    const depart = f(0, 60), refusee = f(1, 80, 3, {}, 9), retenue = f(1, 65, 6), suivante = f(2, 70)
+    const h = [retenue, depart, suivante, refusee]
+    expect(gains(h).get(refusee.id)!.refus).toBe('jour')
+    expect(totalGagne(h)).toBe(totalGagne([depart, retenue, suivante]))
+    expect(gains(h).get(suivante.id)!.records).toBe(10)
+  })
   it('10 par séance, 1 par série, 10 par record', () => {
     expect(g([f(0, 60), f(2, 62.5), f(7, 62.5)]).map((x) => [x.seance, x.series, x.records, x.total])).toEqual([[10, 6, 0, 16], [10, 6, 10, 26], [10, 6, 0, 16]])
   })

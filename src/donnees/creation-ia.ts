@@ -2,7 +2,7 @@ import type { Donnees, Ecriture } from './base'
 import { favorisDabord, possible, technique, type Catalogue, type Exercice } from './exercices'
 import { geneDe, type Gene } from './genes'
 import { LIEUX, MATERIEL, NIVEAUX, OBJECTIFS, type Profil } from './profil'
-import { ECHAUFFEMENT, LIMITES, nouvelId, programmeVide, type Ligne, type Programme } from './programme'
+import { ECHAUFFEMENT, LIMITES, minutes, nouvelId, programmeVide, type Ligne, type Programme, type Seance } from './programme'
 import type { Preferences } from './seance'
 
 const FORMAT_IA = 'fit-programme-1'
@@ -90,8 +90,15 @@ const exact = (o: Objet, ...cles: string[]) => Object.keys(o).length === cles.le
 const entier = (x: unknown, min: number, max: number): x is number => typeof x === 'number' && Number.isInteger(x) && x >= min && x <= max
 export const nomIA = (x: unknown): x is string => typeof x === 'string' && x.trim().length > 0 && x.trim().length <= 40 && !/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(x)
 
+/** Même estimation qu'à l'écran, au rythme choisi. Une séance dépassant le double
+ * de l'objectif est refusée. Sous la moitié ou au-delà d'un tiers de plus, demander confirmation. */
+export function dureeIA(s: Seance, cible: number, choix: Catalogue, rythme?: Preferences) {
+  const estimee = minutes(s, choix, rythme?.mode, rythme?.tempo)
+  return { estimee, refus: estimee > 2 * cible, confirmer: estimee < cible / 2 || estimee > cible * 4 / 3 }
+}
+
 /** Construire un programme neuf, sans jamais étaler le JSON reçu sur les données de l'app. */
-export function lireReponseIA(texte: string, profil: Profil, choix: Catalogue): { programme: Programme } | { erreur: string } {
+export function lireReponseIA(texte: string, profil: Profil, choix: Catalogue, rythme?: Preferences): { programme: Programme } | { erreur: string } {
   if (texte.length > MAX_TEXTE) return { erreur: 'Réponse trop longue. Garde seulement le programme.' }
   const lu = lireBloc(texte.trim(), choix)
   if ('erreur' in lu) return lu
@@ -126,7 +133,10 @@ export function lireReponseIA(texte: string, profil: Profil, choix: Catalogue): 
       if (!entier(x.repos, 0, LIMITES.repos)) return { erreur: ou + `Indique un repos entier de 0 à ${LIMITES.repos} secondes.` }
       exercices.push({ id: nouvelId(), exercice: e.id, series: x.series, min: n, max: n, repos: x.repos })
     }
-    programme.seances.push({ id: nouvelId(), nom, exercices })
+    const seance = { id: nouvelId(), nom, exercices }
+    const estimation = dureeIA(seance, profil.duree, choix, rythme)
+    if (estimation.refus) return { erreur: `${ici} · Environ ${estimation.estimee} min pour ${profil.duree} demandées. Réduis les séries, les durées ou les repos.` }
+    programme.seances.push(seance)
   }
   return { programme }
 }

@@ -1,4 +1,4 @@
-import { ATELIERS, chargeOfficielle, type Atelier, type Hyrox, type Paliers, type Reponses } from './ateliers'
+import { ATELIERS, chargeOfficielle, prefixePalier, type Atelier, type Hyrox, type Paliers, type Reponses } from './ateliers'
 export * from './ateliers'
 import { possible, type Catalogue, type Exercice } from './exercices'
 import { geneDe, menager, type Gene } from './genes'
@@ -51,7 +51,7 @@ export const versionMaison = (p: Pick<Profil, 'lieu' | 'materiel'>, cat: Catalog
 export const ligneAtelier = (e: Exercice, p: number, enchaine: boolean, h: Pick<Hyrox, 'qui' | 'division'>): Ligne => {
   const a = ATELIERS.find((x) => x.id === e.id)
   const kg = a && chargeOfficielle(a, h)
-  return { id: nouvelId(), exercice: e.id, ...dose(e, p, enchaine)!, ...(kg !== undefined && { kg }) }
+  return { id: prefixePalier(e.id) + nouvelId(), exercice: e.id, ...dose(e, p, enchaine)!, ...(kg !== undefined && { kg }) }
 }
 
 /** Par nombre de jours : ce qu'on fait, et quand. Jamais les mêmes muscles deux jours de suite. */
@@ -67,7 +67,7 @@ const MINUTES_COURSE: Record<Profil['niveau'], number> = { debutant: 25, moyen: 
 export function creerHyrox(r: Reponses & { nom: string; jours: Profil['jours'] }, p: Profil, cat: Catalogue, t: number, genes: Gene[] = []): Programme {
   const sem = SEMAINES[r.jours]
   const pris = new Set<string>()
-  const ateliers: Seance = { id: nouvelId(), nom: 'Ateliers', exercices: [] }
+  const ateliers: Seance = { id: prefixePalier() + nouvelId(), nom: 'Ateliers', exercices: [] }
   for (const a of ATELIERS) {
     const e = exerciceAtelier(a, p, cat, pris, genes)
     if (!e) continue
@@ -76,7 +76,7 @@ export function creerHyrox(r: Reponses & { nom: string; jours: Profil['jours'] }
   }
   const course = cat.get('course')!
   const courir = !geneDe(course, genes)?.evite
-  const enchaine: Seance = { id: nouvelId(), nom: 'Course et ateliers', exercices: [] }
+  const enchaine: Seance = { id: prefixePalier() + nouvelId(), nom: 'Course et ateliers', exercices: [] }
   pris.clear()
   for (const id of ENCHAINES) {
     const e = exerciceAtelier(ATELIERS.find((a) => a.id === id)!, p, cat, pris, genes)
@@ -137,14 +137,32 @@ export function palierPropose(h: Hyrox, faites: SeanceFaite[], t: number): Etape
   return h.palier < 4 && reussies(h, faites) >= REUSSITES ? { palier: h.palier + 1, raison: `Palier ${h.palier + 1} sur 4` } : null
 }
 
-/** Change les distances des deux séances. Ce que la personne a ajouté elle-même ne bouge pas. */
+/** Pour un programme antérieur au marquage, il faut retrouver le mouvement
+ * à la place de son atelier (ou un de ses remplaçants). En cas de doute, garder la ligne. */
+function originePalier(s: Seance, l: Ligne, i: number, h: Hyrox, courir: boolean) {
+  if (s.id.startsWith(prefixePalier())) return l.id.startsWith(prefixePalier(l.exercice))
+  if (courir && i % 2 === 0) return i < 2 * ENCHAINES.length && l.exercice === 'course'
+  const id = ENCHAINES[courir ? Math.floor(i / 2) : i]
+  const a = s.id === h.ateliers ? ATELIERS[i] : ATELIERS.find((a) => a.id === id)
+  return a && (a.id === l.exercice || a.sinon.includes(l.exercice))
+}
+
+/** Changer seulement les lignes générées dont les réglages sont encore ceux du palier. */
 export function passerPalier(p: Programme, palier: number, cat: Catalogue, t: number): Programme {
   const h = p.hyrox!
   return {
     ...p, hyrox: { ...h, palier, le: t },
-    seances: p.seances.map((s) => (s.id !== h.ateliers && s.id !== h.enchaine ? s : {
-      ...s, exercices: s.exercices.map((l) => ({ ...l, ...dose(cat.get(l.exercice)!, palier - 1, s.id === h.enchaine && s.exercices.some((x) => x.exercice === 'course')) })),
-    })),
+    seances: p.seances.map((s) => {
+      if (s.id !== h.ateliers && s.id !== h.enchaine) return s
+      const courir = s.id === h.enchaine && s.exercices.some((x) => x.exercice === 'course')
+      const exercices = s.exercices.map((l, i) => {
+        if (!originePalier(s, l, i, h, courir) || l.groupe || l.repetitions || l.ecarts || l.poids || l.drop || l.echauffement || l.cote || l.deux || l.place || l.saut) return l
+        const e = cat.get(l.exercice)!, avant = dose(e, h.palier - 1, courir)
+        if (!avant || l.series !== avant.series || l.min !== avant.min || l.max !== avant.max || l.repos !== avant.repos) return l
+        return { ...l, ...dose(e, palier - 1, courir) }
+      })
+      return { ...s, exercices }
+    }),
   }
 }
 
