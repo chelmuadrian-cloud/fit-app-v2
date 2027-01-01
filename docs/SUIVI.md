@@ -2,6 +2,8 @@
 
 ## Où on en est
 
+**Audit 2.73.0 · étape 4 sur 12** — Une interruption de série guidée passe par une reprise explicite. Le bouton valide la série par défaut, le raccourci sur tout l’écran reste disponible dans les options de départ. [Suivi des corrections](AUDIT.md).
+
 **Audit 2.73.0 · étape 3 sur 12** — SEC-02 et SEC-08. Le serveur conserve le choix de visibilité. Les dates de trophées suivent le réglage des jours. La migration place les comptes antérieurs en mode masqué jusqu’à réactivation explicite. [Suivi des corrections](AUDIT.md).
 
 **Audit 2.73.0 · étape 2 sur 12, DATA-01** — Une fenêtre en retard ne peut plus remplacer, terminer ou supprimer une séance modifiée ailleurs dans la même base locale. Un avertissement permet de relire les données conservées. Dix tests ajoutés. Essais dans Chrome avec données fictives, y compris hors ligne. Étapes 1 et 2 en revue, aucune publication. Voir [le suivi des corrections](AUDIT.md) pour reprendre avec SEC-02 et SEC-08.

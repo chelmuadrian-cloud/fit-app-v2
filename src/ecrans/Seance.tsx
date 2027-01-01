@@ -7,11 +7,12 @@ import { lookDe, maTenue } from '../atelier'
 import { gains, REFUS } from '../donnees/boutique'
 import { nouveaux, type ButAtteint } from '../donnees/trophees'
 import { proposer } from '../donnees/coach'
+import { avancerChrono, raccourciActif, validerSerie } from '../donnees/chrono-seance'
 import { conseilGene, geneDe, menager } from '../donnees/genes'
 import { equivalents, nouvelleLigne, reglagesRemplacement, texteQuantite } from '../donnees/programme'
 import {
-  aFaire, aFaireIci, ajouterSerie, annoter, apresSerie, automatique, changerRepos, chargeARevoir, choisirPoids, cibleAjout, corriger, derniereFaite, derniereFois, derniereNotee, dureeSeance, estCardio, faireQuandMeme, faitesEnCours, finPrevue, horloge, interrompre, justeAvant, laisserLeTemps, lancerChrono, lancerGuide, mettreEnPause, nombreSeries,
-  paliers, pasFinie, passerBaisse, passerExercice, passerRepos, poidsSuivant, PREFERENCES, PREPARATION, preparation, remplacer, repetitions, reposFini, reprendre, sauterEchauffement, seriefinie, seriesDuTour, terminer, texteCote, texteDuree, texteKilos, texteNombre, texteSeries, totalRepetitions, volume,
+  aFaire, aFaireIci, ajouterSerie, annoter, apresSerie, automatique, changerRepos, chargeARevoir, choisirPoids, cibleAjout, corriger, derniereFaite, derniereFois, derniereNotee, dureeSeance, estCardio, faireQuandMeme, faitesEnCours, horloge, justeAvant, laisserLeTemps, lancerGuide, mettreEnPause, nombreSeries,
+  paliers, pasFinie, passerBaisse, passerExercice, passerRepos, poidsSuivant, PREFERENCES, PREPARATION, preparation, remplacer, repetitions, reprendre, sauterEchauffement, seriesDuTour, terminer, texteCote, texteDuree, texteKilos, texteNombre, texteSeries, totalRepetitions, volume,
   type Correction, type EnCours, type Ressenti, type SeanceFaite,
 } from '../donnees/seance'
 import { joursPrevus, nomCardio } from '../donnees/semaine'
@@ -67,7 +68,7 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
   const enChoix = useRef(false)
   // rien ne démarre pendant qu'on choisit un autre exercice ou qu'on écrit
   enChoix.current = ouvert !== null
-  const dernierTic = useRef(Date.now())
+  const dernierTic = useRef<number | null>(null)
   const arrivee = useRef(Date.now())
   const sallePrete = useRef(false)
   const historique = useRef(d.historique)
@@ -79,6 +80,8 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
 
   /** info : la personne a modifié ou ajouté quelque chose, la coche verte le confirme. */
   const changer = useCallback((x: EnCours, info = false) => {
+    // « Reprendre » depuis la pause est un geste explicite, pas une réouverture.
+    if (actuel.current.pause && !x.pause) dernierTic.current = Date.now()
     if (x.phase !== actuel.current.phase || x.i !== actuel.current.i || x.baisse !== actuel.current.baisse) changeA.current = Date.now()
     actuel.current = x
     setT(Date.now())
@@ -94,6 +97,16 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
     const tic = () => {
       const m = Date.now()
       const x = actuel.current
+      if (x.pause || enChoix.current || (document.hidden && !estCardio(x))) return
+      const attendre = x.chrono === null && x.phase === 'serie' && automatique(x)
+        && (attente.current === x.i || (!!mouvement(x.lignes[x.i].exercice) && !sallePrete.current && m - arrivee.current < 20_000))
+      const transition = avancerChrono(x, historique.current, m, dernierTic.current, attendre)
+      dernierTic.current = m
+      if (transition) {
+        if (transition.signal === 'finRepos') navigator.vibrate?.(300)
+        if (transition.signal === 'finSerie') navigator.vibrate?.([150, 100, 150])
+        return changer(transition.suite, transition.signal === 'finSerie')
+      }
       // Garder le contrôle toutes les 200 ms. L'écran ne change que si le
       // décompte, la seconde ou la répétition visible change.
       if (x.phase === 'repos' || x.chrono !== null) {
@@ -101,33 +114,24 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
         const pas = m >= origine && x.phase === 'serie' && x.lignes[x.i].unite === 'rep' ? (x.tempo ?? PREFERENCES.tempo) * 1000 : 1000
         setT(origine + Math.floor((m - origine) / pas) * pas)
       }
-      const trou = m - dernierTic.current
-      dernierTic.current = m
-      if (x.pause || enChoix.current) return
-      if (x.phase === 'repos' && m >= x.finRepos) {
-        navigator.vibrate?.(300)
-        return changer(reposFini(x, m))
-      }
-      if (x.phase !== 'serie' || !automatique(x)) return
-      const z = x.lignes[x.i]
-      const fin = finPrevue(x)
-      // l'app a été quittée pendant une série guidée : elle ne compte pas toute seule
-      // pendant la préparation, on la reprend simplement au début
-      // un cardio de 20 minutes continue quand le téléphone est en veille : c'est la machine qui commande
-      if (x.chrono !== null && trou > 4000 && !estCardio(x)) return changer(m - trou < x.chrono ? lancerGuide(x, m) : interrompre(x, m))
-      // tout s'enchaîne, sauf la toute première fois : il faut d'abord choisir un poids
-      if (x.chrono === null) {
-        const salleEnCours = mouvement(z.exercice) && !sallePrete.current && m - arrivee.current < 20_000
-        return choisirPoids(x) || attente.current === x.i || salleEnCours ? undefined : changer(lancerGuide(x, m))
-      }
-      if (fin !== null && m >= fin) {
-        navigator.vibrate?.([150, 100, 150])
-        changer(seriefinie(x, historique.current, fin), true)
+    }
+    const visibilite = () => {
+      if (document.hidden) {
+        dernierTic.current = null
+        if (!estCardio(actuel.current) && actuel.current.phase === 'serie') taire()
+      } else {
+        tic()
+        setSonRelance((n) => n + 1)
       }
     }
     tic()
     const h = setInterval(tic, 200)
-    return () => clearInterval(h)
+    document.addEventListener('visibilitychange', visibilite)
+    return () => {
+      document.removeEventListener('visibilitychange', visibilite)
+      clearInterval(h)
+      taire()
+    }
   }, [e.pause, changer])
 
   const l = e.lignes[e.i]
@@ -135,17 +139,11 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
   const tempo = e.tempo ?? PREFERENCES.tempo
   useEffect(() => {
     const m = Date.now()
-    if (e.pause) taire()
+    if (e.pause || actuel.current !== e || (document.hidden && !cardio && e.phase === 'serie')) taire()
     else if (e.phase === 'repos') programmer(bipsRepos((e.finRepos - m) / 1000))
     else if (e.phase === 'serie' && e.chrono !== null) programmer(auto && l.unite === 'rep' ? bipsRepetitions((e.chrono - m) / 1000, total, tempo, commenceParLEffort(l.exercice)) : bipsChrono((e.chrono - m) / 1000, a.min, a.max))
     else taire()
   }, [e.phase, e.finRepos, e.chrono, e.pause, a.min, a.max, total, l.unite, auto, tempo, sonRelance])
-  useEffect(() => {
-    // l'app a été fermée pendant une série guidée : à la réouverture, on ne la compte pas
-    const x = actuel.current, m = Date.now()
-    if (!x.pause && x.phase === 'serie' && automatique(x) && x.chrono !== null && !estCardio(x)) changer(m < x.chrono ? { ...x, chrono: null } : interrompre(x, m))
-    return taire
-  }, [changer])
 
   const finir = async () => {
     const prevus = d.profil && joursPrevus(d.programme, d.profil, Date.now())
@@ -157,33 +155,25 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
     } catch { /* le message est affiché, la séance reste ouverte */ }
   }
 
+  const raccourci = raccourciActif(e, d.preferences)
   const toucher = (x: MouseEvent) => {
-    // en cardio, un toucher par mégarde ne doit pas arrêter 20 minutes d'effort
-    if (cardio || (x.target as Element).closest('button,input,label,a,.juste-avant') || ecrivait.current) return
+    if ((x.target as Element).closest('button,input,textarea,label,a,.juste-avant') || ecrivait.current) return
     agir()
   }
   const agir = () => {
-    // un double toucher ne valide pas deux séries
-    if (e.phase !== 'serie' || Date.now() - changeA.current < 800) return
-    const m = Date.now()
-    if (auto) {
-      // guidé : toucher veut dire « je m'arrête ici »
-      if (e.chrono === null || m < e.chrono) return
-      const suite = seriefinie(e, d.historique, m)
-      return changer(suite, suite.lignes !== e.lignes)
-    }
-    if (l.unite === 's') {
-      if (e.chrono === null) return changer(lancerChrono(e, m))
-      if (m < e.chrono) return
-    }
-    changer(seriefinie(e, d.historique, m), true)
+    const m = Date.now(), x = actuel.current
+    const suite = validerSerie(x, historique.current, m, dernierTic.current, changeA.current)
+    if (suite === x) return
+    // Deux séries peuvent s'enchaîner sans repos sur le même exercice.
+    changeA.current = m
+    changer(suite, suite.lignes !== x.lignes)
   }
   const cadre = (classe: string, contenu: ReactNode) => (
     <>
-    <div className={`seance ${classe}`} onClick={classe.includes('effort') ? toucher : undefined}
+    <div className={`seance ${classe}`} onClick={raccourci && classe.includes('effort') ? toucher : undefined} style={raccourci ? undefined : { cursor: 'default' }}
       onPointerDown={() => {
         // fermer le clavier en touchant l'écran ne doit pas valider la série
-        ecrivait.current = document.activeElement instanceof HTMLInputElement
+        ecrivait.current = document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement
         void reveillerSon().then((oui) => oui && setSonRelance((n) => n + 1))
       }}>
       {probleme && <p role="alert" className="erreur bandeau">{probleme}</p>}
@@ -255,7 +245,7 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
   }
   const ajout = cibleAjout(e).length > 1 ? '1 tour' : '1 série'
   if (e.pause) {
-    const m = Date.now(), outils = !cardio && e.phase !== 'bilan'
+    const outils = !cardio && e.phase !== 'bilan'
     return cadre('calme en-pause', (
       <>
         <div className="milieu"><h1>Pause</h1><p className="serie">{e.nom}</p>
@@ -266,11 +256,11 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
           <div className="outils">
             {e.phase === 'serie' && !e.baisse && <button onClick={() => aller('seance/remplacer')}><Icone n="echange" />Remplacer</button>}
             {e.phase === 'repos' && <button onClick={() => changer(pasFinie({ ...e, pause: null }))}><Icone n="refaire" />Refaire la série</button>}
-            <button onClick={() => changer(passerExercice({ ...e, pause: null }, d.historique, m))}><Icone n="suivant" />Passer cet exercice</button>
-            <button onClick={() => changer(ajouterSerie(reprendre(e, m), d.historique))}><Icone n="plus" />{ajout}</button>
+            <button onClick={() => changer(passerExercice({ ...e, pause: null }, d.historique, Date.now()))}><Icone n="suivant" />Passer cet exercice</button>
+            <button onClick={() => changer(ajouterSerie(reprendre(e, Date.now()), d.historique))}><Icone n="plus" />{ajout}</button>
           </div>
         )}
-        <button className="principal" onClick={() => { setSur(false); changer(reprendre(e, m)) }}><Icone n="jouer" />Reprendre</button>
+        <button className="principal" onClick={() => { setSur(false); changer(reprendre(e, Date.now())) }}><Icone n="jouer" />Reprendre</button>
         <div className="deux">
           <button className="secondaire" onClick={() => enArriere('programme')}>Plus tard</button>
           {n > 0 && <button className="secondaire" onClick={finir}>Terminer</button>}

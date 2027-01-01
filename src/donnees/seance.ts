@@ -7,9 +7,9 @@ import { estPret, leVrai } from './pret'
 import type { Ligne, Seance } from './programme'
 import { lireSport, SPORT, type UnSport } from './sport'
 
-/** Libre : on touche l'écran à la fin de la série. Guidé : tout s'enchaîne au rythme des bips. */
-/** couleurs : montrer les muscles en couleur sur le personnage. */
-export type Preferences = { mode: 'libre' | 'guide'; tempo: number; couleurs: boolean }
+/** Libre : on valide à la fin de la série. Guidé : tout s'enchaîne au rythme des bips.
+ * couleurs : montrer les muscles en couleur. toucherEcran : autoriser le raccourci hors du bouton sur ce téléphone. */
+export type Preferences = { mode: 'libre' | 'guide'; tempo: number; couleurs: boolean; toucherEcran?: boolean }
 export const PREFERENCES: Preferences = { mode: 'libre', tempo: 3, couleurs: true }
 export const TEMPO = { min: 2, max: 7, pas: 0.5 }
 /** La vitesse du mouvement dans l'aperçu d'un exercice, en secondes par répétition. */
@@ -17,7 +17,8 @@ export const TEMPO_APERCU = 3
 export function lirePreferences(x: unknown): Preferences {
   const p = x as Preferences | null | undefined
   const tempo = typeof p?.tempo === 'number' && p.tempo >= TEMPO.min && p.tempo <= TEMPO.max ? p.tempo : PREFERENCES.tempo
-  return { mode: p?.mode === 'guide' ? 'guide' : 'libre', tempo, couleurs: p?.couleurs !== false }
+  return { mode: p?.mode === 'guide' ? 'guide' : 'libre', tempo, couleurs: p?.couleurs !== false,
+    ...(typeof p?.toucherEcran === 'boolean' && { toucherEcran: p.toucherEcran }) }
 }
 
 /** distance en mètres, facultative, pour le cardio à la durée. poids en kg, null si l'exercice n'en a pas ou s'il n'est pas noté. nombre : répétitions, secondes ou mètres. difficulte : facultative, de 1 à 5 étoiles. */
