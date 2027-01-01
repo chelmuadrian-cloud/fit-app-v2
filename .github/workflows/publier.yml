@@ -20,6 +20,11 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Vérifier dans Chrome la séance hors ligne, deux onglets et la restauration
+        timeout-minutes: 4
+        run: |
+          npm install --prefix "$RUNNER_TEMP/fit-qa" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright-core@1.62.1
+          NODE_PATH="$RUNNER_TEMP/fit-qa/node_modules" node outils/qa/parcours.cjs
       - if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
