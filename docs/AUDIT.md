@@ -4,7 +4,7 @@ Référence initiale du 1er janvier 2027, commit `a327a81`. Les numéros renvoie
 
 ## Reprise
 
-**Étapes 01 à 04 en revue.** La branche `audit/04-reprise-serie` part de la [demande nº 79](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/79). Vérifier la base et les tests de chaque demande après intégration de la précédente. Aucune fusion automatique. Suite prévue, étape 05 · Import, export, sauvegardes et récupération locale (DATA-02, DATA-03, DATA-04, DATA-05, DATA-07, UX-04).
+**Étapes 01 à 05 en revue.** La branche `audit/05-restauration` part de la [demande nº 80](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/80). Vérifier la base et les tests de chaque demande après intégration de la précédente. Aucune fusion automatique. Suite prévue, étape 06 · Synchronisation des réglages et des archives (SYNC-01, DATA-06, ARCH-01).
 
 ## Plan de travail
 
@@ -16,12 +16,12 @@ Chaque identifiant apparaît une seule fois dans le tableau. Pour une étape par
 | 1 · Protéger | 02 | Écritures simultanées en séance | DATA-01 | En revue |
 | 1 · Protéger | 03 | Confidentialité sur plusieurs appareils | SEC-02, SEC-08 | En revue |
 | 1 · Protéger | 04 | Reprise et validation des séries | SPORT-01, ARCH-02, UX-01 | En revue |
-| 2 · Récupérer | 05 | Import, export, sauvegardes et récupération locale | DATA-02, DATA-03, DATA-04, DATA-05, DATA-07, UX-04 | À faire |
+| 2 · Récupérer | 05 | Import, export, sauvegardes et récupération locale | DATA-02, DATA-03, DATA-04, DATA-05, DATA-07, UX-04, PERF-05 | En revue |
 | 2 · Récupérer | 06 | Synchronisation des réglages et des archives | SYNC-01, DATA-06, ARCH-01 | À faire |
 | 2 · Récupérer | 07 | Comptes, isolation, suppression et information | SEC-03, SEC-04, CONF-01, ARCH-04, ARCH-05, UX-05 | À faire |
 | 3 · Sport | 08 | Hyrox, agenda, progression, séries et coach | SPORT-02, SPORT-03, SPORT-04, SPORT-05, SPORT-06, SPORT-07, IA-01 | À faire |
 | 4 · Fluidité | 09 | Ouverture, mise à jour et mode hors ligne | SYNC-02, SYNC-03, PERF-01, PERF-02, PERF-06 | À faire |
-| 4 · Fluidité | 10 | Rendu, historique, export et ergonomie | PERF-03, PERF-04, PERF-05, PERF-07, UX-02, UX-03, ARCH-03 | À faire |
+| 4 · Fluidité | 10 | Rendu, historique, export et ergonomie | PERF-03, PERF-04, PERF-07, UX-02, UX-03, ARCH-03 | À faire |
 | 5 · Diffusion | 11 | Serveur, capacité, protections et retour arrière | SEC-05, SEC-06, SEC-07, INF-01, INF-02, INF-03, INF-04, DEP-01, DEP-02 | À faire |
 | 5 · Diffusion | 12 | Contre-audit, essais mobiles et validation | QA-01 | À faire |
 
@@ -60,6 +60,14 @@ Les tests de non-régression accompagnent chaque étape. L’étape 12 les compl
 - UX-01. Dans Programme et Seance, choix local « Bouton seul » ou « Tout l’écran ». Le contrôle des gestes rapprochés fonctionne aussi sans repos. Aucun changement du format de sauvegarde.
 - 14 tests ajoutés. Les 766 tests locaux avec SQLite en mémoire et la compilation de production passent. Dans Chrome tactile simulé, toucher le nom d’exercice n’a rien enregistré par défaut, le bouton a enregistré une série. Le dessin a validé une série avec le raccourci activé. Après 91 secondes simulées et rechargement, la séance guidée est restée en pause sans série en plus.
 - Limites. Revérifier le verrouillage de l’écran et les alertes sonores sur appareils physiques.
+
+### 05 · DATA-02, DATA-03, DATA-04, DATA-05, DATA-07, UX-04 — Import, export, sauvegardes et récupération locale
+
+- DATA-02 et DATA-07. Comparer les versions, refuser les identifiants dupliqués et recontrôler l’état en transaction avant la restauration. Une copie locale précède le remplacement. En Chrome, export à 20 kg, correction à 45 kg, réimport de l’ancien fichier puis réouverture à 45 kg.
+- DATA-03. Une séance illisible ouvre la récupération en lecture seule. Essai Chrome avec une séance lisible et une illisible. L’utilisateur peut isoler les fiches illisibles et exporter les originaux. Voir src/donnees/recuperation.ts et src/ecrans/Recuperation.tsx.
+- DATA-04 et PERF-05. Préparation différée dans un Worker, JSON compact, gzip dès 20 Mo, limite de 64 Mo sur disque et après décompression. Relecture intégrale sur données fictives à 675, 6 818, 13 644 et 20 470 séances, avec Node et IndexedDB simulé.
+- DATA-05 et UX-04. L’écran Sauvegarde distingue JSON restaurable, tableau consultable et données qui restent sur le téléphone. 774 tests réussis avec SQLite temporaire et compilation de production validée.
+- Limites. La séance en cours reste locale. Tester la mémoire, le partage de fichiers et la compression sur de vrais téléphones. La copie de retour locale ne couvre pas la perte du téléphone.
 
 ## À chaque reprise
 
