@@ -8,7 +8,7 @@ import {
 import { DUREES, JOURS, MATERIEL, NIVEAUX, type Profil } from './profil'
 import { VIDE } from './base'
 import { creerSauvegarde, lireSauvegarde } from './sauvegarde'
-import { creerProgramme, dupliquer, lireProgramme, minutes, texteLigne } from './programme'
+import { changerSeance, creerProgramme, dupliquer, lireProgramme, minutes, texteLigne } from './programme'
 import { commencer, seriefinie, type SeanceFaite } from './seance'
 import { plusJours, recuperation } from './semaine'
 
@@ -145,6 +145,30 @@ describe('date de la course', () => {
 })
 
 describe('paliers', () => {
+  it('SPORT-02 — distingue le remplaçant automatique des pompes ajoutées, même après copie et relecture', () => {
+    const maison = creerHyrox(r, { ...profil, lieu: 'maison' }, cat, T)
+    const pompes = { id: 'moi', exercice: 'pompes', series: 4, min: 6, max: 6, repos: 120 }
+    const identique = { id: 'manuel', exercice: 'pompes', series: 2, min: 12, max: 12, repos: 90 }
+    const perso = changerSeance(maison, maison.hyrox!.ateliers, (s) => ({ ...s, exercices: [...s.exercices, pompes, identique] }))
+    for (const p of [perso, dupliquer(perso, 'Copie', T)]) {
+      const relu = lireProgramme(JSON.parse(JSON.stringify(p)), cat)!
+      const suite = passerPalier(relu, 2, cat, T + 1)
+      const lignes = seance(lireProgramme(suite, cat)!, 'Ateliers').exercices.filter((l) => l.exercice === 'pompes')
+      expect(lignes.map((l) => [l.series, l.min, l.max, l.repos])).toEqual([[3, 12, 12, 60], [4, 6, 6, 120], [2, 12, 12, 90]])
+    }
+  })
+  it('SPORT-02 — conserve un atelier personnalisé, y compris dans un programme antérieur', () => {
+    const perso = changerSeance(prog, prog.hyrox!.ateliers, (s) => ({ ...s, exercices: s.exercices.map((l, i) => i === 0 ? { ...l, repos: 127 } : l) }))
+    const ancien = {
+      ...perso, hyrox: { ...perso.hyrox!, ateliers: 'avant' },
+      seances: perso.seances.map((s) => s.id === perso.hyrox!.ateliers ? { ...s, id: 'avant', exercices: s.exercices.map((l, i) => ({ ...l, id: `x${i}` })) } : s),
+    }
+    for (const p of [perso, ancien]) {
+      const lignes = seance(passerPalier(p, 2, cat, T + 1), 'Ateliers').exercices
+      expect(lignes[0]).toEqual(seance(p, 'Ateliers').exercices[0])
+      expect(lignes[1]).toMatchObject({ series: 2, max: 20, repos: 60 })
+    }
+  })
   const faite = (le: number, ressenti: SeanceFaite['ressenti'], series = 14): SeanceFaite => ({
     id: `f${le}`, seance: prog.hyrox!.ateliers, nom: 'Ateliers', debut: le, fin: le + 1, ressenti, prevu: { series: 14, jours: 3 },
     exercices: [{ exercice: 'rameur', nom: 'Rameur', unite: 'm', series: Array.from({ length: series }, (_, i) => ({ poids: null, nombre: 250, le: le + i })) }],

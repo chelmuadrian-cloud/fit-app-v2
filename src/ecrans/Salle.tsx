@@ -8,15 +8,18 @@ import { bilanPartiel, texteNombre } from '../donnees/seance'
 import { affichageJour, debutJour, enDate, faitQuand, JOURS_SEMAINE, journee, lireDate, lundi, nomCardio, nomCase, numeroJour, plusJours, prochaine, sansJour, seancePrete, semaineDe, texteJour, texteJourCourt } from '../donnees/semaine'
 import { trophees } from '../donnees/trophees'
 import { ESSAI, NOM } from '../identite'
-import { Bravos, Vue } from './Amis'
+import { Bravos, Vue } from './AccueilAmis'
 import { Etoiles } from './Boutique'
 import { Bulle } from './Bulle'
 import { Ecran, Icone, useChoix } from './Cadre'
 import { Drapeau } from './Drapeau'
 import { CADRAGES, Portrait } from './Portrait'
 import { installee, Installer } from './Installer'
-import { Lancer, type Contexte, type Props as DuProgramme } from './Programme'
+import { differe } from './Differe'
+import type { Contexte, Props as DuProgramme } from './Programme'
 import { Bande, DepartSeance, DIT, LeMois, majuscule, UnJour } from './Semaine'
+
+const Lancer = differe(() => import('./Programme').then((m) => m.Lancer))
 
 /** L'accueil : la salle, le calendrier, et la séance du jour à lancer. C'est le seul calendrier : ce que contient le programme est dans « Programme ». */
 export function Salle(props: DuProgramme) {
@@ -27,7 +30,7 @@ export function Salle(props: DuProgramme) {
         <div className="portrait"><img className="plein" src={`${import.meta.env.BASE_URL}3d/lieux/depart.webp`} alt="Deux personnages dans la salle en plein air" /></div>
         {ESSAI && <a className="secondaire" href="#/salle/amis">Voir ma ville</a>}
         {SERVEUR && <a className="secondaire" href="#/moi/compte">J’ai un compte ou un code</a>}
-        {!installee() && <Installer />}
+        {!installee() && <Installer compact />}
       </Ecran>
     )
   }

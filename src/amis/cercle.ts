@@ -5,15 +5,16 @@
 import { useSyncExternalStore } from 'react'
 import * as C from '../compte/client'
 import { ACCORD_AMIS } from '../compte/codes'
-import { ecrireCle, lireCle, type Donnees } from '../donnees/base'
+import { ecrireCle, lireCle, proprietaireDe, type Donnees } from '../donnees/base'
 import { canon } from '../synchro/fiches'
+import { estProprietaire } from '../synchro/stock'
 import { maVitrine } from './ma-vitrine'
 import { CHOIX, lireVitrine, type Choix, type Vitrine } from './vitrine'
 
 export type Ami = { id: string; surnom: string; depuis: number; vitrine: Vitrine | null }
 export type Bravo = { de: string; surnom: string; seance: string; le: number }
-export type Cercle = { compte: string; le: number; amis: Ami[]; invitations: { id: string; surnom: string; expireLe: number }[]; recus: Bravo[]; donnes: { pour: string; seance: string }[]; choix: Choix; cache: boolean; envoyee: string }
-const VIDE = (compte: string): Cercle => ({ compte, le: 0, amis: [], invitations: [], recus: [], donnes: [], choix: CHOIX, cache: false, envoyee: '' })
+export type Cercle = { compte: string; le: number; amis: Ami[]; invitations: { id: string; surnom: string; expireLe: number }[]; recus: Bravo[]; donnes: { pour: string; seance: string }[]; choix: Choix; cache: boolean; revision: number; enAttente?: boolean; envoyee: string }
+const VIDE = (compte: string): Cercle => ({ compte, le: 0, amis: [], invitations: [], recus: [], donnes: [], choix: CHOIX, cache: true, revision: -1, envoyee: '' })
 
 const CLE = 'cercle'
 let actuel: Cercle | null = null
@@ -42,20 +43,44 @@ export const actualiser = (d: Donnees): Promise<void> => seul(async () => {
   if (!c) return poser(null)
   const x = await ouvrir(c.compte.id)
   if (!peut(c)) return
-  await publier(d, x)
+  if (x.enAttente) await confirmer(x)
   await relireAmis(c.compte.id)
+  if (actuel) await publier(d, actuel)
 })
 async function publier(d: Donnees, x: Cercle) {
-  const v = x.cache ? null : maVitrine(d, x.choix), texte = v ? canon(v) : ''
+  // Une vue antérieure au choix, même transmise par une minuterie, ne doit
+  // jamais alimenter le nouveau compte. Se cacher n'envoie aucune séance.
+  if (x.cache || x.enAttente || x.revision < 0 || proprietaireDe(d) !== x.compte || !await estProprietaire(x.compte)) return
+  const v = maVitrine(d, x.choix)
+  if (!v) return
+  const texte = canon(v)
   if (texte === x.envoyee) return
-  if (v) await C.montrerVitrine(x.compte, v)
-  else await C.cacherVitrine(x.compte)
-  await garder({ ...actuel!, envoyee: texte })
+  try {
+    await C.montrerVitrine(x.compte, v, x.revision)
+    await garder({ ...x, envoyee: texte })
+  } catch (e) {
+    if (C.raison(e) === 'partage-modifie') await relireAmis(x.compte)
+    throw e
+  }
 }
-async function relireAmis(id: string) {
+async function confirmer(x: Cercle) {
+  try {
+    // Masquer reste possible sans connaître la dernière révision. Réafficher exige un choix à jour.
+    const v = x.cache ? await C.cacherVitrine(x.compte) : await C.reglerVisibilite(x.compte, x.choix, x.revision)
+    if (!Number.isSafeInteger(v.revision)) throw new C.Echec('panne')
+    await garder({ ...x, ...v, enAttente: false, envoyee: '' })
+  } catch (e) {
+    if (C.raison(e) === 'partage-modifie') await relireAmis(x.compte, true)
+    throw e
+  }
+}
+async function relireAmis(id: string, remplacer = false) {
   const r = await C.lireCercle(id)
   if (actuel?.compte !== id) return
-  await garder({ ...actuel, le: Date.now(), invitations: r.invitations, recus: r.recus, donnes: r.donnes, amis: r.amis.map((a) => ({ ...a, vitrine: lireVitrine(a.vitrine) })) })
+  const v = r.visibilite
+  if (!v || !Number.isSafeInteger(v.revision)) throw new C.Echec('panne')
+  const choix = actuel.enAttente && !remplacer ? {} : { ...v, enAttente: false, envoyee: v.revision === actuel.revision ? actuel.envoyee : '' }
+  await garder({ ...actuel, ...choix, le: Date.now(), invitations: r.invitations, recus: r.recus, donnes: r.donnes, amis: r.amis.map((a) => ({ ...a, vitrine: lireVitrine(a.vitrine) })) })
 }
 
 let minuterie: ReturnType<typeof setTimeout> | undefined
@@ -67,7 +92,13 @@ export const bientot = (lire: () => Donnees | null, ms = 6000) => {
 
 /* ---- Ce que la personne décide ---- */
 export const accepterAmis = async (d: Donnees) => { const c = await C.lireConnexion(); if (c) await C.accepter(c.compte.id); await actualiser(d) }
-export const changerChoix = (d: Donnees, choix: Choix, cache: boolean) => seul(async () => { if (actuel) { await garder({ ...actuel, choix, cache }); await publier(d, actuel) } })
+export const changerChoix = (d: Donnees, choix: Choix, cache: boolean) => seul(async () => {
+  if (!actuel) throw new C.Echec('deconnecte')
+  const demande = { ...actuel, choix, cache, enAttente: true }
+  await garder(demande)
+  await confirmer(demande)
+  await publier(d, actuel)
+})
 export const inviterAmi = (invitation: string) => seul(async () => { if (!actuel) throw new C.Echec('deconnecte'); const r = await C.inviterAmi(invitation, actuel.compte); await relireAmis(actuel.compte).catch(() => {}); return r.expireLe })
 export const annulerInvitation = (id: string) => seul(async () => { if (!actuel) return; await C.annulerMonInvitation(id, actuel.compte); await garder({ ...actuel, invitations: actuel.invitations.filter((i) => i.id !== id) }) })
 export const rejoindre = (invitation: string) => seul(async () => { if (!actuel) throw new C.Echec('deconnecte'); const r = await C.rejoindreAmi(invitation, actuel.compte); await relireAmis(actuel.compte).catch(() => {}); return r.ami })

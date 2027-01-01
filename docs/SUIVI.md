@@ -2,6 +2,34 @@
 
 ## Où on en est
 
+**2.74.0 · mise en production autorisée le 1er janvier 2027** — Les 12 étapes de l’[audit](AUDIT.md) sont réunies dans une seule livraison. [Essai du 1er janvier](https://github.com/chelmuadrian-cloud/fit-app-v2/actions/runs/53065796567) réussi sur `1073e62`. Dans le navigateur intégré, la mise à jour était retenue par une autre fenêtre d’essai. Le propriétaire a retrouvé cette fenêtre dans un autre chat. La protection des séances reste en place.
+
+Le serveur applique les migrations 0007 et 0008 après contrôle de la juridiction et du point de reprise. Les anciennes vitrines sont masquées. Pour partager de nouveau, ouvrir Ma ville → Ce que je montre et décocher « Me cacher ». Les séances, les amitiés et le format JSON 27 restent inchangés par ces migrations. La publication du site attend que le serveur confirme la prise en charge des choix de partage. Vérifier les deux exécutions de `main` et les [contrôles restants](VALIDATION.md).
+
+**Audit 2.73.0 · étape 12 sur 12** — Les 51 points ont été repris. Les trois corrections critiques ont des tests de régression. Le [contre-audit et les validations restantes](VALIDATION.md) précisent les limites avant diffusion. Aucune publication. [Suivi des corrections](AUDIT.md).
+
+**Audit 2.73.0 · étape 11 sur 12** — Le serveur contrôle la juridiction et la récupération avant migration. Les vitrines sont protégées pendant la transition. Le plafond reste fixé à 400 comptes. Voir le [guide d’exploitation](EXPLOITATION.md). [Suivi des corrections](AUDIT.md).
+
+**Audit 2.73.0 · étape 10 sur 12** — Le chronomètre peut démarrer même si le rendu 3D est lent. L’historique, les cibles tactiles et les consignes d’installation ont été revus. [Suivi des corrections](AUDIT.md).
+
+**Audit 2.73.0 · étape 9 sur 12** — Disponibilité vérifiée séparément pour les séances, la 3D et le fond de carte. Les mises à jour attendent les écritures et la fin des séances. Le démarrage et les écrans différés sont regroupés ici. [Suivi des corrections](AUDIT.md).
+
+**Audit 2.73.0 · étape 8 sur 12** — Les réglages manuels Hyrox sont préservés et les alertes d’exclusion apparaissent avant la course. L’agenda, les récompenses et la validation des séries par côté sont corrigés. Le chronomètre Hyrox a été isolé dans cette étape. [Suivi des corrections](AUDIT.md).
+
+**Audit 2.73.0 · étape 7 sur 12** — Une suppression de compte demande la confirmation du bon compte par le Worker. L’accès aux archives est lié à leur propriétaire et les écrans de connexion distinguent invitation, connexion et récupération. [Suivi des corrections](AUDIT.md).
+
+**Audit 2.73.0 · étape 6 sur 12** — Le planning sportif est inclus dans la synchronisation initiale et les comptes existants peuvent récupérer les plannings oubliés. Les archives du compte sont parcourues au-delà de la première page. [Suivi des corrections](AUDIT.md).
+
+**Audit 2.73.0 · étape 5 sur 12** — Une restauration compare les séances et garde par défaut la correction locale. La récupération des données lisibles et l’export des originaux sont accessibles au démarrage. La préparation des exports à la demande est avancée de l’étape 10 à la 05. [Suivi des corrections](AUDIT.md).
+
+**Audit 2.73.0 · étape 4 sur 12** — Une interruption de série guidée passe par une reprise explicite. Le bouton valide la série par défaut, le raccourci sur tout l’écran reste disponible dans les options de départ. [Suivi des corrections](AUDIT.md).
+
+**Audit 2.73.0 · étape 3 sur 12** — SEC-02 et SEC-08. Le serveur conserve le choix de visibilité. Les dates de trophées suivent le réglage des jours. La migration place les comptes antérieurs en mode masqué jusqu’à réactivation explicite. [Suivi des corrections](AUDIT.md).
+
+**Audit 2.73.0 · étape 2 sur 12, DATA-01** — Une fenêtre en retard ne peut plus remplacer, terminer ou supprimer une séance modifiée ailleurs dans la même base locale. Un avertissement permet de relire les données conservées. Dix tests ajoutés. Essais dans Chrome avec données fictives, y compris hors ligne. Étapes 1 et 2 en revue, aucune publication. Voir [le suivi des corrections](AUDIT.md) pour reprendre avec SEC-02 et SEC-08.
+
+**Audit 2.73.0 · étape 1 sur 12, SEC-01** — Voir [le suivi des corrections](AUDIT.md) pour reprendre après une interruption. Le partage attend le rattachement des données locales au bon compte. Cinq tests de régression ajoutés. Aucun changement de format, de migration ou de serveur. Étape suivante prévue, DATA-01 (séance ouverte dans deux fenêtres).
+
 **2.73.0 · publication sur `main`** — Le propriétaire a validé le passage de 2.59.3 à 2.73.0. Les trois onglets de Progrès, « Bilan IA » et « Créer avec une IA » sont ouverts en production. Les deux outils IA sont en bêta et fonctionnent par copier-coller volontaire. Les démonstrations restent sur `essai`. Le serveur de comptes est inchangé.
 
 - Les sauvegardes passent du format 25 au format 27. Les répétitions par série et les favoris restent disponibles. Les anciennes exclusions ne sont plus utilisées. Aucun recalcul des programmes à l’ouverture. Les changements proposés par le coach demandent une action explicite.

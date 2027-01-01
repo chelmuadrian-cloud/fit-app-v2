@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs'
+import { cssApp } from './styles-test'
 import { expect, it } from 'vitest'
 
-const css = readFileSync('src/style.css', 'utf8')
+const css = cssApp
 const couleur = (n: string) => new RegExp(`--${n}: (#[0-9a-f]{6})`).exec(css)![1]
 const clarte = (h: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4))

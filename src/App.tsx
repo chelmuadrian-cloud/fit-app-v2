@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { appliquer, charger, chargesARevoir, enFile, enregistrer as garder, renommerExercice, toutEffacer, VIDE, type Donnees, type Ecriture } from './donnees/base'
+import { appliquer, charger, chargesARevoir, ConflitRestauration, ConflitSeance, enFile, enregistrer as garder, memeSeance, proprietaireDe, renommerExercice, toutEffacer, VIDE, type Donnees, type Ecriture } from './donnees/base'
 import { proposer } from './donnees/coach'
-import { ajoutIA } from './donnees/creation-ia'
+import { differe } from './ecrans/Differe'
 import { commencerCourse } from './donnees/course'
 import { catalogue } from './donnees/exercices'
 import type { Hyrox } from './donnees/hyrox'
@@ -13,16 +13,11 @@ import { debuter, dupliquer, nouvelId, type Ligne, type Programme as Prog, type 
 import { seancePrete } from './donnees/semaine'
 import { CARDIO, commencer, mettreEnPause, revenirEnSeance, type Preferences } from './donnees/seance'
 import { signaler } from './coche'
-import { aMontrer, derniereVue, noterVue, type Nouveaute } from './nouveautes'
+import { noterVue, type Nouveaute } from './nouveautes'
 import { ESSAI } from './identite'
-import { MesAmis } from './ecrans/Amis'
-import { Arrivee } from './ecrans/Arrivee'
 import { Boutique } from './ecrans/Boutique'
-import { Feuille, Icone, TRACES } from './ecrans/Cadre'
+import { Ecran as Cadre, Feuille, Icone, TRACES } from './ecrans/Cadre'
 import { Personnage } from './ecrans/Dessin'
-import { Moi } from './ecrans/Moi'
-import { Programme } from './ecrans/Programme'
-import { Progres } from './ecrans/Progres'
 import { complete, Question } from './ecrans/Questions'
 import { Salle } from './ecrans/Salle'
 import { AccueilSport, ChoisirMode, ChoisirSport, SeancesSport } from './ecrans/Sport'
@@ -30,14 +25,20 @@ import { CourseEnCours, FinCourse } from './ecrans/CourseHyrox'
 import { FinSeance, SeanceEnCours } from './ecrans/Seance'
 import { Trophees } from './ecrans/Trophees'
 import { useHorsLigne } from './hors-ligne/enregistrer'
-import { actualiser, bientot } from './amis/cercle'
-import { entretenir, oublier, SERVEUR, useConnexion } from './compte/client'
-import { envoyerEnAttente } from './compte/mes-avis'
+import { bientot } from './amis/cercle'
+import { oublier, SERVEUR, useConnexion } from './compte/client'
 import { LISTES } from './synchro/fiches'
-import { apresEcriture, demarrer as demarrerSynchro, maintenant } from './synchro/moteur'
-import { direPret, ouvertureFinie } from './ouverture'
+import { apresEcriture, maintenant } from './synchro/moteur'
+import { demarrerApp } from './demarrage'
 import { reveillerSon } from './sons'
 import { aller, ECRANS, enArriere, finirQuestions, lireAdresse, NOMBRE_QUESTIONS, noterNavigation, remplacerPar, retour, type Ecran } from './navigation'
+
+const MesAmis = differe(() => import('./ecrans/Amis').then((m) => m.MesAmis))
+const Arrivee = differe(() => import('./ecrans/Arrivee').then((m) => m.Arrivee))
+const Recuperation = differe(() => import('./ecrans/Recuperation').then((m) => m.Recuperation))
+const Moi = differe(() => import('./ecrans/Moi').then((m) => m.Moi))
+const Programme = differe(() => import('./ecrans/Programme').then((m) => m.Programme))
+const Progres = differe(() => import('./ecrans/Progres').then((m) => m.Progres))
 
 const TRAITS: Record<Ecran, string> = {
   salle: 'M2 12h2M20 12h2M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10',
@@ -62,6 +63,14 @@ export function App() {
 function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) => void }) {
   const [lieu, setLieu] = useState(() => lireAdresse(location.hash))
   const [d, setD] = useState<Donnees | undefined>(undefined)
+  const [conflit, setConflit] = useState('')
+  const enSeance = useRef('seance' in lieu)
+  const actuelles = useRef(d)
+  // Deux gestes peuvent se suivre avant le prochain rendu de React.
+  const montrer = useCallback((x: Donnees | undefined) => {
+    actuelles.current = x
+    setD(x)
+  }, [])
   const [annulable, poserMessage] = useState<Message | null>(null)
   /** Quand le message est arrivé : noté tout de suite, car le changement d'écran qui suit ne doit pas l'emporter avec « Annuler ». */
   const depuis = useRef(0)
@@ -82,41 +91,46 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       if (Date.now() - depuis.current > 800) poserMessage((a) => (a?.refaire?.boutique ? a : null))
     }
     addEventListener('hashchange', suivre)
-    const revenir = () => { if (!document.hidden && actuelles.current) void actualiser(actuelles.current).catch(() => {}) }
-    document.addEventListener('visibilitychange', revenir)
-    void entretenir().then(envoyerEnAttente)
-    addEventListener('online', envoyerEnAttente)
-    let arreter = () => {}, fini = false
-    charger().then((x) => {
-      if (fini) return
-      setD(x)
-      direPret(!!x.encours)
-      // par-dessus l'accueil, jamais par-dessus l'animation d'ouverture
-      void ouvertureFinie.then(() => { if (!fini) setNeuf(aMontrer(derniereVue(), !!x.profil)) })
-      if (!x.profil) noterVue()
-      arreter = demarrerSynchro(relire)
-      // les bravos reçus, et ce que je montre : sans réseau, on garde ce qu'on sait
-      void actualiser(x).catch(() => {})
-    }, () => { direPret(false); setProbleme('Impossible de lire tes données sur ce téléphone. Ferme l’app et rouvre-la. Rien n’a été effacé.') })
-    return () => { fini = true; removeEventListener('online', envoyerEnAttente); arreter(); removeEventListener('hashchange', suivre); document.removeEventListener('visibilitychange', revenir) }
+    return () => removeEventListener('hashchange', suivre)
   }, [])
 
-  const actuelles = useRef(d)
-  actuelles.current = d
   const ecritures = useRef(0)
   const persistanceDemandee = useRef(false)
   const aVerifier = useMemo(() => d?.historique.find(chargesARevoir), [d?.historique])
+  const signalerConflit = useCallback((message: string) => {
+    // Démonter les chronos et les confirmations. Ne jamais rejouer un geste sur l'autre séance.
+    setConflit(message)
+    montrer(undefined)
+    setAnnulable(null)
+    setProbleme('')
+    remplacerPar('salle')
+  }, [montrer, setAnnulable])
   /** Remontre ce que garde le téléphone, après tout ce qui attend d'être écrit. */
-  const relire = useCallback(async () => {
+  const relire = useCallback(async (depuisSynchro = false) => {
     for (;;) {
       const n = ecritures.current, x = await enFile(charger)
       // un geste est arrivé pendant la lecture : elle ne le contient pas
       if (n !== ecritures.current) continue
+      const avant = actuelles.current
+      // Une confirmation ouverte avant la synchronisation ne vaut pas pour la nouvelle version.
+      if (depuisSynchro && enSeance.current && avant?.encours && !memeSeance(avant, x.encours, proprietaireDe(x))) {
+        flushSync(() => signalerConflit('La séance ou le compte a changé pendant la synchronisation.'))
+        return
+      }
       // tout de suite, pour que le prochain geste parte de ce qui est affiché
-      flushSync(() => setD(x))
+      flushSync(() => montrer(x))
+      // Relancer après le rattachement, ou quand son profil arrive ensuite.
+      if (x.profil && proprietaireDe(x) && (!avant?.profil || proprietaireDe(avant) !== proprietaireDe(x))) {
+        bientot(() => actuelles.current ?? null)
+      }
       return
     }
-  }, [])
+  }, [montrer, signalerConflit])
+  useEffect(() => demarrerApp({
+    afficher: montrer, lire: () => actuelles.current, relire: () => relire(true),
+    erreur: setProbleme, nouveaute: setNeuf,
+  }), [montrer, relire])
+
   /** vue : pour « Annuler ». muet : un message s'affiche déjà, la coche ferait double emploi. */
   const enregistrer = useCallback(async (demande: Ecriture, vue?: Donnees, muet = false) => {
     ecritures.current++
@@ -129,8 +143,9 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       if (l.length) x = { ...x, buts: reunirButs(a.buts, l) }
     }
     // l'écran change tout de suite ; si l'écriture échoue, on le dit et on relit ce qui est vraiment gardé
-    if (!vue) setD((a) => a && appliquer(a, x))
+    if (!vue && a) montrer(appliquer(a, x))
     try {
+      if (!a && 'encours' in x) throw new ConflitSeance()
       await garder(x, vue ?? a)
       if (vue) await relire()
       setProbleme('')
@@ -142,18 +157,28 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
         void navigator.storage.persist().catch(() => { persistanceDemandee.current = false })
       }
     } catch (e) {
+      if (e instanceof ConflitRestauration) {
+        await relire().catch(() => {})
+        throw e
+      }
+      if (e instanceof ConflitSeance) {
+        signalerConflit('La séance ou le compte a changé. Ton dernier geste ici n’a pas été enregistré.')
+        throw e
+      }
       setProbleme('L’enregistrement n’a pas marché. Vérifie qu’il reste de la place sur ton téléphone, puis réessaie.')
       await relire().catch(() => {})
       throw e
     }
-  }, [relire])
+  }, [relire, montrer, signalerConflit])
   // on quitte l'écran de la séance : elle se met en pause toute seule, rien ne tourne dans le dos
   useEffect(() => {
+    const sortie = enSeance.current && !('seance' in lieu)
+    enSeance.current = 'seance' in lieu
     const e = actuelles.current?.encours
-    // sauf une course complète : son chrono continue
-    if ('seance' in lieu || 'fin' in lieu || !e || e.pause || e.course || e.phase === 'bilan') return
+    // Ne pas interrompre une course ni la séance d'une autre fenêtre depuis l'accueil.
+    if (!sortie || conflit || 'fin' in lieu || !e || e.pause || e.course || e.phase === 'bilan') return
     enregistrer({ encours: mettreEnPause(e, Date.now()) }).catch(() => {})
-  }, [lieu, enregistrer])
+  }, [lieu, enregistrer, conflit])
   const personnage = d?.profil?.personnage
   useLayoutEffect(() => {
     if (personnage) surPersonnage(personnage)
@@ -165,7 +190,24 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     return () => clearTimeout(t)
   }, [annulable])
 
-  if (probleme && !d) return <main className="ecran"><p role="alert" className="erreur bandeau">{probleme}</p></main>
+  if (conflit) {
+    const recharger = async () => {
+      try {
+        await relire()
+        remplacerPar('salle')
+        setProbleme('')
+        setConflit('')
+      } catch { setProbleme('Impossible de relire tes données. Réessaie dans un instant.') }
+    }
+    return (
+      <Cadre titre="Séance modifiée" pied={<button className="principal" onClick={recharger}>Actualiser et revenir à l’accueil</button>}>
+        <p role="alert">{conflit}</p>
+        <p>Les données déjà enregistrées sont conservées. Continue dans une seule fenêtre et vérifie tes séries avant de reprendre.</p>
+        {probleme && <p role="alert" className="erreur">{probleme}</p>}
+      </Cadre>
+    )
+  }
+  if (probleme && !d) return <Recuperation erreur={probleme} />
   if (!d) return null
   const profil = d.profil
   // les programmes : celui qu'on suit et ceux de côté changent ensemble, et s'annulent ensemble
@@ -181,6 +223,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     retour('programme')
   }
   const importerIA = async (p: Prog) => {
+    const { ajoutIA } = await import('./donnees/creation-ia')
     const ajout = ajoutIA(d, p)
     if (!ajout) throw new Error('Ajout impossible')
     await enregistrer(ajout, undefined, true)
@@ -252,10 +295,10 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     )
   }
   const effacer = async () => {
-    await oublier(toutEffacer)
+    await oublier(() => toutEffacer(d))
     brouillon.current = {}
     setAnnulable(null)
-    setD(VIDE)
+    montrer(VIDE)
     void maintenant()
     aller('salle')
   }
@@ -282,7 +325,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     <>
       {nouvelle && (
         <div className="nouvelle" role="status" aria-atomic="true">
-          <span>{phase === 'erreur' ? 'Échec de la mise à jour' : phase === 'attente' ? 'Mise à jour en attente' : 'Nouvelle version'}</span>
+          <span>{phase === 'seance' ? 'Termine ta séance avant la mise à jour' : phase === 'fenetres' ? 'Ferme les autres fenêtres de Fit App' : phase === 'erreur' ? 'Échec de la mise à jour' : phase === 'attente' ? 'Mise à jour en attente' : 'Nouvelle version'}</span>
           <button type="button" onClick={installer} disabled={phase === 'installation'}>
             {phase === 'installation' ? 'Installation…' : phase === 'disponible' ? 'Mettre à jour' : 'Réessayer'}
           </button>
@@ -297,7 +340,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
         <Programme {...gestes} />
       )}
       {ecran === 'progres' && <Progres d={d} page={page} ecrire={ecrire} enregistrer={enregistrer} />}
-      {ecran === 'moi' && <Moi d={d} page={page} pret={pret} ecrire={ecrire} dire={(texte) => setAnnulable({ texte })} enregistrer={(x) => { setAnnulable(null); return enregistrer(x) }} effacer={effacer} />}
+      {ecran === 'moi' && <Moi d={d} page={page} pret={pret} ecrire={ecrire} dire={(texte) => setAnnulable({ texte })} enregistrer={(x) => { setAnnulable(null); return enregistrer(x, d) }} effacer={effacer} />}
       {neuf && ecran === 'salle' && !page.length && !d.encours && (
         <Feuille titre="Quoi de neuf" fermer={() => { noterVue(); setNeuf(null) }}>
           <ul className="neuf">{neuf.lignes.map((x) => <li key={x}><Icone n="fait" />{x}</li>)}</ul>

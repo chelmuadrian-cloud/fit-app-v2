@@ -1,8 +1,9 @@
+import { cssApp } from './styles-test'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { DRAPEAU } from './drapeau'
 import { PREFIXE } from './identite'
-import { commentOuvrir, DAMIER, DUREE, LOGO_FIXE, moment, TAILLE } from './ouverture'
+import { commentOuvrir, DAMIER, DUREE, LOGO_FIXE, moment, RAPIDE, TAILLE } from './ouverture'
 
 const page = readFileSync('index.html', 'utf8')
 
@@ -13,9 +14,10 @@ describe('l’ouverture de l’app', () => {
     expect(commentOuvrir({ deja: false, recharge: true, calme: false })).toBe('non')
     expect(commentOuvrir({ deja: false, recharge: false, calme: true })).toBe('fixe')
   })
-  it('part du drapeau immobile, et finit sur l’accueil découvert, en 3,5 secondes', () => {
-    expect(DUREE).toBe(3500)
-    expect(DAMIER).toBe(3000)
+  it('PERF-01 — garde le temps de lire le logo la première fois, puis abrège l’ouverture', () => {
+    expect(DUREE).toBe(1700)
+    expect(RAPIDE).toBe(450)
+    expect(DAMIER).toBe(1320)
     expect(LOGO_FIXE).toBeLessThan(DAMIER)
     expect(moment(LOGO_FIXE)).toMatchObject({ nom: 1, lettres: 1, vent: { ampleur: 0, brille: 0 }, damier: 0 })
     expect(moment(0)).toEqual({ vent: { ampleur: 0, phase: 0, onde: 0, brille: 0 }, nom: 0, lettres: 0, damier: 0 })
@@ -34,7 +36,7 @@ describe('l’ouverture de l’app', () => {
     // « deja » servait aussi à une règle de l'app : après un rechargement, toutes les icônes devenaient jaunes
     const classe = /documentElement\.className = '([\w-]+)'/.exec(page)![1]
     expect(page).toContain(`.${classe} #ouverture { display: none; }`)
-    expect(readFileSync('src/style.css', 'utf8')).not.toContain(`.${classe}`)
+    expect(cssApp).not.toContain(`.${classe}`)
   })
   it('l’écran d’Android a le fond de l’app et une icône à part, sans carré', () => {
     const m = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'))

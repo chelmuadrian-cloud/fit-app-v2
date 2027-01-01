@@ -146,10 +146,12 @@ export async function changerCorps(id: string, oui: boolean): Promise<void> {
 }
 export async function supprimerCompte(id: string): Promise<void> {
   await seul(async () => {
-    await C.supprimerCompte()
+    await C.supprimerCompte(id)
     await S.detacher(id)
   })
   dire({ quoi: 'eteint' })
+  // Les données locales sont conservées, mais leur propriétaire vient de changer.
+  await relire()
 }
 export async function remettre(id: string, x: C.Ancienne): Promise<boolean> {
   const ok = await S.remettre(id, x, FORMAT)

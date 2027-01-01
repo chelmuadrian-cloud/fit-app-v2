@@ -4,7 +4,7 @@ import { getPlatformProxy } from 'wrangler'
 import type { Env } from './src/comptes'
 
 export const ORIGINE = 'https://fit.chelmu.ch'
-export const TABLES = ['cles', 'defis', 'avis', 'communs', 'bravos', 'amities', 'vitrines', 'versions', 'fiches', 'appareils', 'acces', 'comptes', 'invitations', 'essais']
+export const TABLES = ['bilan_service', 'cles', 'defis', 'avis', 'communs', 'bravos', 'amities', 'vitrines', 'versions', 'fiches', 'appareils', 'acces', 'comptes', 'invitations', 'essais']
 
 export async function demarrer(CODE_ADMIN: string): Promise<{ env: Env; fermer: () => Promise<void> }> {
   const p = await getPlatformProxy<Env & Record<string, unknown>>({ configPath: 'serveur/wrangler.jsonc', persist: false })

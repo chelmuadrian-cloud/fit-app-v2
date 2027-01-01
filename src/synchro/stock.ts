@@ -2,9 +2,11 @@
  * La synchronisation dans la base du téléphone. Chaque fonction est une seule transaction, et vérifie d'abord à qui sont les données :
  * si la personne a changé entre-temps, rien n'est lu ni écrit.
  */
-import { attendre, avec, ecrireListes, enFile, lireDonnees, lireListes, type Marque } from '../donnees/base'
+import { attendre, avec, CLE_PROPRIETAIRE as QUI, CLE_RETOUR, ecrireListes, enFile, lireDonnees, lireListes, type Marque } from '../donnees/base'
+import { accesTiroirs, prefixeEcartees, tiroirAccessible } from '../donnees/acces-tiroirs'
 import { lireSeanceFaite, type SeanceFaite } from '../donnees/seance'
-import { assembler, canon, cleSeance, dateParDefaut, duCorps, enFiches, genreDe, lireFiche, resoudre, type Fiches, type Issue, type Listes } from './fiches'
+import { lireMonSport, SPORT_VIDE } from '../donnees/sport'
+import { assembler, canon, CLE_SPORT, cleSeance, dateParDefaut, duCorps, enFiches, estListe, genreDe, lireFiche, resoudre, type Fiches, type Issue, type Listes } from './fiches'
 
 export type Personne = { id: string; surnom: string }
 /** Ce qui voyage. contenu : du JSON, null si supprimée. */
@@ -17,7 +19,7 @@ export type Reponse = { de: number; a: number; acceptees: { cle: string; rev: nu
 type EnAttente = { cle: string; de: string; le: number; contenu: unknown }
 type Tiroir = { cle: string; qui: Personne | null; le: number; reglages: Record<string, unknown>; seances: SeanceFaite[]; marques: (Marque | EnAttente)[] }
 
-const QUI = 'proprietaire', DEPUIS = 'synchro-depuis', FORMAT_VU = 'synchro-format'
+const DEPUIS = 'synchro-depuis', FORMAT_VU = 'synchro-format'
 /** Les copies d'avant une réunion : elles seules s'effacent toutes seules. */
 const COPIE = 'copie-'
 /** Ne vaut pas la peine d'être rangé s'il n'y a rien d'autre. */
@@ -28,8 +30,10 @@ const estVersion = (x: Marque | EnAttente): x is EnAttente => x.cle.startsWith('
 export class AutrePersonne extends Error {}
 
 const verifier = async (r: IDBObjectStore, id: string) => {
-  if (((await attendre(r.get(QUI))) as Personne | undefined)?.id !== id) throw new AutrePersonne('ces données sont à quelqu’un d’autre')
+  if (!await appartientA(r, id)) throw new AutrePersonne('ces données sont à quelqu’un d’autre')
 }
+const appartientA = async (r: IDBObjectStore, id: string) => ((await attendre(r.get(QUI))) as Personne | undefined)?.id === id
+export const estProprietaire = (id: string) => enFile(() => avec('readonly', (r) => appartientA(r, id)))
 const listesOuErreur = async (r: IDBObjectStore): Promise<Listes> => {
   const l = await lireListes(r)
   if (!l) throw new Error('Données enregistrées illisibles')
@@ -125,7 +129,7 @@ const ouvrirFiche = (x: Recue, format: number, a: Atelier): unknown => {
 }
 
 /** Ce que le serveur a répondu à un lot. Rend le nombre de conflits réglés ici. */
-export const accuser = (id: string, lot: Pick<Lot, 'fiches'>, rep: Reponse, format: number, t = Date.now()): Promise<number> => enFile(() => avec('readwrite', async (r, s, m) => {
+export const accuser = (id: string, lot: Pick<Lot, 'fiches'>, rep: Reponse, format: number, t = Date.now()): Promise<number> => enFile(() => avec('readwrite', async (r, s, m, tiroirs) => {
   await verifier(r, id)
   const envoyees = new Map(lot.fiches.map((x) => [x.cle, x]))
   const a = await atelier(r, s, m)
@@ -145,6 +149,14 @@ export const accuser = (id: string, lot: Pick<Lot, 'fiches'>, rep: Reponse, form
     const laBas = ouvrirFiche(y, format, a)
     if (laBas === undefined) { a.marquer({ ...x, bloquee: true }); continue }
     const ici = x.supprime ? null : await a.lire(y.cle)
+    // Un planning sans date de modification récupéré sur un ancien téléphone ne
+    // remplace jamais un choix du compte, même une suppression. Le garder 30 jours ici.
+    if (y.cle === CLE_SPORT && x.rev === 0 && x.le === 0 && ici && canon(ici) !== canon(laBas)) {
+      const copie = await ranger(`${COPIE}${t}-${crypto.randomUUID()}`, await attendre(r.get(QUI)), t, r, s, m)
+      await attendre(tiroirs.put(copie))
+      trancher(a, y.cle, x, ici, { contenu: laBas, le: y.le, rev: y.rev }, { garder: laBas, perdu: null }, t)
+      continue
+    }
     trancher(a, y.cle, x, ici, { contenu: laBas, le: y.le, rev: y.rev }, resoudre(y.cle, { contenu: ici, le: x.le }, { contenu: laBas, le: y.le }, t), t)
   }
   await a.ecrire()
@@ -196,7 +208,7 @@ export const situation = (id: string): Promise<Situation> => enFile(() => avec('
   const l = await listesOuErreur(r), seances = await attendre(s.count()), programmes = compterListes(l)
   return {
     qui: ((await attendre(r.get(QUI))) as Personne | undefined) ?? null, seances, programmes, tiroir: !!(await attendre(tiroirs.getKey(id))),
-    vide: !seances && !programmes && !l.profil && !l.pesees.length && !l.boutique.achats.length && !l.perso.length,
+    vide: !seances && enFiches(l).size === 0,
   }
 }))
 
@@ -213,25 +225,44 @@ const ranger = async (cle: string, qui: Personne | null, t: number, r: IDBObject
   }
 }
 
+/** La copie avant restauration et les séances illisibles sont locales. Elles
+ * suivent le premier rattachement et le retrait confirmé du même compte. */
+function transfererSecours(cle: string, x: unknown, de?: string, vers?: string): [string, unknown] {
+  if (cle === CLE_RETOUR && x && typeof x === 'object' && (x as { proprietaire?: unknown }).proprietaire === de) return [cle, { ...x, proprietaire: vers }]
+  if (cle.startsWith(prefixeEcartees(de))) return [prefixeEcartees(vers) + cle.slice(prefixeEcartees(de).length), x]
+  return [cle, x]
+}
+
 /**
  * Le téléphone passe à une personne. Ce qu'elle avait laissé ici revient.
  * reunir : ce que l'écran montrait devient aussi à elle, sans doublon. Sinon, c'est rangé à part, au nom de son propriétaire.
  * copie : garder quand même l'état d'avant dans un tiroir, 30 jours.
  */
 export const donnerA = (qui: Personne, reunir: boolean, copie: boolean, t = Date.now()): Promise<void> => enFile(() => avec('readwrite', async (r, s, m, tiroirs) => {
+  if ((await attendre(r.get('compte')))?.compte?.id !== qui.id) throw new AutrePersonne()
   const avant = ((await attendre(r.get(QUI))) as Personne | undefined) ?? null
   if (avant?.id === qui.id) { await attendre(r.put({ id: qui.id, surnom: qui.surnom }, QUI)); return }
   const ancien = await ranger(avant?.id ?? `avant-${t}`, avant, t, r, s, m)
   const sien = (await attendre(tiroirs.get(qui.id))) as Tiroir | undefined
+  if (sien && !tiroirAccessible(sien, qui.id)) throw new AutrePersonne()
   const quelqueChose = ancien.seances.length > 0 || ancien.marques.length > 0 || Object.keys(ancien.reglages).some((k) => !SANS_VALEUR.includes(k))
-  if (quelqueChose && (!reunir || copie)) await attendre(tiroirs.put(reunir ? { ...ancien, cle: `${COPIE}${t}` } : ancien))
+  if (quelqueChose && (!reunir || copie)) {
+    // Quand les données n'avaient pas de compte, seul le compte qui a choisi
+    // de les ranger sur cet appareil peut ensuite les lire ou les effacer.
+    await attendre(tiroirs.put({ ...ancien, qui: avant ?? { id: qui.id, surnom: qui.surnom }, cle: reunir ? `${COPIE}${t}` : ancien.cle }))
+  }
   await vider(r, s, m)
   for (const [k, x] of Object.entries(sien?.reglages ?? {})) await attendre(r.put(x, k))
   for (const x of sien?.seances ?? []) await attendre(s.put(x))
   for (const x of sien?.marques ?? []) await attendre(m.put(x))
   if (reunir) {
     // ce qui n'est pas une fiche (séance en cours, préférences, image…) : le sien d'abord
-    for (const [k, x] of Object.entries(ancien.reglages)) if (k !== DEPUIS && k !== FORMAT_VU && (await attendre(r.getKey(k))) === undefined && !['profil', 'programme', 'autres', 'pesees', 'perso', 'boutique', 'buts'].includes(k)) await attendre(r.put(x, k))
+    for (const [k, x] of Object.entries(ancien.reglages)) {
+      if (k === DEPUIS || k === FORMAT_VU || estListe(k)) continue
+      if (avant && (k === CLE_RETOUR || k.startsWith('seances-ecartees/'))) continue
+      const [cle, valeur] = transfererSecours(k, x, undefined, qui.id)
+      if ((await attendre(r.getKey(cle))) === undefined) await attendre(r.put(valeur, cle))
+    }
     const listes = lireDonnees({ ...ancien.reglages, historique: [] })
     if (!listes) throw new Error('Données enregistrées illisibles')
     const dates = new Map(ancien.marques.filter((x): x is Marque => !estVersion(x) && !x.supprime).map((x) => [x.cle, x.le]))
@@ -252,8 +283,22 @@ export const donnerA = (qui: Personne, reunir: boolean, copie: boolean, t = Date
 }))
 
 /** Le compte n'existe plus : ce qui est sur le téléphone n'est plus à personne, et repartirait en entier vers un nouveau compte. */
-export const detacher = (id: string): Promise<void> => enFile(() => avec('readwrite', async (r, _, m) => {
+export const detacher = (id: string): Promise<void> => enFile(() => avec('readwrite', async (r, _, m, tiroirs) => {
+  if (await attendre(r.getKey('compte')) !== undefined) throw new AutrePersonne()
+  // Après la confirmation serveur, les anciennes copies de ce compte doivent
+  // pouvoir se récupérer sans réutiliser un compte qui n'existe plus.
+  for (const x of (await attendre(tiroirs.getAll())) as Tiroir[]) if (tiroirAccessible(x, id)) {
+    const cle = x.cle === id ? `avant-${crypto.randomUUID()}` : x.cle
+    if (cle !== x.cle) await attendre(tiroirs.delete(x.cle))
+    await attendre(tiroirs.put({ ...x, qui: null, cle }))
+  }
   if (((await attendre(r.get(QUI))) as Personne | undefined)?.id !== id) return
+  for (const k of (await attendre(r.getAllKeys())).map(String)) {
+    if (k !== CLE_RETOUR && !k.startsWith('seances-ecartees/')) continue
+    const [cle, valeur] = transfererSecours(k, await attendre(r.get(k)), id, undefined)
+    if (cle !== k) await attendre(r.delete(k))
+    await attendre(r.put(valeur, cle))
+  }
   await attendre(r.delete(QUI))
   await attendre(r.delete(DEPUIS))
   for (const x of (await attendre(m.getAll())) as (Marque | EnAttente)[]) {
@@ -265,6 +310,14 @@ export const detacher = (id: string): Promise<void> => enFile(() => avec('readwr
 /** Une nouvelle version de l'app sait peut-être lire ce qui était bloqué. */
 export const debloquer = (id: string, format: number): Promise<void> => enFile(() => avec('readwrite', async (r, _, m) => {
   await verifier(r, id)
+  // SYNC-01 : le premier rattachement pouvait recopier le sport sans sa marque.
+  // Même format de données. Ne pas toucher à une marque existante, suppression comprise.
+  if (await attendre(m.getKey(CLE_SPORT)) === undefined) {
+    const sport = lireMonSport(await attendre(r.get('sport')))
+    if (sport && canon(sport) !== canon(SPORT_VIDE)) {
+      await attendre(m.put(marque({ cle: CLE_SPORT, le: 0, n: 1, rev: 0, sale: true })))
+    }
+  }
   if ((await attendre(r.get(FORMAT_VU))) === format) return
   for (const x of (await attendre(m.getAll())) as (Marque | EnAttente)[]) if (!estVersion(x) && x.bloquee) await attendre(m.put(marque({ ...x, bloquee: undefined })))
   await attendre(r.put(format, FORMAT_VU))
@@ -286,14 +339,29 @@ export const remettre = (id: string, x: Pick<Recue, 'cle' | 'format' | 'contenu'
 
 /** copie : faite avant une réunion, elle s'efface seule. */
 export type Range = { cle: string; nom: string | null; le: number; seances: number; copie: boolean }
-export const lireTiroirs = (): Promise<Range[]> => enFile(() => avec('readonly', async (_, __, ___, tiroirs) =>
-  ((await attendre(tiroirs.getAll())) as Tiroir[]).map((x) => ({ cle: x.cle, nom: x.qui?.surnom ?? null, le: x.le, seances: x.seances.length, copie: x.cle.startsWith(COPIE) })).sort((a, b) => b.le - a.le)))
-/** De quoi en faire une sauvegarde. */
-export const lireTiroir = (cle: string) => enFile(() => avec('readonly', async (_, __, ___, tiroirs) => {
+const accesActuel = async (r: IDBObjectStore, id: string | null) =>
+  accesTiroirs(await attendre(r.get('compte')), await attendre(r.get(QUI))) === id
+export const lireTiroirs = (id: string | null): Promise<Range[]> => enFile(() => avec('readonly', async (r, _, __, tiroirs) => {
+  if (!await accesActuel(r, id)) return []
+  return ((await attendre(tiroirs.getAll())) as Tiroir[])
+    .filter((x) => tiroirAccessible(x, id))
+    .map((x) => ({ cle: x.cle, nom: x.cle.startsWith('avant-') ? null : x.qui?.surnom ?? null, le: x.le, seances: x.seances.length, copie: x.cle.startsWith(COPIE) }))
+    .sort((a, b) => b.le - a.le)
+}))
+const verifierTiroir = async (r: IDBObjectStore, tiroirs: IDBObjectStore, cle: string, id: string | null) => {
+  if (!await accesActuel(r, id)) return null
   const x = (await attendre(tiroirs.get(cle))) as Tiroir | undefined
+  return x && tiroirAccessible(x, id) ? x : null
+}
+/** De quoi en faire une sauvegarde. */
+export const lireTiroir = (cle: string, id: string | null) => enFile(() => avec('readonly', async (r, _, __, tiroirs) => {
+  const x = await verifierTiroir(r, tiroirs, cle, id)
   return x ? lireDonnees({ ...x.reglages, historique: x.seances }) : null
 }))
-export const effacerTiroir = (cle: string): Promise<void> => enFile(() => avec('readwrite', async (_, __, ___, tiroirs) => { await attendre(tiroirs.delete(cle)) }))
+export const effacerTiroir = (cle: string, id: string | null): Promise<void> => enFile(() => avec('readwrite', async (r, _, __, tiroirs) => {
+  if (!await verifierTiroir(r, tiroirs, cle, id)) throw new AutrePersonne()
+  await attendre(tiroirs.delete(cle))
+}))
 /** Les copies faites avant une réunion s'en vont après 30 jours. Les données d'une personne, jamais. */
 export const nettoyerTiroirs = (t = Date.now()): Promise<void> => enFile(() => avec('readwrite', async (_, __, ___, tiroirs) => {
   for (const x of (await attendre(tiroirs.getAll())) as Tiroir[]) if (x.cle.startsWith(COPIE) && x.le < t - 30 * 86_400_000) await attendre(tiroirs.delete(x.cle))

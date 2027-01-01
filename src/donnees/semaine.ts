@@ -1,5 +1,6 @@
 import { agenda, DATES_MAX, debutJour, enDate, jourDe, joursDuMois, lireDate, lundi, numeroJour, plusJours, type Exception, type Fois, type Pose, type Revient } from './agenda'
 import { MUSCLES, SANS_AVIS, type Catalogue, type Muscle } from './exercices'
+import { entreDates, faitesLe } from './historique'
 import type { Profil } from './profil'
 import { nouvelId } from './id'
 import type { Programme, Seance } from './programme'
@@ -92,7 +93,7 @@ export type PrevuEtat = { c: Prevu; etat: Etat; f?: SeanceFaite }
  */
 export function semaineDe(p: Programme, h: SeanceFaite[], t: number, quand = t): { etats: PrevuEtat[]; enPlus: SeanceFaite[] } {
   const debut = lundi(quand), fin = plusJours(debut, 7), ce = debutJour(t)
-  const libres = new Set(h.filter((f) => f.debut >= debut && f.debut < fin && !estSport(f)).sort((a, b) => a.debut - b.debut))
+  const libres = new Set(entreDates(h, debut, fin).filter((f) => !estSport(f)))
   const prises = new Map<string, SeanceFaite>()
   // une course complète tient lieu de « Course et ateliers »
   const pareil = (c: Prevu, f: SeanceFaite) => ('seance' in c ? f.seance === c.seance || (!!f.course && p.hyrox?.enchaine === c.seance) : estCardio(f) && f.exercices.some((e) => e.exercice === c.cardio))
@@ -123,7 +124,7 @@ export function journee(p: Programme, h: SeanceFaite[], t: number): Journee {
   const l = etatSemaine(p, h, t).filter(({ c }) => prevuPret(p, c))
   return {
     aFaire: l.filter((x) => x.etat === 'aujourdhui').map((x) => x.c),
-    dejaFait: h.some((f) => !estSport(f) && debutJour(f.debut) === debutJour(t)),
+    dejaFait: faitesLe(h, t).some((f) => !estSport(f)),
     manquee: l.filter((x) => x.etat === 'manque').map((x) => x.c).at(-1) ?? null,
   }
 }
@@ -152,7 +153,7 @@ export function recuperation(p: Programme, cat: Catalogue, t: number): { muscles
 
 /* ---- Le mois : ce qui est fait, et ce qui est prévu à partir d'aujourd'hui ---- */
 export type JourMois = { t: number; dansLeMois: boolean; faites: SeanceFaite[]; prevues: Prevu[] }
-export const faitesLe = (h: SeanceFaite[], t: number) => h.filter((f) => debutJour(f.debut) === debutJour(t)).sort((a, b) => a.debut - b.debut)
+export { faitesLe }
 
 /** Une séance décalée libère le créneau prévu mais ne compte qu'au jour où elle a eu lieu. */
 export function affichageJour(etats: PrevuEtat[], h: SeanceFaite[], jour: number) {

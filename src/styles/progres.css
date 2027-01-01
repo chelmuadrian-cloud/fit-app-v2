@@ -1,0 +1,32 @@
+/* ---- Progrès ---- */
+.carte { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--trait); border-radius: 16px; background: var(--carte); }
+section { display: grid; gap: 10px; }
+.rappel { display: flex; align-items: center; justify-content: space-between; min-height: 54px; padding: 8px 16px; border-radius: 16px; background: var(--jaune); color: var(--profond); }
+.rappel .icone { color: inherit; }
+.cible { padding-block: 9px; }
+.cible .dessin { width: 44px; height: 44px; }
+.cible .dessin .icone { width: 27px; height: 27px; stroke-width: 1.9; }
+.avancement { flex: 1; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 6px 10px; line-height: 1.25; }
+.avancement > b { font-weight: 600; }
+.avancement .valeur { color: var(--doux); font-size: 15px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.avancement .valeur b { color: var(--encre); font-size: 17px; font-weight: 700; }
+.avancement .valeur .icone { width: 16px; height: 16px; margin-right: 4px; stroke-width: 3.4; vertical-align: -1px; color: var(--turquoise); }
+.avancement .avance { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--profond); }
+.avancement .avance i { border-radius: 4px; }
+.atteinte .avance i { background: var(--turquoise); }
+.chiffres { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+.chiffres span { display: grid; gap: 2px; padding: 12px 6px; border: 1px solid var(--trait); border-radius: 16px; background: var(--carte); text-align: center; font-size: 14px; color: var(--doux); }
+.chiffres b { font-size: 22px; font-weight: 700; color: var(--encre); letter-spacing: -0.02em; }
+.graphique { margin: 0; display: grid; gap: 6px; }
+.graphique figcaption { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.graphique figcaption b { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; }
+.graphique .note { color: var(--doux); font-size: 14px; }
+.graphique svg { width: 100%; height: auto; display: block; touch-action: pan-y; cursor: pointer; border-radius: 8px; }
+.graphique svg:focus:not(:focus-visible) { outline: none; }
+.graphique text { font: 500 13px var(--police); fill: var(--doux); }
+.grille-fine { stroke: #2f5875; stroke-width: 1; }
+.repere { stroke: var(--doux); stroke-width: 1; stroke-dasharray: 3 4; }
+.courbe { fill: none; stroke: var(--turquoise); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.ligne-but { stroke: var(--jaune); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.graphique .texte-but { fill: var(--encre); font-size: 12px; }
+.point { fill: var(--turquoise); stroke: var(--carte); stroke-width: 2; }

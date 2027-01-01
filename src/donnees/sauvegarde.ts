@@ -16,6 +16,45 @@ export function nomFichier(d: Date): string {
   return `${MARQUE}-sauvegarde-${d.getFullYear()}-${n(d.getMonth() + 1)}-${n(d.getDate())}.json`
 }
 
+// La limite vaut aussi après décompression. Les anciennes sauvegardes JSON
+// indentées restent lisibles, les nouvelles sont compactes.
+export const MAX_OCTETS = 64_000_000
+const COMPRESSER_DES = 20_000_000
+const TROP_GROS = 'La sauvegarde dépasse 64 Mo avant ou après décompression. Aucun changement.'
+
+export async function fichierJson(s: Sauvegarde): Promise<File> {
+  if (!s.profil) throw new Error('Le profil manque pour créer une sauvegarde restaurable.')
+  const nom = nomFichier(new Date(s.creeLe))
+  const f = new File([JSON.stringify(s)], nom, { type: 'application/json' })
+  if (f.size > MAX_OCTETS) throw new Error(TROP_GROS)
+  if (f.size >= COMPRESSER_DES && typeof CompressionStream !== 'undefined' && typeof DecompressionStream !== 'undefined') {
+    const gz = await new Response(f.stream().pipeThrough(new CompressionStream('gzip'))).blob()
+    if (gz.size < f.size) return new File([gz], nom + '.gz', { type: 'application/gzip' })
+  }
+  return f
+}
+
+/** Lire par blocs bornés, même si une petite archive se déplie en un énorme fichier. */
+export async function lireFichier(f: Blob): Promise<ReturnType<typeof lireSauvegarde>> {
+  if (f.size > MAX_OCTETS) return { erreur: TROP_GROS }
+  try {
+    const debut = new Uint8Array(await f.slice(0, 2).arrayBuffer())
+    const gz = debut[0] === 0x1f && debut[1] === 0x8b
+    if (gz && typeof DecompressionStream === 'undefined') return { erreur: 'Décompresse le fichier .gz puis choisis le JSON.' }
+    const flux = (gz ? f.stream().pipeThrough(new DecompressionStream('gzip')) : f.stream()).getReader()
+    const decodeur = new TextDecoder('utf-8', { fatal: true })
+    let n = 0, texte = ''
+    for (;;) {
+      const { done, value } = await flux.read()
+      if (done) break
+      n += value.byteLength
+      if (n > MAX_OCTETS) { await flux.cancel(); return { erreur: TROP_GROS } }
+      texte += decodeur.decode(value, { stream: true })
+    }
+    return lireSauvegarde(texte + decodeur.decode())
+  } catch { return { erreur: 'Lecture impossible. Vérifie le fichier et réessaie. Tes données sont intactes.' } }
+}
+
 /** Relit un fichier de sauvegarde, même ancien. Rien n'est modifié ici : l'app montre d'abord le contenu. */
 export function lireSauvegarde(texte: string): { sauvegarde: Sauvegarde } | { erreur: string } {
   let x: Record<string, unknown>
@@ -24,10 +63,13 @@ export function lireSauvegarde(texte: string): { sauvegarde: Sauvegarde } | { er
   } catch {
     return { erreur: 'Ce fichier n’est pas une sauvegarde de Fit App.' }
   }
-  if (!x || typeof x !== 'object' || typeof x.app !== 'string' || !Object.hasOwn(CONNUES, x.app) || typeof x.format !== 'number') {
+  if (!x || typeof x !== 'object' || typeof x.app !== 'string' || !Object.hasOwn(CONNUES, x.app) || typeof x.format !== 'number' || !Number.isInteger(x.format) || x.format < 1) {
     return { erreur: 'Ce fichier n’est pas une sauvegarde de Fit App.' }
   }
   if (x.format > CONNUES[x.app]) return { erreur: 'Cette sauvegarde vient d’une version plus récente. Mets d’abord l’app à jour.' }
+  if (Array.isArray(x.historique) && new Set(x.historique.map((f) => f?.id)).size !== x.historique.length) {
+    return { erreur: 'Deux séances du fichier ont le même identifiant. Rien n’a été importé.' }
+  }
   const d = lireDonnees(x)
   if (!d?.profil || typeof x.creeLe !== 'string' || Number.isNaN(Date.parse(x.creeLe))) {
     return { erreur: 'Cette sauvegarde est abîmée. Tes données actuelles n’ont pas changé.' }

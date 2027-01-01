@@ -17,8 +17,58 @@ export type Etat3D = {
 }
 /** Muscle visé, aide, stabilise : les mêmes couleurs sur le corps (public/3d/moteur.js) et dans la légende (style.css). Un test vérifie qu'elles sont pareilles partout. */
 export const MUSCLES_3D = ['#ee8a24', '#3e7090', '#efe6bd'] as const
-type Scene = { canvas: HTMLCanvasElement; textures: () => Promise<unknown>; montrer: (f: () => Etat3D) => void; arreter: () => void }
-type Fenetre = { Scene3D?: { ouvrir: () => Promise<Scene> }; FIT3D_BASE?: string }
+type Scene = {
+  canvas: HTMLCanvasElement
+  textures: () => Promise<unknown>
+  montrer: (f: () => Etat3D, densite: (intervalleMs: number) => number, repli: () => void) => void
+  arreter: () => void
+}
+type Fenetre = { Scene3D?: { ouvrir: (leger: boolean) => Promise<Scene> }; FIT3D_BASE?: string }
+
+type Mode = 'normal' | 'leger' | 'image'
+/** Une sonde locale, sans enregistrer ni envoyer les caractéristiques de l'appareil.
+ * Certains navigateurs acceptent un contexte logiciel malgré failIfMajorPerformanceCaveat. */
+export function sonderGraphisme(toile: HTMLCanvasElement, appareil: { hardwareConcurrency?: number; deviceMemory?: number }): Mode {
+  const options: WebGLContextAttributes = { failIfMajorPerformanceCaveat: true, powerPreference: 'low-power' }
+  let gl: WebGLRenderingContext | WebGL2RenderingContext | null = null
+  try {
+    const webgl2 = toile.getContext('webgl2', options)
+    gl = webgl2 ?? toile.getContext('webgl', options)
+    if (!gl) return 'image'
+    const info = gl.getExtension('WEBGL_debug_renderer_info')
+    const moteur = gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)
+    if (/swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render driver/i.test(moteur)) return 'image'
+    const limite = (n: number | undefined) => n !== undefined && n > 0 && n <= 4
+    return limite(appareil.hardwareConcurrency) || limite(appareil.deviceMemory) || gl.getParameter(gl.MAX_TEXTURE_SIZE) <= 4096 ? 'leger' : 'normal'
+  } catch {
+    return 'image'
+  } finally {
+    try { gl?.getExtension('WEBGL_lose_context')?.loseContext() } catch { /* contexte déjà perdu */ }
+  }
+}
+
+let mode: Mode | undefined
+export const modeGraphique = () => mode ??= sonderGraphisme(document.createElement('canvas'), navigator)
+
+/** Conserver le détail si la salle suit la cadence. Diminuer d'abord la résolution,
+ * puis revenir au dessin (0) si le téléphone reste lent, même en basse résolution. */
+export function densiteAdaptative(leger: boolean, pixels: number) {
+  let densite = Math.min(leger ? 1 : 2, pixels || 1), retards = 0, blocages = 0
+  return (ms: number) => {
+    if (ms === 0) { retards = 0; blocages = 0 } // démarrage ou retour au premier plan
+    else {
+      blocages = ms > 250 ? blocages + 1 : 0
+      retards = ms > 60 ? retards + 1 : Math.max(0, retards - 1)
+      if (blocages >= 2) return 0
+      if (retards >= 6) {
+        if (densite <= 0.75) return 0
+        densite = Math.max(0.75, densite * 0.66)
+        retards = 0
+      }
+    }
+    return densite
+  }
+}
 
 /** Chaque exercice du catalogue, et le nom de son mouvement dans public/3d. */
 const MOUVEMENTS: Record<string, string> = {
@@ -43,6 +93,7 @@ const charges = new Map<string, Promise<void>>()
 let suite: Promise<unknown> = Promise.resolve()
 const COMMUNS = ['three.min', 'corps', 'moteur', 'scene', 'exercices']
 export function chargerScripts(noms: string[]): Promise<void> {
+  if (modeGraphique() === 'image') return Promise.reject(new Error('Accélération graphique indisponible'))
   const f = window as Fenetre
   f.FIT3D_BASE = `${import.meta.env.BASE_URL}3d/`
   const un = (nom: string) => new Promise<void>((ok, non) => {
@@ -73,7 +124,7 @@ export function chargerScripts(noms: string[]): Promise<void> {
 }
 let chargement: Promise<Scene> | null = null
 export function ouvrirScene(): Promise<Scene> {
-  chargement ??= chargerScripts(['tenue', 'vestiaire', 'guide']).then(() => (window as Fenetre).Scene3D!.ouvrir())
+  chargement ??= chargerScripts(['tenue', 'vestiaire', 'guide']).then(() => (window as Fenetre).Scene3D!.ouvrir(modeGraphique() === 'leger'))
   chargement.catch(() => {
     chargement = null
   })

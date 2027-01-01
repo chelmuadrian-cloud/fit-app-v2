@@ -7,9 +7,9 @@ import { estPret, leVrai } from './pret'
 import type { Ligne, Seance } from './programme'
 import { lireSport, SPORT, type UnSport } from './sport'
 
-/** Libre : on touche l'écran à la fin de la série. Guidé : tout s'enchaîne au rythme des bips. */
-/** couleurs : montrer les muscles en couleur sur le personnage. */
-export type Preferences = { mode: 'libre' | 'guide'; tempo: number; couleurs: boolean }
+/** Libre : on valide à la fin de la série. Guidé : tout s'enchaîne au rythme des bips.
+ * couleurs : montrer les muscles en couleur. toucherEcran : autoriser le raccourci hors du bouton sur ce téléphone. */
+export type Preferences = { mode: 'libre' | 'guide'; tempo: number; couleurs: boolean; toucherEcran?: boolean }
 export const PREFERENCES: Preferences = { mode: 'libre', tempo: 3, couleurs: true }
 export const TEMPO = { min: 2, max: 7, pas: 0.5 }
 /** La vitesse du mouvement dans l'aperçu d'un exercice, en secondes par répétition. */
@@ -17,7 +17,8 @@ export const TEMPO_APERCU = 3
 export function lirePreferences(x: unknown): Preferences {
   const p = x as Preferences | null | undefined
   const tempo = typeof p?.tempo === 'number' && p.tempo >= TEMPO.min && p.tempo <= TEMPO.max ? p.tempo : PREFERENCES.tempo
-  return { mode: p?.mode === 'guide' ? 'guide' : 'libre', tempo, couleurs: p?.couleurs !== false }
+  return { mode: p?.mode === 'guide' ? 'guide' : 'libre', tempo, couleurs: p?.couleurs !== false,
+    ...(typeof p?.toucherEcran === 'boolean' && { toucherEcran: p.toucherEcran }) }
 }
 
 /** distance en mètres, facultative, pour le cardio à la durée. poids en kg, null si l'exercice n'en a pas ou s'il n'est pas noté. nombre : répétitions, secondes ou mètres. difficulte : facultative, de 1 à 5 étoiles. */
@@ -331,17 +332,34 @@ export const laisserLeTemps = (e: EnCours, t: number, ms = PREPARATION): EnCours
 
 export function seriefinie(e: EnCours, faites: SeanceFaite[], t: number): EnCours {
   const l = e.lignes[e.i]
-  // Un arrêt avant la première répétition relance la préparation, sans noter de série.
-  if (l.unite === 'rep' && automatique(e) && e.chrono !== null && repetitions(e, t) === 0) return { ...e, chrono: null }
+  const faitesAuTempo = l.unite === 'rep' && automatique(e) && e.chrono !== null ? repetitions(e, t) : null
+  if (faitesAuTempo === 0) return { ...e, chrono: null }
+  // Une répétition isolée n'est pas une paire. Garder la pause jusqu'à la décision.
+  if (faitesAuTempo !== null && l.cote && faitesAuTempo % 2) return mettreEnPause(e, t)
   const nombre = e.chrono === null || l.unite === 'm' ? e.nombre
     : l.unite === 's' ? Math.max(1, Math.round((t - e.chrono) / 1000))
-    : automatique(e) ? Math.max(1, Math.floor(repetitions(e, t) / (l.cote ? 2 : 1))) : e.nombre
+    : faitesAuTempo !== null ? faitesAuTempo / (l.cote ? 2 : 1) : e.nombre
   const fait = { poids: e.poids, nombre, le: t }, dernier = l.faites.length - 1
   const x = e.baisse ? { e: maj(e, e.i, { faites: l.faites.map((s, k) => (k === dernier ? { ...s, baisses: [...(s.baisses ?? []), fait] } : s)) }), chauffe: false } : noter(e, fait)
   const z = x.e.lignes[e.i], s = z.faites.at(-1)
   if (!x.chauffe && s && (s.baisses?.length ?? 0) < baissesDues(z, z.faites.length - 1)) return versBaisse(x.e, t)
   const repos = venir(x)?.repos ?? 0
   return versSuivant(x.e, faites, repos > 0 ? 'repos' : 'serie', t, repos)
+}
+
+/** Le temps de la pause reste lisible après fermeture. Aucune répétition
+ * supplémentaire n'est déduite du temps passé à choisir. */
+export function cotesAConfirmer(e: EnCours) {
+  const l = e.lignes[e.i]
+  if (!e.pause || e.phase !== 'serie' || l.unite !== 'rep' || !l.cote || !automatique(e)) return null
+  const n = repetitions(e, e.pause)
+  return n % 2 ? { total: n, cote: l.cote, paires: Math.floor(n / 2) } : null
+}
+
+export function confirmerCotes(e: EnCours, faites: SeanceFaite[], t: number, paires: number): EnCours {
+  if (!cotesAConfirmer(e) || !Number.isInteger(paires) || paires < 0 || paires > 100) return e
+  const reprise = { ...e, pause: null, chrono: null }
+  return paires === 0 ? reprise : seriefinie({ ...reprise, nombre: paires }, faites, t)
 }
 
 /** On passe directement aux vraies séries. */
@@ -497,12 +515,35 @@ export function dureeSeance(f: SeanceFaite): number {
   if (f.sport) return f.sport.minutes * 60_000
   // une seule longue série : sa durée est déjà connue
   if (estCardio(f)) return f.exercices.reduce((n, e) => n + e.series.reduce((x, s) => x + s.nombre * 1000, 0), 0)
-  const t = [f.debut, ...f.exercices.flatMap((e) => [...(e.echauffement ?? []), ...e.series.flatMap(paliers)].map((s) => s.le)).sort((a, b) => a - b), f.fin]
-  return t.slice(1).reduce((d, x, i) => d + Math.min(TROU_MAX, Math.max(0, x - t[i])), 0)
+  // Conserver l'ordre réel des supersets sans créer un tableau par série.
+  const heures: number[] = []
+  for (const e of f.exercices) {
+    if (e.echauffement) for (const s of e.echauffement) heures.push(s.le)
+    for (const s of e.series) {
+      heures.push(s.le)
+      if (s.baisses) for (const b of s.baisses) heures.push(b.le)
+    }
+  }
+  heures.sort((a, b) => a - b)
+  heures.push(f.fin)
+  let precedent = f.debut, duree = 0
+  for (const heure of heures) {
+    duree += Math.min(TROU_MAX, Math.max(0, heure - precedent))
+    precedent = heure
+  }
+  return duree
 }
 
 /** Volume = somme de (poids noté × répétitions), les baisses, les deux côtés et les deux haltères compris. Compté par bras, chaque bras porte le sien : on ne double qu'une fois. */
-export const volumeDe = (e: Pick<ExerciceFait, 'unite' | 'series' | 'cote' | 'deux'>): number => (e.unite === 'rep' ? e.series.flatMap(paliers).reduce((x, s) => x + (s.poids ?? 0) * s.nombre, 0) * (e.cote ? 2 : 1) * (e.deux && e.cote !== 'bras' ? 2 : 1) : 0)
+export function volumeDe(e: Pick<ExerciceFait, 'unite' | 'series' | 'cote' | 'deux'>): number {
+  if (e.unite !== 'rep') return 0
+  let total = 0
+  for (const s of e.series) {
+    total += (s.poids ?? 0) * s.nombre
+    if (s.baisses) for (const b of s.baisses) total += (b.poids ?? 0) * b.nombre
+  }
+  return total * (e.cote ? 2 : 1) * (e.deux && e.cote !== 'bras' ? 2 : 1)
+}
 export const volume = (f: { exercices: ExerciceFait[] }): number => f.exercices.reduce((v, e) => v + volumeDe(e), 0)
 
 /* ---- Relecture ---- */

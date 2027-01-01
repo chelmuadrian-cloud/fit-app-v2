@@ -10,7 +10,7 @@ import { aAdapter, versionMaison, type Hyrox } from '../donnees/hyrox'
 import { TEMPO, texteNombre, type Preferences } from '../donnees/seance'
 import { CARDIO_MINUTES, cardiosDe, court, datesAVenir, enleverCardio, joursDe, nomCardio, nomCase, poserSeance, proposerJours, recuperation, sansJour, seanceCardio, seancePrete, texteJourCourt, texteQuand, type Quoi } from '../donnees/semaine'
 import { remplacerPar, retour } from '../navigation'
-import { CreationIA } from './CreationIA'
+import { differe } from './Differe'
 import { Nom, Compteur, Ecran, Feuille, Icone, Ligne, Segments, Vide } from './Cadre'
 import { Apercu } from './Apercu'
 import { LancerCourse } from './CourseHyrox'
@@ -41,6 +41,8 @@ export type Props = {
 }
 /** racine : l'adresse du programme ouvert. */
 export type Contexte = Props & { profil: Profil; prog: Prog; cat: Catalogue; racine: string }
+
+const CreationIA = differe(() => import('./CreationIA').then((m) => m.CreationIA))
 
 /** L'écran du programme en cours. Un seul programme se montre à la fois : celui qu'on fait. Les autres sont dans la liste déroulante. */
 export function Programme(props: Props) {
@@ -303,7 +305,8 @@ export function Lancer({ d, prog, cat, seance: s, cardio, fermer, demarrer, chan
       {s ? (
         <>
           <Segments nom="Mode" valeur={p.mode} choix={[['libre', 'Libre'], ['guide', 'Guidé']]} choisir={(mode) => changerPreferences({ ...p, mode })} />
-          <p className="legende-mode">{p.mode === 'libre' ? 'Tu valides chaque série.' : 'Les bips donnent le rythme, sans les mains.'}</p>
+          <p className="legende-mode">{p.mode === 'libre' ? 'Comment valider une série ?' : 'Les bips donnent le rythme. Comment arrêter une série ?'}</p>
+          <Segments nom="Zone tactile de la série" valeur={p.toucherEcran ? 'ecran' : 'bouton'} choix={[['bouton', 'Bouton seul'], ['ecran', 'Tout l’écran']]} choisir={(zone) => changerPreferences({ ...p, toucherEcran: zone === 'ecran' })} />
           {repere && <p className="repere-debutant">{repere}</p>}
           {p.mode === 'guide' && <div className="groupe"><Compteur nom="Vitesse de répétition" texte={`${texteNombre(p.tempo)}\u00a0s`} valeur={p.tempo} min={TEMPO.min} max={TEMPO.max} pas={TEMPO.pas} changer={(x) => changerPreferences({ ...p, tempo: borne(x) })} /></div>}
         </>

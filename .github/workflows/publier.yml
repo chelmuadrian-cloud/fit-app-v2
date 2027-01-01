@@ -20,6 +20,24 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Vérifier dans Chrome la séance hors ligne, deux onglets et la restauration
+        timeout-minutes: 4
+        run: |
+          npm install --prefix "$RUNNER_TEMP/fit-qa" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright-core@1.62.1
+          NODE_PATH="$RUNNER_TEMP/fit-qa/node_modules" node outils/qa/parcours.cjs
+      - name: Attendre le serveur compatible avec les choix de partage
+        if: github.ref == 'refs/heads/main'
+        timeout-minutes: 8
+        run: |
+          for i in $(seq 1 40); do
+            if curl -fsS --max-time 5 https://fit-app-v2.fit-app-on.workers.dev/v1/etat | jq -e '.ok == true and .partageVersionne == true' >/dev/null; then
+              echo "Serveur des comptes compatible."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Publication du site suspendue. Vérifier le déploiement du serveur des comptes."
+          exit 1
       - if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
