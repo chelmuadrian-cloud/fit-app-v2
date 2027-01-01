@@ -114,7 +114,7 @@ function Effacer({ d, connexion, effacer }: { d: Donnees; connexion: Connexion |
   return (
     <Feuille titre="Tout effacer ?" bouton="Annuler" fermer="moi" pied={<button className="principal rouge" onClick={() => effacer().catch((e) => setErreur(e instanceof ConflitRestauration ? e.message : 'Rien n’a été effacé. Réessaie.'))}>Tout effacer</button>}>
       <p className="attention">Profil, programmes, {n ? `${n} séance${n > 1 ? 's' : ''}` : 'séances'}, points et trophées. Impossible de revenir en arrière.</p>
-      <p className="attention">Les copies de retour, les séances mises de côté et les données des autres profils rangés ici seront aussi effacées.</p>
+      <p className="attention">Les copies de retour et les séances mises de côté de ce profil seront aussi effacées. Seules les archives visibles dans « Rangé ici » seront supprimées.</p>
       {connexion && <p className="petit-texte">Ce téléphone sera déconnecté. Ton compte et ce qui est déjà envoyé restent : pour les supprimer, va dans Compte.</p>}
       {connexion?.aNoter && !connexion.compte.cle && <a className="secondaire" href="#/moi/compte/connexion/code">Garder d’abord mon code de secours</a>}
       <p role="alert" className="erreur">{erreur}</p>

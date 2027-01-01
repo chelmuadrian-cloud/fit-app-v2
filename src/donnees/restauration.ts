@@ -4,6 +4,7 @@ import { reunir } from './boutique'
 import { reunirPesees } from './objectifs'
 import { creerSauvegarde, type Sauvegarde } from './sauvegarde'
 import { reunirButs } from './trophees'
+import { accesTiroirs } from './acces-tiroirs'
 
 /** La date du fichier ne permet pas de savoir quelle correction est la plus récente. */
 export function comparer(vue: Donnees, fichier: Sauvegarde) {
@@ -40,7 +41,8 @@ export function restauration(a: Apercu, remplacer: ReadonlySet<string> = new Set
 /** Une copie reste privée même si un autre compte reprend les réglages de ce téléphone. */
 export async function copieAvantRestauration(d: Donnees): Promise<Sauvegarde | null> {
   const avant = await avec('readonly', async (r) => {
-    if ((await attendre(r.get(CLE_PROPRIETAIRE)))?.id !== proprietaireDe(d)) return null
+    const qui = await attendre(r.get(CLE_PROPRIETAIRE)), id = proprietaireDe(d)
+    if (qui?.id !== id || accesTiroirs(await attendre(r.get('compte')), qui) !== (id ?? null)) return null
     return attendre(r.get(CLE_RETOUR))
   })
   if (!avant || avant.proprietaire !== proprietaireDe(d)) return null

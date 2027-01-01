@@ -1,10 +1,10 @@
 import { canon, cleSeance, LISTES } from '../synchro/fiches'
+import { accesTiroirs, prefixeEcartees as prefixe } from './acces-tiroirs'
 import { attendre, avec, CLE_PROPRIETAIRE, CLE_RETOUR, enFile, lireDonnees, lireSeanceLocale, proprietaireDe, type Donnees } from './base'
 import { creerSauvegarde } from './sauvegarde'
 import type { SeanceFaite } from './seance'
 
 type Brute = { id: IDBValidKey }
-const prefixe = (id?: string) => 'seances-ecartees/' + (id ? encodeURIComponent(id) : '') + '/'
 const plage = (id?: string) => IDBKeyRange.bound(prefixe(id), prefixe(id) + '\uffff')
 
 /** Une seconde lecture indépendante, sans écriture et sans démarrer la synchronisation.
@@ -47,13 +47,16 @@ export function mettreDeCote(x: Secours): Promise<void> {
 /** L'ouverture du panneau n'a besoin que des clés, sans charger les historiques. */
 export const copiesDisponibles = (d: Donnees) => avec('readonly', async (r) => {
   const id = proprietaireDe(d)
-  if ((await attendre(r.get(CLE_PROPRIETAIRE)))?.id !== id) return { retour: false, ecartees: false }
+  const qui = await attendre(r.get(CLE_PROPRIETAIRE))
+  if (qui?.id !== id || accesTiroirs(await attendre(r.get('compte')), qui) !== (id ?? null)) return { retour: false, ecartees: false }
   return { retour: !!await attendre(r.getKey(CLE_RETOUR)), ecartees: !!await attendre(r.getKey(plage(id))) }
 })
 
 export const lireEcartees = (d: Donnees) => avec('readonly', async (r) => {
   const id = proprietaireDe(d)
-  if ((await attendre(r.get(CLE_PROPRIETAIRE)))?.id !== id) throw new Error('Compte modifié')
+  const qui = await attendre(r.get(CLE_PROPRIETAIRE))
+  if (qui?.id !== id) throw new Error('Compte modifié')
+  if (accesTiroirs(await attendre(r.get('compte')), qui) !== (id ?? null)) return []
   return (await attendre(r.getAll(plage(id)))).map((x) => x.seance as Brute)
 })
 

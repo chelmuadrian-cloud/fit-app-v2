@@ -2,6 +2,8 @@
 
 ## Où on en est
 
+**Audit 2.73.0 · étape 7 sur 12** — Une suppression de compte demande la confirmation du bon compte par le Worker. L’accès aux archives est lié à leur propriétaire et les écrans de connexion distinguent invitation, connexion et récupération. [Suivi des corrections](AUDIT.md).
+
 **Audit 2.73.0 · étape 6 sur 12** — Le planning sportif est inclus dans la synchronisation initiale et les comptes existants peuvent récupérer les plannings oubliés. Les archives du compte sont parcourues au-delà de la première page. [Suivi des corrections](AUDIT.md).
 
 **Audit 2.73.0 · étape 5 sur 12** — Une restauration compare les séances et garde par défaut la correction locale. La récupération des données lisibles et l’export des originaux sont accessibles au démarrage. La préparation des exports à la demande est avancée de l’étape 10 à la 05. [Suivi des corrections](AUDIT.md).

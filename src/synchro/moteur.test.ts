@@ -7,7 +7,9 @@ import { demarrer, ORIGINE, vider } from '../../serveur/local'
 import serveur, { empreinte, type Env } from '../../serveur/src/comptes'
 import { nouveauCode } from '../compte/codes'
 import { catalogue } from '../donnees/exercices'
-import { appliquer, attendre, avec, charger, enregistrer, lireCle, renommerExercice, VIDE, type Donnees, type Ecriture } from '../donnees/base'
+import { appliquer, attendre, avec, charger, CLE_RETOUR, ecrireCle, enregistrer, lireCle, renommerExercice, toutEffacer, VIDE, type Donnees, type Ecriture } from '../donnees/base'
+import { copiesDisponibles, lireEcartees } from '../donnees/recuperation'
+import { copieAvantRestauration } from '../donnees/restauration'
 import { dupliquer, LIMITES, type Ligne, type Programme } from '../donnees/programme'
 import { DATES_MAX, enDate, numeroJour, plusJours } from '../donnees/semaine'
 import { FORMAT, lireSauvegarde } from '../donnees/sauvegarde'
@@ -123,7 +125,10 @@ describe('vitrine et propriétaire des séances (SEC-01)', () => {
     try {
       amis.bientot(() => d)
       // Une autre fenêtre a rangé ces données entre le geste et la minuterie.
+      const c = (await C.lireConnexion())!
+      await ecrireCle('compte', { ...c, compte: { ...c.compte, id: 'autre' } })
       await S.donnerA({ id: 'autre', surnom: 'Sam' }, false, false)
+      await ecrireCle('compte', c)
       vi.advanceTimersByTime(6000)
     } finally { vi.useRealTimers() }
     // actualiser passe après la minuterie dans la file du cercle.
@@ -248,11 +253,11 @@ describe('un nouveau téléphone', () => {
     expect((await synchro(p.t)).quoi).toBe('ajour')
     expect(await surServeur()).toEqual(avant)
     expect((await lire(p.t)).sport).toEqual(actuel)
-    const [copie] = await sur(p.t, S.lireTiroirs)
+    const [copie] = await sur(p.t, () => S.lireTiroirs(p.id))
     expect(copie?.copie).toBe(true)
-    expect((await sur(p.t, () => S.lireTiroir(copie.cle)))?.sport).toEqual(ancien)
+    expect((await sur(p.t, () => S.lireTiroir(copie.cle, p.id)))?.sport).toEqual(ancien)
     await synchro(p.t)
-    expect(await sur(p.t, S.lireTiroirs)).toHaveLength(1)
+    expect(await sur(p.t, () => S.lireTiroirs(p.id))).toHaveLength(1)
   })
   it('les gênes ne partent jamais, même avec « Âge, taille et poids », et suivent la personne sur ce téléphone', async () => {
     const lea = await personne('Léa'), sam = await personne('Sam'), t = lea.t
@@ -367,10 +372,10 @@ describe('la première connexion', () => {
     expect(a.historique).toHaveLength(s.historique.length + 1)
     expect(a.autres.map((x) => x.nom)).toContain('À lui')
     expect(a.autres).toHaveLength(s.autres.length + 1)
-    expect(await sur(t, S.lireTiroirs)).toMatchObject([{ copie: true, seances: s.historique.length + 1 }])
+    expect(await sur(t, () => S.lireTiroirs(p.id))).toMatchObject([{ copie: true, seances: s.historique.length + 1 }])
     temps += 31 * J
     await sur(t, () => S.nettoyerTiroirs())
-    expect(await sur(t, S.lireTiroirs)).toEqual([])
+    expect(await sur(t, () => S.lireTiroirs(p.id))).toEqual([])
   })
   it('ranger à part : le compte arrive seul, et ce qui était là reste récupérable, sans date limite', async () => {
     const p = await personne()
@@ -384,13 +389,85 @@ describe('la première connexion', () => {
     expect(JSON.stringify(await surServeur())).not.toContain('autre1')
     temps += 400 * J
     await sur(t, () => S.nettoyerTiroirs())
-    const [x] = await sur(t, S.lireTiroirs)
+    const [x] = await sur(t, () => S.lireTiroirs(p.id))
     expect(x).toMatchObject({ copie: false, nom: null, seances: 1 })
-    expect((await sur(t, () => S.lireTiroir(x.cle)))!.historique[0].id).toBe('autre1')
+    expect((await sur(t, () => S.lireTiroir(x.cle, p.id)))!.historique[0].id).toBe('autre1')
   })
 })
 
 describe('deux personnes sur le même téléphone', () => {
+  it('SEC-04 — une archive se récupère hors ligne par son propriétaire, jamais par le compte suivant', async () => {
+    const lea = await personne('Léa'), sam = await personne('Sam')
+    await remplir(lea.t); await synchro(lea.t)
+    const t = new IDBFactory()
+    await remplir(t)
+    await entrer(t, lea.code); await synchro(t)
+    await sur(t, () => M.choisir(lea, false))
+    panne = () => 'aller'
+    const [archive] = await S.lireTiroirs(lea.id)
+    expect((await S.lireTiroir(archive.cle, lea.id))?.historique).toHaveLength(sauvegarde().historique.length)
+    await C.oublier()
+    expect(await S.lireTiroirs(null)).toEqual([])
+    expect(await S.lireTiroir(archive.cle, lea.id)).toBeNull()
+    await expect(S.effacerTiroir(archive.cle, null)).rejects.toThrow(S.AutrePersonne)
+    panne = () => null
+    await entrer(t, sam.code)
+    expect(await S.lireTiroirs(lea.id)).toEqual([])
+    await synchro(t); await M.choisir(sam, false)
+    expect(await S.lireTiroirs(sam.id)).toEqual([])
+    expect(await S.lireTiroir(archive.cle, sam.id)).toBeNull()
+    await expect(S.effacerTiroir(archive.cle, sam.id)).rejects.toThrow(S.AutrePersonne)
+    await expect(S.donnerA(lea, false, false)).rejects.toThrow(S.AutrePersonne)
+    await entrer(t, lea.code); await synchro(t)
+    if (M.etatActuel().quoi === 'choix') await M.choisir(lea, false)
+    expect(await S.lireTiroirs(lea.id)).toEqual([archive])
+    await S.effacerTiroir(archive.cle, lea.id)
+    expect(await S.lireTiroirs(lea.id)).toEqual([])
+  })
+  it('SEC-04 — une archive locale ancienne sans propriétaire reste récupérable hors compte', async () => {
+    const p = await personne()
+    await remplir(p.t); await synchro(p.t)
+    const cle = 'avant-1'
+    await avec('readwrite', (_r, _s, _m, tiroirs) => attendre(tiroirs.put({ cle, le: 1, qui: null, reglages: { profil: sauvegarde().profil }, seances: [], marques: [] })))
+    expect(await S.lireTiroirs(p.id)).toEqual([])
+    await C.oublier()
+    expect(await S.lireTiroirs(null)).toMatchObject([{ cle, nom: null }])
+    expect((await S.lireTiroir(cle, null))?.profil).toEqual(sauvegarde().profil)
+  })
+  it('SEC-04 — les copies de retour et séances mises de côté suivent le propriétaire, y compris hors ligne', async () => {
+    const p = await personne(), t = p.t
+    await remplir(t)
+    await ecrireCle(CLE_RETOUR, { le: temps, copie: sauvegarde() })
+    await ecrireCle('seances-ecartees//1', { seance: { id: 'locale' } })
+    await synchro(t)
+    const vue = await lire(t)
+    const verifier = async (d: Donnees, accessible: boolean) => {
+      expect(await copiesDisponibles(d)).toEqual({ retour: accessible, ecartees: accessible })
+      expect((await copieAvantRestauration(d))?.profil).toEqual(accessible ? sauvegarde().profil : undefined)
+      expect(await lireEcartees(d)).toEqual(accessible ? [{ id: 'locale' }] : [])
+    }
+    panne = () => 'aller'
+    await verifier(vue, true)
+    await C.oublier()
+    await verifier(vue, false)
+    await toutEffacer(vue)
+    expect(await S.lireTiroirs(null)).toEqual([])
+    panne = () => null
+    await entrer(t, p.code); await synchro(t)
+    await verifier(await lire(t), true)
+    await M.supprimerCompte(p.id)
+    await verifier(await lire(t), true)
+  })
+  it('SEC-04 — « Tout effacer » ne touche pas au tiroir d’un autre compte', async () => {
+    const lea = await personne('Léa'), sam = await personne('Sam'), t = lea.t
+    await remplir(t); await synchro(t)
+    await ecrire(t, { seances: [{ ...sauvegarde().historique[0], id: 'iciuniquement' }] })
+    await entrer(t, sam.code); await synchro(t); await M.choisir(sam, false)
+    await C.oublier(() => toutEffacer())
+    expect(await S.lireTiroirs(null)).toEqual([])
+    await entrer(t, lea.code); await synchro(t)
+    expect((await lire(t)).historique.map((x) => x.id)).toContain('iciuniquement')
+  })
   it('chacune retrouve ses données, même ce qui n’était pas encore envoyé, et rien ne se mélange', async () => {
     const lea = await personne('Léa'), sam = await personne('Sam'), t = lea.t
     await remplir(t); await synchro(t)
@@ -406,7 +483,8 @@ describe('deux personnes sur le même téléphone', () => {
     expect(await synchro(t)).toMatchObject({ quoi: 'choix', ici: { qui: { surnom: 'Léa' } } })
     await sur(t, () => M.choisir(sam, false))
     expect((await lire(t)).historique.map((x) => x.id)).toEqual(['sam1'])
-    expect(await sur(t, S.lireTiroirs)).toMatchObject([{ nom: 'Léa', copie: false }])
+    expect(await sur(t, () => S.lireTiroirs(sam.id))).toEqual([])
+    expect(await sur(t, () => S.lireTiroir(lea.id, sam.id))).toBeNull()
     await ecrire(t, { seances: [{ ...sauvegarde().historique[0], id: 'sam2' }] })
     await synchro(t)
     // Léa revient
@@ -432,7 +510,8 @@ describe('deux personnes sur le même téléphone', () => {
     await sur(t, () => M.changerSurnom(sam.id, 'Samy'))
     expect(await sur(t, () => lireCle('proprietaire'))).toEqual({ id: lea.id, surnom: 'Lélé' })
     await sur(t, () => M.choisir({ id: sam.id, surnom: 'Samy' }, false))
-    expect(await sur(t, S.lireTiroirs)).toMatchObject([{ nom: 'Lélé' }])
+    expect(await sur(t, () => S.lireTiroirs(sam.id))).toEqual([])
+    expect((await sur(t, () => S.situation(lea.id))).tiroir).toBe(true)
     // sans réseau, rien ne change
     panne = () => 'aller'
     expect(await sur(t, () => M.changerSurnom(sam.id, 'Autre').then(() => 'ok', C.raison))).toBe('reseau')
@@ -452,6 +531,18 @@ describe('deux personnes sur le même téléphone', () => {
     const t2 = await neuf(q.code)
     await synchro(t2)
     expect(vu(await lire(t2))).toBe(avant)
+  })
+  it('SEC-03 — après 61 jours hors connexion, la suppression non confirmée ne détache pas le profil', async () => {
+    const p = await personne()
+    await remplir(p.t); await synchro(p.t)
+    const avant = await lire(p.t)
+    temps += 61 * J
+    demandes = 0
+    await expect(sur(p.t, () => M.supprimerCompte(p.id))).rejects.toMatchObject({ raison: 'deconnecte' })
+    expect(demandes).toBe(1)
+    expect((await surServeur('comptes')).map((x) => x.id)).toEqual([p.id])
+    expect(await sur(p.t, () => S.estProprietaire(p.id))).toBe(true)
+    expect(await lire(p.t)).toEqual(avant)
   })
   it('supprimer son compte garde tout ici, et un nouveau compte repart de zéro', async () => {
     const p = await personne()

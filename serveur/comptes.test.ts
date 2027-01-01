@@ -252,6 +252,11 @@ describe('chacun chez soi', () => {
     expect((await demander('POST', '/v1/connexion', { corps: { secours: a.secours } })).x.compte.id).toBe(a.compte.id)
     expect(await traces(b.compte.id)).toEqual(avant)
   })
+  it('SEC-03 — confirme seulement le compte visé et refuse un écran dépassé avant toute suppression', async () => {
+    const a = await patron()
+    expect(await demander('DELETE', '/v1/compte?compte=autre', { jeton: a.jeton })).toMatchObject({ statut: 409, x: { erreur: 'autre-compte' } })
+    expect(await demander('DELETE', `/v1/compte?compte=${a.compte.id}`, { jeton: a.jeton })).toMatchObject({ statut: 200, x: { supprime: a.compte.id } })
+  })
   it('supprimer son compte enlève tout, tout de suite', async () => {
     const moi = await patron(), a = await ami(moi, 'A')
     expect((await demander('DELETE', '/v1/compte', { jeton: a.jeton })).statut).toBe(200)

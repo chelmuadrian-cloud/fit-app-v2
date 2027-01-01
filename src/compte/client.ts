@@ -4,7 +4,7 @@
  */
 import type { Choix, Visibilite } from '../amis/vitrine'
 import { useSyncExternalStore } from 'react'
-import { ecrireCle, lireCle } from '../donnees/base'
+import { attendre, avec, ecrireCle, enFile, lireCle } from '../donnees/base'
 import { ESSAI, PREFIXE } from '../identite'
 import type { Envoi, Recue, Reponse, VersionPerdue } from '../synchro/stock'
 import type { Avis, AvisRecu } from './avis'
@@ -23,7 +23,7 @@ export type Connexion = { compte: Compte; jeton: string; renouvellement: string;
 type Recu = { compte: Compte; jeton: string; renouvellement: string; fin: number }
 
 export type Raison = 'partage-modifie' | 'reseau' | 'code-inconnu' | 'trop-d-essais' | 'deconnecte' | 'acces-expire' | 'autre-compte' | 'accord' | 'complet' | 'inscriptions-pleines' | 'cercle-plein' | 'trop-d-avis' | 'invalide' | 'panne'
-  | 'cle-inconnue' | 'defi-expire' | 'trop-de-cles' | 'cle-annulee' | 'cle-deja' | 'cle-impossible'
+  | 'cle-inconnue' | 'defi-expire' | 'trop-de-cles' | 'cle-annulee' | 'cle-deja' | 'cle-impossible' | 'suppression-incertaine'
 export class Echec extends Error {
   constructor(readonly raison: Raison) { super(raison) }
 }
@@ -33,6 +33,7 @@ export const MESSAGES: Record<Raison, string> = {
   'code-inconnu': 'Ce code ne marche pas. Vérifie-le, ou demande-en un autre.',
   'trop-d-essais': 'Trop d’essais. Réessaie dans une heure.',
   deconnecte: 'Ce téléphone est déconnecté. Reconnecte-toi dans Compte.',
+  'suppression-incertaine': 'Suppression non confirmée. Vérifie ta connexion et l’état du compte avant de réessayer.',
   'acces-expire': 'Le serveur a un problème. Réessaie plus tard.',
   'autre-compte': 'Ce téléphone a changé de compte. Réessaie.',
   accord: 'Accepte d’abord le texte « Tes données ».',
@@ -70,9 +71,13 @@ const lire = async (): Promise<Connexion | null> => {
   const c = (await lireCle(CLE)) as Connexion | undefined
   return c && typeof c.jeton === 'string' && typeof c.renouvellement === 'string' && typeof c.compte?.surnom === 'string' ? c : null
 }
-const garder = async (c: Connexion | null, x = false) => {
-  await ecrireCle(CLE, c)
-  await ecrireCle(COUPE, x || null)
+const garder = async (c: Connexion | null, x = false, attendu?: string) => {
+  // L'autre fenêtre a pu changer de compte pendant une réponse réseau.
+  await enFile(() => avec('readwrite', async (r) => {
+    if (attendu && (await attendre(r.get(CLE)))?.compte?.id !== attendu) throw new Echec('autre-compte')
+    await (c ? attendre(r.put(c, CLE)) : attendre(r.delete(CLE)))
+    await (x ? attendre(r.put(true, COUPE)) : attendre(r.delete(COUPE)))
+  }))
   montrer(c, x)
 }
 /** Une seule chose à la fois, même avec l'app ouverte deux fois : un jeton de renouvellement ne sert qu'une fois. */
@@ -113,10 +118,11 @@ const renouveler = (vu: string): Promise<Connexion> => seul(async () => {
   try {
     // le nouveau jeton est écrit avant de servir : si l'app se ferme ici, l'ancien marche encore
     const neuve = { ...c, ...depuis(await appeler<Recu>('POST', '/v1/renouveler', { renouvellement: vu })) }
-    await garder(neuve)
+    if (neuve.compte.id !== c.compte.id) throw new Echec('autre-compte')
+    await garder(neuve, false, c.compte.id)
     return neuve
   } catch (e) {
-    if (raison(e) === 'deconnecte') await garder(null, true)
+    if (raison(e) === 'deconnecte') await garder(null, true, c.compte.id)
     throw e
   }
 })
@@ -181,10 +187,15 @@ export async function nouveauSecours(): Promise<void> {
   await avecCompte('POST', '/v1/compte/secours', { secours })
   await noter({ aEnvoyer: undefined, aNoter: secours })
 }
-export const exporterCompte = () => avecCompte('GET', '/v1/compte')
-export async function supprimerCompte(): Promise<void> {
-  await avecCompte('DELETE', '/v1/compte').catch((e) => { if (raison(e) !== 'deconnecte') throw e })
-  await seul(() => garder(null))
+export const exporterCompte = (id?: string) => avecCompte('GET', '/v1/compte', undefined, id)
+export async function supprimerCompte(id: string): Promise<void> {
+  const reponse = await avecCompte<{ supprime: string }>('DELETE', `/v1/compte?compte=${encodeURIComponent(id)}`, undefined, id)
+    .catch((e) => {
+      if (raison(e) === 'reseau') throw new Echec('suppression-incertaine')
+      throw e
+    })
+  if (reponse?.supprime !== id) throw new Echec('suppression-incertaine')
+  await seul(() => garder(null, false, id))
 }
 /** Efface la connexion du téléphone, puis prévient le serveur s'il est joignable. faire : ce qui s'efface en même temps. */
 export async function oublier(faire: () => Promise<void> = async () => {}): Promise<void> {

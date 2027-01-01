@@ -4,7 +4,7 @@ Référence initiale du 1er janvier 2027, commit `a327a81`. Les numéros renvoie
 
 ## Reprise
 
-**Étapes 01 à 06 en revue.** La branche `audit/06-synchro-archives` part de la [demande nº 81](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/81). Vérifier la base et les tests de chaque demande après intégration de la précédente. Aucune fusion automatique. Suite prévue, étape 07 · Comptes, isolation, suppression et information (SEC-03, SEC-04, CONF-01, ARCH-04, ARCH-05, UX-05).
+**Étapes 01 à 07 en revue.** La branche `audit/07-comptes` part de la [demande nº 82](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/82). Vérifier la base et les tests de chaque demande après intégration de la précédente. Aucune fusion automatique. Suite prévue, étape 08 · Hyrox, agenda, progression, séries et coach (SPORT-02, SPORT-03, SPORT-04, SPORT-05, SPORT-06, SPORT-07, IA-01).
 
 ## Plan de travail
 
@@ -18,9 +18,9 @@ Chaque identifiant apparaît une seule fois dans le tableau. Pour une étape par
 | 1 · Protéger | 04 | Reprise et validation des séries | SPORT-01, ARCH-02, UX-01 | En revue |
 | 2 · Récupérer | 05 | Import, export, sauvegardes et récupération locale | DATA-02, DATA-03, DATA-04, DATA-05, DATA-07, UX-04, PERF-05 | En revue |
 | 2 · Récupérer | 06 | Synchronisation des réglages et des archives | SYNC-01, DATA-06, ARCH-01 | En revue |
-| 2 · Récupérer | 07 | Comptes, isolation, suppression et information | SEC-03, SEC-04, CONF-01, ARCH-04, ARCH-05, UX-05 | À faire |
+| 2 · Récupérer | 07 | Comptes, isolation, suppression et information | SEC-03, SEC-04, CONF-01, ARCH-05, UX-05 | En revue |
 | 3 · Sport | 08 | Hyrox, agenda, progression, séries et coach | SPORT-02, SPORT-03, SPORT-04, SPORT-05, SPORT-06, SPORT-07, IA-01 | À faire |
-| 4 · Fluidité | 09 | Ouverture, mise à jour et mode hors ligne | SYNC-02, SYNC-03, PERF-01, PERF-02, PERF-06 | À faire |
+| 4 · Fluidité | 09 | Ouverture, mise à jour et mode hors ligne | SYNC-02, SYNC-03, PERF-01, PERF-02, PERF-06, ARCH-04 | À faire |
 | 4 · Fluidité | 10 | Rendu, historique, export et ergonomie | PERF-03, PERF-04, PERF-07, UX-02, UX-03, ARCH-03 | À faire |
 | 5 · Diffusion | 11 | Serveur, capacité, protections et retour arrière | SEC-05, SEC-06, SEC-07, INF-01, INF-02, INF-03, INF-04, DEP-01, DEP-02 | À faire |
 | 5 · Diffusion | 12 | Contre-audit, essais mobiles et validation | QA-01 | À faire |
@@ -76,6 +76,14 @@ Les tests de non-régression accompagnent chaque étape. L’étape 12 les compl
 - DATA-06. Dans serveur/src/fiches.ts et src/compte/client.ts, pagination stable par date et identifiant. L’écran de récupération poursuit la liste, l’export charge toutes les pages. Vérifié à 101 et 1 000 versions, sans doublon ni omission.
 - Les 782 tests en copie avec SQLite temporaire et la compilation de production passent.
 - Limites. Les tests multi-appareils utilisent des bases locales distinctes et un serveur simulé. Rejouer la synchronisation sur deux téléphones avant diffusion.
+
+### 07 · SEC-03, SEC-04, CONF-01, ARCH-05, UX-05 — Comptes, isolation, suppression et information
+
+- SEC-03. Après expiration, une déconnexion ne vaut plus suppression. Le Worker vérifie l’identifiant avant tout effacement et renvoie l’identifiant supprimé. Le client vérifie la réponse avant de détacher les données locales. Lors de la future diffusion, déployer le Worker compatible avant l’interface.
+- SEC-04. Contrôle en transaction pour les tiroirs, les copies de retour et les séances écartées. Un effacement local conserve les archives des autres comptes. Après suppression confirmée, les copies de la personne sont récupérables sans compte. La déconnexion seule conserve le profil actif sur l’appareil.
+- UX-05 et ARCH-05. Trois parcours d’entrée distincts, écrans d’administration et d’archives séparés pour vérifier les accès avant ouverture. Le démarrage (ARCH-04) est regroupé avec l’étape 09.
+- CONF-01. Notice révisée, version de l’accord 4. Voir docs/CONFIDENTIALITE.md. Les tests avec des identités fictives couvrent l’expiration, les changements de compte, les erreurs et la récupération. 790 tests réussis en copie SQLite, compilation validée.
+- Limites. Le téléphone déverrouillé donne accès au profil actif. Valider l’identité et le contact du responsable, les contrats, les transferts, la conservation effective et la qualification des données avant ouverture au public.
 
 ## À chaque reprise
 
