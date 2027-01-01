@@ -3,11 +3,11 @@ import { enDate, lundi, numeroJour, plusJours, prevusSemaine } from './semaine'
 import { IDBFactory } from 'fake-indexeddb'
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { appliquer, attendre, avec, charger, chargesARevoir, enregistrer, lireCle, MIGRATIONS, ouvrir, VIDE, type Donnees, toutEffacer } from './base'
+import { appliquer, attendre, avec, charger, chargesARevoir, CLE_PROPRIETAIRE, ConflitSeance, enregistrer, lireCle, MIGRATIONS, ouvrir, VIDE, type Donnees, toutEffacer } from './base'
 import { catalogue, type Perso } from './exercices'
 import { lireBut, lireProfil, texteBut, type Profil } from './profil'
 import { creerProgramme } from './programme'
-import { commencer, seriefinie, terminer } from './seance'
+import { commencer, passerRepos, seriefinie, terminer } from './seance'
 import { creerSauvegarde, FORMAT, lireSauvegarde, nomFichier } from './sauvegarde'
 import { TENUE } from './boutique'
 import type { MonSport } from './sport'
@@ -36,6 +36,95 @@ const ecrireBrut = async (cle: string, valeur: unknown) => {
   })
   base.close()
 }
+
+describe('DATA-01 — deux fenêtres sur le même téléphone', () => {
+  const une = seriefinie({ ...ouverte, nombre: 12 }, [], 2000)
+  const deux = seriefinie({ ...passerRepos(une, 3000), nombre: 10 }, [], 4000)
+
+  it('une fenêtre restée au départ ne remplace pas les deux séries déjà faites', async () => {
+    await enregistrer({ encours: ouverte })
+    const a = await charger(), b = await charger()
+    await enregistrer({ encours: une }, a)
+    await enregistrer({ encours: deux }, await charger())
+    await expect(enregistrer({ encours: seriefinie(b.encours!, [], 5000) }, b)).rejects.toBeInstanceOf(ConflitSeance)
+    const reprise = await charger()
+    expect(reprise.encours!.lignes[0].faites.map((s) => s.nombre)).toEqual([12, 10])
+    await enregistrer({ encours: null, seances: [terminer(reprise.encours!, 6000)!] }, reprise)
+    expect((await charger()).historique[0].exercices[0].series.map((s) => s.nombre)).toEqual([12, 10])
+  })
+
+  it('refuse ensemble la clôture dépassée, son historique et ses trophées', async () => {
+    await enregistrer({ encours: une })
+    const b = await charger()
+    await enregistrer({ encours: deux }, await charger())
+    await expect(enregistrer({ encours: null, seances: [terminer(une, 5000)!], buts: complet.buts }, b)).rejects.toBeInstanceOf(ConflitSeance)
+    expect(await charger()).toEqual({ ...VIDE, encours: deux })
+    expect(await avec('readonly', (_r, _s, m) => attendre(m.count()))).toBe(0)
+  })
+
+  it('une suppression tardive ne touche pas la nouvelle séance', async () => {
+    await enregistrer({ encours: une })
+    const b = await charger()
+    await enregistrer({ encours: null }, await charger())
+    const autre = { ...ouverte, id: 'autre' }
+    await enregistrer({ encours: autre }, await charger())
+    await expect(enregistrer({ encours: null }, b)).rejects.toBeInstanceOf(ConflitSeance)
+    expect((await charger()).encours).toEqual(autre)
+  })
+
+  it('ne rouvre pas une séance déjà terminée', async () => {
+    await enregistrer({ encours: une })
+    const b = await charger(), f = terminer(une, 3000)!
+    await enregistrer({ encours: null, seances: [f] }, await charger())
+    await expect(enregistrer({ encours: deux }, b)).rejects.toBeInstanceOf(ConflitSeance)
+    expect(await charger()).toEqual({ ...VIDE, historique: [f] })
+  })
+
+  it('un seul des deux départs concurrents est enregistré', async () => {
+    const a = await charger(), b = await charger()
+    const premier = enregistrer({ encours: ouverte }, a)
+    const second = enregistrer({ encours: { ...ouverte, id: 'autre' } }, b)
+    await expect(second).rejects.toBeInstanceOf(ConflitSeance)
+    await premier
+    expect((await charger()).encours).toEqual(ouverte)
+  })
+
+  it('protège aussi une note modifiée sans changer le nombre de séries', async () => {
+    await enregistrer({ encours: une })
+    const b = await charger()
+    const annotee = { ...une, lignes: une.lignes.map((l, i) => i === 0 ? { ...l, note: 'Prise large' } : l) }
+    await enregistrer({ encours: annotee }, await charger())
+    await expect(enregistrer({ encours: deux }, b)).rejects.toBeInstanceOf(ConflitSeance)
+    expect((await charger()).encours).toEqual(annotee)
+  })
+
+  it('compare une ancienne charge avec la même normalisation qu’à la reprise', async () => {
+    await ecrireBrut('encours', { ...ouverte, poids: 1005, chrono: 1200 })
+    const a = await charger()
+    expect(a.encours).toMatchObject({ poids: null, chrono: null })
+    const suite = seriefinie(a.encours!, [], 2000)
+    await enregistrer({ encours: suite }, a)
+    expect((await charger()).encours).toEqual(suite)
+  })
+
+  it('accepte les gestes successifs du même écran sans attendre la première écriture', async () => {
+    await enregistrer({ encours: ouverte })
+    const a = await charger()
+    await Promise.all([enregistrer({ encours: une }, a), enregistrer({ encours: deux }, appliquer(a, { encours: une }))])
+    expect((await charger()).encours).toEqual(deux)
+  })
+
+  it('refuse la vue du compte précédent même si la séance est identique', async () => {
+    await enregistrer({ encours: une })
+    await ecrireBrut(CLE_PROPRIETAIRE, { id: 'a' })
+    const ancienne = await charger()
+    await ecrireBrut(CLE_PROPRIETAIRE, { id: 'b' })
+    await expect(enregistrer({ encours: deux }, ancienne)).rejects.toBeInstanceOf(ConflitSeance)
+    expect((await charger()).encours).toEqual(une)
+    await enregistrer({ encours: deux }, await charger())
+    expect((await charger()).encours).toEqual(deux)
+  })
+})
 
 describe('profil', () => {
   it('accepte un profil complet et refuse une réponse inconnue ou manquante', () => {
@@ -196,7 +285,7 @@ it('isole une ancienne charge hors limite, préserve la valeur brute et permet l
   const f = faite('a', 1000), autre = faite('b', 9000)
   f.exercices[0].series[0].poids = 1005
   await enregistrer({ seances: [autre], encours: ouverte })
-  await expect(enregistrer({ seances: [f], encours: null })).rejects.toThrow()
+  await expect(enregistrer({ seances: [f], encours: null }, await charger())).rejects.toThrow('Séance illisible')
   expect((await charger()).encours).toEqual(ouverte)
   await avec('readwrite', (_, s) => attendre(s.put(f)))
   const { historique } = await charger()

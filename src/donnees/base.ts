@@ -224,14 +224,26 @@ export async function lireListes(r: IDBObjectStore): Promise<Listes | null> {
 }
 export const ecrireListes = (r: IDBObjectStore, l: Partial<Listes>) => Promise.all(Object.entries(l).map(([cle, valeur]) => attendre(r.put(valeur, cle))))
 
+export class ConflitSeance extends Error {}
+export const memeSeance = (avant: Donnees | undefined, encours: EnCours | null, proprietaire: string | undefined) =>
+  proprietaire === (avant && proprietaireDe(avant)) && canon(encours) === canon(avant?.encours ?? null)
+
 /**
  * Enregistre tout ou rien : si une partie échoue, le téléphone garde l'état précédent.
  * avant : ce que l'écran montrait. Seul ce qui a changé à l'écran s'écrit : un programme arrivé d'un autre téléphone pendant ce temps n'est ni effacé ni remplacé.
  */
-export function enregistrer({ seances, supprimer, ...x }: Ecriture, avant?: Listes, t = Date.now()): Promise<void> {
+export function enregistrer({ seances, supprimer, ...x }: Ecriture, avant?: Donnees, t = Date.now()): Promise<void> {
   return enFile(() => avec('readwrite', async (r, s, m) => {
     // Refuser le lot entier, y compris la fermeture de la séance, si sa relecture échouerait.
     for (const f of seances ?? []) if (!lireSeanceFaite(f)) throw new Error('Séance illisible')
+    // La file ne couvre qu'une fenêtre. Comparer dans la transaction qui va écrire,
+    // y compris au départ (null avant) et à la clôture (null après).
+    if ('encours' in x) {
+      const [ici, qui] = await Promise.all([attendre(r.get('encours')), attendre(r.get(CLE_PROPRIETAIRE))])
+      if (!memeSeance(avant, lireEnCours(ici), qui?.id)) {
+        throw new ConflitSeance('La séance ou le compte a changé.')
+      }
+    }
     const listes = Object.fromEntries(Object.entries(x).filter(([k]) => (LISTES as readonly string[]).includes(k))) as Partial<Listes>
     if (Object.keys(listes).length) {
       const ici = await lireListes(r)
