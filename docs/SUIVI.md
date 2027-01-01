@@ -2,6 +2,8 @@
 
 ## Où on en est
 
+**Audit 2.73.0 · étape 11 sur 12** — Le serveur contrôle la juridiction et la récupération avant migration. Les vitrines sont protégées pendant la transition. Le plafond reste fixé à 400 comptes. Voir le [guide d’exploitation](EXPLOITATION.md). [Suivi des corrections](AUDIT.md).
+
 **Audit 2.73.0 · étape 10 sur 12** — Le chronomètre peut démarrer même si le rendu 3D est lent. L’historique, les cibles tactiles et les consignes d’installation ont été revus. [Suivi des corrections](AUDIT.md).
 
 **Audit 2.73.0 · étape 9 sur 12** — Disponibilité vérifiée séparément pour les séances, la 3D et le fond de carte. Les mises à jour attendent les écritures et la fin des séances. Le démarrage et les écrans différés sont regroupés ici. [Suivi des corrections](AUDIT.md).

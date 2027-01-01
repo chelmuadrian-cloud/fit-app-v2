@@ -2,6 +2,7 @@
  * Les amis : inviter, accepter, se voir, dire bravo.
  * On ne voit que la vitrine d'un ami accepté, jamais ses fiches. Sans le nouvel accord, on ne voit personne et personne ne nous voit.
  */
+import { expiration } from './entretien.ts'
 import { ACCORD_AMIS, lireCode } from '../../src/compte/codes.ts'
 import { CHOIX, lireChoix, lireVitrine, VITRINE_MAX, type Visibilite } from '../../src/amis/vitrine.ts'
 import { code, DUREES, empreinte, essayer, lireSurnom, Refus, type Base, type Contexte } from './comptes.ts'
@@ -21,7 +22,7 @@ type Ami = { id: string; surnom: string; depuis: number; accord: number; contenu
 export async function lireCercle({ base, qui, t }: Contexte) {
   const [p, a, i, r, d] = await base.batch<unknown>([
     partage(base, qui.compte),
-    base.prepare('SELECT c.id, c.surnom, m.depuis, c.accord, v.contenu FROM amities m JOIN comptes c ON c.id = m.b LEFT JOIN vitrines v ON v.compte = m.b AND c.masque = 0 WHERE m.a = ? ORDER BY m.depuis, c.surnom, c.id').bind(qui.compte),
+    base.prepare('SELECT c.id, c.surnom, m.depuis, c.accord, v.contenu FROM amities m JOIN comptes c ON c.id = m.b LEFT JOIN vitrines v ON v.compte = m.b AND c.masque = 0 AND v.revision = c.revision_vitrine WHERE m.a = ? ORDER BY m.depuis, c.surnom, c.id').bind(qui.compte),
     base.prepare('SELECT id, surnom, expire_le AS expireLe FROM invitations WHERE par = ? AND expire_le > ? ORDER BY cree_le').bind(qui.compte, t),
     base.prepare('SELECT b.de, c.surnom, b.seance, b.le FROM bravos b JOIN comptes c ON c.id = b.de WHERE b.pour = ? AND b.le > ? ORDER BY b.le DESC LIMIT 100').bind(qui.compte, t - BRAVOS_JOURS * 86_400_000),
     base.prepare('SELECT pour, seance FROM bravos WHERE de = ? AND le > ? LIMIT 200').bind(qui.compte, t - BRAVOS_JOURS * 86_400_000),
@@ -45,7 +46,7 @@ export async function montrer({ base, qui, t, corps }: Contexte) {
   const texte = JSON.stringify(v)
   if (texte.length > VITRINE_MAX) throw new Refus(400, 'invalide')
   // Revérifier dans l'écriture elle-même si un masquage est arrivé entre-temps.
-  const r = await base.prepare('INSERT INTO vitrines (compte, contenu, le) SELECT id, ?2, ?3 FROM comptes WHERE id = ?1 AND masque = 0 AND revision_vitrine = ?4 ON CONFLICT (compte) DO UPDATE SET contenu = excluded.contenu, le = excluded.le').bind(qui.compte, texte, t, choix.revision).run()
+  const r = await base.prepare('INSERT INTO vitrines (compte, contenu, le, revision) SELECT id, ?2, ?3, ?4 FROM comptes WHERE id = ?1 AND masque = 0 AND revision_vitrine = ?4 ON CONFLICT (compte) DO UPDATE SET contenu = excluded.contenu, le = excluded.le, revision = excluded.revision').bind(qui.compte, texte, t, choix.revision).run()
   if (!r.meta.changes) throw new Refus(409, 'partage-modifie')
   return {}
 }
@@ -143,4 +144,4 @@ export const effacerCercle = (base: Base, id: string) => [
   base.prepare('DELETE FROM invitations WHERE par = ?').bind(id),
 ]
 /** Chaque nuit : les bravos anciens. */
-export const nettoyerCercle = (base: Base, t: number) => base.prepare('DELETE FROM bravos WHERE le <= ?').bind(t - 2 * BRAVOS_JOURS * 86_400_000)
+export const nettoyerCercle = (base: Base, t: number) => expiration(base, 'bravos', t - 2 * BRAVOS_JOURS * 86_400_000)

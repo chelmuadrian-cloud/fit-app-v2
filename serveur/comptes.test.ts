@@ -48,6 +48,61 @@ const traces = async (id: string) => {
 }
 const compter = async (table: string) => (await env.BASE.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first<{ n: number }>())!.n
 
+describe('entretien et compteurs sans identifiant', () => {
+  const historique = 'https://chelmuadrian-cloud.github.io'
+  const jour = () => Math.floor(Date.now() / 86_400_000)
+  async function lire(origine: string, chemin: string, e = env) {
+    const attentes: Promise<void>[] = []
+    const r = await serveur.fetch(new Request('https://serveur.example' + chemin, {
+      headers: { Origin: origine, Authorization: 'Bearer ' + 'a'.repeat(43) },
+    }), e, { waitUntil: (fin) => { attentes.push(fin) } })
+    await Promise.all(attentes)
+    return r
+  }
+
+  it('SEC-06 — compte les demandes autorisées à l’ancienne adresse, sans compter les visiteurs', async () => {
+    expect((await lire(ORIGINE, '/v1/etat')).status).toBe(200)
+    expect((await lire('https://autre.example', '/v1/etat')).status).toBe(403)
+    expect((await lire(ORIGINE, '/v1/fiches')).status).toBe(401)
+    expect(await compter('bilan_service')).toBe(0)
+    for (let i = 0; i < 2; i++) expect((await lire(historique, '/v1/etat')).status).toBe(200)
+    expect((await env.BASE.prepare('SELECT * FROM bilan_service').all()).results)
+      .toEqual([{ jour: jour(), origine_historique: 2, pannes_synchro: 0 }])
+  })
+
+  it('DEP-02 — une panne de synchronisation se compte sans conserver le détail de l’erreur', async () => {
+    const erreur = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const indisponible = { ...env, BASE: {
+      batch: env.BASE.batch.bind(env.BASE),
+      prepare(sql: string) {
+        if (sql.startsWith('INSERT INTO bilan_service')) return env.BASE.prepare(sql)
+        throw new Error('détail privé fictif')
+      },
+    } }
+    for (const chemin of ['/v1/fiches', '/v1/versions']) {
+      const r = await lire(historique, chemin, indisponible)
+      expect(r.status).toBe(500)
+      expect(await r.json()).toEqual({ erreur: 'panne' })
+    }
+    expect(erreur.mock.calls).toEqual(Array(2).fill(['Erreur interne du service de comptes']))
+    expect(await env.BASE.prepare('SELECT * FROM bilan_service').first())
+      .toEqual({ jour: jour(), origine_historique: 2, pannes_synchro: 2 })
+    await env.BASE.prepare('INSERT INTO bilan_service (jour) VALUES (?), (?)').bind(jour() - 30, jour() - 29).run()
+    await serveur.scheduled(null, env)
+    expect((await env.BASE.prepare('SELECT jour FROM bilan_service ORDER BY jour').all()).results)
+      .toEqual([{ jour: jour() - 29 }, { jour: jour() }])
+  })
+
+  it('INF-04 — interrompt les gros rattrapages et reprend la nuit suivante', async () => {
+    await env.BASE.prepare(`WITH RECURSIVE n(v) AS (VALUES (1) UNION ALL SELECT v + 1 FROM n WHERE v < 6001)
+      INSERT INTO bilan_service (jour) SELECT ? - 30 - v FROM n`).bind(jour()).run()
+    await serveur.scheduled(null, env)
+    expect(await compter('bilan_service')).toBe(1)
+    await serveur.scheduled(null, env)
+    expect(await compter('bilan_service')).toBe(0)
+  })
+})
+
 describe('entrer', () => {
   it('le code d’administrateur crée un seul compte administrateur', async () => {
     const moi = await patron()

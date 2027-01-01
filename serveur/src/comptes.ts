@@ -7,6 +7,7 @@ import { annulerMonInvitation, bravo, cacher, effacerCercle, inviterAmi, lier, L
 import { compterAvis, effacerAvis, envoyerAvis, lireLesAvis, marquerLus, mesAvis, supprimerAvis, traiterAvis } from './avis.ts'
 import { ajouterCle, connexionCle, effacerCles, enleverCle, lireCles, mesCles, nettoyerDefis, noterSecours, poserDefi } from './cles.ts'
 import { enleverSoutien, lireSoutien, poserSoutien } from './soutien.ts'
+import { compterService, expiration, purger } from './entretien.ts'
 import { envoyer, lireFiches, lireVersions, changerCorps, FICHES_CORPS_MAX, VERSIONS_JOURS } from './fiches.ts'
 
 /* ---- La base : le strict nécessaire de D1 ---- */
@@ -354,32 +355,41 @@ async function repondre(d: Request, env: Env): Promise<object> {
 }
 
 export default {
-  async fetch(d: Request, env: Env): Promise<Response> {
+  async fetch(d: Request, env: Env, execution?: { waitUntil: (fin: Promise<void>) => void }): Promise<Response> {
     const origine = d.headers.get('Origin')
     const permise = origine !== null && env.ORIGINES.split(',').includes(origine)
     const entetes: Record<string, string> = {
       'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', Vary: 'Origin',
       ...(permise && { 'Access-Control-Allow-Origin': origine, 'Access-Control-Allow-Methods': 'GET, POST, DELETE', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '86400' }),
     }
-    const rendre = (statut: number, x: object) => new Response(JSON.stringify(x), { status: statut, headers: entetes })
+    const rendre = (statut: number, x: object) => {
+      const ancien = permise && origine === 'https://chelmuadrian-cloud.github.io'
+      const panne = statut >= 500 && ['/v1/fiches', '/v1/versions'].includes(new URL(d.url).pathname)
+      if (ancien || panne) {
+        const noter = compterService(env.BASE, Date.now(), ancien, panne).catch(() => {})
+        execution?.waitUntil(noter)
+      }
+      return new Response(JSON.stringify(x), { status: statut, headers: entetes })
+    }
     if (origine !== null && !permise) return rendre(403, { erreur: 'interdit' })
     if (d.method === 'OPTIONS') return new Response(null, { status: 204, headers: entetes })
     try {
       return rendre(200, await repondre(d, env))
     } catch (e) {
       if (e instanceof Refus) return rendre(e.statut, { erreur: e.code })
-      console.error('panne', (e as Error).message)
+      console.error('Erreur interne du service de comptes')
       return rendre(500, { erreur: 'panne' })
     }
   },
   /** Chaque nuit : essais, invitations, questions et appareils expirés, et ce qui a été supprimé il y a plus de 30 jours. */
   async scheduled(_: unknown, env: Env): Promise<void> {
     const t = Date.now()
-    await env.BASE.batch([
-      env.BASE.prepare('DELETE FROM essais WHERE fin <= ?').bind(t),
-      env.BASE.prepare('DELETE FROM invitations WHERE expire_le <= ?').bind(t),
-      env.BASE.prepare('DELETE FROM appareils WHERE expire_le <= ?').bind(t),
-      env.BASE.prepare('DELETE FROM versions WHERE garde_le <= ?').bind(t - VERSIONS_JOURS * JOUR),
+    await purger(env.BASE, [
+      expiration(env.BASE, 'essais', t),
+      expiration(env.BASE, 'invitations', t),
+      expiration(env.BASE, 'appareils', t),
+      expiration(env.BASE, 'versions', t - VERSIONS_JOURS * JOUR),
+      expiration(env.BASE, 'bilan_service', Math.floor(t / JOUR) - 30),
       nettoyerCercle(env.BASE, t),
       nettoyerDefis(env.BASE, t),
     ])
