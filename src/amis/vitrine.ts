@@ -7,6 +7,13 @@ export const VITRINE_MAX = 8000
 export const SEANCES_VUES = 5
 export type Choix = { jours: boolean; exercices: boolean; sports: boolean; carte: boolean }
 export const CHOIX: Choix = { jours: true, exercices: true, sports: true, carte: true }
+export type Visibilite = { cache: boolean; choix: Choix; revision: number }
+export function lireChoix(x: unknown): Choix | null {
+  if (!x || typeof x !== 'object') return null
+  const { jours, exercices, sports, carte } = x as Choix
+  return typeof jours === 'boolean' && typeof exercices === 'boolean' && typeof sports === 'boolean' && typeof carte === 'boolean'
+    ? { jours, exercices, sports, carte } : null
+}
 
 /** jour : 'AAAA-MM-JJ'. moment : seulement pour la salle. exos : [exercice du catalogue ou « perso », nombre de séries]. */
 export type SeanceVue = { cle: string; jour?: string; moment?: 'matin' | 'midi' | 'soir'; quoi: string; genre?: string; minutes?: number; metres?: number; exos?: [string, number][] }
@@ -42,7 +49,7 @@ function lireSeance(x: unknown): SeanceVue[] {
   }]
 }
 /** Relit une vitrine, champ par champ. null : ce n'en est pas une. */
-export function lireVitrine(x: unknown): Vitrine | null {
+export function lireVitrine(x: unknown, choix: Choix = CHOIX): Vitrine | null {
   const o = objet(x)
   if (o.v !== 1) return null
   const l = objet(o.look), b = objet(o.bulle), c = objet(o.carte)
@@ -52,10 +59,16 @@ export function lireVitrine(x: unknown): Vitrine | null {
     look: { perso: l.perso, peau: entier(l.peau, 30) ? l.peau : 3, cheveux: nom(l.cheveux), teinte: nom(l.teinte), haut: nom(l.haut), chaut: nom(l.chaut), bas: nom(l.bas), cbas: nom(l.cbas), pieds: nom(l.pieds), cpieds: nom(l.cpieds), acc: liste(l.acc, 8).filter((a): a is [string, string] => Array.isArray(a) && mot(a[0]) && !!a[0] && mot(a[1])).map(([i, t]): [string, string] => [i, t]) },
     pose: nom(o.pose), materiel: liste(o.materiel, 12).filter((m): m is string => mot(m) && !!m),
     bulle: { c: mot(b.c) && b.c ? b.c : null, contour: b.contour === 'simple' || b.contour === 'or' ? b.contour : '', symbole: nom(b.symbole) },
-    carte: mot(c.lieu, 12) && c.lieu ? { lieu: c.lieu, geste: nom(c.geste) } : null,
-    dernier: jour(o.dernier) ? o.dernier : null,
-    seances: liste(o.seances, SEANCES_VUES).flatMap(lireSeance),
+    carte: !choix.carte || !mot(c.lieu, 12) || !c.lieu ? null : (c.lieu === 'salle' ? choix.exercices : choix.sports)
+      ? { lieu: c.lieu, geste: nom(c.geste) } : { lieu: 'salle', geste: 'droit' },
+    dernier: choix.jours && jour(o.dernier) ? o.dernier : null,
+    seances: liste(o.seances, SEANCES_VUES).flatMap(lireSeance).flatMap((s) => {
+      if (!choix.sports && s.quoi !== 'salle') return []
+      if (!choix.jours) { delete s.jour; delete s.moment }
+      if (!choix.exercices) delete s.exos
+      return [s]
+    }),
     etoiles: entier(o.etoiles, 5) ? o.etoiles : 1, total: entier(o.total, 100_000) ? o.total : 0,
-    trophees: liste(o.trophees, 80).filter((t): t is [string, string] => Array.isArray(t) && typeof t[0] === 'string' && /^[a-z0-9.-]{1,40}$/.test(t[0]) && !/^but-poids/.test(t[0]) && jour(t[1])).map(([i, j]): [string, string] => [i, j]),
+    trophees: choix.jours ? liste(o.trophees, 80).filter((t): t is [string, string] => Array.isArray(t) && typeof t[0] === 'string' && /^[a-z0-9.-]{1,40}$/.test(t[0]) && !/^but-poids/.test(t[0]) && jour(t[1])).map(([i, j]): [string, string] => [i, j]) : [],
   }
 }

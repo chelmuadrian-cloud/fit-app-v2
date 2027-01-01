@@ -3,16 +3,25 @@
  * On ne voit que la vitrine d'un ami accepté, jamais ses fiches. Sans le nouvel accord, on ne voit personne et personne ne nous voit.
  */
 import { ACCORD_AMIS, lireCode } from '../../src/compte/codes.ts'
-import { lireVitrine, VITRINE_MAX } from '../../src/amis/vitrine.ts'
+import { CHOIX, lireChoix, lireVitrine, VITRINE_MAX, type Visibilite } from '../../src/amis/vitrine.ts'
 import { code, DUREES, empreinte, essayer, lireSurnom, Refus, type Base, type Contexte } from './comptes.ts'
 
 export const LIMITES = { invitations: 10, amis: 60, comptes: 400 }
 const BRAVOS_JOURS = 30
 
+type Partage = { masque: number; choix_vitrine: string | null; revision_vitrine: number }
+const partage = (base: Base, compte: string) => base.prepare('SELECT masque, choix_vitrine, revision_vitrine FROM comptes WHERE id = ?').bind(compte)
+function visibilite(p: Partage): Visibilite {
+  const choix = p.choix_vitrine === null ? CHOIX : lireChoix(JSON.parse(p.choix_vitrine))
+  if (!choix) throw new Refus(409, 'partage-modifie')
+  return { cache: !!p.masque, choix, revision: p.revision_vitrine }
+}
+
 type Ami = { id: string; surnom: string; depuis: number; accord: number; contenu: string | null }
 export async function lireCercle({ base, qui, t }: Contexte) {
-  const [a, i, r, d] = await base.batch<unknown>([
-    base.prepare('SELECT c.id, c.surnom, m.depuis, c.accord, v.contenu FROM amities m JOIN comptes c ON c.id = m.b LEFT JOIN vitrines v ON v.compte = m.b WHERE m.a = ? ORDER BY m.depuis, c.surnom, c.id').bind(qui.compte),
+  const [p, a, i, r, d] = await base.batch<unknown>([
+    partage(base, qui.compte),
+    base.prepare('SELECT c.id, c.surnom, m.depuis, c.accord, v.contenu FROM amities m JOIN comptes c ON c.id = m.b LEFT JOIN vitrines v ON v.compte = m.b AND c.masque = 0 WHERE m.a = ? ORDER BY m.depuis, c.surnom, c.id').bind(qui.compte),
     base.prepare('SELECT id, surnom, expire_le AS expireLe FROM invitations WHERE par = ? AND expire_le > ? ORDER BY cree_le').bind(qui.compte, t),
     base.prepare('SELECT b.de, c.surnom, b.seance, b.le FROM bravos b JOIN comptes c ON c.id = b.de WHERE b.pour = ? AND b.le > ? ORDER BY b.le DESC LIMIT 100').bind(qui.compte, t - BRAVOS_JOURS * 86_400_000),
     base.prepare('SELECT pour, seance FROM bravos WHERE de = ? AND le > ? LIMIT 200').bind(qui.compte, t - BRAVOS_JOURS * 86_400_000),
@@ -20,6 +29,7 @@ export async function lireCercle({ base, qui, t }: Contexte) {
   return {
     // un ami qui n'a pas accepté le nouveau texte reste dans la liste, sans rien montrer
     amis: (a.results as Ami[]).map((x) => ({ id: x.id, surnom: x.surnom, depuis: x.depuis, vitrine: x.accord >= ACCORD_AMIS && x.contenu ? JSON.parse(x.contenu) : null })),
+    visibilite: visibilite(p.results[0] as Partage),
     invitations: i.results, recus: r.results, donnes: d.results,
   }
 }
@@ -27,17 +37,40 @@ export async function lireCercle({ base, qui, t }: Contexte) {
 export async function montrer({ base, qui, t, corps }: Contexte) {
   // le téléphone dit pour quel compte il croit parler : s'il s'est trompé, rien n'est écrit
   if (corps.compte !== qui.compte) throw new Refus(409, 'autre-compte')
-  const v = lireVitrine(corps.vitrine)
+  const choix = visibilite((await partage(base, qui.compte).first<Partage>())!)
+  // Les anciens clients sans révision ne peuvent écrire que tant que le choix initial n'a jamais changé.
+  if (choix.cache || choix.revision !== (corps.revision ?? 0)) throw new Refus(409, 'partage-modifie')
+  const v = lireVitrine(corps.vitrine, choix.choix)
   if (!v) throw new Refus(400, 'invalide')
   const texte = JSON.stringify(v)
   if (texte.length > VITRINE_MAX) throw new Refus(400, 'invalide')
-  await base.prepare('INSERT INTO vitrines (compte, contenu, le) VALUES (?1, ?2, ?3) ON CONFLICT (compte) DO UPDATE SET contenu = excluded.contenu, le = excluded.le').bind(qui.compte, texte, t).run()
+  // Revérifier dans l'écriture elle-même si un masquage est arrivé entre-temps.
+  const r = await base.prepare('INSERT INTO vitrines (compte, contenu, le) SELECT id, ?2, ?3 FROM comptes WHERE id = ?1 AND masque = 0 AND revision_vitrine = ?4 ON CONFLICT (compte) DO UPDATE SET contenu = excluded.contenu, le = excluded.le').bind(qui.compte, texte, t, choix.revision).run()
+  if (!r.meta.changes) throw new Refus(409, 'partage-modifie')
   return {}
 }
 /** Se cacher : la vitrine disparaît tout de suite, les amitiés restent. */
 export async function cacher({ base, qui }: Contexte) {
-  await base.prepare('DELETE FROM vitrines WHERE compte = ?').bind(qui.compte).run()
-  return {}
+  const [, , p] = await base.batch<Partage>([
+    base.prepare('UPDATE comptes SET masque = 1, revision_vitrine = revision_vitrine + 1 WHERE id = ?').bind(qui.compte),
+    base.prepare('DELETE FROM vitrines WHERE compte = ?').bind(qui.compte),
+    partage(base, qui.compte),
+  ])
+  return visibilite(p.results[0])
+}
+
+/** Seule une action explicite sur la dernière version peut rendre visible.
+ * Retirer l'ancienne fiche avant de changer les droits, dans le même lot D1. */
+export async function reglerVisibilite({ base, qui, corps }: Contexte) {
+  if (corps.compte !== qui.compte) throw new Refus(409, 'autre-compte')
+  const choix = lireChoix(corps.choix), n = corps.revision
+  if (!choix || typeof n !== 'number' || !Number.isSafeInteger(n) || n < 0) throw new Refus(400, 'invalide')
+  const [, r] = await base.batch([
+    base.prepare('DELETE FROM vitrines WHERE compte IN (SELECT id FROM comptes WHERE id = ? AND revision_vitrine = ?)').bind(qui.compte, n),
+    base.prepare('UPDATE comptes SET masque = 0, choix_vitrine = ?, revision_vitrine = revision_vitrine + 1 WHERE id = ? AND revision_vitrine = ?').bind(JSON.stringify(choix), qui.compte, n),
+  ])
+  if (!r.meta.changes) throw new Refus(409, 'partage-modifie')
+  return { choix, cache: false, revision: n + 1 }
 }
 
 /** Le nom d'une invitation envoyée par un lien : la personne choisira le sien. Une app d'avant demandait un surnom ici. */
@@ -96,7 +129,7 @@ export async function retirer({ base, qui, cible }: Contexte) {
 /** Une fois par séance, et seulement pour la dernière séance montrée par un ami. */
 export async function bravo({ base, qui, cible, corps, t }: Contexte) {
   if (!(await sontAmis(base, qui.compte, cible))) throw new Refus(404, 'introuvable')
-  const v = await base.prepare('SELECT v.contenu FROM vitrines v JOIN comptes c ON c.id = v.compte WHERE v.compte = ? AND c.accord >= ?').bind(cible, ACCORD_AMIS).first<{ contenu: string }>()
+  const v = await base.prepare('SELECT v.contenu FROM vitrines v JOIN comptes c ON c.id = v.compte WHERE v.compte = ? AND c.masque = 0 AND c.accord >= ?').bind(cible, ACCORD_AMIS).first<{ contenu: string }>()
   const seance = v && (JSON.parse(v.contenu) as { seances: { cle: string }[] }).seances[0]?.cle
   if (!seance || corps.seance !== seance) throw new Refus(404, 'introuvable')
   await base.prepare('INSERT INTO bravos (de, pour, seance, le) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING').bind(qui.compte, cible, seance, t).run()

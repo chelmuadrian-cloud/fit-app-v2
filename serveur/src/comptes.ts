@@ -3,7 +3,7 @@
  * Il ne crée, ne renvoie et ne garde aucun code en clair : l'app les fabrique, il n'en garde que l'empreinte.
  */
 import { ACCORD_AMIS, ACCORD_SYNCHRO, lireCode, SURNOM_MAX, type Genre } from '../../src/compte/codes.ts'
-import { annulerMonInvitation, bravo, cacher, effacerCercle, inviterAmi, lier, LIMITES, lireCercle, lireInvitation, montrer as montrerVitrine, nettoyerCercle, rejoindre, retirer } from './cercle.ts'
+import { annulerMonInvitation, bravo, cacher, effacerCercle, inviterAmi, lier, LIMITES, lireCercle, lireInvitation, montrer as montrerVitrine, nettoyerCercle, reglerVisibilite, rejoindre, retirer } from './cercle.ts'
 import { compterAvis, effacerAvis, envoyerAvis, lireLesAvis, marquerLus, mesAvis, supprimerAvis, traiterAvis } from './avis.ts'
 import { ajouterCle, connexionCle, effacerCles, enleverCle, lireCles, mesCles, nettoyerDefis, noterSecours, poserDefi } from './cles.ts'
 import { enleverSoutien, lireSoutien, poserSoutien } from './soutien.ts'
@@ -301,6 +301,7 @@ export const ROUTES: Route[] = [
   { methode: 'POST', chemin: '/v1/fiches', qui: 'compte', faire: envoyer, synchro: true, max: FICHES_CORPS_MAX },
   { methode: 'GET', chemin: '/v1/versions', qui: 'compte', faire: lireVersions, synchro: true },
   { methode: 'GET', chemin: '/v1/cercle', qui: 'compte', faire: lireCercle, cercle: true },
+  { methode: 'POST', chemin: '/v1/cercle/visibilite', qui: 'compte', faire: reglerVisibilite, cercle: true },
   { methode: 'POST', chemin: '/v1/cercle/vitrine', qui: 'compte', faire: montrerVitrine, cercle: true, max: 12_000 },
   { methode: 'DELETE', chemin: '/v1/cercle/vitrine', qui: 'compte', faire: cacher },
   { methode: 'POST', chemin: '/v1/cercle/invitations', qui: 'compte', faire: inviterAmi, cercle: true },

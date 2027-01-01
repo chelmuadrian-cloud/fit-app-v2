@@ -77,6 +77,40 @@ const entrer = (t: Tel, code: string) => sur(t, () => C.connecter(code))
 const neuf = async (code: string) => { const t = new IDBFactory(); await entrer(t, code); return t }
 const surServeur = async (table = 'fiches') => (await env.BASE.prepare(`SELECT * FROM ${table}`).all<Record<string, string>>()).results
 
+describe('SEC-02 — choix du partage sur plusieurs appareils', () => {
+  it('un appareil reconnecté garde le choix de masquage et un geste ancien ne le réactive pas', async () => {
+    const p = await personne('Sam', 3)
+    await remplir(p.t); await synchro(p.t)
+    const a = await lire(p.t)
+    await amis.actualiser(a)
+    const b = await neuf(p.code)
+    await synchro(b)
+    const d = await lire(b)
+    await amis.actualiser(d)
+    const reglage = (await C.lireCercle(p.id)).visibilite
+    await sur(p.t, () => C.cacherVitrine(p.id))
+    await sur(b, async () => {
+      await expect(C.reglerVisibilite(p.id, CHOIX, reglage.revision)).rejects.toMatchObject({ raison: 'partage-modifie' })
+      await amis.actualiser(appliquer(d, { seances: [{ ...d.historique[0], id: 'locale2' }] }))
+      expect((await C.lireCercle(p.id)).visibilite.cache).toBe(true)
+      expect(await surServeur('vitrines')).toEqual([])
+    })
+  })
+  it('un masquage hors ligne est indiqué en attente et réessayé au retour du réseau', async () => {
+    const p = await personne('Sam', 3)
+    await remplir(p.t); await synchro(p.t)
+    const d = await lire(p.t)
+    await amis.actualiser(d)
+    panne = () => 'aller'
+    await expect(amis.changerChoix(d, CHOIX, true)).rejects.toMatchObject({ raison: 'reseau' })
+    expect(await lireCle('cercle')).toMatchObject({ cache: true, enAttente: true })
+    panne = () => null
+    await amis.actualiser(d)
+    expect(await lireCle('cercle')).toMatchObject({ cache: true, enAttente: false })
+    expect(await surServeur('vitrines')).toEqual([])
+  })
+})
+
 describe('vitrine et propriétaire des séances (SEC-01)', () => {
   it('la publication différée vérifie aussi le propriétaire actuel de la base', async () => {
     const p = await personne('Léa', 3)
