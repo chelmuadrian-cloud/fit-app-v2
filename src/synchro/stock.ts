@@ -4,7 +4,8 @@
  */
 import { attendre, avec, CLE_PROPRIETAIRE as QUI, ecrireListes, enFile, lireDonnees, lireListes, type Marque } from '../donnees/base'
 import { lireSeanceFaite, type SeanceFaite } from '../donnees/seance'
-import { assembler, canon, cleSeance, dateParDefaut, duCorps, enFiches, genreDe, lireFiche, resoudre, type Fiches, type Issue, type Listes } from './fiches'
+import { lireMonSport, SPORT_VIDE } from '../donnees/sport'
+import { assembler, canon, CLE_SPORT, cleSeance, dateParDefaut, duCorps, enFiches, estListe, genreDe, lireFiche, resoudre, type Fiches, type Issue, type Listes } from './fiches'
 
 export type Personne = { id: string; surnom: string }
 /** Ce qui voyage. contenu : du JSON, null si supprimée. */
@@ -127,7 +128,7 @@ const ouvrirFiche = (x: Recue, format: number, a: Atelier): unknown => {
 }
 
 /** Ce que le serveur a répondu à un lot. Rend le nombre de conflits réglés ici. */
-export const accuser = (id: string, lot: Pick<Lot, 'fiches'>, rep: Reponse, format: number, t = Date.now()): Promise<number> => enFile(() => avec('readwrite', async (r, s, m) => {
+export const accuser = (id: string, lot: Pick<Lot, 'fiches'>, rep: Reponse, format: number, t = Date.now()): Promise<number> => enFile(() => avec('readwrite', async (r, s, m, tiroirs) => {
   await verifier(r, id)
   const envoyees = new Map(lot.fiches.map((x) => [x.cle, x]))
   const a = await atelier(r, s, m)
@@ -147,6 +148,14 @@ export const accuser = (id: string, lot: Pick<Lot, 'fiches'>, rep: Reponse, form
     const laBas = ouvrirFiche(y, format, a)
     if (laBas === undefined) { a.marquer({ ...x, bloquee: true }); continue }
     const ici = x.supprime ? null : await a.lire(y.cle)
+    // Un planning sans date de modification récupéré sur un ancien téléphone ne
+    // remplace jamais un choix du compte, même une suppression. Le garder 30 jours ici.
+    if (y.cle === CLE_SPORT && x.rev === 0 && x.le === 0 && ici && canon(ici) !== canon(laBas)) {
+      const copie = await ranger(`${COPIE}${t}-${crypto.randomUUID()}`, await attendre(r.get(QUI)), t, r, s, m)
+      await attendre(tiroirs.put(copie))
+      trancher(a, y.cle, x, ici, { contenu: laBas, le: y.le, rev: y.rev }, { garder: laBas, perdu: null }, t)
+      continue
+    }
     trancher(a, y.cle, x, ici, { contenu: laBas, le: y.le, rev: y.rev }, resoudre(y.cle, { contenu: ici, le: x.le }, { contenu: laBas, le: y.le }, t), t)
   }
   await a.ecrire()
@@ -198,7 +207,7 @@ export const situation = (id: string): Promise<Situation> => enFile(() => avec('
   const l = await listesOuErreur(r), seances = await attendre(s.count()), programmes = compterListes(l)
   return {
     qui: ((await attendre(r.get(QUI))) as Personne | undefined) ?? null, seances, programmes, tiroir: !!(await attendre(tiroirs.getKey(id))),
-    vide: !seances && !programmes && !l.profil && !l.pesees.length && !l.boutique.achats.length && !l.perso.length,
+    vide: !seances && enFiches(l).size === 0,
   }
 }))
 
@@ -233,7 +242,7 @@ export const donnerA = (qui: Personne, reunir: boolean, copie: boolean, t = Date
   for (const x of sien?.marques ?? []) await attendre(m.put(x))
   if (reunir) {
     // ce qui n'est pas une fiche (séance en cours, préférences, image…) : le sien d'abord
-    for (const [k, x] of Object.entries(ancien.reglages)) if (k !== DEPUIS && k !== FORMAT_VU && (await attendre(r.getKey(k))) === undefined && !['profil', 'programme', 'autres', 'pesees', 'perso', 'boutique', 'buts'].includes(k)) await attendre(r.put(x, k))
+    for (const [k, x] of Object.entries(ancien.reglages)) if (k !== DEPUIS && k !== FORMAT_VU && !estListe(k) && (await attendre(r.getKey(k))) === undefined) await attendre(r.put(x, k))
     const listes = lireDonnees({ ...ancien.reglages, historique: [] })
     if (!listes) throw new Error('Données enregistrées illisibles')
     const dates = new Map(ancien.marques.filter((x): x is Marque => !estVersion(x) && !x.supprime).map((x) => [x.cle, x.le]))
@@ -267,6 +276,14 @@ export const detacher = (id: string): Promise<void> => enFile(() => avec('readwr
 /** Une nouvelle version de l'app sait peut-être lire ce qui était bloqué. */
 export const debloquer = (id: string, format: number): Promise<void> => enFile(() => avec('readwrite', async (r, _, m) => {
   await verifier(r, id)
+  // SYNC-01 : le premier rattachement pouvait recopier le sport sans sa marque.
+  // Même format de données. Ne pas toucher à une marque existante, suppression comprise.
+  if (await attendre(m.getKey(CLE_SPORT)) === undefined) {
+    const sport = lireMonSport(await attendre(r.get('sport')))
+    if (sport && canon(sport) !== canon(SPORT_VIDE)) {
+      await attendre(m.put(marque({ cle: CLE_SPORT, le: 0, n: 1, rev: 0, sale: true })))
+    }
+  }
   if ((await attendre(r.get(FORMAT_VU))) === format) return
   for (const x of (await attendre(m.getAll())) as (Marque | EnAttente)[]) if (!estVersion(x) && x.bloquee) await attendre(m.put(marque({ ...x, bloquee: undefined })))
   await attendre(r.put(format, FORMAT_VU))

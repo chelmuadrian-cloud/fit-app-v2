@@ -7,7 +7,7 @@ import { demarrer, ORIGINE, vider } from '../../serveur/local'
 import serveur, { empreinte, type Env } from '../../serveur/src/comptes'
 import { nouveauCode } from '../compte/codes'
 import { catalogue } from '../donnees/exercices'
-import { appliquer, charger, enregistrer, lireCle, renommerExercice, VIDE, type Donnees, type Ecriture } from '../donnees/base'
+import { appliquer, attendre, avec, charger, enregistrer, lireCle, renommerExercice, VIDE, type Donnees, type Ecriture } from '../donnees/base'
 import { dupliquer, LIMITES, type Ligne, type Programme } from '../donnees/programme'
 import { DATES_MAX, enDate, numeroJour, plusJours } from '../donnees/semaine'
 import { FORMAT, lireSauvegarde } from '../donnees/sauvegarde'
@@ -53,14 +53,17 @@ const sauvegarde = (n = 10) => {
 }
 const sur = async <T>(t: Tel, f: () => Promise<T>): Promise<T> => { globalThis.indexedDB = t; return f() }
 const ecrire = (t: Tel, x: Ecriture | ((d: Donnees) => Ecriture)) => sur(t, async () => { const d = await charger(); await enregistrer(typeof x === 'function' ? x(d) : x, d) })
-const remplir = (t: Tel, n = 10) => { const { profil, programme, autres, perso, pesees, historique, boutique, buts } = sauvegarde(n); return ecrire(t, { profil, programme, autres, perso, pesees, boutique, buts, seances: historique }) }
+const remplir = (t: Tel, n = 10) => {
+  const { app: _, format: _f, creeLe: _c, historique, ...donnees } = sauvegarde(n)
+  return ecrire(t, { ...donnees, seances: historique })
+}
 const synchro = (t: Tel) => sur(t, M.synchroniser)
 const lire = (t: Tel) => sur(t, charger)
 /** Tout ce qui se synchronise, sans ordre. */
 const vu = (d: Donnees, corps = false) => {
   const { age: _, taille: __, ...p } = d.profil ?? {} as never
   return canon({
-    profil: d.profil && { ...(corps ? d.profil : p), cibles: d.profil.cibles.filter((c) => corps || c.quoi !== 'poids') }, suivi: d.programme?.id ?? null, boutique: d.boutique, buts: d.buts, pesees: corps ? d.pesees : null,
+    profil: d.profil && { ...(corps ? d.profil : p), cibles: d.profil.cibles.filter((c) => corps || c.quoi !== 'poids') }, suivi: d.programme?.id ?? null, boutique: d.boutique, buts: d.buts, sport: d.sport, pesees: corps ? d.pesees : null,
     programmes: [...(d.programme ? [d.programme] : []), ...d.autres].sort((a, b) => (a.id < b.id ? -1 : 1)), perso: [...d.perso].sort((a, b) => (a.id < b.id ? -1 : 1)), seances: [...d.historique].sort((a, b) => (a.id < b.id ? -1 : 1)),
   })
 }
@@ -192,18 +195,65 @@ describe('un nouveau téléphone', () => {
     // et le premier n'a pas bougé
     expect(await lire(p.t)).toEqual(avant)
   })
-  it('des données d’avant la synchronisation partent toutes, avec chacun des anciens formats', async () => {
-    for (let n = 1; n <= 15; n++) {
+  it('SYNC-01 — les anciennes sauvegardes partent toutes avec le sport et ses exceptions', async () => {
+    for (let n = 1; n <= FORMAT; n++) {
       const p = await personne()
       await remplir(p.t, n)
+      if (n === 27) await ecrire(p.t, { sport: sauvegarde(25).sport })
+      const avant = await lire(p.t)
       // comme si elles venaient d'une version sans marques
-      await sur(p.t, async () => { const b = await new Promise<IDBDatabase>((ok) => { const r = indexedDB.open('fit-app-v2'); r.onsuccess = () => ok(r.result) }); await new Promise((ok) => { const t = b.transaction('synchro', 'readwrite'); t.objectStore('synchro').clear(); t.oncomplete = ok }); b.close() })
-      await synchro(p.t)
+      await sur(p.t, () => avec('readwrite', (_r, _s, m) => attendre(m.clear())))
+      expect((await synchro(p.t)).quoi).toBe('ajour')
       const t2 = await neuf(p.code)
-      await synchro(t2)
-      expect(vu(await lire(t2)), `format ${n}`).toBe(vu(await lire(p.t)))
+      expect((await synchro(t2)).quoi).toBe('ajour')
+      expect(vu(await lire(t2)), `format ${n}`).toBe(vu(avant))
+      expect(await lire(p.t)).toEqual(avant)
     }
-  }, 30_000)
+  }, 90_000)
+  it('SYNC-01 — un planning local seul impose le choix du propriétaire', async () => {
+    const p = await personne()
+    await remplir(p.t); await synchro(p.t)
+    const t = new IDBFactory()
+    await ecrire(t, { sport: sauvegarde(25).sport })
+    await entrer(t, p.code)
+    expect((await synchro(t)).quoi).toBe('choix')
+    expect((await lire(t)).sport).toEqual(sauvegarde(25).sport)
+  })
+  it('SYNC-01 — rattrape une fois un planning déjà rattaché sans marque, même au format courant', async () => {
+    const p = await personne()
+    await remplir(p.t); await synchro(p.t)
+    const b = await neuf(p.code); await synchro(b)
+    const sport = sauvegarde(25).sport
+    await sur(p.t, () => avec('readwrite', (r) => attendre(r.put(sport, 'sport'))))
+    panne = () => 'aller'
+    expect((await synchro(p.t)).quoi).toBe('attente')
+    panne = () => null
+    expect((await synchro(p.t)).quoi).toBe('ajour')
+    await synchro(b)
+    expect((await lire(b)).sport).toEqual(sport)
+    demandes = 0
+    await synchro(p.t)
+    expect(demandes).toBe(1)
+  })
+  it.each([true, false])('SYNC-01 — le rattrapage respecte le planning du compte, y compris effacé (%s)', async (efface) => {
+    const p = await personne()
+    await remplir(p.t); await synchro(p.t)
+    const b = await neuf(p.code); await synchro(b)
+    const ancien = sauvegarde(25).sport
+    await sur(p.t, () => avec('readwrite', (r) => attendre(r.put(ancien, 'sport'))))
+    await ecrire(b, { sport: sauvegarde(14).sport }); await synchro(b)
+    if (efface) { await ecrire(b, { sport: VIDE.sport }); await synchro(b) }
+    const actuel = (await lire(b)).sport
+    const avant = await surServeur()
+    expect((await synchro(p.t)).quoi).toBe('ajour')
+    expect(await surServeur()).toEqual(avant)
+    expect((await lire(p.t)).sport).toEqual(actuel)
+    const [copie] = await sur(p.t, S.lireTiroirs)
+    expect(copie?.copie).toBe(true)
+    expect((await sur(p.t, () => S.lireTiroir(copie.cle)))?.sport).toEqual(ancien)
+    await synchro(p.t)
+    expect(await sur(p.t, S.lireTiroirs)).toHaveLength(1)
+  })
   it('les gênes ne partent jamais, même avec « Âge, taille et poids », et suivent la personne sur ce téléphone', async () => {
     const lea = await personne('Léa'), sam = await personne('Sam'), t = lea.t
     await remplir(t)
@@ -460,6 +510,28 @@ describe('deux personnes sur le même téléphone', () => {
     vi.stubGlobal('fetch', vrai)
     expect((await surServeur()).filter((x) => x.compte === sam.id)).toEqual([])
   })
+})
+
+describe('DATA-06 — toutes les archives du compte', () => {
+  it.each([101, 1000])('exporte %i versions sans trou ni doublon, même si les dates coïncident', async (n) => {
+    const p = await personne(), autre = await personne('Sam')
+    const lignes = Array.from({ length: n }, (_, i) => ({
+      id: i % 2 ? crypto.randomUUID() : crypto.randomUUID().replaceAll('-', ''),
+      gardeLe: n === 101 ? temps : temps - (i % 3),
+    }))
+    const inserer = (id: string, donnees: typeof lignes) => env.BASE.prepare(`INSERT INTO versions (id, compte, cle, le, format, contenu, raison, garde_le)
+      SELECT json_extract(value, '$.id'), ?1, 'seance/exemple', ?2, ?3, ?4, 'remplacee', json_extract(value, '$.gardeLe') FROM json_each(?5)`)
+      .bind(id, temps, FORMAT, JSON.stringify(sauvegarde().historique[0]), JSON.stringify(donnees)).run()
+    await inserer(p.id, [...lignes, { id: crypto.randomUUID(), gardeLe: temps - 31 * J }])
+    await inserer(autre.id, [{ id: crypto.randomUUID(), gardeLe: temps }])
+    const attendues = lignes.sort((a, b) => b.gardeLe - a.gardeLe || (a.id < b.id ? -1 : 1)).map((x) => x.id)
+    const { anciennes } = await sur(p.t, () => M.toutLire(p.id))
+    expect(anciennes.map((x) => x.id)).toEqual(attendues)
+    // La perte de la deuxième page ne doit jamais produire un export partiel.
+    demandes = 0
+    panne = (i) => i === 2 ? 'aller' : null
+    await expect(sur(p.t, () => M.toutLire(p.id))).rejects.toMatchObject({ raison: 'reseau' })
+  }, 20_000)
 })
 
 describe('la même chose changée sur deux téléphones', () => {

@@ -87,8 +87,17 @@ export async function lireFiches(c: Contexte) {
 
 export async function lireVersions(c: Contexte) {
   memeCompte(c, c.question.get('compte'))
-  const l = await c.base.prepare('SELECT id, cle, le, format, contenu, raison, garde_le AS gardeLe FROM versions WHERE compte = ? AND garde_le > ? ORDER BY garde_le DESC, id LIMIT 100').bind(c.qui.compte, c.t - VERSIONS_JOURS * 86_400_000).all()
-  return { versions: l.results }
+  // Plusieurs versions peuvent être conservées à la même milliseconde. Continuer
+  // après la paire (date, id) de la dernière ligne, sans décalage par nombre de lignes.
+  const date = c.question.get('gardeLe'), apres = c.question.get('apres')
+  if (date !== null || apres !== null) {
+    if (!date || !apres || !entier(Number(date)) || String(Number(date)) !== date || !/^(?:[0-9a-f]{32}|[0-9a-f-]{36})$/.test(apres)) throw new Refus(400, 'invalide')
+  }
+  const l = await c.base.prepare(`SELECT id, cle, le, format, contenu, raison, garde_le AS gardeLe FROM versions
+    WHERE compte = ?1 AND garde_le > ?2 AND garde_le <= ?3 AND (garde_le < ?3 OR id > ?4)
+    ORDER BY garde_le DESC, id ASC LIMIT ?5`)
+    .bind(c.qui.compte, c.t - VERSIONS_JOURS * 86_400_000, date === null ? 1e15 : Number(date), apres ?? '', PAGE + 1).all()
+  return { versions: l.results.slice(0, PAGE), suite: l.results.length > PAGE }
 }
 
 /** Dire oui permet l'envoi. Dire non efface tout de suite ce qui était sur le serveur, sans rien enlever des téléphones. */

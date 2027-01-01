@@ -1,23 +1,33 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { FORMAT, lireSauvegarde } from '../donnees/sauvegarde'
+import { creerSauvegarde, FORMAT, lireSauvegarde } from '../donnees/sauvegarde'
 import { VIDE } from '../donnees/base'
 import { TENUE } from '../donnees/boutique'
 import { dupliquer } from '../donnees/programme'
-import { assembler, canon, cleSeance, dateParDefaut, differences, enFiches, genreDe, lireFiche, resoudre, type Listes } from './fiches'
+import { assembler, canon, cleSeance, dateParDefaut, differences, enFiches, genreDe, lireFiche, LISTES, PORTEE, resoudre, type Listes } from './fiches'
 
 const sauvegarde = (n: number) => {
   const s = lireSauvegarde(readFileSync(`src/donnees/anciennes/format-${n}.json`, 'utf8'))
   if ('erreur' in s) throw new Error(s.erreur)
   return s.sauvegarde
 }
-const listes = ({ profil, programme, autres, pesees, perso, boutique, buts, sport }: Listes): Listes => ({ profil, programme, autres, pesees, perso, boutique, buts, sport })
+const listes = (d: Listes): Listes => Object.fromEntries(LISTES.map((k) => [k, d[k]])) as Listes
 const complet = (): Listes => {
   const s = sauvegarde(10), p = s.programme!
   return listes({ ...s, autres: [...s.autres, dupliquer(p, 'De côté', 5)], profil: { ...s.profil!, taille: 178, age: { ans: 34, le: 1_700_000_000_000 }, cibles: [{ quoi: 'poids', valeur: 75, depart: 78.25 }] }, pesees: [{ le: 1_700_000_000_000, kg: 78.25 }, { le: 1_700_600_000_000, kg: 77.25 }] })
 }
 
 describe('découper et rassembler', () => {
+  it('ARCH-01 — le stockage, les fiches et le JSON respectent la portée de chaque champ', () => {
+    expect(Object.keys(PORTEE).sort()).toEqual(Object.keys(VIDE).sort())
+    const { app: _, format: _f, creeLe: _c, ...json } = creerSauvegarde(VIDE)
+    const attendus = Object.keys(PORTEE).filter((k) => PORTEE[k as keyof typeof PORTEE] !== 'telephone')
+    expect(Object.keys(json).sort()).toEqual(attendus.sort())
+    expect(Object.keys(assembler(enFiches(VIDE), VIDE)).sort()).toEqual([...LISTES].sort())
+    expect(PORTEE.genes).toBe('sauvegarde')
+    expect(PORTEE.historique).toBe('seances')
+    expect(PORTEE.encours).toBe('telephone')
+  })
   it('toutes les anciennes sauvegardes reviennent à l’identique', () => {
     for (let n = 1; n <= FORMAT; n++) {
       const d = listes(sauvegarde(n))
