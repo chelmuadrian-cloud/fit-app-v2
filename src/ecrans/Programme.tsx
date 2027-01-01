@@ -303,7 +303,8 @@ export function Lancer({ d, prog, cat, seance: s, cardio, fermer, demarrer, chan
       {s ? (
         <>
           <Segments nom="Mode" valeur={p.mode} choix={[['libre', 'Libre'], ['guide', 'Guidé']]} choisir={(mode) => changerPreferences({ ...p, mode })} />
-          <p className="legende-mode">{p.mode === 'libre' ? 'Tu valides chaque série.' : 'Les bips donnent le rythme, sans les mains.'}</p>
+          <p className="legende-mode">{p.mode === 'libre' ? 'Comment valider une série ?' : 'Les bips donnent le rythme. Comment arrêter une série ?'}</p>
+          <Segments nom="Zone tactile de la série" valeur={p.toucherEcran ? 'ecran' : 'bouton'} choix={[['bouton', 'Bouton seul'], ['ecran', 'Tout l’écran']]} choisir={(zone) => changerPreferences({ ...p, toucherEcran: zone === 'ecran' })} />
           {repere && <p className="repere-debutant">{repere}</p>}
           {p.mode === 'guide' && <div className="groupe"><Compteur nom="Vitesse de répétition" texte={`${texteNombre(p.tempo)}\u00a0s`} valeur={p.tempo} min={TEMPO.min} max={TEMPO.max} pas={TEMPO.pas} changer={(x) => changerPreferences({ ...p, tempo: borne(x) })} /></div>}
         </>

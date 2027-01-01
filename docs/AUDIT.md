@@ -4,7 +4,7 @@ Référence initiale du 1er janvier 2027, commit `a327a81`. Les numéros renvoie
 
 ## Reprise
 
-**Étapes 01 à 03 en revue.** La branche `audit/03-visibilite-compte` part de la [demande nº 78](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/78). Vérifier la base et les tests de chaque demande après intégration de la précédente. Aucune fusion automatique. Suite prévue, étape 04 · Reprise et validation des séries (SPORT-01, ARCH-02, UX-01).
+**Étapes 01 à 04 en revue.** La branche `audit/04-reprise-serie` part de la [demande nº 79](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/79). Vérifier la base et les tests de chaque demande après intégration de la précédente. Aucune fusion automatique. Suite prévue, étape 05 · Import, export, sauvegardes et récupération locale (DATA-02, DATA-03, DATA-04, DATA-05, DATA-07, UX-04).
 
 ## Plan de travail
 
@@ -15,7 +15,7 @@ Chaque identifiant apparaît une seule fois dans le tableau. Pour une étape par
 | 1 · Protéger | 01 | Rattachement avant partage | SEC-01 | En revue |
 | 1 · Protéger | 02 | Écritures simultanées en séance | DATA-01 | En revue |
 | 1 · Protéger | 03 | Confidentialité sur plusieurs appareils | SEC-02, SEC-08 | En revue |
-| 1 · Protéger | 04 | Reprise et validation des séries | SPORT-01, ARCH-02, UX-01 | À faire |
+| 1 · Protéger | 04 | Reprise et validation des séries | SPORT-01, ARCH-02, UX-01 | En revue |
 | 2 · Récupérer | 05 | Import, export, sauvegardes et récupération locale | DATA-02, DATA-03, DATA-04, DATA-05, DATA-07, UX-04 | À faire |
 | 2 · Récupérer | 06 | Synchronisation des réglages et des archives | SYNC-01, DATA-06, ARCH-01 | À faire |
 | 2 · Récupérer | 07 | Comptes, isolation, suppression et information | SEC-03, SEC-04, CONF-01, ARCH-04, ARCH-05, UX-05 | À faire |
@@ -53,6 +53,13 @@ Les tests de non-régression accompagnent chaque étape. L’étape 12 les compl
 - Dans serveur/src/cercle.ts, revérification de la révision dans l’écriture SQL. Dans src/amis, un masquage hors ligne reste en attente jusqu’à confirmation. Désactiver les jours retire aussi les trophées datés, côté téléphone et serveur.
 - Essais fictifs avec deux appareils, un ami, une écriture périmée et un masquage hors ligne. Voir serveur/cercle.test.ts et src/synchro/moteur.test.ts. Les 752 tests passent avec SQLite en mémoire, ainsi que la compilation de production.
 - Limites. Un appareil hors connexion peut encore avoir une copie de ce qu’il avait déjà lu. La migration réelle reste à valider.
+
+### 04 · SPORT-01, ARCH-02, UX-01 — Reprise et validation des séries
+
+- SPORT-01 et ARCH-02. La règle de reprise passe avant l’échéance dans src/donnees/chrono-seance.ts. Une préparation interrompue redémarre et une série entamée se met en pause. Le cardio continu conserve son comportement.
+- UX-01. Dans Programme et Seance, choix local « Bouton seul » ou « Tout l’écran ». Le contrôle des gestes rapprochés fonctionne aussi sans repos. Aucun changement du format de sauvegarde.
+- 14 tests ajoutés. Les 766 tests locaux avec SQLite en mémoire et la compilation de production passent. Dans Chrome tactile simulé, toucher le nom d’exercice n’a rien enregistré par défaut, le bouton a enregistré une série. Le dessin a validé une série avec le raccourci activé. Après 91 secondes simulées et rechargement, la séance guidée est restée en pause sans série en plus.
+- Limites. Revérifier le verrouillage de l’écran et les alertes sonores sur appareils physiques.
 
 ## À chaque reprise
 
