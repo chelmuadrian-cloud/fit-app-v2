@@ -4,7 +4,7 @@ Référence initiale du 1er janvier 2027, commit `a327a81`. Les numéros renvoie
 
 ## Reprise
 
-**Étapes 01 à 08 en revue.** La branche `audit/08-logique-sportive` part de la [demande nº 83](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/83). Vérifier la base et les tests de chaque demande après intégration de la précédente. Aucune fusion automatique. Suite prévue, étape 09 · Ouverture, mise à jour et mode hors ligne (SYNC-02, SYNC-03, PERF-01, PERF-02, PERF-06, ARCH-04).
+**Étapes 01 à 09 en revue.** La branche `audit/09-ouverture-pwa` part de la [demande nº 84](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/84). Vérifier la base et les tests de chaque demande après intégration de la précédente. Aucune fusion automatique. Suite prévue, étape 10 · Rendu, historique, export et ergonomie (PERF-03, PERF-04, UX-02, UX-03, ARCH-03).
 
 ## Plan de travail
 
@@ -20,7 +20,7 @@ Chaque identifiant apparaît une seule fois dans le tableau. Pour une étape par
 | 2 · Récupérer | 06 | Synchronisation des réglages et des archives | SYNC-01, DATA-06, ARCH-01 | En revue |
 | 2 · Récupérer | 07 | Comptes, isolation, suppression et information | SEC-03, SEC-04, CONF-01, ARCH-05, UX-05 | En revue |
 | 3 · Sport | 08 | Hyrox, agenda, progression, séries et coach | SPORT-02, SPORT-03, SPORT-04, SPORT-05, SPORT-06, SPORT-07, IA-01, PERF-07 | En revue |
-| 4 · Fluidité | 09 | Ouverture, mise à jour et mode hors ligne | SYNC-02, SYNC-03, PERF-01, PERF-02, PERF-06, ARCH-04 | À faire |
+| 4 · Fluidité | 09 | Ouverture, mise à jour et mode hors ligne | SYNC-02, SYNC-03, PERF-01, PERF-02, PERF-06, ARCH-04 | En revue |
 | 4 · Fluidité | 10 | Rendu, historique, export et ergonomie | PERF-03, PERF-04, UX-02, UX-03, ARCH-03 | À faire |
 | 5 · Diffusion | 11 | Serveur, capacité, protections et retour arrière | SEC-05, SEC-06, SEC-07, INF-01, INF-02, INF-03, INF-04, DEP-01, DEP-02 | À faire |
 | 5 · Diffusion | 12 | Contre-audit, essais mobiles et validation | QA-01 | À faire |
@@ -92,6 +92,15 @@ Les tests de non-régression accompagnent chaque étape. L’étape 12 les compl
 - SPORT-07. Un arrêt impair demande confirmation des paires de répétitions. IA-01. Refus au-delà du double de la durée cible, confirmation sous la moitié ou au-delà des quatre tiers. Ces seuils sont des choix de prudence à valider à l’usage.
 - PERF-07. Horloges Hyrox séparées du reste de l’écran et référence mémorisée. Vingt tests de régression ajoutés, 810 tests locaux réussis avec SQLite temporaire et compilation validée.
 - Limites. Pas de mesure de rendu Hyrox sur appareil physique. Les réglages et l’historique existants ne sont pas recalculés à l’ouverture.
+
+### 09 · SYNC-02, SYNC-03, PERF-01, PERF-02, PERF-06, ARCH-04 — Ouverture, mise à jour et mode hors ligne
+
+- SYNC-02 et PERF-02. Installation du cœur sans attendre la 3D. Vérifier chaque lot et proposer un nouvel essai. Les détails du zoom et les coiffures restent à la demande.
+- SYNC-03. Vérifier la file locale avant activation et avant rechargement. Le service worker interroge les autres fenêtres. Une fenêtre qui ne répond pas reporte la mise à jour.
+- PERF-01 et PERF-06. Durées prévues du drapeau de 1 700 ms puis 450 ms, reprise prioritaire. Les écrans secondaires et les outils IA sont chargés progressivement, leur code est précaché. Fichier JS initial mesuré dans cette compilation à 539,57 ko, 180,38 ko gzip. L’avertissement de taille Vite subsiste.
+- ARCH-04. Démarrage extrait dans src/demarrage.ts. Une lecture impossible ou annulée ne déclenche pas les services de compte. Le partage conserve ses contrôles d’identité.
+- 819 tests en copie SQLite et compilation réussis. Dans Chrome mobile simulé, suppression locale de three.min.js puis retour hors ligne. État affiché correct pour les trois lots. Le programme, la sauvegarde JSON, les progrès et la page du compte restent accessibles.
+- Limites. Une ancienne version déjà ouverte peut afficher seulement une attente. Mesurer les temps réels sur téléphones physiques et vérifier les mises à jour entre versions installées.
 
 ## À chaque reprise
 

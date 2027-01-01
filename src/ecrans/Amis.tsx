@@ -2,22 +2,22 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { accepterAmis, actualiser, annulerInvitation, changerChoix, dejaBravo, direBravo, retirerAmi, useCercle, type Ami, type Cercle } from '../amis/cercle'
 import { ESSAI } from '../identite'
 import { placer, type Quelquun } from '../amis/carte'
-import { preparer } from '../amis/images-carte'
-import { cleDe, lookVu, maVitrine, ouVoir, quandVu, quoiVu, REPOS, reposDe, trophesDe } from '../amis/ma-vitrine'
+import { Vue } from './AccueilAmis'
+import { lookVu, maVitrine, ouVoir, quandVu, quoiVu, REPOS, reposDe, trophesDe } from '../amis/ma-vitrine'
 import type { Choix, SeanceVue } from '../amis/vitrine'
 import { DECOR, decorDe, lookDe, SPORT_NOM, type Look, type Lieu } from '../atelier'
 import { TENUE } from '../donnees/boutique'
-import { MESSAGES, raison, SERVEUR, useConnexion, useCoupe, type Connexion } from '../compte/client'
+import { MESSAGES, raison, useConnexion, useCoupe, type Connexion } from '../compte/client'
 import { ACCORD_AMIS, ACCORD_SYNCHRO } from '../compte/codes'
 import type { Donnees } from '../donnees/base'
 import { catalogue } from '../donnees/exercices'
-import { dateCourte, parDate } from '../donnees/progres'
+import { dateCourte } from '../donnees/progres'
 import { SPORTS, type QuelSport } from '../donnees/sport'
 import { aller, remplacerPar, retour } from '../navigation'
-import { Etoiles, NiveauEtoiles } from './Boutique'
+import { NiveauEtoiles } from './Boutique'
 import { Bulle } from './Bulle'
 import { Carte } from './Carte'
-import { Case, Ecran, Feuille, Icone, Ligne, Segments, Vide } from './Cadre'
+import { Case, Ecran, Feuille, Icone, Ligne, Vide } from './Cadre'
 import { nomInvitation, TesDonnees } from './Compte'
 import { Erreur, useDemande } from './FormulaireCompte'
 import { Inviter, LienRecu } from './Inviter'
@@ -25,28 +25,6 @@ import { CADRAGES, cadrageVisage, Portrait } from './Portrait'
 import { Medaille } from './Trophees'
 
 const ICI = 'salle/amis'
-
-/** À droite du titre de l'accueil : moi, ou ma ville. En essai, la carte reste locale. Dans le code et les adresses, la ville s'appelle toujours « amis ». */
-export function Vue({ ici, d }: { ici: 'moi' | 'amis'; d: Donnees }) {
-  // l'accueil est affiché, plus rien ne presse : la ville se prépare, elle s'ouvrira d'un coup
-  useEffect(() => {
-    if (ici !== 'moi' || (!SERVEUR && !ESSAI)) return
-    const t = setTimeout(preparer, 2500)
-    return () => clearTimeout(t)
-  }, [ici])
-  return SERVEUR || ESSAI
-    ? <Segments nom="Qui regarder" choix={[['moi', 'Moi'], ['amis', 'Ma ville']]} valeur={ici} choisir={(x) => (x === ici ? undefined : x === 'amis' ? aller(ICI) : retour('salle'))} />
-    : <Etoiles historique={d.historique} />
-}
-
-const enListe = (l: string[]) => (l.length < 2 ? l.join('') : l.length < 4 ? `${l.slice(0, -1).join(', ')} et ${l.at(-1)}` : `${l.slice(0, 2).join(', ')} et ${l.length - 2} autres`)
-/** « Léa et Sam te disent bravo », sur mon image, pour ma dernière séance. */
-export function Bravos({ d }: { d: Donnees }) {
-  const x = useCercle(), c = useConnexion(), derniere = parDate(d.historique)[0]
-  if (!x || !derniere || x.compte !== c?.compte.id) return null
-  const cle = cleDe(derniere.id), qui = [...new Set(x.recus.filter((b) => b.seance === cle).map((b) => b.surnom))]
-  return qui.length ? <a className="bravos" href={`#/${ICI}`}><Icone n="bravo" /><span>{enListe(qui)} te {qui.length > 1 ? 'disent' : 'dit'} bravo</span></a> : null
-}
 
 /** La ville : moi, et mes amis qui ont dit oui, avec ce qu'ils ont choisi de montrer. Elle est ouverte à tous, même seul et sans compte. */
 export function MesAmis({ d, page, titre }: { d: Donnees; page: string[]; titre: string }) {
@@ -128,7 +106,7 @@ function Accepter({ d, c }: { d: Donnees; c: Connexion }) {
     <Feuille titre="Retrouver des personnes" bouton="Annuler" fermer={ICI} pied={synchro ? <button className="principal" disabled={occupe} onClick={() => void faire(() => accepterAmis(d), () => remplacerPar(ICI))}>{occupe ? 'Un instant…' : 'J’accepte'}</button> : <a className="principal" href="#/moi/compte/activer">Lire et activer</a>}>
       <p>Vois les personnes de ta ville s’entraîner, et elles te voient. Seulement si vous avez dit oui tous les deux.</p>
       <ul className="neuf">
-        <li><Icone n="fait" />Elles voient ton personnage, tes trophées et tes cinq dernières séances.</li>
+        <li><Icone n="fait" />Si tu choisis de te montrer, tu décides quels détails partager.</li>
         <li className="non"><Icone n="croix" />Jamais l’endroit, les poids, tes notes, tes gênes, ton âge ni ton poids.</li>
       </ul>
       <details className="groupe repli"><summary className="ligne"><span className="nom-ligne">Tes données</span><Icone n="bas" /></summary><div><TesDonnees /></div></details>

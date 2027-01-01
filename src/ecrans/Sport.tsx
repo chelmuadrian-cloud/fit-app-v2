@@ -12,7 +12,7 @@ import {
 import { trophees } from '../donnees/trophees'
 import { signaler } from '../coche'
 import { aller, origineSeance, provenance, remplacerPar, retour } from '../navigation'
-import { Vue } from './Amis'
+import { Vue } from './AccueilAmis'
 import { useChoix, Ecran, Feuille, Icone, Nom, Rond, Segments, Vide, type Trace } from './Cadre'
 import { useHauteur } from './Graphique'
 import { BandeSemaine, MoisCommun, sallePrevue, frequence, Jours, majuscule, Marques, PanneauDeplacer, type JourBande, type MoisDe } from './Semaine'

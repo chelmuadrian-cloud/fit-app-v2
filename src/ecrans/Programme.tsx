@@ -10,7 +10,7 @@ import { aAdapter, versionMaison, type Hyrox } from '../donnees/hyrox'
 import { TEMPO, texteNombre, type Preferences } from '../donnees/seance'
 import { CARDIO_MINUTES, cardiosDe, court, datesAVenir, enleverCardio, joursDe, nomCardio, nomCase, poserSeance, proposerJours, recuperation, sansJour, seanceCardio, seancePrete, texteJourCourt, texteQuand, type Quoi } from '../donnees/semaine'
 import { remplacerPar, retour } from '../navigation'
-import { CreationIA } from './CreationIA'
+import { differe } from './Differe'
 import { Nom, Compteur, Ecran, Feuille, Icone, Ligne, Segments, Vide } from './Cadre'
 import { Apercu } from './Apercu'
 import { LancerCourse } from './CourseHyrox'
@@ -41,6 +41,8 @@ export type Props = {
 }
 /** racine : l'adresse du programme ouvert. */
 export type Contexte = Props & { profil: Profil; prog: Prog; cat: Catalogue; racine: string }
+
+const CreationIA = differe(() => import('./CreationIA').then((m) => m.CreationIA))
 
 /** L'écran du programme en cours. Un seul programme se montre à la fois : celui qu'on fait. Les autres sont dans la liste déroulante. */
 export function Programme(props: Props) {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { flushSync } from 'react-dom'
 import { appliquer, charger, chargesARevoir, ConflitRestauration, ConflitSeance, enFile, enregistrer as garder, memeSeance, proprietaireDe, renommerExercice, toutEffacer, VIDE, type Donnees, type Ecriture } from './donnees/base'
 import { proposer } from './donnees/coach'
-import { ajoutIA } from './donnees/creation-ia'
+import { differe } from './ecrans/Differe'
 import { commencerCourse } from './donnees/course'
 import { catalogue } from './donnees/exercices'
 import type { Hyrox } from './donnees/hyrox'
@@ -13,17 +13,11 @@ import { debuter, dupliquer, nouvelId, type Ligne, type Programme as Prog, type 
 import { seancePrete } from './donnees/semaine'
 import { CARDIO, commencer, mettreEnPause, revenirEnSeance, type Preferences } from './donnees/seance'
 import { signaler } from './coche'
-import { aMontrer, derniereVue, noterVue, type Nouveaute } from './nouveautes'
+import { noterVue, type Nouveaute } from './nouveautes'
 import { ESSAI } from './identite'
-import { MesAmis } from './ecrans/Amis'
-import { Arrivee } from './ecrans/Arrivee'
 import { Boutique } from './ecrans/Boutique'
 import { Ecran as Cadre, Feuille, Icone, TRACES } from './ecrans/Cadre'
 import { Personnage } from './ecrans/Dessin'
-import { Recuperation } from './ecrans/Recuperation'
-import { Moi } from './ecrans/Moi'
-import { Programme } from './ecrans/Programme'
-import { Progres } from './ecrans/Progres'
 import { complete, Question } from './ecrans/Questions'
 import { Salle } from './ecrans/Salle'
 import { AccueilSport, ChoisirMode, ChoisirSport, SeancesSport } from './ecrans/Sport'
@@ -31,14 +25,20 @@ import { CourseEnCours, FinCourse } from './ecrans/CourseHyrox'
 import { FinSeance, SeanceEnCours } from './ecrans/Seance'
 import { Trophees } from './ecrans/Trophees'
 import { useHorsLigne } from './hors-ligne/enregistrer'
-import { actualiser, bientot } from './amis/cercle'
-import { entretenir, oublier, SERVEUR, useConnexion } from './compte/client'
-import { envoyerEnAttente } from './compte/mes-avis'
+import { bientot } from './amis/cercle'
+import { oublier, SERVEUR, useConnexion } from './compte/client'
 import { LISTES } from './synchro/fiches'
-import { apresEcriture, demarrer as demarrerSynchro, maintenant } from './synchro/moteur'
-import { direPret, ouvertureFinie } from './ouverture'
+import { apresEcriture, maintenant } from './synchro/moteur'
+import { demarrerApp } from './demarrage'
 import { reveillerSon } from './sons'
 import { aller, ECRANS, enArriere, finirQuestions, lireAdresse, NOMBRE_QUESTIONS, noterNavigation, remplacerPar, retour, type Ecran } from './navigation'
+
+const MesAmis = differe(() => import('./ecrans/Amis').then((m) => m.MesAmis))
+const Arrivee = differe(() => import('./ecrans/Arrivee').then((m) => m.Arrivee))
+const Recuperation = differe(() => import('./ecrans/Recuperation').then((m) => m.Recuperation))
+const Moi = differe(() => import('./ecrans/Moi').then((m) => m.Moi))
+const Programme = differe(() => import('./ecrans/Programme').then((m) => m.Programme))
+const Progres = differe(() => import('./ecrans/Progres').then((m) => m.Progres))
 
 const TRAITS: Record<Ecran, string> = {
   salle: 'M2 12h2M20 12h2M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10',
@@ -91,24 +91,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       if (Date.now() - depuis.current > 800) poserMessage((a) => (a?.refaire?.boutique ? a : null))
     }
     addEventListener('hashchange', suivre)
-    const revenir = () => { if (!document.hidden && actuelles.current) void actualiser(actuelles.current).catch(() => {}) }
-    document.addEventListener('visibilitychange', revenir)
-    addEventListener('online', revenir)
-    void entretenir().then(envoyerEnAttente)
-    addEventListener('online', envoyerEnAttente)
-    let arreter = () => {}, fini = false
-    charger().then((x) => {
-      if (fini) return
-      montrer(x)
-      direPret(!!x.encours)
-      // par-dessus l'accueil, jamais par-dessus l'animation d'ouverture
-      void ouvertureFinie.then(() => { if (!fini) setNeuf(aMontrer(derniereVue(), !!x.profil)) })
-      if (!x.profil) noterVue()
-      arreter = demarrerSynchro(() => relire(true))
-      // les bravos reçus, et ce que je montre : sans réseau, on garde ce qu'on sait
-      void actualiser(x).catch(() => {})
-    }, () => { direPret(false); setProbleme('Impossible de lire tes données sur ce téléphone. Ferme l’app et rouvre-la. Rien n’a été effacé.') })
-    return () => { fini = true; removeEventListener('online', envoyerEnAttente); arreter(); removeEventListener('online', revenir); removeEventListener('hashchange', suivre); document.removeEventListener('visibilitychange', revenir) }
+    return () => removeEventListener('hashchange', suivre)
   }, [])
 
   const ecritures = useRef(0)
@@ -143,6 +126,11 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       return
     }
   }, [montrer, signalerConflit])
+  useEffect(() => demarrerApp({
+    afficher: montrer, lire: () => actuelles.current, relire: () => relire(true),
+    erreur: setProbleme, nouveaute: setNeuf,
+  }), [montrer, relire])
+
   /** vue : pour « Annuler ». muet : un message s'affiche déjà, la coche ferait double emploi. */
   const enregistrer = useCallback(async (demande: Ecriture, vue?: Donnees, muet = false) => {
     ecritures.current++
@@ -235,6 +223,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     retour('programme')
   }
   const importerIA = async (p: Prog) => {
+    const { ajoutIA } = await import('./donnees/creation-ia')
     const ajout = ajoutIA(d, p)
     if (!ajout) throw new Error('Ajout impossible')
     await enregistrer(ajout, undefined, true)
@@ -336,7 +325,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     <>
       {nouvelle && (
         <div className="nouvelle" role="status" aria-atomic="true">
-          <span>{phase === 'erreur' ? 'Échec de la mise à jour' : phase === 'attente' ? 'Mise à jour en attente' : 'Nouvelle version'}</span>
+          <span>{phase === 'seance' ? 'Termine ta séance avant la mise à jour' : phase === 'fenetres' ? 'Ferme les autres fenêtres de Fit App' : phase === 'erreur' ? 'Échec de la mise à jour' : phase === 'attente' ? 'Mise à jour en attente' : 'Nouvelle version'}</span>
           <button type="button" onClick={installer} disabled={phase === 'installation'}>
             {phase === 'installation' ? 'Installation…' : phase === 'disponible' ? 'Mettre à jour' : 'Réessayer'}
           </button>

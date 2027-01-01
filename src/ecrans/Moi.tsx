@@ -5,6 +5,7 @@ import { texteNombre } from '../donnees/seance'
 import { SPORTS } from '../donnees/sport'
 import { SERVEUR, useConnexion, useCoupe, type Connexion } from '../compte/client'
 import { ESSAI } from '../identite'
+import type { Disponibilite } from '../hors-ligne/enregistrer'
 import { NOMBRE_QUESTIONS } from '../navigation'
 import { useSynchro } from '../synchro/moteur'
 import { Ecran, Feuille, Icone, Ligne, Vide } from './Cadre'
@@ -23,7 +24,7 @@ import { LigneSoutien, Soutenir } from './Soutien'
 type Props = {
   d: Donnees
   page: string[]
-  pret: boolean
+  pret: Disponibilite | null
   enregistrer: (x: Ecriture) => Promise<void>
   ecrire: (x: Ecriture, annulable?: { texte: string; refaire?: Ecriture }) => void
   dire: (texte: string) => void
@@ -80,7 +81,8 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
           </ul>
           <ul className="liste">
             {ESSAI && <Ligne nom="Comparer les personnages" vers="moi/personnages" />}
-            <li><span className="ligne"><span>Version</span><em>{__VERSION__}{ESSAI ? ' · essai' : ''}{pret ? ' · hors ligne' : ''}</em></span></li>
+            <li><span className="ligne"><span>Version</span><em>{__VERSION__}{ESSAI ? ' · essai' : ''}</em></span></li>
+            <Ligne nom="Hors ligne" vers="moi/hors-ligne" valeur={!pret ? 'Non vérifié' : pret.coeur && pret.trois && pret.carte ? 'Prêt' : pret.chargement ? 'Préparation…' : pret.coeur ? 'Partiel' : 'Incomplet'} />
             {(p || d.historique.length > 0) && <Ligne nom="Tout effacer" ton="danger" vers="moi/effacer" />}
           </ul>
           <ul className="liste"><Ligne nom="Données et confidentialité" vers="moi/confidentialite" /></ul>
@@ -93,11 +95,28 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
       </Ecran>
       {SERVEUR && page[0] === 'avis' && <TonAvis />}
       {page[0] === 'sauvegarde' && <Sauvegarde d={d} dire={dire} enregistrer={enregistrer} page={page[1]} />}
+      {page[0] === 'hors-ligne' && <HorsLigne pret={pret} />}
       {page[0] === 'installer' && <Feuille titre="Installer" fermer="moi"><Installer /></Feuille>}
       {page[0] === 'soutenir' && <Soutenir />}
       {page[0] === 'confidentialite' && <Feuille titre="Données et confidentialité" bouton="Fermer" fermer="moi"><TesDonnees parTheme /></Feuille>}
       {page[0] === 'effacer' && <Effacer d={d} connexion={connexion} effacer={effacer} />}
     </>
+  )
+}
+
+function HorsLigne({ pret }: { pret: Disponibilite | null }) {
+  const etat = (oui?: boolean) => oui ? 'Prêt' : !pret ? 'Non vérifié' : pret.chargement ? 'Préparation…' : 'Incomplet'
+  return (
+    <Feuille titre="Hors ligne" fermer="moi" bouton="Fermer">
+      <ul className="liste">
+        <li><span className="ligne"><span>App et séances</span><em>{etat(pret?.coeur)}</em></span></li>
+        <li><span className="ligne"><span>Salle 3D</span><em>{etat(pret?.trois)}</em></span></li>
+        <li><span className="ligne"><span>Fond de carte</span><em>{etat(pret?.carte)}</em></span></li>
+      </ul>
+      <p className="petit-texte">Les détails du zoom et les coiffures se téléchargent quand tu les utilises. Les échanges avec ton compte attendent une connexion.</p>
+      {pret && !pret.chargement && !(pret.coeur && pret.trois && pret.carte) &&
+        <button className="secondaire" onClick={() => navigator.serviceWorker?.controller?.postMessage('verifier')}>Réessayer le téléchargement</button>}
+    </Feuille>
   )
 }
 

@@ -10,7 +10,7 @@ import { resteAViser } from '../donnees/objectifs'
 import { dureeSeance, estCardio, paliers, texteCote, texteDuree, texteKilos, texteNombre, texteSeries, type ExerciceFait, type SeanceFaite } from '../donnees/seance'
 import { joursPrevus } from '../donnees/semaine'
 import { ongletProgres, origineSeance, provenance, remplacerPar, retour } from '../navigation'
-import { AnalyseIA } from './AnalyseIA'
+import { differe } from './Differe'
 import { ChoixDifficulte, Etoiles, FeuilleNote } from './Avis'
 import { useChoix, defile, Ecran, Feuille, Icone, Ligne, Rond, Segments, Vide } from './Cadre'
 import { Graphique } from './Graphique'
@@ -23,6 +23,7 @@ import { MinutesEtKm, Nombre, PAS_KG, pasNombre, UNITES } from './Nombre'
 import { Ressentis } from './Seance'
 
 type Props = { d: Donnees; page: string[]; ecrire: (x: Ecriture, annulable?: { texte: string; refaire?: Ecriture }) => void; enregistrer: (x: Ecriture) => Promise<void> }
+const AnalyseIA = differe(() => import('./AnalyseIA').then((m) => m.AnalyseIA))
 const SEANCES = ['progres/seances', 'Séances'] as const
 const EXERCICES = ['progres/exercices', 'Exercices'] as const
 const OBJECTIFS = [ONGLET_OBJECTIFS, 'Objectifs'] as const
