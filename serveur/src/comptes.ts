@@ -283,7 +283,7 @@ async function retirerAmi(c: Contexte) {
 /** qui : « tous » sans compte, « compte » avec un jeton, « admin » pour l'administrateur. synchro, cercle : seulement après l'accord qui va avec. max : taille de la demande. */
 export type Route = { methode: 'GET' | 'POST' | 'DELETE'; chemin: string; qui: 'tous' | 'compte' | 'admin'; faire: (c: Contexte) => Promise<object>; synchro?: true; cercle?: true; max?: number }
 export const ROUTES: Route[] = [
-  { methode: 'GET', chemin: '/v1/etat', qui: 'tous', faire: async () => ({ ok: true }) },
+  { methode: 'GET', chemin: '/v1/etat', qui: 'tous', faire: async () => ({ ok: true, partageVersionne: true }) },
   { methode: 'POST', chemin: '/v1/invitation', qui: 'tous', faire: lireInvitation },
   { methode: 'POST', chemin: '/v1/inscription', qui: 'tous', faire: inscription },
   { methode: 'POST', chemin: '/v1/connexion', qui: 'tous', faire: connexion },

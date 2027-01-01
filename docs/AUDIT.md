@@ -4,7 +4,7 @@ Référence initiale du 1er janvier 2027, commit `a327a81`. Les numéros renvoie
 
 ## Reprise
 
-**Étapes 01 à 12 en revue.** La branche `audit/12-validation` part de la [demande nº 87](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/87). Vérifier la base et les tests de chaque demande après intégration de la précédente. Aucune fusion automatique. Restent les contrôles externes et l’accord explicite du propriétaire avant toute publication.
+**Étapes 01 à 12 regroupées dans la version 2.74.0.** L’essai sur la branche `essai` a abouti sur le commit `1073e62`. Le propriétaire a autorisé la mise en production le 1er janvier 2027. L’intégration se fait en une fois depuis le travail cumulé des demandes nº 77 à 88. Lire les résultats des deux workflows de `main` pour confirmer la publication. Les contrôles complémentaires sur appareils physiques restent dans [le contre-audit](VALIDATION.md).
 
 ## Plan de travail
 
@@ -12,18 +12,18 @@ Chaque identifiant apparaît une seule fois dans le tableau. Pour une étape par
 
 | Phase | Étape | Périmètre | Points du rapport | État |
 | --- | --- | --- | --- | --- |
-| 1 · Protéger | 01 | Rattachement avant partage | SEC-01 | En revue |
-| 1 · Protéger | 02 | Écritures simultanées en séance | DATA-01 | En revue |
-| 1 · Protéger | 03 | Confidentialité sur plusieurs appareils | SEC-02, SEC-08 | En revue |
-| 1 · Protéger | 04 | Reprise et validation des séries | SPORT-01, ARCH-02, UX-01 | En revue |
-| 2 · Récupérer | 05 | Import, export, sauvegardes et récupération locale | DATA-02, DATA-03, DATA-04, DATA-05, DATA-07, UX-04, PERF-05 | En revue |
-| 2 · Récupérer | 06 | Synchronisation des réglages et des archives | SYNC-01, DATA-06, ARCH-01 | En revue |
-| 2 · Récupérer | 07 | Comptes, isolation, suppression et information | SEC-03, SEC-04, CONF-01, ARCH-05, UX-05 | En revue |
-| 3 · Sport | 08 | Hyrox, agenda, progression, séries et coach | SPORT-02, SPORT-03, SPORT-04, SPORT-05, SPORT-06, SPORT-07, IA-01, PERF-07 | En revue |
-| 4 · Fluidité | 09 | Ouverture, mise à jour et mode hors ligne | SYNC-02, SYNC-03, PERF-01, PERF-02, PERF-06, ARCH-04 | En revue |
-| 4 · Fluidité | 10 | Rendu, historique et ergonomie | PERF-03, PERF-04, UX-02, UX-03, ARCH-03 | En revue |
-| 5 · Diffusion | 11 | Serveur, capacité, protections et retour arrière | SEC-05, SEC-06, SEC-07, INF-01, INF-02, INF-03, INF-04, DEP-01, DEP-02 | En revue |
-| 5 · Diffusion | 12 | Contre-audit, essais mobiles et validation | QA-01 | En revue · partiel |
+| 1 · Protéger | 01 | Rattachement avant partage | SEC-01 | Inclus dans 2.74.0 |
+| 1 · Protéger | 02 | Écritures simultanées en séance | DATA-01 | Inclus dans 2.74.0 |
+| 1 · Protéger | 03 | Confidentialité sur plusieurs appareils | SEC-02, SEC-08 | Inclus dans 2.74.0 |
+| 1 · Protéger | 04 | Reprise et validation des séries | SPORT-01, ARCH-02, UX-01 | Inclus dans 2.74.0 |
+| 2 · Récupérer | 05 | Import, export, sauvegardes et récupération locale | DATA-02, DATA-03, DATA-04, DATA-05, DATA-07, UX-04, PERF-05 | Inclus dans 2.74.0 |
+| 2 · Récupérer | 06 | Synchronisation des réglages et des archives | SYNC-01, DATA-06, ARCH-01 | Inclus dans 2.74.0 |
+| 2 · Récupérer | 07 | Comptes, isolation, suppression et information | SEC-03, SEC-04, CONF-01, ARCH-05, UX-05 | Inclus dans 2.74.0 |
+| 3 · Sport | 08 | Hyrox, agenda, progression, séries et coach | SPORT-02, SPORT-03, SPORT-04, SPORT-05, SPORT-06, SPORT-07, IA-01, PERF-07 | Inclus dans 2.74.0 |
+| 4 · Fluidité | 09 | Ouverture, mise à jour et mode hors ligne | SYNC-02, SYNC-03, PERF-01, PERF-02, PERF-06, ARCH-04 | Inclus dans 2.74.0 |
+| 4 · Fluidité | 10 | Rendu, historique et ergonomie | PERF-03, PERF-04, UX-02, UX-03, ARCH-03 | Inclus dans 2.74.0 |
+| 5 · Diffusion | 11 | Serveur, capacité, protections et retour arrière | SEC-05, SEC-06, SEC-07, INF-01, INF-02, INF-03, INF-04, DEP-01, DEP-02 | Inclus dans 2.74.0 |
+| 5 · Diffusion | 12 | Contre-audit, essais mobiles et validation | QA-01 | Inclus dans 2.74.0 · partiel |
 
 Les tests de non-régression accompagnent chaque étape. L’étape 12 les complète par des essais transversaux. Le découpage peut évoluer si une étape nécessite plusieurs petites demandes de fusion. Garder les mêmes identifiants, même en cas de changement d’ordre.
 

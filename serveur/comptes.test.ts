@@ -361,7 +361,7 @@ describe('les demandes', () => {
   })
   it('n’accepte que l’adresse de l’app', async () => {
     const ok = await demander('GET', '/v1/etat')
-    expect(ok).toMatchObject({ statut: 200, x: { ok: true } })
+    expect(ok).toMatchObject({ statut: 200, x: { ok: true, partageVersionne: true } })
     expect(ok.entetes.get('Access-Control-Allow-Origin')).toBe(ORIGINE)
     const non = await demander('GET', '/v1/etat', { origine: 'https://ailleurs.example' })
     expect(non.statut).toBe(403)

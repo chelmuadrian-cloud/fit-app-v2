@@ -2,6 +2,10 @@
 
 ## Où on en est
 
+**2.74.0 · mise en production autorisée le 1er janvier 2027** — Les 12 étapes de l’[audit](AUDIT.md) sont réunies dans une seule livraison. [Essai du 1er janvier](https://github.com/chelmuadrian-cloud/fit-app-v2/actions/runs/53065796567) réussi sur `1073e62`. Dans le navigateur intégré, la mise à jour était retenue par une autre fenêtre d’essai. Le propriétaire a retrouvé cette fenêtre dans un autre chat. La protection des séances reste en place.
+
+Le serveur applique les migrations 0007 et 0008 après contrôle de la juridiction et du point de reprise. Les anciennes vitrines sont masquées. Pour partager de nouveau, ouvrir Ma ville → Ce que je montre et décocher « Me cacher ». Les séances, les amitiés et le format JSON 27 restent inchangés par ces migrations. La publication du site attend que le serveur confirme la prise en charge des choix de partage. Vérifier les deux exécutions de `main` et les [contrôles restants](VALIDATION.md).
+
 **Audit 2.73.0 · étape 12 sur 12** — Les 51 points ont été repris. Les trois corrections critiques ont des tests de régression. Le [contre-audit et les validations restantes](VALIDATION.md) précisent les limites avant diffusion. Aucune publication. [Suivi des corrections](AUDIT.md).
 
 **Audit 2.73.0 · étape 11 sur 12** — Le serveur contrôle la juridiction et la récupération avant migration. Les vitrines sont protégées pendant la transition. Le plafond reste fixé à 400 comptes. Voir le [guide d’exploitation](EXPLOITATION.md). [Suivi des corrections](AUDIT.md).

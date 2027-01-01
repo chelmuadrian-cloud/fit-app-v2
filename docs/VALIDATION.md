@@ -1,6 +1,6 @@
 # Contre-audit de Fit App
 
-**Décision au 1er janvier 2027** — Revue des corrections possible. Diffusion en attente de validation. Les 51 points sont répartis sur 12 étapes dans le [registre de suivi](AUDIT.md). Les trois points critiques ont des corrections et des tests. Les contrôles sur appareils et services réels restent ouverts. L’application en ligne n’a pas été mise à jour par ces travaux.
+**Décision du 1er janvier 2027** — Le propriétaire a autorisé la mise en production de la version 2.74.0 après essai. Les 51 points sont répartis sur 12 étapes dans le [registre de suivi](AUDIT.md). Les trois points critiques ont des corrections et des tests. Les validations du déploiement ne couvrent pas à elles seules les essais physiques et les contrôles ci-dessous.
 
 ## Références de revue
 
@@ -19,7 +19,7 @@ Les demandes sont empilées. Chacune vise la branche précédente, sauf la premi
 | 09 | Ouverture, mise à jour et mode hors ligne | [nº 85](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/85) | [Réussi](https://github.com/chelmuadrian-cloud/fit-app-v2/actions/runs/53063455258) |
 | 10 | Rendu, historique, export et ergonomie | [nº 86](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/86) | [Réussi](https://github.com/chelmuadrian-cloud/fit-app-v2/actions/runs/53064132058) |
 | 11 | Serveur, capacité, protections et retour arrière | [nº 87](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/87) | [Réussi](https://github.com/chelmuadrian-cloud/fit-app-v2/actions/runs/53064600179) |
-| 12 | Contre-audit et navigateur | [Branche de validation](https://github.com/chelmuadrian-cloud/fit-app-v2/tree/audit/12-validation) | Consulter les contrôles de la dernière demande |
+| 12 | Contre-audit et navigateur | [nº 88](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/88) | [Réussi](https://github.com/chelmuadrian-cloud/fit-app-v2/actions/runs/53065109286) |
 
 ## Ce qui a été rejoué
 
@@ -51,4 +51,4 @@ Pour chaque essai, consigner la version, l’appareil, la date, le résultat et 
 - [ ] Mesurer sur appareil modeste les démarrages à froid et à chaud, le défilement, la carte dense, les animations et les temps de réaction avec historique volumineux. Suivre mémoire, chauffe et batterie pendant une heure. Vérifier VoiceOver, TalkBack, zoom, contrastes et cibles tactiles.
 - [ ] Sur environnement serveur indépendant, valider le [plan de récupération](EXPLOITATION.md), la région, les en-têtes HTTP, la disponibilité et la charge concurrente. Valider les conditions de retrait de l’origine historique. Garder le plafond actuel entre-temps.
 - [ ] Faire confirmer les [informations de confidentialité](CONFIDENTIALITE.md), l’annonce du masquage des anciennes vitrines, les seuils de durée des programmes IA et le mode de validation des séries.
-- [ ] Obtenir l’accord explicite du propriétaire avant toute fusion ou publication. Les workflows actuels peuvent publier dès que `main` ou `essai` change.
+- [x] Accord explicite du propriétaire pour la mise en production du 1er janvier 2027.

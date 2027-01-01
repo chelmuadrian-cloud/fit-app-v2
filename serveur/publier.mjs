@@ -47,7 +47,7 @@ console.log(`Code d’administrateur : ${code ? 'posé' : 'absent'}`)
 
 /* il répond ? */
 for (let i = 0; ; i++) {
-  const ok = await fetch(`${adresse}/v1/etat`, { signal: AbortSignal.timeout(5000), redirect: 'error' }).then((r) => r.ok ? r.json() : {}).then((x) => x.ok === true, () => false)
+  const ok = await fetch(`${adresse}/v1/etat`, { signal: AbortSignal.timeout(5000), redirect: 'error' }).then((r) => r.ok ? r.json() : {}).then((x) => x.ok === true && x.partageVersionne === true, () => false)
   if (ok) break
   if (i >= 20) throw new Error('Le serveur est publié mais ne répond pas.')
   await new Promise((f) => setTimeout(f, 5000))
