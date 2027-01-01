@@ -39,6 +39,7 @@ const Recuperation = differe(() => import('./ecrans/Recuperation').then((m) => m
 const Moi = differe(() => import('./ecrans/Moi').then((m) => m.Moi))
 const Programme = differe(() => import('./ecrans/Programme').then((m) => m.Programme))
 const Progres = differe(() => import('./ecrans/Progres').then((m) => m.Progres))
+const ongletsDifferes = { programme: Programme, progres: Progres, moi: Moi }
 
 const TRAITS: Record<Ecran, string> = {
   salle: 'M2 12h2M20 12h2M7 6v12M17 6v12M4 9v6M20 9v6M7 12h10',
@@ -361,7 +362,10 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       )}
       <nav aria-label="Menu">
         {ECRANS.map((e) => (
-          <a key={e.id} href={`#/${e.id}`} aria-current={e.id === ecran ? 'page' : undefined} onClick={(x) => {
+          <a key={e.id} href={`#/${e.id}`} aria-current={e.id === ecran ? 'page' : undefined} onPointerDown={() => {
+            if (e.id === 'salle' || (e.id === 'programme' && sportif)) return
+            void ongletsDifferes[e.id].preparer()
+          }} onClick={(x) => {
             // toucher l'écran où l'on est ramène à son début
             if (e.id !== ecran) return
             x.preventDefault()

@@ -2,6 +2,11 @@
 
 ## Où on en est
 
+**2.74.1 · navigation entre les onglets** — La 2.74.0 recréait une attente à chaque retour sur Programme, Progrès et Mon profil. Le premier appui prépare désormais le code de l’onglet. Les visites suivantes réutilisent ce code avec les données courantes. Le menu reste en bas pendant un chargement lent. Seuls Mon profil et son panneau Hors ligne redemandent l’état des caches lors de la navigation.
+
+- Dans Chrome tactile simulé, hors ligne, 385 × 752, animations réduites, profil fictif avec une séance. Du clic à la première trame demandée après affichage du titre, médianes de sept retours après une première visite, Programme passe de 331 à 31 ms et Progrès de 330 à 30 ms. Mon profil passe de 32 à 31 ms. Ces mesures locales restent à confirmer sur téléphone.
+- Le parcours Chrome vérifie deux tours des quatre onglets après une séance hors ligne. Il détecte une disparition du contenu au deuxième tour, sans seuil de temps dépendant de la machine. Essai complémentaire en 320 × 568 avec 100 séances fictives et processeur ralenti quatre fois. Aucun changement du serveur ni du format des données. Le rappel des choix de partage de la 2.74.0 reste disponible.
+
 **2.74.0 · mise en production autorisée le 1er janvier 2027** — Les 12 étapes de l’[audit](AUDIT.md) sont réunies dans une seule livraison. [Essai du 1er janvier](https://github.com/chelmuadrian-cloud/fit-app-v2/actions/runs/53065796567) réussi sur `1073e62`. Dans le navigateur intégré, la mise à jour était retenue par une autre fenêtre d’essai. Le propriétaire a retrouvé cette fenêtre dans un autre chat. La protection des séances reste en place.
 
 Le serveur applique les migrations 0007 et 0008 après contrôle de la juridiction et du point de reprise. Les anciennes vitrines sont masquées. Pour partager de nouveau, ouvrir Ma ville → Ce que je montre et décocher « Me cacher ». Les séances, les amitiés et le format JSON 27 restent inchangés par ces migrations. La publication du site attend que le serveur confirme la prise en charge des choix de partage. Vérifier les deux exécutions de `main` et les [contrôles restants](VALIDATION.md).

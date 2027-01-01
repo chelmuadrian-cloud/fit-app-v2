@@ -93,6 +93,30 @@ async function restaurer(page, buffer) {
   await page.waitForURL('**/#/moi')
 }
 
+// Un délai chronométré dépend de la machine. Détecter directement toute image
+// intermédiaire où le menu est là mais le contenu de l’onglet a disparu.
+async function verifierRetours(page) {
+  const tour = async () => {
+    for (const nom of ['Programme', 'Progrès', 'Mon profil', 'Ma salle']) {
+      await lien(page, nom).tap()
+      await page.locator('main h1').filter({ hasText: nom }).waitFor()
+    }
+  }
+  await tour()
+  const arreter = await page.evaluateHandle(() => {
+    const attentes = new Set()
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector('main h1')) attentes.add(location.hash)
+    })
+    observer.observe(document.getElementById('app'), { childList: true, subtree: true })
+    return () => { observer.disconnect(); return [...attentes] }
+  })
+  await tour()
+  assert.deepEqual(await arreter.evaluate((fin) => fin()), [], 'Écran de chargement au retour sur un onglet')
+  await arreter.dispose()
+  console.log('Retour hors ligne sur les quatre onglets sans écran de chargement')
+}
+
 async function parcours(navigateur) {
   const erreurs = [], a = await ouvrir(navigateur, erreurs), contexte = a.context()
   await restaurer(a, Buffer.from(JSON.stringify({ ...exemple, historique: [ancienne] })))
@@ -169,6 +193,7 @@ async function parcours(navigateur) {
   console.log('Rechargement par le service worker et fin de séance sans réseau')
 
   await bouton(a, 'Fermer').tap()
+  await verifierRetours(a)
   await sauvegardes(a)
   await lien(a, 'Sauvegarder mes données').tap()
   const [fichier] = await Promise.all([a.waitForEvent('download'), bouton(a, 'Garder la sauvegarde').tap()])

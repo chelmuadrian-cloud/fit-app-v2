@@ -84,12 +84,17 @@ export function useHorsLigne(): EtatHorsLigne {
         miseAJour.differer(e.data.raison === 'seance' ? 'seance' : e.data.raison === 'fenetres' ? 'fenetres' : 'erreur')
       } else if (e.source === sw.controller && e.data?.type === 'etat-hors-ligne') {
         const { coeur, trois, carte, chargement } = e.data
-        setPret({ coeur, trois, carte, chargement })
+        setPret((avant) => avant && avant.coeur === coeur && avant.trois === trois
+          && avant.carte === carte && avant.chargement === chargement
+          ? avant : { coeur, trois, carte, chargement })
       }
     }, options)
     addEventListener('online', verifier, options)
     addEventListener('offline', etat, options)
-    addEventListener('hashchange', () => { if (location.hash.startsWith('#/moi')) etat() }, options)
+    // Seuls ces deux écrans affichent l’état des caches.
+    addEventListener('hashchange', () => {
+      if (location.hash === '#/moi' || location.hash === '#/moi/hors-ligne') etat()
+    }, options)
     document.addEventListener('visibilitychange', () => { if (!document.hidden) verifier() }, options)
     sw.register(base + 'sw.js', { scope: base })
       .then((reg) => {

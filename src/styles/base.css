@@ -74,7 +74,7 @@ h1 > span:first-child, .feuille h2 > span:first-child { overflow: hidden; text-o
 .trace { flex: 1; position: relative; min-height: 84px; }
 .trace svg { position: absolute; inset: 0; height: 100%; }
 .pied { flex: none; padding: 12px 16px; background: var(--profond); border-top: 1px solid var(--trait); }
-nav { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--profond); border-top: 1px solid var(--trait); padding: 4px 6px max(4px, var(--bas)); }
+nav { flex: none; margin-top: auto; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--profond); border-top: 1px solid var(--trait); padding: 4px 6px max(4px, var(--bas)); }
 .pied + nav, .pied ~ nav { border-top: 0; }
 nav a { min-height: 54px; display: grid; justify-items: center; align-content: center; gap: 3px; font-size: 12px; font-weight: 550; color: var(--doux); }
 nav a { position: relative; }
