@@ -44,7 +44,7 @@ export function maVitrine(d: Donnees, choix: Choix = CHOIX): Vitrine | null {
     dernier: choix.jours && h[0] ? jourDe(h[0].debut) : null,
     seances,
     etoiles: etoiles(total), total: comptees(d.historique).length,
-    trophees: trophees(d.historique, d.buts).filter((x) => x.le).map((x) => [x.id, jourDe(x.le!)]),
+    trophees: choix.jours ? trophees(d.historique, d.buts).filter((x) => x.le).map((x) => [x.id, jourDe(x.le!)]) : [],
   })
 }
 

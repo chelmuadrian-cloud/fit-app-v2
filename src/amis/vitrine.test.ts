@@ -32,7 +32,8 @@ describe('ce que je montre à mes amis', () => {
   })
   it('suit chaque choix', () => {
     const sans = (x: Partial<typeof CHOIX>) => maVitrine(D, { ...CHOIX, ...x })!
-    expect(JSON.stringify([sans({ jours: false }).seances, sans({ jours: false }).dernier])).not.toMatch(/20\d\d-/)
+    expect(JSON.stringify(sans({ jours: false }))).not.toMatch(/20\d\d-/)
+    expect(sans({ jours: false }).trophees).toEqual([])
     expect(sans({ exercices: false }).seances.every((s) => !s.exos)).toBe(true)
     expect(sans({ sports: false }).seances.every((s) => s.quoi === 'salle')).toBe(true)
     expect(sans({ carte: false }).carte).toBeNull()

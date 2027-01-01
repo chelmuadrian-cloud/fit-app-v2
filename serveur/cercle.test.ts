@@ -141,6 +141,36 @@ describe('se montrer', () => {
     expect((await demander(lea, 'DELETE', '/v1/cercle/vitrine')).statut).toBe(200)
     expect((await cercle(moi)).amis[0].vitrine).toBeNull()
   })
+  it('SEC-02 — masquer sur A résiste au retour de B, même avec une ancienne app', async () => {
+    const ami = await entrer(ADMIN), a = await entrer(await inviter(ami, 'Léa'))
+    const b = (await cercle(a)).visibilite
+    await publier(a)
+    expect((await cercle(ami)).amis[0].vitrine).toBeTruthy()
+    await demander(a, 'DELETE', '/v1/cercle/vitrine')
+    expect((await publier(a, vitrine('ancienne'))).statut).toBe(409)
+    const stale = { compte: a.id, revision: b.revision, choix: b.choix }
+    expect((await demander(a, 'POST', '/v1/cercle/vitrine', { ...stale, vitrine: vitrine('nouvelle') })).statut).toBe(409)
+    expect((await demander(a, 'POST', '/v1/cercle/visibilite', stale)).statut).toBe(409)
+    expect((await cercle(ami)).amis[0].vitrine).toBeNull()
+    const maintenant = (await cercle(a)).visibilite
+    expect(maintenant.cache).toBe(true)
+    const reglage = await demander(a, 'POST', '/v1/cercle/visibilite', { ...stale, revision: maintenant.revision })
+    expect(reglage.statut).toBe(200)
+    expect((await demander(a, 'POST', '/v1/cercle/vitrine', { compte: a.id, revision: reglage.x.revision, vitrine: vitrine() })).statut).toBe(200)
+    expect((await cercle(ami)).amis[0].vitrine).toEqual(vitrine())
+  })
+  it('SEC-08 — une restriction retire la fiche précédente et filtre aussi les trophées côté serveur', async () => {
+    const ami = await entrer(ADMIN), a = await entrer(await inviter(ami, 'Sam'))
+    await publier(a)
+    const choix = { jours: false, sports: false, carte: false, exercices: false }
+    const reglage = await demander(a, 'POST', '/v1/cercle/visibilite', { compte: a.id, choix, revision: 0 })
+    expect(reglage.statut).toBe(200)
+    expect((await cercle(ami)).amis[0].vitrine).toBeNull()
+    const contenu = { compte: a.id, revision: reglage.x.revision, vitrine: vitrine() }
+    expect((await demander(a, 'POST', '/v1/cercle/vitrine', contenu)).statut).toBe(200)
+    expect((await cercle(ami)).amis[0].vitrine).toEqual({ ...vitrine(), dernier: null, carte: null, trophees: [], seances: [{ cle: 'c1', quoi: 'salle' }] })
+    expect((await cercle(a)).visibilite.choix).toEqual(choix)
+  })
   it('refuse ce qui n’est pas une vitrine, ou trop grand', async () => {
     const moi = await entrer(ADMIN)
     for (const x of [null, [], {}, { v: 2 }, { v: 1 }, { ...vitrine(), look: { perso: 'x' } }]) expect((await publier(moi, x as object)).statut).toBe(400)

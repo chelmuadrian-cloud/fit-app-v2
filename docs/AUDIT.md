@@ -4,7 +4,7 @@ Référence initiale du 1er janvier 2027, commit `a327a81`. Les numéros renvoie
 
 ## Reprise
 
-**Étapes 01 et 02 en revue.** L’étape 02 (`audit/02-seance-multifenetre`) part de la [demande nº 77](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/77). Après intégration de la 01, vérifier la base de la 02 et ses tests avant toute fusion. Aucune fusion automatique. **Prochaine étape prévue, 03 — SEC-02 et SEC-08.** Reprendre la confidentialité sur plusieurs appareils avec deux profils fictifs et le serveur local.
+**Étapes 01 à 03 en revue.** La branche `audit/03-visibilite-compte` part de la [demande nº 78](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/78). Vérifier la base et les tests de chaque demande après intégration de la précédente. Aucune fusion automatique. Suite prévue, étape 04 · Reprise et validation des séries (SPORT-01, ARCH-02, UX-01).
 
 ## Plan de travail
 
@@ -14,7 +14,7 @@ Chaque identifiant apparaît une seule fois dans le tableau. Pour une étape par
 | --- | --- | --- | --- | --- |
 | 1 · Protéger | 01 | Rattachement avant partage | SEC-01 | En revue |
 | 1 · Protéger | 02 | Écritures simultanées en séance | DATA-01 | En revue |
-| 1 · Protéger | 03 | Confidentialité sur plusieurs appareils | SEC-02, SEC-08 | À faire |
+| 1 · Protéger | 03 | Confidentialité sur plusieurs appareils | SEC-02, SEC-08 | En revue |
 | 1 · Protéger | 04 | Reprise et validation des séries | SPORT-01, ARCH-02, UX-01 | À faire |
 | 2 · Récupérer | 05 | Import, export, sauvegardes et récupération locale | DATA-02, DATA-03, DATA-04, DATA-05, DATA-07, UX-04 | À faire |
 | 2 · Récupérer | 06 | Synchronisation des réglages et des archives | SYNC-01, DATA-06, ARCH-01 | À faire |
@@ -45,6 +45,14 @@ Les tests de non-régression accompagnent chaque étape. L’étape 12 les compl
 - Dix tests ajoutés dans `src/donnees/donnees.test.ts` et `src/synchro/moteur.test.ts` (recherche `DATA-01`). En copie isolée avec SQLite temporaire, 748 tests sur 748 et compilation de production réussis. Vérifier également la demande de fusion sur GitHub Actions avec Wrangler.
 - Chrome sur ordinateur, écran tactile simulé. Hors ligne, A garde les deux séries après rechargement et B peut actualiser sans interrompre A. Avec trois fenêtres, une clôture et une suppression dépassées sont refusées, puis A termine et les deux séries sont dans l’historique. La relecture pendant une confirmation a été déclenchée dans une copie instrumentée, sans serveur distant.
 - Limites. La protection s’applique aux fenêtres corrigées qui partagent la même base locale. Elle ne fusionne pas les gestes concurrents. Le geste refusé doit être vérifié puis refait si nécessaire. Rejouer sur appareils physiques et après mise à jour avec une ancienne fenêtre encore ouverte.
+
+### 03 · SEC-02, SEC-08 — Confidentialité sur plusieurs appareils
+
+- Avant correction, après « Me cacher » sur A, B pouvait republier en revenant en ligne. Les trophées transmettaient encore des dates avec « Quand » désactivé.
+- La migration additive 0007_partage.sql attribue une révision au choix. L’ancien consentement est incertain, donc les comptes existants passent en mode masqué, sans suppression de séances ni d’amitiés. Les nouvelles inscriptions suivent leur accord de partage. Prévoir le Worker avant le client lors d’une publication ultérieure.
+- Dans serveur/src/cercle.ts, revérification de la révision dans l’écriture SQL. Dans src/amis, un masquage hors ligne reste en attente jusqu’à confirmation. Désactiver les jours retire aussi les trophées datés, côté téléphone et serveur.
+- Essais fictifs avec deux appareils, un ami, une écriture périmée et un masquage hors ligne. Voir serveur/cercle.test.ts et src/synchro/moteur.test.ts. Les 752 tests passent avec SQLite en mémoire, ainsi que la compilation de production.
+- Limites. Un appareil hors connexion peut encore avoir une copie de ce qu’il avait déjà lu. La migration réelle reste à valider.
 
 ## À chaque reprise
 

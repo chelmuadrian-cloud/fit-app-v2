@@ -222,24 +222,26 @@ function Attente({ i }: { i: Cercle['invitations'][number] }) {
   )
 }
 
-const MONTRE: [keyof Choix, string, string][] = [['jours', 'Quand', 'Le jour, et matin ou soir à la salle'], ['exercices', 'Mes exercices', 'Leur nom et le nombre de séries'], ['sports', 'Mes sports', 'Le sport, la durée et la distance'], ['carte', 'Ma place', 'La machine ou le terrain où l’on me voit']]
+const MONTRE: [keyof Choix, string, string][] = [['jours', 'Quand', 'Jours des séances, moments à la salle et trophées datés'], ['exercices', 'Mes exercices', 'Leur nom et le nombre de séries'], ['sports', 'Mes sports', 'Le sport, la durée et la distance'], ['carte', 'Ma place', 'La machine ou le terrain où l’on me voit']]
 /** Chaque choix part tout de suite. Sans réseau, il est gardé et part à la prochaine occasion. */
 function Montrer({ d, x, surnom }: { d: Donnees; x: Cercle; surnom: string }) {
-  const { erreur, faire } = useDemande()
+  const { erreur, faire, occupe } = useDemande()
   const poser = (choix: Choix, cache: boolean) => void faire(() => changerChoix(d, choix, cache))
   return (
     <Feuille titre="Ce que je montre" fermer={ICI}>
       <div className="groupe">
         {MONTRE.map(([k, nom, aide]) => (
-          <button type="button" role="checkbox" className="ligne" key={k} aria-checked={!x.cache && x.choix[k]} disabled={x.cache} onClick={() => poser({ ...x.choix, [k]: !x.choix[k] }, false)}>
+          <button type="button" role="checkbox" className="ligne" key={k} aria-checked={!x.cache && x.choix[k]} disabled={x.cache || occupe || x.revision < 0} onClick={() => poser({ ...x.choix, [k]: !x.choix[k] }, false)}>
             <Case oui={!x.cache && x.choix[k]} /><span className="deux-lignes"><b>{nom}</b><small>{aide}</small></span>
           </button>
         ))}
       </div>
       <div className="groupe">
-        <button type="button" role="checkbox" className="ligne" aria-checked={x.cache} onClick={() => poser(x.choix, !x.cache)}><Case oui={x.cache} /><span className="deux-lignes"><b>Me cacher</b><small>Les personnes de ma ville ne voient plus que mon surnom</small></span></button>
+        <button type="button" role="checkbox" className="ligne" aria-checked={x.cache} disabled={occupe || (x.cache && x.revision < 0)} onClick={() => poser(x.choix, !x.cache)}><Case oui={x.cache} /><span className="deux-lignes"><b>Me cacher</b><small>Les personnes de ma ville ne voient plus que mon surnom</small></span></button>
       </div>
       <ul className="liste"><Ligne nom="Mon surnom" valeur={surnom} vers="moi/compte/surnom" /></ul>
+      {x.enAttente && <p role="status">Choix en attente de connexion. Le changement ne sera effectif qu’après confirmation du serveur.</p>}
+      <p className="petit-texte">Ces choix s’appliquent à tous tes appareils. Décoche « Me cacher » pour réactiver le partage.</p>
       <p className="petit-texte">Jamais montrés : l’endroit, les poids d’une séance, tes notes, tes gênes, ton âge et ton poids.</p>
       <Erreur>{erreur}</Erreur>
     </Feuille>
