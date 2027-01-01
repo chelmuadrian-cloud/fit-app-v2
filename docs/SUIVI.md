@@ -2,6 +2,8 @@
 
 ## Où on en est
 
+**Audit 2.73.0 · étape 2 sur 12, DATA-01** — Une fenêtre en retard ne peut plus remplacer, terminer ou supprimer une séance modifiée ailleurs dans la même base locale. Un avertissement permet de relire les données conservées. Dix tests ajoutés. Essais dans Chrome avec données fictives, y compris hors ligne. Étapes 1 et 2 en revue, aucune publication. Voir [le suivi des corrections](AUDIT.md) pour reprendre avec SEC-02 et SEC-08.
+
 **Audit 2.73.0 · étape 1 sur 12, SEC-01** — Voir [le suivi des corrections](AUDIT.md) pour reprendre après une interruption. Le partage attend le rattachement des données locales au bon compte. Cinq tests de régression ajoutés. Aucun changement de format, de migration ou de serveur. Étape suivante prévue, DATA-01 (séance ouverte dans deux fenêtres).
 
 **2.73.0 · publication sur `main`** — Le propriétaire a validé le passage de 2.59.3 à 2.73.0. Les trois onglets de Progrès, « Bilan IA » et « Créer avec une IA » sont ouverts en production. Les deux outils IA sont en bêta et fonctionnent par copier-coller volontaire. Les démonstrations restent sur `essai`. Le serveur de comptes est inchangé.

@@ -11,6 +11,7 @@ import { appliquer, charger, enregistrer, lireCle, renommerExercice, VIDE, type 
 import { dupliquer, LIMITES, type Ligne, type Programme } from '../donnees/programme'
 import { DATES_MAX, enDate, numeroJour, plusJours } from '../donnees/semaine'
 import { FORMAT, lireSauvegarde } from '../donnees/sauvegarde'
+import { commencer } from '../donnees/seance'
 import { enleverSport, journeeSport, noterSport, poserDate, poserRendezVous, sportDe } from '../donnees/sport'
 import { canon } from './fiches'
 import * as S from './stock'
@@ -378,6 +379,22 @@ describe('deux personnes sur le même téléphone', () => {
     await entrer(p.t, q.code)
     expect((await synchro(p.t)).quoi).toBe('ajour')
     expect((await surServeur()).filter((x) => x.cle.startsWith('seance/'))).toHaveLength(avant.historique.length)
+  })
+  it('DATA-01 — peut commencer sans compte juste après sa suppression, sans rouvrir l’app', async () => {
+    const p = await personne()
+    await remplir(p.t); await synchro(p.t)
+    let vue = await lire(p.t)
+    vi.stubGlobal('document', new EventTarget())
+    vi.stubGlobal('addEventListener', vi.fn())
+    vi.stubGlobal('removeEventListener', vi.fn())
+    const arreter = M.demarrer(async () => { vue = await charger() })
+    try {
+      await M.maintenant()
+      await M.supprimerCompte(p.id)
+      const encours = commencer(vue.programme!.seances[0], catalogue(vue.perso), vue.historique, 'locale', Date.now())
+      await enregistrer({ encours }, vue)
+      expect((await charger()).encours).toEqual(encours)
+    } finally { arreter() }
   })
   it('chaque lecture et chaque écriture vérifie à qui sont les données', async () => {
     const lea = await personne('Léa'), sam = await personne('Sam'), t = lea.t

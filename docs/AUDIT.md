@@ -4,7 +4,7 @@ Référence initiale du 1er janvier 2027, commit `a327a81`. Les numéros renvoie
 
 ## Reprise
 
-**Étape 01 en revue** sur `audit/01-proprietaire-vitrine`. Vérifier le dernier résultat de la demande de fusion et la branche de départ avant de reprendre. Aucune fusion automatique. **Prochaine étape prévue, 02 — DATA-01.** Commencer par reproduire le conflit entre deux fenêtres sur une même séance fictive, puis vérifier la conservation des deux séries après rechargement.
+**Étapes 01 et 02 en revue.** L’étape 02 (`audit/02-seance-multifenetre`) part de la [demande nº 77](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/77). Après intégration de la 01, vérifier la base de la 02 et ses tests avant toute fusion. Aucune fusion automatique. **Prochaine étape prévue, 03 — SEC-02 et SEC-08.** Reprendre la confidentialité sur plusieurs appareils avec deux profils fictifs et le serveur local.
 
 ## Plan de travail
 
@@ -13,7 +13,7 @@ Chaque identifiant apparaît une seule fois dans le tableau. Pour une étape par
 | Phase | Étape | Périmètre | Points du rapport | État |
 | --- | --- | --- | --- | --- |
 | 1 · Protéger | 01 | Rattachement avant partage | SEC-01 | En revue |
-| 1 · Protéger | 02 | Écritures simultanées en séance | DATA-01 | À faire |
+| 1 · Protéger | 02 | Écritures simultanées en séance | DATA-01 | En revue |
 | 1 · Protéger | 03 | Confidentialité sur plusieurs appareils | SEC-02, SEC-08 | À faire |
 | 1 · Protéger | 04 | Reprise et validation des séries | SPORT-01, ARCH-02, UX-01 | À faire |
 | 2 · Récupérer | 05 | Import, export, sauvegardes et récupération locale | DATA-02, DATA-03, DATA-04, DATA-05, DATA-07, UX-04 | À faire |
@@ -34,8 +34,17 @@ Les tests de non-régression accompagnent chaque étape. L’étape 12 les compl
 - Le propriétaire est associé en mémoire à la vue lue avec les séances dans la même transaction IndexedDB. Il ne fait pas partie des sauvegardes. Les modifications d’écran conservent cette association.
 - Avant de partager, vérifier que la vue et la base appartiennent au compte attendu. Contrôler aussi l’identité après renouvellement de la connexion. Une ancienne vue ne peut pas être réattribuée au nouveau compte. Le masquage explicite reste possible.
 - Les trois premiers scénarios échouaient avant correction. Cinq contrôles couvrent « Réunir », « Ranger à part », le passage entre comptes, la minuterie et le renouvellement. Voir `src/synchro/moteur.test.ts` et `src/compte/client.test.ts` (recherche `SEC-01`).
-- Validation locale en copie isolée avec adaptateur SQLite temporaire à la place du démarrage Wrangler. 738 tests sur 738 et compilation de production réussis. Vérifier séparément le résultat GitHub Actions avec Wrangler. Aucun serveur publié ni format de données modifié.
+- Validation locale en copie isolée avec adaptateur SQLite temporaire à la place du démarrage Wrangler. 738 tests sur 738 et compilation de production réussis. [Vérification GitHub Actions réussie](https://github.com/chelmuadrian-cloud/fit-app-v2/actions/runs/53058221193). Aucun serveur publié ni format de données modifié.
 - Essai manuel sur profils fictifs après validation technique. Attendre le choix sur un appareil contenant un autre historique, revenir dans l’app puis ouvrir Ma ville. Avant décision, aucune séance locale ne doit alimenter la vitrine. Après décision, seul le profil retenu doit être affiché aux amis.
+
+### 02 · DATA-01 — Séance ouverte dans plusieurs fenêtres
+
+- Reproduction dans Chrome avec une séance fictive. A valide deux séries de 12 puis 10 répétitions. B, restée à la première série, valide à son tour. Avant correction, il ne reste qu’une série de 12 après rechargement.
+- Dans `src/donnees/base.ts`, comparer la séance affichée et son propriétaire à ceux de la base dans la transaction d’écriture. En cas de différence, refuser tout le geste, y compris la clôture, les trophées et les marques de synchronisation. Aucun nouveau format ni migration.
+- Dans `src/App.tsx`, arrêter l’écran dépassé, expliquer le geste refusé et proposer une relecture locale. Fermer aussi une confirmation de suppression si la synchronisation change la séance affichée. Mettre en pause uniquement quand on quitte la séance. Dans `src/synchro/moteur.ts`, actualiser le propriétaire après suppression du compte pour permettre de continuer sans compte.
+- Dix tests ajoutés dans `src/donnees/donnees.test.ts` et `src/synchro/moteur.test.ts` (recherche `DATA-01`). En copie isolée avec SQLite temporaire, 748 tests sur 748 et compilation de production réussis. Vérifier également la demande de fusion sur GitHub Actions avec Wrangler.
+- Chrome sur ordinateur, écran tactile simulé. Hors ligne, A garde les deux séries après rechargement et B peut actualiser sans interrompre A. Avec trois fenêtres, une clôture et une suppression dépassées sont refusées, puis A termine et les deux séries sont dans l’historique. La relecture pendant une confirmation a été déclenchée dans une copie instrumentée, sans serveur distant.
+- Limites. La protection s’applique aux fenêtres corrigées qui partagent la même base locale. Elle ne fusionne pas les gestes concurrents. Le geste refusé doit être vérifié puis refait si nécessaire. Rejouer sur appareils physiques et après mise à jour avec une ancienne fenêtre encore ouverte.
 
 ## À chaque reprise
 

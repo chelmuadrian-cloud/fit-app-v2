@@ -150,6 +150,8 @@ export async function supprimerCompte(id: string): Promise<void> {
     await S.detacher(id)
   })
   dire({ quoi: 'eteint' })
+  // Les données locales sont conservées, mais leur propriétaire vient de changer.
+  await relire()
 }
 export async function remettre(id: string, x: C.Ancienne): Promise<boolean> {
   const ok = await S.remettre(id, x, FORMAT)

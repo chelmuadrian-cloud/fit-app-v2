@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { appliquer, charger, chargesARevoir, enFile, enregistrer as garder, proprietaireDe, renommerExercice, toutEffacer, VIDE, type Donnees, type Ecriture } from './donnees/base'
+import { appliquer, charger, chargesARevoir, ConflitSeance, enFile, enregistrer as garder, memeSeance, proprietaireDe, renommerExercice, toutEffacer, VIDE, type Donnees, type Ecriture } from './donnees/base'
 import { proposer } from './donnees/coach'
 import { ajoutIA } from './donnees/creation-ia'
 import { commencerCourse } from './donnees/course'
@@ -18,7 +18,7 @@ import { ESSAI } from './identite'
 import { MesAmis } from './ecrans/Amis'
 import { Arrivee } from './ecrans/Arrivee'
 import { Boutique } from './ecrans/Boutique'
-import { Feuille, Icone, TRACES } from './ecrans/Cadre'
+import { Ecran as Cadre, Feuille, Icone, TRACES } from './ecrans/Cadre'
 import { Personnage } from './ecrans/Dessin'
 import { Moi } from './ecrans/Moi'
 import { Programme } from './ecrans/Programme'
@@ -62,6 +62,14 @@ export function App() {
 function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) => void }) {
   const [lieu, setLieu] = useState(() => lireAdresse(location.hash))
   const [d, setD] = useState<Donnees | undefined>(undefined)
+  const [conflit, setConflit] = useState('')
+  const enSeance = useRef('seance' in lieu)
+  const actuelles = useRef(d)
+  // Deux gestes peuvent se suivre avant le prochain rendu de React.
+  const montrer = useCallback((x: Donnees | undefined) => {
+    actuelles.current = x
+    setD(x)
+  }, [])
   const [annulable, poserMessage] = useState<Message | null>(null)
   /** Quand le message est arrivé : noté tout de suite, car le changement d'écran qui suit ne doit pas l'emporter avec « Annuler ». */
   const depuis = useRef(0)
@@ -89,39 +97,50 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     let arreter = () => {}, fini = false
     charger().then((x) => {
       if (fini) return
-      setD(x)
+      montrer(x)
       direPret(!!x.encours)
       // par-dessus l'accueil, jamais par-dessus l'animation d'ouverture
       void ouvertureFinie.then(() => { if (!fini) setNeuf(aMontrer(derniereVue(), !!x.profil)) })
       if (!x.profil) noterVue()
-      arreter = demarrerSynchro(relire)
+      arreter = demarrerSynchro(() => relire(true))
       // les bravos reçus, et ce que je montre : sans réseau, on garde ce qu'on sait
       void actualiser(x).catch(() => {})
     }, () => { direPret(false); setProbleme('Impossible de lire tes données sur ce téléphone. Ferme l’app et rouvre-la. Rien n’a été effacé.') })
     return () => { fini = true; removeEventListener('online', envoyerEnAttente); arreter(); removeEventListener('hashchange', suivre); document.removeEventListener('visibilitychange', revenir) }
   }, [])
 
-  const actuelles = useRef(d)
-  actuelles.current = d
   const ecritures = useRef(0)
   const persistanceDemandee = useRef(false)
   const aVerifier = useMemo(() => d?.historique.find(chargesARevoir), [d?.historique])
+  const signalerConflit = useCallback((message: string) => {
+    // Démonter les chronos et les confirmations. Ne jamais rejouer un geste sur l'autre séance.
+    setConflit(message)
+    montrer(undefined)
+    setAnnulable(null)
+    setProbleme('')
+    remplacerPar('salle')
+  }, [montrer, setAnnulable])
   /** Remontre ce que garde le téléphone, après tout ce qui attend d'être écrit. */
-  const relire = useCallback(async () => {
+  const relire = useCallback(async (depuisSynchro = false) => {
     for (;;) {
       const n = ecritures.current, x = await enFile(charger)
       // un geste est arrivé pendant la lecture : elle ne le contient pas
       if (n !== ecritures.current) continue
       const avant = actuelles.current
+      // Une confirmation ouverte avant la synchronisation ne vaut pas pour la nouvelle version.
+      if (depuisSynchro && enSeance.current && avant?.encours && !memeSeance(avant, x.encours, proprietaireDe(x))) {
+        flushSync(() => signalerConflit('La séance ou le compte a changé pendant la synchronisation.'))
+        return
+      }
       // tout de suite, pour que le prochain geste parte de ce qui est affiché
-      flushSync(() => setD(x))
+      flushSync(() => montrer(x))
       // Relancer après le rattachement, ou quand son profil arrive ensuite.
       if (x.profil && proprietaireDe(x) && (!avant?.profil || proprietaireDe(avant) !== proprietaireDe(x))) {
         bientot(() => actuelles.current ?? null)
       }
       return
     }
-  }, [])
+  }, [montrer, signalerConflit])
   /** vue : pour « Annuler ». muet : un message s'affiche déjà, la coche ferait double emploi. */
   const enregistrer = useCallback(async (demande: Ecriture, vue?: Donnees, muet = false) => {
     ecritures.current++
@@ -134,8 +153,9 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       if (l.length) x = { ...x, buts: reunirButs(a.buts, l) }
     }
     // l'écran change tout de suite ; si l'écriture échoue, on le dit et on relit ce qui est vraiment gardé
-    if (!vue) setD((a) => a && appliquer(a, x))
+    if (!vue && a) montrer(appliquer(a, x))
     try {
+      if (!a && 'encours' in x) throw new ConflitSeance()
       await garder(x, vue ?? a)
       if (vue) await relire()
       setProbleme('')
@@ -147,18 +167,24 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
         void navigator.storage.persist().catch(() => { persistanceDemandee.current = false })
       }
     } catch (e) {
+      if (e instanceof ConflitSeance) {
+        signalerConflit('La séance ou le compte a changé. Ton dernier geste ici n’a pas été enregistré.')
+        throw e
+      }
       setProbleme('L’enregistrement n’a pas marché. Vérifie qu’il reste de la place sur ton téléphone, puis réessaie.')
       await relire().catch(() => {})
       throw e
     }
-  }, [relire])
+  }, [relire, montrer, signalerConflit])
   // on quitte l'écran de la séance : elle se met en pause toute seule, rien ne tourne dans le dos
   useEffect(() => {
+    const sortie = enSeance.current && !('seance' in lieu)
+    enSeance.current = 'seance' in lieu
     const e = actuelles.current?.encours
-    // sauf une course complète : son chrono continue
-    if ('seance' in lieu || 'fin' in lieu || !e || e.pause || e.course || e.phase === 'bilan') return
+    // Ne pas interrompre une course ni la séance d'une autre fenêtre depuis l'accueil.
+    if (!sortie || conflit || 'fin' in lieu || !e || e.pause || e.course || e.phase === 'bilan') return
     enregistrer({ encours: mettreEnPause(e, Date.now()) }).catch(() => {})
-  }, [lieu, enregistrer])
+  }, [lieu, enregistrer, conflit])
   const personnage = d?.profil?.personnage
   useLayoutEffect(() => {
     if (personnage) surPersonnage(personnage)
@@ -170,6 +196,23 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     return () => clearTimeout(t)
   }, [annulable])
 
+  if (conflit) {
+    const recharger = async () => {
+      try {
+        await relire()
+        remplacerPar('salle')
+        setProbleme('')
+        setConflit('')
+      } catch { setProbleme('Impossible de relire tes données. Réessaie dans un instant.') }
+    }
+    return (
+      <Cadre titre="Séance modifiée" pied={<button className="principal" onClick={recharger}>Actualiser et revenir à l’accueil</button>}>
+        <p role="alert">{conflit}</p>
+        <p>Les données déjà enregistrées sont conservées. Continue dans une seule fenêtre et vérifie tes séries avant de reprendre.</p>
+        {probleme && <p role="alert" className="erreur">{probleme}</p>}
+      </Cadre>
+    )
+  }
   if (probleme && !d) return <main className="ecran"><p role="alert" className="erreur bandeau">{probleme}</p></main>
   if (!d) return null
   const profil = d.profil
@@ -260,7 +303,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     await oublier(toutEffacer)
     brouillon.current = {}
     setAnnulable(null)
-    setD(VIDE)
+    montrer(VIDE)
     void maintenant()
     aller('salle')
   }
