@@ -4,7 +4,7 @@ Référence initiale du 1er janvier 2027, commit `a327a81`. Les numéros renvoie
 
 ## Reprise
 
-**Étapes 01 à 05 en revue.** La branche `audit/05-restauration` part de la [demande nº 80](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/80). Vérifier la base et les tests de chaque demande après intégration de la précédente. Aucune fusion automatique. Suite prévue, étape 06 · Synchronisation des réglages et des archives (SYNC-01, DATA-06, ARCH-01).
+**Étapes 01 à 06 en revue.** La branche `audit/06-synchro-archives` part de la [demande nº 81](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/81). Vérifier la base et les tests de chaque demande après intégration de la précédente. Aucune fusion automatique. Suite prévue, étape 07 · Comptes, isolation, suppression et information (SEC-03, SEC-04, CONF-01, ARCH-04, ARCH-05, UX-05).
 
 ## Plan de travail
 
@@ -17,7 +17,7 @@ Chaque identifiant apparaît une seule fois dans le tableau. Pour une étape par
 | 1 · Protéger | 03 | Confidentialité sur plusieurs appareils | SEC-02, SEC-08 | En revue |
 | 1 · Protéger | 04 | Reprise et validation des séries | SPORT-01, ARCH-02, UX-01 | En revue |
 | 2 · Récupérer | 05 | Import, export, sauvegardes et récupération locale | DATA-02, DATA-03, DATA-04, DATA-05, DATA-07, UX-04, PERF-05 | En revue |
-| 2 · Récupérer | 06 | Synchronisation des réglages et des archives | SYNC-01, DATA-06, ARCH-01 | À faire |
+| 2 · Récupérer | 06 | Synchronisation des réglages et des archives | SYNC-01, DATA-06, ARCH-01 | En revue |
 | 2 · Récupérer | 07 | Comptes, isolation, suppression et information | SEC-03, SEC-04, CONF-01, ARCH-04, ARCH-05, UX-05 | À faire |
 | 3 · Sport | 08 | Hyrox, agenda, progression, séries et coach | SPORT-02, SPORT-03, SPORT-04, SPORT-05, SPORT-06, SPORT-07, IA-01 | À faire |
 | 4 · Fluidité | 09 | Ouverture, mise à jour et mode hors ligne | SYNC-02, SYNC-03, PERF-01, PERF-02, PERF-06 | À faire |
@@ -68,6 +68,14 @@ Les tests de non-régression accompagnent chaque étape. L’étape 12 les compl
 - DATA-04 et PERF-05. Préparation différée dans un Worker, JSON compact, gzip dès 20 Mo, limite de 64 Mo sur disque et après décompression. Relecture intégrale sur données fictives à 675, 6 818, 13 644 et 20 470 séances, avec Node et IndexedDB simulé.
 - DATA-05 et UX-04. L’écran Sauvegarde distingue JSON restaurable, tableau consultable et données qui restent sur le téléphone. 774 tests réussis avec SQLite temporaire et compilation de production validée.
 - Limites. La séance en cours reste locale. Tester la mémoire, le partage de fichiers et la compression sur de vrais téléphones. La copie de retour locale ne couvre pas la perte du téléphone.
+
+### 06 · SYNC-01, DATA-06, ARCH-01 — Synchronisation des réglages et des archives
+
+- SYNC-01. À l’origine, le planning sportif était recopié avant la comparaison. Une marque absente déclenche un rattrapage qui respecte une version distante, même supprimée. En cas de désaccord, le planning local est copié à part avant de céder la place.
+- ARCH-01. La portée de chaque champ est déclarée dans src/synchro/fiches.ts. La comparaison utilisée par les tests inclut désormais le sport et les exceptions des programmes. Les 27 formats sont couverts.
+- DATA-06. Dans serveur/src/fiches.ts et src/compte/client.ts, pagination stable par date et identifiant. L’écran de récupération poursuit la liste, l’export charge toutes les pages. Vérifié à 101 et 1 000 versions, sans doublon ni omission.
+- Les 782 tests en copie avec SQLite temporaire et la compilation de production passent.
+- Limites. Les tests multi-appareils utilisent des bases locales distinctes et un serveur simulé. Rejouer la synchronisation sur deux téléphones avant diffusion.
 
 ## À chaque reprise
 

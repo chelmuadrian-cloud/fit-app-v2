@@ -13,8 +13,21 @@ import { lireSeanceFaite, type SeanceFaite } from '../donnees/seance'
 import { lireMonSport, SPORT_VIDE, type MonSport } from '../donnees/sport'
 import { lireButs, reunirButs, type ButAtteint } from '../donnees/trophees'
 
-export type Listes = Pick<Donnees, 'profil' | 'programme' | 'autres' | 'pesees' | 'perso' | 'boutique' | 'buts' | 'sport'>
-export const LISTES = ['profil', 'programme', 'autres', 'pesees', 'perso', 'boutique', 'buts', 'sport'] as const
+/**
+ * Un choix explicite pour chaque champ de Donnees. Tout sauf « telephone » va dans le JSON.
+ * Les listes et les séances vont aussi sur le compte. Les pesées, l'âge, la taille et
+ * l'objectif de poids y vont uniquement avec l'accord sur les données du corps (duCorps).
+ */
+export const PORTEE = {
+  profil: 'liste', programme: 'liste', autres: 'liste', pesees: 'liste', perso: 'liste',
+  boutique: 'liste', buts: 'liste', sport: 'liste', historique: 'seances',
+  genes: 'sauvegarde', encours: 'telephone', preferences: 'telephone', bilan: 'telephone', photo: 'telephone',
+} as const satisfies Record<keyof Donnees, 'liste' | 'seances' | 'sauvegarde' | 'telephone'>
+type Liste = { [K in keyof Donnees]: (typeof PORTEE)[K] extends 'liste' ? K : never }[keyof Donnees]
+export type Listes = Pick<Donnees, Liste>
+export const estListe = (k: string): k is Liste => Object.hasOwn(PORTEE, k) && PORTEE[k as keyof Donnees] === 'liste'
+export const LISTES = Object.keys(PORTEE).filter(estListe)
+export const CLE_SPORT = 'reglage/sport'
 export type Fiches = Map<string, unknown>
 export type Genre = 'seance' | 'programme' | 'exercice' | 'pesee' | 'reglage' | 'corps'
 export const genreDe = (cle: string) => cle.slice(0, cle.indexOf('/')) as Genre
@@ -46,7 +59,7 @@ export function enFiches(d: Listes): Fiches {
   for (const p of d.pesees) r.set(`pesee/${p.le}`, p)
   if (canon(d.boutique) !== canon(BOUTIQUE_VIDE)) r.set('reglage/boutique', d.boutique)
   if (d.buts.length) r.set('reglage/buts', d.buts)
-  if (canon(d.sport) !== canon(SPORT_VIDE)) r.set('reglage/sport', d.sport)
+  if (canon(d.sport) !== canon(SPORT_VIDE)) r.set(CLE_SPORT, d.sport)
   return r
 }
 
@@ -65,7 +78,7 @@ export function assembler(f: Fiches, avant: Listes): Listes {
     pesees: de<Pesee>('pesee').sort((a, b) => a.le - b.le),
     boutique: (f.get('reglage/boutique') as Boutique | undefined) ?? BOUTIQUE_VIDE,
     buts: (f.get('reglage/buts') as ButAtteint[] | undefined) ?? [],
-    sport: (f.get('reglage/sport') as MonSport | undefined) ?? SPORT_VIDE,
+    sport: (f.get(CLE_SPORT) as MonSport | undefined) ?? SPORT_VIDE,
   }
 }
 
@@ -93,7 +106,7 @@ export function lireFiche(cle: string, x: unknown, perso: Perso[]): unknown {
   if (cle === 'reglage/suivi') return o.id === null || typeof o.id === 'string' ? { id: o.id } : null
   if (cle === 'reglage/boutique') return lireBoutique(x)
   if (cle === 'reglage/buts') return lireButs(x)
-  if (cle === 'reglage/sport') return lireMonSport(x)
+  if (cle === CLE_SPORT) return lireMonSport(x)
   if (cle === 'corps/profil') {
     // relu à travers un profil complet, pour passer par les mêmes contrôles
     const p = lireProfil({ objectif: 'forme', niveau: 'moyen', lieu: 'salle', materiel: [], jours: 3, duree: 45, personnage: 'homme', cibles: o.cible ? [o.cible] : [], age: o.age, taille: o.taille })

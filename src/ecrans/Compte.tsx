@@ -3,7 +3,7 @@ import { texteMinutes } from '../donnees/sport'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { entrerAvecCle, preparer, saitFaire } from '../compte/cle'
 import {
-  annulerInvitation, connecter, exporterCompte, lireAmis, lireAnciennes, oublier, retirerAmi, secoursAmi, useConnexion, useCoupe, type Amis, type Ancienne, type Connexion,
+  annulerInvitation, connecter, exporterCompte, lireAmis, lirePageAnciennes, oublier, retirerAmi, secoursAmi, useConnexion, useCoupe, type Amis, type Ancienne, type Connexion, type PageAnciennes,
 } from '../compte/client'
 import { ACCORD_SYNCHRO, lireCode, nouveauCode, SURNOM_MAX } from '../compte/codes'
 import { texteSecours } from '../compte/invitation'
@@ -32,7 +32,7 @@ export function Compte({ d, page, dire }: { d: Donnees; page: string[]; dire: (t
   const c = useConnexion(), etat = useSynchro(), ranges = useRanges(etat)
   if (c?.compte.admin && page[0] === 'amis') return <EcranAmis page={page.slice(1)} />
   if (c?.compte.admin && page[0] === 'avis') return <LesAvis page={page.slice(1)} dire={dire} />
-  if (c && page[0] === 'recuperer') return <Recuperer c={c} d={d} page={page.slice(1)} dire={dire} />
+  if (c && page[0] === 'recuperer') return <Recuperer key={c.compte.id} c={c} d={d} page={page.slice(1)} dire={dire} />
   if (c && page[0] === 'connexion') return <MesCles c={c} page={page.slice(1)} />
   if (page[0] === 'range') return <Ranges l={ranges.l} relire={ranges.relire} page={page.slice(1)} dire={dire} />
   return (
@@ -199,15 +199,19 @@ const lireAncienne = (v: Ancienne, d: Donnees): SeanceFaite | Programme | null =
 /** Ce qui a été supprimé ou remplacé depuis 30 jours. */
 function Recuperer({ c, d, page, dire }: { c: Connexion; d: Donnees; page: string[]; dire: (x: string) => void }) {
   const { occupe, erreur, faire } = useDemande()
-  const [l, setL] = useState<Ancienne[] | null>(null)
+  const [archives, setArchives] = useState<PageAnciennes | null>(null)
   const id = c.compte.id
-  const relire = useCallback(() => faire(async () => setL(await lireAnciennes(id))), [faire, id])
-  useEffect(() => { void relire() }, [relire])
+  const charger = useCallback((avant?: PageAnciennes) => faire(async () => {
+    const suite = await lirePageAnciennes(id, avant?.versions.at(-1))
+    setArchives({ versions: [...(avant?.versions ?? []), ...suite.versions], suite: suite.suite })
+  }), [faire, id])
+  useEffect(() => { void charger() }, [charger])
   const racine = `${ICI}/recuperer`
   const ici = enFiches(d)
-  const lues = (l ?? []).flatMap((v) => {
+  for (const f of d.historique) ici.set(`seance/${f.id}`, f)
+  const lues = (archives?.versions ?? []).flatMap((v) => {
     const x = lireAncienne(v, d)
-    const la = genreDe(v.cle) === 'seance' ? d.historique.find((f) => `seance/${f.id}` === v.cle) : ici.get(v.cle)
+    const la = ici.get(v.cle)
     // déjà remise : rien à proposer
     return x && canon(x) !== canon(la) ? [{ v, x, la: !!la }] : []
   })
@@ -217,8 +221,10 @@ function Recuperer({ c, d, page, dire }: { c: Connexion; d: Donnees; page: strin
     <>
       <Ecran titre="Récupérer" retour={ICI} classe="compact">
         <Erreur>{erreur}</Erreur>
-        {l && !lues.length && <Vide n="refaire">Rien de supprimé ni de remplacé depuis 30 jours.</Vide>}
+        {archives && !archives.suite && !lues.length && <Vide n="refaire">Rien de supprimé ni de remplacé depuis 30 jours.</Vide>}
         {lues.length > 0 && <ul className="liste">{lues.map(({ v, x }) => <Ligne key={v.id} nom={x.nom} valeur={quand(x)} vers={`${racine}/${v.id}`} />)}</ul>}
+        {occupe && !un && <p role="status">Chargement des versions…</p>}
+        {!occupe && (archives?.suite || (!archives && erreur)) && <button className="secondaire" onClick={() => void charger(archives ?? undefined)}>{erreur ? 'Réessayer' : 'Voir les versions plus anciennes'}</button>}
       </Ecran>
       {un && (
         <Feuille titre={un.x.nom} bouton="Annuler" fermer={racine} pied={<button className="principal" disabled={occupe} onClick={() => void faire(async () => { if (!(await remettre(id, un.v))) throw new Error('illisible') }, () => { dire(`« ${un.x.nom} » est de retour.`); retour(racine) })}>Remettre</button>}>

@@ -213,7 +213,29 @@ export type Page = { fiches: Recue[]; suite: boolean; jusqua: number; corps: boo
 export type Ancienne = { id: string; cle: string; le: number; format: number; contenu: string; raison: 'supprimee' | 'remplacee'; gardeLe: number }
 export const lirePage = (id: string, depuis: number) => avecCompte<Page>('GET', `/v1/fiches?compte=${encodeURIComponent(id)}&depuis=${depuis}`, undefined, id)
 export const envoyerLot = (id: string, fiches: Envoi[], versions: VersionPerdue[]) => avecCompte<Reponse & { corps: boolean }>('POST', '/v1/fiches', { compte: id, fiches: fiches.map(({ n: _, ...f }) => f), versions }, id)
-export const lireAnciennes = async (id: string) => (await avecCompte<{ versions: Ancienne[] }>('GET', `/v1/versions?compte=${encodeURIComponent(id)}`, undefined, id)).versions
+export type PageAnciennes = { versions: Ancienne[]; suite: boolean }
+export async function lirePageAnciennes(id: string, apres?: Ancienne): Promise<PageAnciennes> {
+  const curseur = apres ? `&gardeLe=${apres.gardeLe}&apres=${encodeURIComponent(apres.id)}` : ''
+  const page = await avecCompte<PageAnciennes>('GET', `/v1/versions?compte=${encodeURIComponent(id)}${curseur}`, undefined, id)
+  // Une réponse de l'ancien serveur plafonnée à 100 ne prouve pas que l'export est complet.
+  if (!apres && page.suite === undefined && page.versions.length < 100) return { versions: page.versions, suite: false }
+  if (typeof page.suite !== 'boolean' || (page.suite && !page.versions.length)) throw new Echec('panne')
+  let precedente = apres
+  for (const v of page.versions) {
+    if (precedente && (v.gardeLe > precedente.gardeLe || (v.gardeLe === precedente.gardeLe && v.id <= precedente.id))) throw new Echec('panne')
+    precedente = v
+  }
+  return page
+}
+/** L'export ne produit rien si une page manque. */
+export async function lireAnciennes(id: string): Promise<Ancienne[]> {
+  const toutes: Ancienne[] = []
+  for (;;) {
+    const page = await lirePageAnciennes(id, toutes.at(-1))
+    toutes.push(...page.versions)
+    if (!page.suite) return toutes
+  }
+}
 const noterCompte = (id: string, x: Partial<Compte>) => seul(async () => {
   const c = await lire()
   if (c?.compte.id === id) await garder({ ...c, compte: { ...c.compte, ...x } })

@@ -85,6 +85,14 @@ describe('envoyer et lire', () => {
 })
 
 describe('récupérer', () => {
+  it('DATA-06 — la date et l’identifiant de reprise sont contrôlés ensemble, sur le compte demandé', async () => {
+    const a = await compte(), b = await compte(), id = crypto.randomUUID()
+    const lire = (parametres: string, compte = a.id) => demander(a, 'GET', `/v1/versions?compte=${compte}&${parametres}`)
+    for (const p of ['gardeLe=1', `apres=${id}`, 'gardeLe=1&apres=', 'gardeLe=1&apres=incomplet', `gardeLe=-1&apres=${id}`, `gardeLe=hier&apres=${id}`]) {
+      expect((await lire(p)).statut).toBe(400)
+    }
+    expect((await lire(`gardeLe=${temps}&apres=${id}`, b.id)).statut).toBe(409)
+  })
   it('une séance supprimée est marquée partout et reste récupérable 30 jours', async () => {
     const a = await compte()
     await envoyer(a, [f('seance/un', { v: 1 })])
