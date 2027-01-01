@@ -18,7 +18,12 @@ import { lirePreferences, lireSeanceFaite, PREFERENCES, type EnCours, type Prefe
 export type Donnees = { profil: Profil | null; programme: Programme | null; autres: Programme[]; pesees: Pesee[]; perso: Perso[]; encours: EnCours | null; historique: SeanceFaite[]; preferences: Preferences; bilan: number | null; boutique: Boutique; buts: ButAtteint[]; photo: { cle: string; image: string } | null; genes: Gene[]; sport: MonSport }
 export const VIDE: Donnees = { profil: null, programme: null, autres: [], pesees: [], perso: [], encours: null, historique: [], preferences: PREFERENCES, bilan: null, boutique: BOUTIQUE_VIDE, buts: [], photo: null, genes: [], sport: SPORT_VIDE }
 /** Ce qu'on peut écrire. Les séances s'ajoutent ou se corrigent une par une ; seule une suppression demandée, avec « Annuler », en enlève. */
-export type Ecriture = Partial<Omit<Donnees, 'historique'>> & { seances?: SeanceFaite[]; supprimer?: string[] }
+export type Ecriture = Partial<Omit<Donnees, 'historique'>> & {
+  seances?: SeanceFaite[]
+  supprimer?: string[]
+  /** Vue au moment de l'aperçu. Sert au contrôle, jamais écrite telle quelle. */
+  restauration?: Donnees
+}
 
 /**
  * Une entrée par version de la base, dans l'ordre. On n'en modifie jamais une déjà publiée :
@@ -86,7 +91,7 @@ export function lireDonnees(x: { profil?: unknown; programme?: unknown; autres?:
   if (x.profil != null && !profil) return null
   if (x.perso != null && !Array.isArray(x.perso)) return null
   const lus = ((x.perso ?? []) as unknown[]).map(lirePerso)
-  if (lus.includes(null)) return null
+  if (lus.includes(null) || new Set(lus.map((e) => e!.id)).size !== lus.length) return null
   const perso = lus.filter((e) => !estPret(e!.id))
   const programme = x.programme == null ? null : lireProgramme(x.programme, catalogue(perso as Perso[]))
   if (x.programme != null && !programme) return null
@@ -98,7 +103,7 @@ export function lireDonnees(x: { profil?: unknown; programme?: unknown; autres?:
   if (!pesees) return null
   if (x.historique != null && !Array.isArray(x.historique)) return null
   const historique = ((x.historique ?? []) as unknown[]).map(lireSeanceFaite)
-  if (historique.includes(null)) return null
+  if (historique.includes(null) || new Set(historique.map((s) => s!.id)).size !== historique.length) return null
   const boutique = lireBoutique(x.boutique)
   const buts = lireButs(x.buts)
   const genes = lireGenes(x.genes)
@@ -141,6 +146,14 @@ function retrouverCharges(h: SeanceFaite[]) {
     if (liste.length) problemes.set(f.id, liste)
   }
   return problemes
+}
+
+/** Même correction locale que charger(), sans toucher à la copie brute destinée au secours. */
+export function lireSeanceLocale(x: SeanceFaite): SeanceFaite | null {
+  const f = lireSeanceFaite(x)
+  if (f) return f
+  const copie = structuredClone(x)
+  return retrouverCharges([copie]).size ? lireSeanceFaite(copie) : null
 }
 
 // Une correction ne doit pas cacher les autres séries de la même séance.
@@ -228,14 +241,51 @@ export class ConflitSeance extends Error {}
 export const memeSeance = (avant: Donnees | undefined, encours: EnCours | null, proprietaire: string | undefined) =>
   proprietaire === (avant && proprietaireDe(avant)) && canon(encours) === canon(avant?.encours ?? null)
 
+export class ConflitRestauration extends Error {}
+export const CLE_RETOUR = 'avant-restauration'
+
+/** Comparer la vue à la base dans la transaction qui va remplacer ou effacer.
+ * Une séance terminée dans un autre onglet entre l'aperçu et le clic doit rester intacte. */
+async function verifierVue(r: IDBObjectStore, s: IDBObjectStore, vue: Donnees) {
+  const [qui, encours, listes, genes, seances] = await Promise.all([
+    attendre(r.get(CLE_PROPRIETAIRE)), attendre(r.get('encours')), lireListes(r),
+    attendre(r.get('genes')), attendre(s.getAll()),
+  ])
+  const conflit = () => new ConflitRestauration('Les données ont changé. Actualise l’app avant de réessayer.')
+  if (encours != null || vue.encours) throw new ConflitRestauration('Termine d’abord ta séance en cours.')
+  if (qui?.id !== proprietaireDe(vue) || !listes || LISTES.some((k) => canon(listes[k]) !== canon(vue[k])) ||
+      canon(lireGenes(genes)) !== canon(vue.genes) || seances.length !== vue.historique.length) throw conflit()
+  const avant = new Map(vue.historique.map((f) => [f.id, f]))
+  for (const x of seances) {
+    const f = lireSeanceLocale(x), lue = f && avant.get(f.id)
+    if (!f || !lue || (JSON.stringify(f) !== JSON.stringify(lue) && canon(f) !== canon(lue))) throw conflit()
+  }
+}
+
+function verifierIds(seances: SeanceFaite[], supprimer: string[]) {
+  const ids = new Set(seances.map((f) => f.id))
+  if (ids.size !== seances.length || supprimer.some((id) => ids.has(id))) throw new Error('Séance en double')
+}
+
 /**
  * Enregistre tout ou rien : si une partie échoue, le téléphone garde l'état précédent.
  * avant : ce que l'écran montrait. Seul ce qui a changé à l'écran s'écrit : un programme arrivé d'un autre téléphone pendant ce temps n'est ni effacé ni remplacé.
  */
-export function enregistrer({ seances, supprimer, ...x }: Ecriture, avant?: Donnees, t = Date.now()): Promise<void> {
+export function enregistrer({ seances, supprimer, restauration, ...x }: Ecriture, avant?: Donnees, t = Date.now()): Promise<void> {
   return enFile(() => avec('readwrite', async (r, s, m) => {
     // Refuser le lot entier, y compris la fermeture de la séance, si sa relecture échouerait.
+    if (seances?.length) verifierIds(seances, supprimer ?? [])
     for (const f of seances ?? []) if (!lireSeanceFaite(f)) throw new Error('Séance illisible')
+    if (restauration) {
+      await verifierVue(r, s, restauration)
+      // Un seul retour local, remplacé uniquement si toute la transaction réussit.
+      // Liste explicite pour exclure les identifiants de connexion et les images.
+      if (restauration.profil) {
+        const { profil, programme, autres, pesees, perso, historique, boutique, buts, genes, sport } = restauration
+        const copie = { profil, programme, autres, pesees, perso, historique, boutique, buts, genes, sport }
+        await attendre(r.put({ le: t, proprietaire: proprietaireDe(restauration), copie }, CLE_RETOUR))
+      }
+    }
     // La file ne couvre qu'une fenêtre. Comparer dans la transaction qui va écrire,
     // y compris au départ (null avant) et à la clôture (null après).
     if ('encours' in x) {
@@ -289,8 +339,10 @@ export function ecrireCle(cle: string, valeur: unknown): Promise<void> {
 }
 
 /** Remet l'app à zéro : profil, programme, séances, achats, trophées, et ce qui était rangé à part. Rien ne reste sur le téléphone. */
-export function toutEffacer(): Promise<void> {
+export function toutEffacer(vue?: Donnees): Promise<void> {
   return enFile(() => avec('readwrite', async (r, s, m, tiroirs) => {
+    if (vue) await verifierVue(r, s, vue)
+    else if (await attendre(r.get('encours')) != null) throw new ConflitRestauration('Termine d’abord ta séance en cours.')
     await Promise.all([r, s, m, tiroirs].map((x) => attendre(x.clear())))
   }))
 }
@@ -310,8 +362,9 @@ export function renommerExercice(d: Donnees, id: string, nom: string): Ecriture 
 }
 
 /** L'état de l'app après une écriture. */
-export function appliquer(d: Donnees, { seances = [], supprimer = [], ...x }: Ecriture): Donnees {
+export function appliquer(d: Donnees, { seances = [], supprimer = [], restauration: _, ...x }: Ecriture): Donnees {
   if (!seances.length && !supprimer.length) return attribuer({ ...d, ...x }, proprietaireDe(d))
+  verifierIds(seances, supprimer)
   const partent = new Set([...seances.map((f) => f.id), ...supprimer])
   const gardees = d.historique.filter((f) => {
     if (!partent.has(f.id)) return true

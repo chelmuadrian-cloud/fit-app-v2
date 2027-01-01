@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { appliquer, charger, chargesARevoir, ConflitSeance, enFile, enregistrer as garder, memeSeance, proprietaireDe, renommerExercice, toutEffacer, VIDE, type Donnees, type Ecriture } from './donnees/base'
+import { appliquer, charger, chargesARevoir, ConflitRestauration, ConflitSeance, enFile, enregistrer as garder, memeSeance, proprietaireDe, renommerExercice, toutEffacer, VIDE, type Donnees, type Ecriture } from './donnees/base'
 import { proposer } from './donnees/coach'
 import { ajoutIA } from './donnees/creation-ia'
 import { commencerCourse } from './donnees/course'
@@ -20,6 +20,7 @@ import { Arrivee } from './ecrans/Arrivee'
 import { Boutique } from './ecrans/Boutique'
 import { Ecran as Cadre, Feuille, Icone, TRACES } from './ecrans/Cadre'
 import { Personnage } from './ecrans/Dessin'
+import { Recuperation } from './ecrans/Recuperation'
 import { Moi } from './ecrans/Moi'
 import { Programme } from './ecrans/Programme'
 import { Progres } from './ecrans/Progres'
@@ -168,6 +169,10 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
         void navigator.storage.persist().catch(() => { persistanceDemandee.current = false })
       }
     } catch (e) {
+      if (e instanceof ConflitRestauration) {
+        await relire().catch(() => {})
+        throw e
+      }
       if (e instanceof ConflitSeance) {
         signalerConflit('La séance ou le compte a changé. Ton dernier geste ici n’a pas été enregistré.')
         throw e
@@ -214,7 +219,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
       </Cadre>
     )
   }
-  if (probleme && !d) return <main className="ecran"><p role="alert" className="erreur bandeau">{probleme}</p></main>
+  if (probleme && !d) return <Recuperation erreur={probleme} />
   if (!d) return null
   const profil = d.profil
   // les programmes : celui qu'on suit et ceux de côté changent ensemble, et s'annulent ensemble
@@ -301,7 +306,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     )
   }
   const effacer = async () => {
-    await oublier(toutEffacer)
+    await oublier(() => toutEffacer(d))
     brouillon.current = {}
     setAnnulable(null)
     montrer(VIDE)
@@ -346,7 +351,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
         <Programme {...gestes} />
       )}
       {ecran === 'progres' && <Progres d={d} page={page} ecrire={ecrire} enregistrer={enregistrer} />}
-      {ecran === 'moi' && <Moi d={d} page={page} pret={pret} ecrire={ecrire} dire={(texte) => setAnnulable({ texte })} enregistrer={(x) => { setAnnulable(null); return enregistrer(x) }} effacer={effacer} />}
+      {ecran === 'moi' && <Moi d={d} page={page} pret={pret} ecrire={ecrire} dire={(texte) => setAnnulable({ texte })} enregistrer={(x) => { setAnnulable(null); return enregistrer(x, d) }} effacer={effacer} />}
       {neuf && ecran === 'salle' && !page.length && !d.encours && (
         <Feuille titre="Quoi de neuf" fermer={() => { noterVue(); setNeuf(null) }}>
           <ul className="neuf">{neuf.lignes.map((x) => <li key={x}><Icone n="fait" />{x}</li>)}</ul>

@@ -2,6 +2,8 @@
 
 ## Où on en est
 
+**Audit 2.73.0 · étape 5 sur 12** — Une restauration compare les séances et garde par défaut la correction locale. La récupération des données lisibles et l’export des originaux sont accessibles au démarrage. La préparation des exports à la demande est avancée de l’étape 10 à la 05. [Suivi des corrections](AUDIT.md).
+
 **Audit 2.73.0 · étape 4 sur 12** — Une interruption de série guidée passe par une reprise explicite. Le bouton valide la série par défaut, le raccourci sur tout l’écran reste disponible dans les options de départ. [Suivi des corrections](AUDIT.md).
 
 **Audit 2.73.0 · étape 3 sur 12** — SEC-02 et SEC-08. Le serveur conserve le choix de visibilité. Les dates de trophées suivent le réglage des jours. La migration place les comptes antérieurs en mode masqué jusqu’à réactivation explicite. [Suivi des corrections](AUDIT.md).
