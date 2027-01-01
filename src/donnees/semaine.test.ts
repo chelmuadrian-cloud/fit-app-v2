@@ -19,6 +19,18 @@ const profil: Profil = { objectif: 'muscle', niveau: 'moyen', lieu: 'salle', mat
 const jour = (n: number, h = 10) => new Date(2027, 0, 4 + n, h).getTime()
 const ligne = (id: string, exercice: string) => ({ id, exercice, series: 3, min: 8, max: 12, repos: 90 })
 const p0: Programme = { id: 'p', nom: 'P', base: '', plan: [], seances: [{ id: 's1', nom: 'Séance 1', exercices: [ligne('a', 'developpe')] }, { id: 's2', nom: 'Séance 2', exercices: [ligne('b', 'squat')] }] }
+it.each(['2027-01-08', '2026-12-25', '2027-03-26', '2027-10-29'])('SPORT-04 — avance une récurrence au %s sans perdre les exceptions ultérieures', (date) => {
+  const debut = jourDe(date), suivant = plusJours(debut, 7), maintenant = plusJours(debut, -1)
+  const quoi = { seance: 's1' }
+  const p = prevoir(p0, quoi, suivant, true, maintenant)
+  const exception = { c: p.plan[0].id, semaine: enDate(lundi(plusJours(debut, 14))), vers: enDate(plusJours(debut, 15)) }
+  const avance = prevoir({ ...p, exceptions: [exception] }, quoi, debut, true, maintenant)
+  expect(avance.plan).toHaveLength(1)
+  expect(avance.exceptions).toEqual([exception])
+  expect([debut, suivant, plusJours(debut, 14), plusJours(debut, 15)].map((t) => prevusJour(avance, t).length)).toEqual([1, 1, 0, 1])
+  expect(prevusJour(p, debut)).toHaveLength(0)
+})
+
 it('conserve une première date ponctuelle quand la séance est vidée puis complétée', () => {
   const q = prevoir(p0, { seance: 's1' }, jour(5), false, jour(0))
   const vide = { ...q, seances: [{ ...q.seances[0], exercices: [] }] }

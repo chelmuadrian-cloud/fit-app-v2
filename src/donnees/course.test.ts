@@ -3,9 +3,10 @@ import { VIDE } from './base'
 import { gains } from './boutique'
 import { conseiller } from './coach'
 import {
-  commencerCourse, comparables, complete, DEPART, ETAPES, etapeAvant, etapeFinie, etapesCourse, meilleure, poidsEtape, tempsDe, terminerCourse, texteEcart, texteTemps, totalAteliers, totalCourse, totalDe,
+  alertesCourse, commencerCourse, comparables, complete, DEPART, ETAPES, etapeAvant, etapeFinie, etapesCourse, meilleure, poidsEtape, tempsDe, terminerCourse, texteEcart, texteTemps, totalAteliers, totalCourse, totalDe,
 } from './course'
 import { catalogue, possible } from './exercices'
+import { geneDe } from './genes'
 import { creerHyrox } from './hyrox'
 import { MATERIEL, type Profil } from './profil'
 import { resumeSeance } from './progres'
@@ -28,6 +29,20 @@ function courir(t: number, n: number, etapes = ETAPES, id = `c${t}`, qui: 'homme
 }
 
 describe('étapes', () => {
+  it('SPORT-03 — avertit sur les mouvements réels des 16 étapes, dans chaque catégorie', () => {
+    const genes = [{ zone: 'genou', cote: 'd', evite: true, le: T } as const]
+    for (const lieu of ['maison', 'salle'] as const) for (const qui of ['femmes', 'hommes'] as const) for (const division of ['open', 'pro'] as const) {
+      const p = { lieu, materiel: [] }, course = { qui, division }
+      const parcours = etapesCourse(course, p, cat)
+      const indices = parcours.flatMap((l, i) => geneDe(cat.get(l.exercice)!, genes)?.evite ? [i + 1] : [])
+      const alertes = alertesCourse(course, p, cat, genes)
+      expect(indices.length).toBe(lieu === 'maison' ? 10 : 13)
+      expect(alertes.flatMap((x) => x.etapes).sort((a, b) => a - b)).toEqual(indices)
+      expect(alertes.some((x) => x.remplace)).toBe(lieu === 'maison')
+      expect(alertesCourse(course, p, cat, [])).toEqual([])
+      expect(alertesCourse(course, p, cat, [{ ...genes[0], evite: false }]).every((x) => !x.touche.evite)).toBe(true)
+    }
+  })
   it('un kilomètre puis un atelier, huit fois, aux distances et charges officielles', () => {
     const l = etapesCourse(h, salle, cat)
     expect(l).toHaveLength(ETAPES)
@@ -107,6 +122,13 @@ describe('comparaison', () => {
 })
 
 describe('dans le reste de l’app', () => {
+  it('SPORT-06 — une course sans points ne consomme pas le record suivant', () => {
+    const jour = 86_400_000
+    const a = courir(T, 6), courte = courir(T + jour, 0.5), b = courir(T + 2 * jour, 5)
+    const g = gains([b, courte, a])
+    expect(g.get(courte.id)!.refus).toBe('courte')
+    expect(g.get(b.id)!.records).toBe(10)
+  })
   it('compte pour les points, avec un seul record : le temps', () => {
     const jour = 86_400_000
     const lente = courir(T, 6), rapide = courir(T + 8 * jour, 5), courte = courir(T + 16 * jour, 5, 5)

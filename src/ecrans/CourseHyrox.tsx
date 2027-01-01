@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Donnees, Ecriture } from '../donnees/base'
 import { gains, REFUS } from '../donnees/boutique'
 import {
-  comparables, complete, ETAPES, etapeAvant, etapeFinie, meilleure, poidsEtape, tempsDe, tempsEtapes, terminerCourse, texteEcart, texteTemps, totalAteliers, totalCourse, totalDe,
+  alertesCourse, comparables, complete, ETAPES, etapeAvant, etapeFinie, meilleure, poidsEtape, tempsDe, tempsEtapes, terminerCourse, texteEcart, texteTemps, totalAteliers, totalCourse, totalDe,
 } from '../donnees/course'
+import { texteTouche } from '../donnees/genes'
 import { DIVISIONS, QUI, texteKg, versionMaison } from '../donnees/hyrox'
 import { texteQuantite } from '../donnees/programme'
 import type { Course, EnCours, ExerciceFait, SeanceFaite } from '../donnees/seance'
@@ -11,7 +12,7 @@ import { joursPrevus } from '../donnees/semaine'
 import { nouveaux, type ButAtteint } from '../donnees/trophees'
 import { aller, enArriere, remplacerPar } from '../navigation'
 import { bipsRepos, programmer, reveillerSon, taire } from '../sons'
-import { Ecran, Feuille, Icone, Ligne } from './Cadre'
+import { Case, Ecran, Feuille, Icone, Ligne } from './Cadre'
 import { Dessin } from './Dessin'
 import type { Contexte } from './Programme'
 import { Ressentis, useEcranAllume } from './Seance'
@@ -27,9 +28,26 @@ export function LancerCourse({ prog, profil, cat, d, lancerCourse }: Contexte) {
   const h = prog.hyrox!
   const c: Course = { qui: h.qui, division: h.division, maison: versionMaison(profil, cat) }
   const l = comparables(c, d.historique), m = meilleure(l)
+  const alertes = alertesCourse(h, profil, cat, d.genes)
+  const evitees = alertes.reduce((n, x) => n + (x.touche.evite ? x.etapes.length : 0), 0)
+  const [lu, confirmer] = useState('')
+  const cle = JSON.stringify([c, alertes]), confirme = lu === cle
   return (
-    <Feuille titre="Course complète" bouton="Fermer" fermer="programme" pied={!d.encours && <button className="principal" onClick={() => lancerCourse(h)}><Icone n="jouer" />Commencer</button>}>
+    <Feuille titre="Course complète" bouton="Fermer" fermer="programme" pied={!d.encours && <button className="principal" disabled={evitees > 0 && !confirme} onClick={() => lancerCourse(h)}><Icone n="jouer" />Commencer</button>}>
       <p className="legende-mode">1 km, un atelier, huit fois. Le chrono ne s’arrête pas.</p>
+      {alertes.length > 0 && <>
+        <p className="attention" role="alert">{evitees > 0 && <b>{evitees} sur {ETAPES} à éviter. </b>}La {c.maison ? 'version maison avec remplacements' : 'course au format officiel'} conserve les 16 étapes. Pour adapter les exercices, choisis un entraînement.</p>
+        <ul className="liste">
+          {alertes.map((a) => <li key={a.etapes[0]}><span className="ligne">
+            <span className="deux-lignes"><b>{a.nom}{a.etapes.length > 1 && ` × ${a.etapes.length}`}</b>
+              <small>{a.remplace && `À la place de ${a.remplace}. `}{texteTouche(a.touche)}</small>
+            </span>
+          </span></li>)}
+        </ul>
+        {evitees > 0 && <button type="button" role="checkbox" aria-checked={confirme} className="ligne accord" onClick={() => confirmer(confirme ? '' : cle)}>
+          <Case oui={confirme} /><span className="nom-ligne">J’ai vérifié les étapes à éviter</span>
+        </button>}
+      </>}
       <ul className="liste">
         <li><span className="ligne"><span>Catégorie</span><em>{QUI[c.qui]} {DIVISIONS[c.division]}{c.maison ? ', maison' : ''}</em></span></li>
         {m && <Ligne nom="Meilleur temps" valeur={texteTemps(totalDe(m))} vers={`progres/seance/${m.id}`} />}
@@ -39,24 +57,44 @@ export function LancerCourse({ prog, profil, cat, d, lancerCourse }: Contexte) {
   )
 }
 
+/** Seul le chiffre affiché change chaque seconde. Repartir de l'heure réelle
+ * à chaque réveil, même après une longue mise en veille. */
+function Chrono({ debut, decompte = false }: { debut: number; decompte?: boolean }) {
+  const [t, afficher] = useState(Date.now)
+  useEffect(() => {
+    let minuterie: ReturnType<typeof setTimeout>
+    const tic = () => {
+      const m = Date.now()
+      afficher(m)
+      const reste = debut - m
+      minuterie = setTimeout(tic, ((reste % 1000) + 1000) % 1000 || 1000)
+    }
+    tic()
+    return () => clearTimeout(minuterie)
+  }, [debut])
+  return decompte ? Math.max(0, Math.ceil((debut - t) / 1000)) : texteTemps(t - debut)
+}
+
 /** Pendant la course : quoi faire, le temps, un seul gros bouton. menu : le panneau est ouvert. */
 export function CourseEnCours({ e, d, menu, enregistrer, probleme }: { e: EnCours; d: Donnees; menu: boolean; enregistrer: (x: Ecriture) => Promise<void>; probleme: string }) {
-  const [t, setT] = useState(Date.now())
+  const [parti, partir] = useState(() => Date.now() >= e.debut)
   const [sur, setSur] = useState(false)
   const dernier = useRef(0)
   const h = d.historique
   useEcranAllume(true)
-  useEffect(() => {
-    const x = setInterval(() => setT(Date.now()), 250)
-    return () => clearInterval(x)
-  }, [])
   // les bips du départ ; si le son se réveille plus tard, il ne reste que ceux à venir
   const depart = e.debut
   useEffect(() => {
-    const reste = (depart - Date.now()) / 1000
-    if (reste > 0) programmer(bipsRepos(reste))
-    return taire
+    const reste = depart - Date.now()
+    if (reste <= 0) { partir(true); return }
+    programmer(bipsRepos(reste / 1000))
+    const attente = setTimeout(() => partir(true), reste)
+    return () => { clearTimeout(attente); taire() }
   }, [depart])
+  const reference = useMemo(() => {
+    const avant = comparables(e.course!, h, depart)[0]
+    return avant ? tempsDe(avant) : null
+  }, [e.course, h, depart])
 
   const finir = async (x: EnCours) => {
     const prevus = d.profil && joursPrevus(d.programme, d.profil, Date.now())
@@ -68,10 +106,10 @@ export function CourseEnCours({ e, d, menu, enregistrer, probleme }: { e: EnCour
   }
   const supprimer = () => { enregistrer({ encours: null }).then(() => enArriere('programme'), () => {}) }
 
-  if (t < e.debut) {
+  if (!parti) {
     return (
       <div className="seance depart" onPointerDown={() => void reveillerSon()}>
-        <div className="milieu"><h1>Prêt ?</h1><p className="geant" role="timer">{Math.ceil((e.debut - t) / 1000)}</p><p className="serie">D’abord : course, 1 km</p></div>
+        <div className="milieu"><h1>Prêt ?</h1><p className="geant" role="timer"><Chrono debut={e.debut} decompte /></p><p className="serie">D’abord : course, 1 km</p></div>
         <button className="invite" onClick={supprimer}>Annuler</button>
       </div>
     )
@@ -81,8 +119,6 @@ export function CourseEnCours({ e, d, menu, enregistrer, probleme }: { e: EnCour
   if (!l) return null
   const suivante = e.lignes[e.i + 1]
   const temps = tempsEtapes(e.debut, e.lignes.map((x) => ({ series: x.faites })))
-  const avant = comparables(e.course!, h, e.debut)[0]
-  const reference = avant ? tempsDe(avant) : null
   const cumul = (x: number[]) => x.slice(0, e.i).reduce((n, y) => n + y, 0)
   const ecart = reference && e.i > 0 ? cumul(temps) - cumul(reference) : null
   const quoi: Quoi = { exercice: l.exercice, unite: l.unite, nombre: l.min, poids: poidsEtape(l, h) }
@@ -115,8 +151,8 @@ export function CourseEnCours({ e, d, menu, enregistrer, probleme }: { e: EnCour
         {/* le bouton reste le dernier : il ne bouge jamais d'une étape à l'autre */}
         <p className="avant">{suivante ? <>Ensuite : <b>{suivante.nom}, {quantite({ ...suivante, nombre: suivante.min, poids: null })}</b></> : 'Dernière étape'}</p>
         <div className="chrono">
-          <span><small>Total</small><b role="timer">{texteTemps(t - e.debut)}</b>{ecart !== null && <em>{Math.abs(ecart) < 1000 ? 'comme avant' : `${texteTemps(Math.abs(ecart))} ${ecart < 0 ? 'd’avance' : 'de retard'}`}</em>}</span>
-          <span><small>Étape</small><b>{texteTemps(t - e.debut - cumul(temps))}</b>{reference && <em>avant : {texteTemps(reference[e.i])}</em>}</span>
+          <span><small>Total</small><b role="timer"><Chrono debut={e.debut} /></b>{ecart !== null && <em>{Math.abs(ecart) < 1000 ? 'comme avant' : `${texteTemps(Math.abs(ecart))} ${ecart < 0 ? 'd’avance' : 'de retard'}`}</em>}</span>
+          <span><small>Étape</small><b><Chrono key={e.i} debut={e.debut + cumul(temps)} /></b>{reference && <em>avant : {texteTemps(reference[e.i])}</em>}</span>
         </div>
         <button className="principal" onClick={suite}>{suivante ? 'Étape finie' : 'Arrivée'}</button>
       </div>

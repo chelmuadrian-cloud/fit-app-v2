@@ -5,7 +5,7 @@ import { favorisDabord, pourProgramme, possible, technique, SANS_AVIS, VARIANTES
 import { geneDe, type Gene } from './genes'
 import { leVrai } from './pret'
 import { enDouceur, type Profil } from './profil'
-import { aCharge, lireHyrox, texteKg, type Hyrox } from './ateliers'
+import { aCharge, lireHyrox, prefixePalier, texteKg, type Hyrox } from './ateliers'
 import { ENTRE, texteCote, type Cote, type Preferences } from './seance'
 import { chargesPossibles, POIDS_MAX, poidsProgramme, poidsSerie } from './charges'
 import { lireDates, lireExceptions, lirePlan, proposerJours, recuperation, type Case, type Exception, type UneFois } from './semaine'
@@ -377,10 +377,14 @@ export const changerLigne = (p: Programme, seance: string, ligne: string, x: Par
 export const programmeVide = (nom: string, p: Profil): Programme => ({ id: nouvelId(), nom, base: signature(p), seances: [], plan: [] })
 /** Une copie indépendante : tout reçoit un nouvel identifiant, pour ne pas mélanger ce qui est fait dans l'un et dans l'autre. */
 export function dupliquer(p: Programme, nom: string, t: number): Programme {
-  const ids = new Map(p.seances.map((s) => [s.id, nouvelId()])), cases = new Map(p.plan.map((c) => [c.id, nouvelId()]))
+  const copierId = (id: string, exercice?: string) => {
+    const prefixe = prefixePalier(exercice)
+    return (p.hyrox && id.startsWith(prefixe) ? prefixe : '') + nouvelId()
+  }
+  const ids = new Map(p.seances.map((s) => [s.id, copierId(s.id)])), cases = new Map(p.plan.map((c) => [c.id, nouvelId()]))
   return {
     ...p, id: nouvelId(), nom: nom.slice(0, 40),
-    seances: p.seances.map((s) => ({ ...s, id: ids.get(s.id)!, exercices: s.exercices.map((l) => ({ ...l, id: nouvelId() })) })),
+    seances: p.seances.map((s) => ({ ...s, id: ids.get(s.id)!, exercices: s.exercices.map((l) => ({ ...l, id: copierId(l.id, l.exercice) })) })),
     plan: p.plan.map((c) => ({ ...c, id: cases.get(c.id)!, le: Math.max(c.le, t), ...('seance' in c && { seance: ids.get(c.seance)! }) })),
     ...(p.dates && { dates: p.dates.map((d) => ({ ...d, id: nouvelId(), le: t, ...('seance' in d && { seance: ids.get(d.seance)! }) })) }),
     ...(p.exceptions && { exceptions: p.exceptions.map((x) => ({ ...x, c: cases.get(x.c)! })) }),

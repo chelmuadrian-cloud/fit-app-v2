@@ -171,7 +171,8 @@ describe('par jambe ou par bras', () => {
     expect([totalRepetitions(e), finPrevue(e)]).toEqual([24, T + 24 * 3000])
     expect(repetitions(e, T + 17 * 3000)).toBe(17)
     const note = (t: number) => seriefinie(e, [], t).lignes[0].faites[0].nombre
-    expect([note(finPrevue(e)!), note(T + 17 * 3000), note(T + 3000)]).toEqual([12, 8, 1])
+    expect([note(finPrevue(e)!), note(T + 16 * 3000), note(T + 6000)]).toEqual([12, 8, 1])
+    for (const n of [1, 17]) expect(seriefinie(e, [], T + n * 3000)).toEqual({ ...e, pause: T + n * 3000 })
     expect(seriefinie(e, [], T + 1000).lignes[0].faites).toEqual([])
   })
   it('allonge la durée estimée, comme l’échauffement', () => {

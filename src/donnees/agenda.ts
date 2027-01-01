@@ -94,8 +94,12 @@ export function agenda<Q extends object>({ pareilles, quoi: quoiDe, rang = () =>
     if (dejaLe(p, quoi, jour)) return p
     if (!souvent) return plein(p, t) ? p : ranger({ ...p, dates: [...(p.dates ?? []), { id: nouvelId(), date: enDate(jour), le: t, ...quoiDe(quoi) }] }, t)
     const n = numeroJour(jour), avant = p.plan.find((c) => c.jour === n && pareilles(c, quoi))
-    // elle revenait déjà ce jour-là, mais pas cette semaine : elle y revient
-    if (avant) return ranger({ ...p, exceptions: (p.exceptions ?? []).filter((x) => !(x.c === avant.id && x.semaine === enDate(lundi(jour)))) }, t)
+    // Même case, éventuellement à partir d'une semaine plus tôt. Garder son
+    // identifiant et toutes les exceptions des autres semaines.
+    if (avant) return ranger({
+      ...p, plan: p.plan.map((c) => c === avant ? { ...c, le: Math.min(c.le, Math.max(t, debutJour(jour))) } : c),
+      exceptions: (p.exceptions ?? []).filter((x) => !(x.c === avant.id && x.semaine === enDate(lundi(jour)))),
+    }, t)
     return ranger({ ...p, plan: [...p.plan, { id: nouvelId(), jour: n, le: Math.max(t, debutJour(jour)), ...quoiDe(quoi) }], dates: p.dates?.filter((d) => !(pareilles(d, quoi) && jourDe(d.date) >= debutJour(jour) && numeroJour(jourDe(d.date)) === n)) }, t)
   }
   /** Change une seule semaine d'une case. */

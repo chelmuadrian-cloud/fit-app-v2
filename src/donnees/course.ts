@@ -1,4 +1,5 @@
 import type { Catalogue } from './exercices'
+import { geneDe, type Gene, type Touche } from './genes'
 import { ATELIERS, exerciceAtelier, ligneAtelier, versionMaison, type Hyrox } from './hyrox'
 import type { Profil } from './profil'
 import type { Ligne } from './programme'
@@ -20,6 +21,21 @@ export function etapesCourse(h: Pick<Hyrox, 'qui' | 'division'>, p: Pick<Profil,
     ligneAtelier(cat.get('course')!, 3, true, r),
     { ...ligneAtelier(exerciceAtelier(a, p, cat)!, 3, false, r), repos: 0 },
   ])
+}
+
+/** La course reste intégrale. Regrouper les alertes répétées (les huit kilomètres)
+ * et contrôler le mouvement effectivement demandé, y compris à la maison. */
+export function alertesCourse(h: Pick<Hyrox, 'qui' | 'division'>, p: Pick<Profil, 'lieu' | 'materiel'>, cat: Catalogue, genes: Gene[]) {
+  const alertes = new Map<string, { nom: string; touche: Touche; etapes: number[]; remplace?: string }>()
+  if (genes.length) etapesCourse(h, p, cat).forEach((l, i) => {
+    const e = cat.get(l.exercice)!, touche = geneDe(e, genes)
+    if (!touche) return
+    const officiel = i % 2 ? ATELIERS[(i - 1) / 2].id : 'course'
+    const avant = alertes.get(officiel)
+    if (avant) avant.etapes.push(i + 1)
+    else alertes.set(officiel, { nom: e.nom, touche, etapes: [i + 1], ...(officiel !== e.id && { remplace: cat.get(officiel)!.nom }) })
+  })
+  return [...alertes.values()]
 }
 
 export function commencerCourse(h: Pick<Hyrox, 'qui' | 'division'>, p: Pick<Profil, 'lieu' | 'materiel'>, cat: Catalogue, id: string, t: number): EnCours {

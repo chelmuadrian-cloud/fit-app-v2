@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { appliquer, VIDE } from './base'
-import { ajoutIA, catalogueIA, correctionIA, lireReponseIA, promptIA } from './creation-ia'
+import { ajoutIA, catalogueIA, correctionIA, dureeIA, lireReponseIA, promptIA } from './creation-ia'
 import { catalogue, type Perso } from './exercices'
 import { JOURS, type Profil } from './profil'
 import { changerLigne, LIMITES, lireProgramme, programmeVide } from './programme'
@@ -137,6 +137,37 @@ describe('coller une réponse', () => {
       expect(r.erreur).toMatch(/^Séance 2/)
       expect(correctionIA(r.erreur)).not.toContain('texte-confidentiel')
     }
+  })
+})
+
+describe('IA-01 — durée totale d’une séance proposée', () => {
+  const reponse = (secondes: number, series = 1, repos = 0) => ({
+    ...modele, seances: modele.seances.map((s) => ({ ...s, exercices: [{ ...gainage, secondes, series, repos }] })),
+  })
+  it('refuse les valeurs extrêmes même si chaque champ et le nombre de jours sont valables', () => {
+    expect(lire(reponse(LIMITES.quantite.s, LIMITES.series, LIMITES.repos))).toMatchObject({ erreur: expect.stringContaining('1900 min') })
+    expect(lireReponseIA('PROGRAMME A\nSEANCE A\ngainage 10 10800 600\nSEANCE B\ngainage 10 10800 600', profil, choix)).toHaveProperty('erreur')
+  })
+  it('distingue les écarts à confirmer du refus et recalcule après chaque modification', () => {
+    const lu = lire(reponse(60, 10, 60))
+    if ('erreur' in lu) throw new Error(lu.erreur)
+    const s = lu.programme.seances[0]
+    expect(dureeIA(s, 30, cat)).toEqual({ estimee: 30, confirmer: false, refus: false })
+    const duree = (secondes: number) => {
+      const p = changerLigne(lu.programme, s.id, s.exercices[0].id, { min: secondes, max: secondes })
+      return dureeIA(p.seances[0], 30, cat)
+    }
+    expect(duree(150)).toEqual({ estimee: 45, confirmer: true, refus: false })
+    expect(duree(240)).toEqual({ estimee: 60, confirmer: true, refus: false })
+    expect(duree(270).refus).toBe(true)
+    const courte = lire(reponse(1))
+    if ('erreur' in courte) throw new Error(courte.erreur)
+    expect(dureeIA(courte.programme.seances[0], 30, cat)).toMatchObject({ confirmer: true, refus: false })
+  })
+  it('tient compte du tempo choisi dans la validation et l’aperçu', () => {
+    const texte = 'PROGRAMME Test\nSEANCE A\npompes 10 50 0\nSEANCE B\npompes 10 50 0'
+    expect(lireReponseIA(texte, profil, choix)).toHaveProperty('programme')
+    expect(lireReponseIA(texte, profil, choix, { ...PREFERENCES, mode: 'guide', tempo: 7 })).toHaveProperty('erreur')
   })
 })
 

@@ -332,17 +332,34 @@ export const laisserLeTemps = (e: EnCours, t: number, ms = PREPARATION): EnCours
 
 export function seriefinie(e: EnCours, faites: SeanceFaite[], t: number): EnCours {
   const l = e.lignes[e.i]
-  // Un arrêt avant la première répétition relance la préparation, sans noter de série.
-  if (l.unite === 'rep' && automatique(e) && e.chrono !== null && repetitions(e, t) === 0) return { ...e, chrono: null }
+  const faitesAuTempo = l.unite === 'rep' && automatique(e) && e.chrono !== null ? repetitions(e, t) : null
+  if (faitesAuTempo === 0) return { ...e, chrono: null }
+  // Une répétition isolée n'est pas une paire. Garder la pause jusqu'à la décision.
+  if (faitesAuTempo !== null && l.cote && faitesAuTempo % 2) return mettreEnPause(e, t)
   const nombre = e.chrono === null || l.unite === 'm' ? e.nombre
     : l.unite === 's' ? Math.max(1, Math.round((t - e.chrono) / 1000))
-    : automatique(e) ? Math.max(1, Math.floor(repetitions(e, t) / (l.cote ? 2 : 1))) : e.nombre
+    : faitesAuTempo !== null ? faitesAuTempo / (l.cote ? 2 : 1) : e.nombre
   const fait = { poids: e.poids, nombre, le: t }, dernier = l.faites.length - 1
   const x = e.baisse ? { e: maj(e, e.i, { faites: l.faites.map((s, k) => (k === dernier ? { ...s, baisses: [...(s.baisses ?? []), fait] } : s)) }), chauffe: false } : noter(e, fait)
   const z = x.e.lignes[e.i], s = z.faites.at(-1)
   if (!x.chauffe && s && (s.baisses?.length ?? 0) < baissesDues(z, z.faites.length - 1)) return versBaisse(x.e, t)
   const repos = venir(x)?.repos ?? 0
   return versSuivant(x.e, faites, repos > 0 ? 'repos' : 'serie', t, repos)
+}
+
+/** Le temps de la pause reste lisible après fermeture. Aucune répétition
+ * supplémentaire n'est déduite du temps passé à choisir. */
+export function cotesAConfirmer(e: EnCours) {
+  const l = e.lignes[e.i]
+  if (!e.pause || e.phase !== 'serie' || l.unite !== 'rep' || !l.cote || !automatique(e)) return null
+  const n = repetitions(e, e.pause)
+  return n % 2 ? { total: n, cote: l.cote, paires: Math.floor(n / 2) } : null
+}
+
+export function confirmerCotes(e: EnCours, faites: SeanceFaite[], t: number, paires: number): EnCours {
+  if (!cotesAConfirmer(e) || !Number.isInteger(paires) || paires < 0 || paires > 100) return e
+  const reprise = { ...e, pause: null, chrono: null }
+  return paires === 0 ? reprise : seriefinie({ ...reprise, nombre: paires }, faites, t)
 }
 
 /** On passe directement aux vraies séries. */

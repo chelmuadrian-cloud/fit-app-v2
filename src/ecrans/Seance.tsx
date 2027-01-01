@@ -11,7 +11,7 @@ import { avancerChrono, raccourciActif, validerSerie } from '../donnees/chrono-s
 import { conseilGene, geneDe, menager } from '../donnees/genes'
 import { equivalents, nouvelleLigne, reglagesRemplacement, texteQuantite } from '../donnees/programme'
 import {
-  aFaire, aFaireIci, ajouterSerie, annoter, apresSerie, automatique, changerRepos, chargeARevoir, choisirPoids, cibleAjout, corriger, derniereFaite, derniereFois, derniereNotee, dureeSeance, estCardio, faireQuandMeme, faitesEnCours, horloge, justeAvant, laisserLeTemps, lancerGuide, mettreEnPause, nombreSeries,
+  aFaire, aFaireIci, ajouterSerie, annoter, apresSerie, automatique, changerRepos, chargeARevoir, choisirPoids, cibleAjout, confirmerCotes, corriger, cotesAConfirmer, derniereFaite, derniereFois, derniereNotee, dureeSeance, estCardio, faireQuandMeme, faitesEnCours, horloge, justeAvant, laisserLeTemps, lancerGuide, mettreEnPause, nombreSeries,
   paliers, pasFinie, passerBaisse, passerExercice, passerRepos, poidsSuivant, PREFERENCES, PREPARATION, preparation, remplacer, repetitions, reprendre, sauterEchauffement, seriesDuTour, terminer, texteCote, texteDuree, texteKilos, texteNombre, texteSeries, totalRepetitions, volume,
   type Correction, type EnCours, type Ressenti, type SeanceFaite,
 } from '../donnees/seance'
@@ -19,7 +19,7 @@ import { joursPrevus, nomCardio } from '../donnees/semaine'
 import { signaler } from '../coche'
 import { aller, enArriere, remplacerPar, retour } from '../navigation'
 import { BoutonNote, ChoixDifficulte, FeuilleNote } from './Avis'
-import { defile, Ecran, Fait, Icone, Segments } from './Cadre'
+import { Compteur, defile, Ecran, Fait, Icone, Segments } from './Cadre'
 import { Dessin } from './Dessin'
 import { Marque } from './Genes'
 import { texteKg } from '../donnees/hyrox'
@@ -63,6 +63,7 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
   const [t, setT] = useState(Date.now())
   const [sonRelance, setSonRelance] = useState(0)
   const [sur, setSur] = useState(false)
+  const [paires, choisirPaires] = useState<number | null>(null)
   /** Dans un superset, la série du tour qu'on corrige. */
   const [vise, setVise] = useState<{ le: number; i: number } | null>(null)
   const enChoix = useRef(false)
@@ -164,6 +165,7 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
     const m = Date.now(), x = actuel.current
     const suite = validerSerie(x, historique.current, m, dernierTic.current, changeA.current)
     if (suite === x) return
+    choisirPaires(cotesAConfirmer(suite)?.paires ?? null)
     // Deux séries peuvent s'enchaîner sans repos sur le même exercice.
     changeA.current = m
     changer(suite, suite.lignes !== x.lignes)
@@ -246,6 +248,22 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
   const ajout = cibleAjout(e).length > 1 ? '1 tour' : '1 série'
   if (e.pause) {
     const outils = !cardio && e.phase !== 'bilan'
+    const cotes = cotesAConfirmer(e)
+    if (cotes && paires !== null) return cadre('calme en-pause', (
+      <>
+        <div className="milieu">
+          <h1>{l.nom}</h1>
+          <p className="serie">{cotes.total} répétition{cotes.total > 1 && 's'} au total</p>
+          <p>Combien as-tu fait de chaque côté ? Seules les paires complètes comptent.</p>
+        </div>
+        <div className="groupe"><Compteur nom={`Répétitions ${texteCote(cotes.cote)}`} valeur={paires} texte={String(paires)} min={0} max={100} pas={1} changer={choisirPaires} /></div>
+        <button className="principal" onClick={() => {
+          choisirPaires(null)
+          changer(confirmerCotes(e, d.historique, Date.now(), paires), paires > 0)
+        }}>{paires ? `Valider ${paires} ${texteCote(cotes.cote)}` : 'Refaire la série'}</button>
+        <button className="secondaire" onClick={() => { choisirPaires(null); changer(reprendre(e, Date.now())) }}>Continuer la série</button>
+      </>
+    ))
     return cadre('calme en-pause', (
       <>
         <div className="milieu"><h1>Pause</h1><p className="serie">{e.nom}</p>
@@ -261,6 +279,7 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
           </div>
         )}
         <button className="principal" onClick={() => { setSur(false); changer(reprendre(e, Date.now())) }}><Icone n="jouer" />Reprendre</button>
+        {cotes && <button className="secondaire" onClick={() => choisirPaires(cotes.paires)}>Vérifier les répétitions et finir la série</button>}
         <div className="deux">
           <button className="secondaire" onClick={() => enArriere('programme')}>Plus tard</button>
           {n > 0 && <button className="secondaire" onClick={finir}>Terminer</button>}
