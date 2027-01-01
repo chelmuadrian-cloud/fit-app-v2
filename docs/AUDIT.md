@@ -4,7 +4,7 @@ Référence initiale du 1er janvier 2027, commit `a327a81`. Les numéros renvoie
 
 ## Reprise
 
-**Étapes 01 à 11 en revue.** La branche `audit/11-infrastructure` part de la [demande nº 86](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/86). Vérifier la base et les tests de chaque demande après intégration de la précédente. Aucune fusion automatique. Suite prévue, étape 12 · Contre-audit, essais mobiles et validation (QA-01).
+**Étapes 01 à 12 en revue.** La branche `audit/12-validation` part de la [demande nº 87](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/87). Vérifier la base et les tests de chaque demande après intégration de la précédente. Aucune fusion automatique. Restent les contrôles externes et l’accord explicite du propriétaire avant toute publication.
 
 ## Plan de travail
 
@@ -21,9 +21,9 @@ Chaque identifiant apparaît une seule fois dans le tableau. Pour une étape par
 | 2 · Récupérer | 07 | Comptes, isolation, suppression et information | SEC-03, SEC-04, CONF-01, ARCH-05, UX-05 | En revue |
 | 3 · Sport | 08 | Hyrox, agenda, progression, séries et coach | SPORT-02, SPORT-03, SPORT-04, SPORT-05, SPORT-06, SPORT-07, IA-01, PERF-07 | En revue |
 | 4 · Fluidité | 09 | Ouverture, mise à jour et mode hors ligne | SYNC-02, SYNC-03, PERF-01, PERF-02, PERF-06, ARCH-04 | En revue |
-| 4 · Fluidité | 10 | Rendu, historique, export et ergonomie | PERF-03, PERF-04, UX-02, UX-03, ARCH-03 | En revue |
+| 4 · Fluidité | 10 | Rendu, historique et ergonomie | PERF-03, PERF-04, UX-02, UX-03, ARCH-03 | En revue |
 | 5 · Diffusion | 11 | Serveur, capacité, protections et retour arrière | SEC-05, SEC-06, SEC-07, INF-01, INF-02, INF-03, INF-04, DEP-01, DEP-02 | En revue |
-| 5 · Diffusion | 12 | Contre-audit, essais mobiles et validation | QA-01 | À faire |
+| 5 · Diffusion | 12 | Contre-audit, essais mobiles et validation | QA-01 | En revue · partiel |
 
 Les tests de non-régression accompagnent chaque étape. L’étape 12 les complète par des essais transversaux. Le découpage peut évoluer si une étape nécessite plusieurs petites demandes de fusion. Garder les mêmes identifiants, même en cas de changement d’ordre.
 
@@ -49,7 +49,7 @@ Les tests de non-régression accompagnent chaque étape. L’étape 12 les compl
 ### 03 · SEC-02, SEC-08 — Confidentialité sur plusieurs appareils
 
 - Avant correction, après « Me cacher » sur A, B pouvait republier en revenant en ligne. Les trophées transmettaient encore des dates avec « Quand » désactivé.
-- La migration additive 0007_partage.sql attribue une révision au choix. L’ancien consentement est incertain, donc les comptes existants passent en mode masqué, sans suppression de séances ni d’amitiés. Les nouvelles inscriptions suivent leur accord de partage. Prévoir le Worker avant le client lors d’une publication ultérieure.
+- La migration 0007_partage.sql (renforcée à l’étape 11 pour les copies partagées) attribue une révision au choix. L’ancien consentement est incertain, donc les comptes existants passent en mode masqué, sans suppression de séances ni d’amitiés. Les nouvelles inscriptions suivent leur accord de partage. Prévoir le Worker avant le client lors d’une publication ultérieure.
 - Dans serveur/src/cercle.ts, revérification de la révision dans l’écriture SQL. Dans src/amis, un masquage hors ligne reste en attente jusqu’à confirmation. Désactiver les jours retire aussi les trophées datés, côté téléphone et serveur.
 - Essais fictifs avec deux appareils, un ami, une écriture périmée et un masquage hors ligne. Voir serveur/cercle.test.ts et src/synchro/moteur.test.ts. Les 752 tests passent avec SQLite en mémoire, ainsi que la compilation de production.
 - Limites. Un appareil hors connexion peut encore avoir une copie de ce qu’il avait déjà lu. La migration réelle reste à valider.
@@ -61,7 +61,7 @@ Les tests de non-régression accompagnent chaque étape. L’étape 12 les compl
 - 14 tests ajoutés. Les 766 tests locaux avec SQLite en mémoire et la compilation de production passent. Dans Chrome tactile simulé, toucher le nom d’exercice n’a rien enregistré par défaut, le bouton a enregistré une série. Le dessin a validé une série avec le raccourci activé. Après 91 secondes simulées et rechargement, la séance guidée est restée en pause sans série en plus.
 - Limites. Revérifier le verrouillage de l’écran et les alertes sonores sur appareils physiques.
 
-### 05 · DATA-02, DATA-03, DATA-04, DATA-05, DATA-07, UX-04 — Import, export, sauvegardes et récupération locale
+### 05 · DATA-02, DATA-03, DATA-04, DATA-05, DATA-07, UX-04, PERF-05 — Import, export, sauvegardes et récupération locale
 
 - DATA-02 et DATA-07. Comparer les versions, refuser les identifiants dupliqués et recontrôler l’état en transaction avant la restauration. Une copie locale précède le remplacement. En Chrome, export à 20 kg, correction à 45 kg, réimport de l’ancien fichier puis réouverture à 45 kg.
 - DATA-03. Une séance illisible ouvre la récupération en lecture seule. Essai Chrome avec une séance lisible et une illisible. L’utilisateur peut isoler les fiches illisibles et exporter les originaux. Voir src/donnees/recuperation.ts et src/ecrans/Recuperation.tsx.
@@ -85,7 +85,7 @@ Les tests de non-régression accompagnent chaque étape. L’étape 12 les compl
 - CONF-01. Notice révisée, version de l’accord 4. Voir docs/CONFIDENTIALITE.md. Les tests avec des identités fictives couvrent l’expiration, les changements de compte, les erreurs et la récupération. 790 tests réussis en copie SQLite, compilation validée.
 - Limites. Le téléphone déverrouillé donne accès au profil actif. Valider l’identité et le contact du responsable, les contrats, les transferts, la conservation effective et la qualification des données avant ouverture au public.
 
-### 08 · SPORT-02, SPORT-03, SPORT-04, SPORT-05, SPORT-06, SPORT-07, IA-01 — Hyrox, agenda, progression, séries et coach
+### 08 · SPORT-02, SPORT-03, SPORT-04, SPORT-05, SPORT-06, SPORT-07, IA-01, PERF-07 — Hyrox, agenda, progression, séries et coach
 
 - SPORT-02 et SPORT-03. Contrôle des paliers Hyrox et avertissement sur les mouvements exclus avant une course. Une ancienne ligne ambiguë reste inchangée. Aucun identifiant d’exercice modifié.
 - SPORT-04 à SPORT-06. Préserver les récurrences déplacées, appliquer la durée cardio au bon seuil et garder les gains antérieurs en cas de séance refusée.
@@ -102,7 +102,7 @@ Les tests de non-régression accompagnent chaque étape. L’étape 12 les compl
 - 819 tests en copie SQLite et compilation réussis. Dans Chrome mobile simulé, suppression locale de three.min.js puis retour hors ligne. État affiché correct pour les trois lots. Le programme, la sauvegarde JSON, les progrès et la page du compte restent accessibles.
 - Limites. Une ancienne version déjà ouverte peut afficher seulement une attente. Mesurer les temps réels sur téléphones physiques et vérifier les mises à jour entre versions installées.
 
-### 10 · PERF-03, PERF-04, UX-02, UX-03, ARCH-03 — Rendu, historique, export et ergonomie
+### 10 · PERF-03, PERF-04, UX-02, UX-03, ARCH-03 — Rendu, historique et ergonomie
 
 - PERF-03. Résolution adaptative, mode léger, arrêt du rendu en arrière-plan et dessin de secours si le contexte graphique manque ou devient trop lent. Chrome tactile simulé à 320 × 568, processeur ralenti quatre fois. Le chronomètre reste utilisable avec un rendu logiciel, sans WebGL ou avec les scripts 3D suspendus. Le départ avec charge attend la confirmation.
 - PERF-04. Index en mémoire par historique, date et exercice. Sur 1 500 séances et 36 000 séries fictives, médianes Node de sept passages après deux échauffements. Points de 24,1 à 17,7 ms, trophées après les points de 9,2 à 3,1 ms, calendrier sport de 19,6 à 0,2 ms avec index réutilisé. Six objectifs de 1,16 à 1,25 ms. À 6 500 séances, les points prennent encore 68 ms à froid. Ces mesures portent sur les calculs seuls.
@@ -118,6 +118,13 @@ Les tests de non-régression accompagnent chaque étape. L’étape 12 les compl
 - INF-01 à INF-04. Index des invitations, avis, versions et dates de purge. Tests SQLite en mémoire à 400, 1 000 et 10 000 comptes. Les lectures ciblées sont plus rapides. À 10 000 comptes, la base fictive passe de 28,17 à 34,93 Mo. Vérification de la dernière place et de la conservation de l’invitation suivante. Deux passages de purge retirent 6 000 puis 202 lignes expirées sans toucher à la ligne valide.
 - 841 tests réussis dans 57 fichiers en local avec SQLite de substitution. TypeScript et compilation réussis. Détail des mesures, hypothèses, étapes de reprise et contrôles futurs dans [le guide](EXPLOITATION.md).
 - Limites. Les en-têtes hébergés, le retrait de l’ancienne origine, la juridiction réelle, les temps sous charge D1 et un retour arrière distant demandent une validation indépendante. Aucun déploiement, aucun changement de plafond.
+
+### 12 · QA-01 — Contre-audit, essais mobiles et validation
+
+- QA-01. Les comparaisons de migration et de synchronisation couvrent les 27 formats, avec les activités sportives. Le parcours Chrome de vérification utilise le code compilé, deux onglets, deux profils isolés et des sauvegardes fictives. Il contrôle directement IndexedDB, les erreurs JavaScript et la politique de contenu.
+- Écriture de 12 répétitions, quota refusé simulé sur la deuxième série, nouvel essai à 10 répétitions et écriture concurrente périmée écartée. Rechargement hors ligne depuis le service worker, fin de séance, export puis restauration conforme dans le second profil. Essai complémentaire local d’interruption d’un onglet après la première série confirmée et reprise hors ligne avec le même identifiant et le même contenu.
+- Les 51 identifiants du rapport apparaissent chacun une fois dans le tableau. 841 tests dans 57 fichiers, compilation TypeScript et Vite réussies en copie locale. Les vérifications GitHub des étapes 01 à 11 ont réussi avec publication ignorée. Le [contre-audit](VALIDATION.md) précise les résultats et les points restant à valider.
+- Limites. Aucun téléphone physique, aucune PWA installée sur appareil réel, aucun accès à la base distante ni essai de déploiement. Valider aussi le masquage initial, les informations de confidentialité et la reprise après incident. Toutes les demandes restent en revue.
 
 ## À chaque reprise
 
