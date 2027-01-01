@@ -1,4 +1,5 @@
 import { POIDS_MAX } from './charges'
+import { accesTiroirs, prefixeEcartees, tiroirAccessible } from './acces-tiroirs'
 import { BOUTIQUE_VIDE, lireBoutique, type Boutique } from './boutique'
 import { catalogue, EXERCICES, lirePerso, nomDOrigine, type Perso } from './exercices'
 import { lireGenes, type Gene } from './genes'
@@ -338,12 +339,28 @@ export function ecrireCle(cle: string, valeur: unknown): Promise<void> {
   return enFile(() => avec('readwrite', async (r) => { await (valeur === null ? attendre(r.delete(cle)) : attendre(r.put(valeur, cle))) }))
 }
 
-/** Remet l'app à zéro : profil, programme, séances, achats, trophées, et ce qui était rangé à part. Rien ne reste sur le téléphone. */
+/** Efface les données actives et les archives accessibles, jamais les tiroirs d'autres comptes. */
 export function toutEffacer(vue?: Donnees): Promise<void> {
   return enFile(() => avec('readwrite', async (r, s, m, tiroirs) => {
     if (vue) await verifierVue(r, s, vue)
     else if (await attendre(r.get('encours')) != null) throw new ConflitRestauration('Termine d’abord ta séance en cours.')
-    await Promise.all([r, s, m, tiroirs].map((x) => attendre(x.clear())))
+    const titulaire = await attendre(r.get(CLE_PROPRIETAIRE))
+    const acces = accesTiroirs(await attendre(r.get('compte')), titulaire)
+    if (titulaire && acces === undefined) throw new ConflitRestauration('Choisis d’abord les données du compte dans « Compte ».')
+    for (const x of await attendre(tiroirs.getAll())) {
+      if (tiroirAccessible(x, acces)) await attendre(tiroirs.delete(x.cle))
+    }
+    // Une déconnexion ne donne pas le droit d'effacer les copies privées.
+    // Elles reviendront au prochain rattachement, sans restaurer le profil effacé.
+    if (titulaire && acces === null) {
+      const reglages: Record<string, unknown> = {}
+      const avant = await attendre(r.get(CLE_RETOUR))
+      if (avant?.proprietaire === titulaire.id) reglages[CLE_RETOUR] = avant
+      const p = prefixeEcartees(titulaire.id)
+      for (const cle of await attendre(r.getAllKeys(IDBKeyRange.bound(p, p + '\uffff')))) reglages[String(cle)] = await attendre(r.get(cle))
+      if (Object.keys(reglages).length) await attendre(tiroirs.add({ cle: titulaire.id, qui: titulaire, le: Date.now(), reglages, seances: [], marques: [] }))
+    }
+    await Promise.all([r, s, m].map((x) => attendre(x.clear())))
   }))
 }
 

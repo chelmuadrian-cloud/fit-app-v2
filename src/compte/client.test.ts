@@ -171,17 +171,45 @@ describe('changer de code et partir', () => {
     globalThis.indexedDB = new IDBFactory()
     await C.connecter(envoye)
   })
-  it('supprimer son compte n’efface rien sans réponse du serveur, et reprend si elle s’est perdue', async () => {
+  it('SEC-03 — une réponse perdue ou une déconnexion ne confirme pas une suppression', async () => {
     await C.inscrire(ADMIN)
+    const id = (await connexion())!.compte.id
     panne = 'aller'
-    expect(await raisonDe(C.supprimerCompte())).toBe('reseau')
+    expect(await raisonDe(C.supprimerCompte(id))).toBe('suppression-incertaine')
     expect(await comptes()).toBe(1)
     expect(await connexion()).toBeTruthy()
     panne = 'retour'
-    expect(await raisonDe(C.supprimerCompte())).toBe('reseau')
+    expect(await raisonDe(C.supprimerCompte(id))).toBe('suppression-incertaine')
     panne = null
-    await C.supprimerCompte()
+    expect(await raisonDe(C.supprimerCompte(id))).toBe('deconnecte')
     expect([await comptes(), await connexion()]).toEqual([0, undefined])
+  })
+  it('SEC-03 — refuse un accusé vide ou portant le nom d’un autre compte', async () => {
+    await C.inscrire(ADMIN)
+    const avant = (await connexion())!
+    for (const retour of [{}, { supprime: 'autre' }]) {
+      vi.stubGlobal('fetch', async () => Response.json(retour))
+      expect(await raisonDe(C.supprimerCompte(avant.compte.id))).toBe('suppression-incertaine')
+      expect(await connexion()).toEqual(avant)
+    }
+  })
+  it('SEC-03 — une autre connexion durant le renouvellement ou la réponse reste intacte', async () => {
+    await C.inscrire(ADMIN)
+    const a = (await connexion())!, b = { ...a, compte: { ...a.compte, id: 'autre' }, renouvellement: 'nouveau' }
+    const requete = globalThis.fetch
+    expect(await raisonDe(C.supprimerCompte(b.compte.id))).toBe('autre-compte')
+    for (const renouveler of [true, false]) {
+      await ecrireCle('compte', renouveler ? { ...a, fin: 0 } : a)
+      demandes = []
+      vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
+        const r = await requete(...args)
+        await ecrireCle('compte', b)
+        return r
+      })
+      expect(await raisonDe(C.supprimerCompte(a.compte.id))).toBe('autre-compte')
+      expect(await connexion()).toEqual(b)
+      expect(demandes).toEqual([renouveler ? 'POST /v1/renouveler' : 'DELETE /v1/compte'])
+    }
   })
   it('« Tout effacer » oublie aussi la connexion, même sans réseau, et prévient le serveur', async () => {
     await C.inscrire(ADMIN)

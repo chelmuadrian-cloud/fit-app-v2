@@ -146,7 +146,7 @@ export async function changerCorps(id: string, oui: boolean): Promise<void> {
 }
 export async function supprimerCompte(id: string): Promise<void> {
   await seul(async () => {
-    await C.supprimerCompte()
+    await C.supprimerCompte(id)
     await S.detacher(id)
   })
   dire({ quoi: 'eteint' })

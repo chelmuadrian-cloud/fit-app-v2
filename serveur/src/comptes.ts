@@ -208,9 +208,12 @@ const changerSecours = (base: Base, compte: string, e: string, t: number, garder
   base.prepare("INSERT INTO acces (id, compte, genre, empreinte, cree_le) VALUES (?, ?, 'secours', ?, ?)").bind(crypto.randomUUID(), compte, e, t),
   base.prepare('DELETE FROM appareils WHERE compte = ? AND id <> ?').bind(compte, garder),
 ]
-async function supprimer({ base, qui }: Contexte) {
+async function supprimer({ base, qui, question }: Contexte) {
+  // Une ancienne app n'envoie pas l'identifiant attendu. Seul le jeton désigne le compte.
+  const attendu = question.get('compte')
+  if (attendu !== null && attendu !== qui.compte) throw new Refus(409, 'autre-compte')
   await base.batch(effacerCompte(base, qui.compte))
-  return {}
+  return { supprime: qui.compte }
 }
 async function secours({ base, qui, t, corps }: Contexte) {
   await base.batch(changerSecours(base, qui.compte, await empreinte('secours', code(corps.secours, 'secours')), t, qui.id))
