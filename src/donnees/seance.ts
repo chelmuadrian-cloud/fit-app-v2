@@ -515,12 +515,35 @@ export function dureeSeance(f: SeanceFaite): number {
   if (f.sport) return f.sport.minutes * 60_000
   // une seule longue série : sa durée est déjà connue
   if (estCardio(f)) return f.exercices.reduce((n, e) => n + e.series.reduce((x, s) => x + s.nombre * 1000, 0), 0)
-  const t = [f.debut, ...f.exercices.flatMap((e) => [...(e.echauffement ?? []), ...e.series.flatMap(paliers)].map((s) => s.le)).sort((a, b) => a - b), f.fin]
-  return t.slice(1).reduce((d, x, i) => d + Math.min(TROU_MAX, Math.max(0, x - t[i])), 0)
+  // Conserver l'ordre réel des supersets sans créer un tableau par série.
+  const heures: number[] = []
+  for (const e of f.exercices) {
+    if (e.echauffement) for (const s of e.echauffement) heures.push(s.le)
+    for (const s of e.series) {
+      heures.push(s.le)
+      if (s.baisses) for (const b of s.baisses) heures.push(b.le)
+    }
+  }
+  heures.sort((a, b) => a - b)
+  heures.push(f.fin)
+  let precedent = f.debut, duree = 0
+  for (const heure of heures) {
+    duree += Math.min(TROU_MAX, Math.max(0, heure - precedent))
+    precedent = heure
+  }
+  return duree
 }
 
 /** Volume = somme de (poids noté × répétitions), les baisses, les deux côtés et les deux haltères compris. Compté par bras, chaque bras porte le sien : on ne double qu'une fois. */
-export const volumeDe = (e: Pick<ExerciceFait, 'unite' | 'series' | 'cote' | 'deux'>): number => (e.unite === 'rep' ? e.series.flatMap(paliers).reduce((x, s) => x + (s.poids ?? 0) * s.nombre, 0) * (e.cote ? 2 : 1) * (e.deux && e.cote !== 'bras' ? 2 : 1) : 0)
+export function volumeDe(e: Pick<ExerciceFait, 'unite' | 'series' | 'cote' | 'deux'>): number {
+  if (e.unite !== 'rep') return 0
+  let total = 0
+  for (const s of e.series) {
+    total += (s.poids ?? 0) * s.nombre
+    if (s.baisses) for (const b of s.baisses) total += (b.poids ?? 0) * b.nombre
+  }
+  return total * (e.cote ? 2 : 1) * (e.deux && e.cote !== 'bras' ? 2 : 1)
+}
 export const volume = (f: { exercices: ExerciceFait[] }): number => f.exercices.reduce((v, e) => v + volumeDe(e), 0)
 
 /* ---- Relecture ---- */

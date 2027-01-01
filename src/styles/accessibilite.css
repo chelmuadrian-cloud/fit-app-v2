@@ -1,0 +1,107 @@
+/* ---- Petits écrans et mouvement réduit ---- */
+@media (max-height: 700px) {
+  .effort .milieu .dessin { width: 104px; height: 104px; }
+}
+@media (max-height: 640px) {
+  .geant, .repos .geant { font-size: 70px; }
+  .milieu h1 { font-size: 24px; }
+  .seance { gap: 9px; }
+  .effort .principal { min-height: 56px; }
+  .en-pause .principal { min-height: 54px; }
+  .apres small:first-child { display: none; }
+  /* un tour de superset à corriger : le nom est déjà dans le choix, le titre « Repos » se devine au chrono */
+  .repos:has(.noms) h1, .guide.calme:has(.noms) h1, .correction:has(.noms) .notee small { display: none; }
+  .effort:has(.juste-avant) .milieu .dessin { display: none; }
+  /* un drop set avant l'exercice suivant : trois lignes à noter, le bouton doit rester visible */
+  .effort:has(.juste-avant .compteur + .compteur) :is(.conseil, .avant) { display: none; }
+  .effort:has(.juste-avant .compteur + .compteur) .geant { font-size: 50px; }
+  .juste-avant .compteur { min-height: 48px; }
+  .repos:has(.paliers) h1, .guide.calme:has(.paliers) h1, .effort:has(.kilos) .dessin { display: none; }
+  .paliers .compteur { min-height: 46px; }
+  .paliers .compteur button { width: 44px; height: 44px; }
+  .repos:has(.noms) .apres b { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .repos:has(.noms) .apres p { min-width: 0; }
+  .guide.calme:has(.paliers) .conseil { display: none; }
+  .guide.calme:has(.paliers) .geant { font-size: 50px; }
+  .guide.calme:has(.noms) .geant { font-size: 60px; }
+  .guide.calme:has(.noms) .serie { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .correction { gap: 5px; }
+  .texte-lien { min-height: 36px; }
+  .temps-repos button { min-height: 50px; }
+  .guide.calme .salle3d { min-height: 56px; }
+  .guide.calme:has(.paliers) .salle3d { min-height: 40px; }
+  .guide.calme .commandes { gap: 6px; padding-block: 8px; }
+  .guide.calme .commandes .nombre button { height: 46px; }
+  .guide.calme .commandes .nombre input { min-height: 32px; font-size: 25px; }
+  .guide.calme .difficulte small:not(.aide-coach) { display: none; }
+  .effort .milieu .dessin { width: 84px; height: 84px; margin-bottom: 4px; }
+  .seance.en-course .principal { min-height: 66px; }
+  .en-course .geant { font-size: 54px; }
+  .chrono b { font-size: 25px; }
+  .bande button { min-height: 58px; }
+  .accueil .corps { gap: 8px; padding-block: 8px; }
+  .plan .bande button, .seances-sport .bande button { min-height: 69px; gap: 3px; padding: 5px 0 3px; }
+  .ses-sports:not(.deux-sports) > i { width: 24px; height: 24px; }
+  .plan .semaine-nav { padding-top: 4px; }
+  .plan .ma-semaine, .seances-sport .ma-semaine { gap: 3px; }
+  .plan .bande { padding-top: 4px; }
+  .plan-bas { height: 84px; margin-top: 7px; }
+  .plan-bas > a:not(.principal, .ensuite) { min-width: 0; min-height: 0; padding-block: 2px; }
+  .plan .ensuite { min-height: 34px; padding-block: 6px; }
+  .plan-quoi.repos b { font-size: 20px; line-height: 1.2; }
+  .plan-bas:has(.plan-quoi > span + span) .ensuite { display: none; }
+  /* trop bas pour deux étages : le bouton se met à côté */
+  .plan-bas:has(> .principal) { flex-direction: row; align-items: center; }
+  .plan-bas > .principal { min-height: 48px; margin: 0 10px 0 0; padding-inline: 14px; font-size: 16px; }
+  .plan-bas:has(> .principal) > a:not(.principal) { grid-template-columns: 1fr; padding-right: 10px; }
+  .plan-bas:has(> .principal) :is(.plan-quoi small, a:not(.principal) > .icone) { display: none; }
+  .plan-sport .plan-bas { height: 60px; margin-top: 4px; }
+  /* deux choses ce jour-là : le jour se lit déjà dans la bande */
+  .plan-sport .plan-jour:has(+ .plan-quoi > span + span) { display: none; }
+  .seances-sport.fixe .corps > .defile { min-height: 132px; }
+  .seances-sport .corps { gap: 9px; padding-block: 9px; }
+}
+@media (max-width: 350px) {
+  .accueil .ses-etoiles .etoiles svg { width: 14px; height: 14px; }
+  .compteur { grid-template-columns: 1fr 44px 74px 44px; }
+  .compteur .fois { min-width: 42px; padding: 0 8px; }
+  .compteur > span { padding-right: 4px; font-size: 15px; }
+  .jours button { font-size: 13px; }
+  .bande, .jours { gap: 4px; }
+  .semaine-nav h2 { font-size: 15px; }
+  .semaine-nav > :is(a, button):not(.rond) { padding-inline: 10px; }
+  .semaine-nav > :is(a, button) b { font-size: 14px; letter-spacing: -0.02em; white-space: nowrap; }
+  .puces-jours { gap: 3px; }
+  .puces-jours i { padding: 3px 6px; }
+  .segments button { font-size: 14px; }
+  .deux > .segments button { padding-inline: 3px; font-size: 14px; }
+  .barre .segments button { padding: 2px 8px; font-size: 14px; }
+  .barre.racine h1 { font-size: 22px; }
+  .cible { gap: 9px; padding-inline: 10px; }
+}
+/* un petit téléphone, la page d'un exercice : une seule colonne, et la page défile */
+@media (max-width: 350px) {
+  .sports button { padding-inline: 0; font-size: 12.5px; letter-spacing: -0.02em; }
+  .a-confirmer .badge { display: none; }
+  .a-confirmer { gap: 6px; padding-right: 8px; }
+  .a-confirmer button { padding: 0 10px; }
+  .deux-sports > i { width: 17px; height: 17px; }
+  .bande .deux-sports .icone { width: 13px; height: 13px; }
+}
+@media (max-height: 640px) {
+  .feuille:has(.sports) header { padding: 12px 16px 6px; }
+  .feuille-corps:has(> .sports) { gap: 6px; padding-bottom: 7px; }
+  .feuille-corps:has(> .sports) + .pied { padding-block: 7px; }
+  .feuille-corps:has(> .sports) :is(.segments button) { min-height: 34px; }
+  .feuille-corps:has(> .sports) .compteur { min-height: 46px; padding-block: 1px; }
+  .sports { gap: 6px; padding: 6px; }
+  .sports button { min-height: 44px; gap: 1px; padding-block: 1px; }
+  .sports .icone { width: 21px; height: 21px; }
+  .quand { gap: 5px; }
+  .quand .jours button { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; } }
+
+.records { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.records li { display: grid; padding: 8px 12px; border: 1px solid var(--trait); border-radius: 14px; background: var(--carte); line-height: 1.3; }
+.records b { font-weight: 700; }

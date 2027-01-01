@@ -1,0 +1,76 @@
+/* ---- Dessins des exercices ---- */
+.dessin { flex: none; width: 48px; height: 48px; display: grid; place-items: center; overflow: hidden; }
+.dessin i { width: 100%; height: 100%; background-repeat: no-repeat; }
+.dessin svg { width: 56%; height: 56%; fill: none; stroke: var(--doux); stroke-width: 2; stroke-linecap: round; }
+.dessin.petit { width: 34px; height: 34px; }
+.dessin.grand { width: 92px; height: 92px; }
+.ligne:has(> .dessin:not(.petit)) { padding-left: 10px; }
+.avec-dessin { display: flex; align-items: center; gap: 10px; }
+/* le dessin qui montre le mouvement : à part de la case à cocher, avec un petit repère « lecture » */
+.voir { position: relative; flex: none; display: grid; place-items: center; padding: 7px 6px 7px 10px; }
+.voir > i { position: absolute; right: 3px; bottom: 5px; width: 20px; height: 20px; display: grid; place-items: center; border: 1px solid var(--trait); border-radius: 50%; background: var(--profond); color: var(--encre); }
+.voir .i-jouer { width: 11px; height: 11px; margin-left: 1px; }
+.voir + .ligne { padding-left: 6px; }
+.voir .i-info { width: 17px; height: 17px; }
+.choix-exo { display: grid; grid-template-columns: 2fr 3fr; gap: 8px; }
+.choix-exo :is(button, a), .puces .filtre-favoris { display: flex; align-items: center; justify-content: center; gap: 7px; }
+.choix-exo :is(button, a) { min-height: 44px; padding: 3px 5px; border: 1px solid var(--trait); border-radius: 13px; background: var(--carte); font-size: 15px; font-weight: 600; line-height: 1.2; text-wrap: balance; }
+.choix-exo :is(button, a):active { filter: brightness(1.2); }
+.choix-exercices .vide { padding-block: 24px; }
+.choix-exo .icone, .filtre-favoris .icone { width: 18px; height: 18px; }
+.favori-exo .icone, .filtre-favoris .icone { color: var(--encre); }
+.puces .filtre-favoris { width: 44px; border-radius: 50%; }
+.puces .filtre-favoris[aria-pressed=true] { background: var(--carte); border-color: var(--jaune); }
+.favori-exo[aria-pressed=true] .icone, .filtre-favoris[aria-pressed=true] .icone { color: var(--jaune); fill: currentColor; }
+@media (max-width: 420px) {
+  .choix-exo :is(button, a) { font-size: 14px; gap: 4px; }
+}
+.repere-favori .icone { width: 15px; height: 15px; margin-right: 5px; color: var(--jaune); fill: currentColor; vertical-align: -1px; }
+.choix-exercices .puces[aria-label="Filtrer"] > * { min-height: 44px; padding-inline: 12px; font-size: 14px; }
+.feuille-corps:has(.apercu) { gap: 10px; }
+.apercu { display: flex; height: clamp(145px, 88dvh - 368px, 380px); margin: 0 -16px; }
+.dessin-seul { position: absolute; inset: 0; display: grid; place-items: center; }
+.dessin-seul .dessin { width: auto; height: 86%; aspect-ratio: 1; }
+.fiche { display: grid; gap: 4px; margin: 0; }
+.fiche div { display: grid; grid-template-columns: 82px 1fr; gap: 8px; }
+.fiche dt { color: var(--doux); }
+.fiche dd { margin: 0; font-weight: 600; }
+.feuille .consigne { padding: 0; }
+.cible b:has(.dessin) { display: flex; align-items: center; gap: 10px; }
+.effort .milieu .dessin { width: min(150px, 20dvh); height: min(150px, 20dvh); margin-bottom: 10px; }
+
+/* ---- Hyrox ---- */
+.etapes-hyrox { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin: 0; padding: 10px 14px; list-style: none; border: 1px solid var(--trait); border-radius: 16px; background: var(--carte); }
+/* le cadre des ateliers prend ce qui reste, et défile seul ; dans un panneau, c'est lui qui défile, pas le panneau */
+.fixe .corps > .place-etapes { flex: 1 1 0; min-height: 50px; display: flex; flex-direction: column; gap: 10px; }
+.place-etapes > * { flex: none; }
+.place-etapes > .etapes-hyrox, .feuille-corps > .etapes-hyrox { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.feuille-corps:has(> .etapes-hyrox) { display: flex; flex-direction: column; overflow: hidden; }
+.feuille-corps:has(> .etapes-hyrox) > :not(.etapes-hyrox) { flex: none; }
+.etapes-hyrox li { display: grid; align-content: start; line-height: 1.25; font-size: 15px; }
+.etapes-hyrox b { font-weight: 600; }
+.course { min-height: 56px; }
+.course > span { flex: 1; }
+.course > .icone:last-child { color: #86a3b6; }
+.champ-date { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; min-height: 58px; padding: 6px 8px 6px 14px; }
+.champ-date span { display: grid; line-height: 1.25; }
+.champ-date input { border: 1px solid var(--trait); min-height: 44px; padding: 4px 10px; border-radius: 12px; background: var(--touche); font-weight: 600; color-scheme: dark; }
+.depart { background: var(--jaune); color: var(--profond); }
+.seance.effort.en-course { cursor: default; }
+.en-course header { grid-template-columns: 48px 1fr auto; }
+.en-course .etapes { gap: 3px; }
+.en-course .geant { font-size: clamp(60px, 21vw, 104px); }
+.en-course .geant small { font-size: 22px; letter-spacing: -0.02em; color: inherit; font-weight: 650; }
+.chrono { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.chrono span { display: grid; justify-items: center; gap: 1px; padding: 9px 6px; border: 1px solid #0b1f3359; border-radius: 16px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.chrono b { font-size: 30px; font-weight: 700; letter-spacing: -0.03em; }
+.chrono small { color: inherit; font-weight: 600; }
+.chrono em { font-size: 15px; font-weight: 600; }
+.seance.en-course .principal { min-height: 84px; font-size: 21px; }
+.temps { display: grid; justify-items: end; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.temps b { font-size: 17px; font-weight: 650; }
+.mieux { color: var(--turquoise); }
+.moins-bien { color: var(--alerte); }
+.bravo .temps-final { font-size: 46px; font-variant-numeric: tabular-nums; }
+ol.liste { list-style: none; padding: 0; margin: 0; }
+.chez-toi { color: var(--turquoise); }

@@ -70,8 +70,6 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
   // rien ne démarre pendant qu'on choisit un autre exercice ou qu'on écrit
   enChoix.current = ouvert !== null
   const dernierTic = useRef<number | null>(null)
-  const arrivee = useRef(Date.now())
-  const sallePrete = useRef(false)
   const historique = useRef(d.historique)
   historique.current = d.historique
   const actuel = useRef(e)
@@ -99,8 +97,8 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
       const m = Date.now()
       const x = actuel.current
       if (x.pause || enChoix.current || (document.hidden && !estCardio(x))) return
-      const attendre = x.chrono === null && x.phase === 'serie' && automatique(x)
-        && (attente.current === x.i || (!!mouvement(x.lignes[x.i].exercice) && !sallePrete.current && m - arrivee.current < 20_000))
+      // Seul le choix de la charge retient le départ, jamais le chargement de la 3D.
+      const attendre = x.chrono === null && x.phase === 'serie' && automatique(x) && attente.current === x.i
       const transition = avancerChrono(x, historique.current, m, dernierTic.current, attendre)
       dernierTic.current = m
       if (transition) {
@@ -373,7 +371,8 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
           {e.phase !== 'repos' && !baisse && groupe.length > 1 && <p className="serie">{ou}{ensuite && <> · ensuite <b>{ensuite.nom}</b></>}</p>}
         </div>
         {montre[0] ?? montre[1]
-          ? <Salle3D lire={lire} nom={l.nom} pret={() => { sallePrete.current = true }} couleurs={d.preferences.couleurs} basculer={() => { enregistrer({ preferences: { ...d.preferences, couleurs: !d.preferences.couleurs } }).catch(() => {}) }} />
+          ? <Salle3D lire={lire} nom={l.nom} attente={<div className="dessin-seul"><Dessin id={l.exercice} taille="grand" /></div>}
+              couleurs={d.preferences.couleurs} basculer={() => { enregistrer({ preferences: { ...d.preferences, couleurs: !d.preferences.couleurs } }).catch(() => {}) }} />
           : <div className="consigne"><p>{cat.get(l.exercice)?.consigne}</p></div>}
         {conseil && (attend || prep || e.phase === 'repos') && <p className="conseil">{conseil}</p>}
         <div className="commandes">

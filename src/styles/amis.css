@@ -1,0 +1,110 @@
+/* ---- Mes amis ---- */
+.barre .segments { border-radius: 14px; }
+.barre .segments button { min-height: 36px; padding: 2px 12px; font-size: 15px; }
+.ses-etoiles { position: absolute; left: 9px; top: 9px; padding: 5px 9px; border-radius: 15px; background: #0b1f33d9; }
+.mon-nom { position: absolute; left: 12px; top: 12px; }
+.mon-nom .bulle::after { display: none; }
+.ses-etoiles .etoiles svg { width: 17px; height: 17px; display: block; }
+.bravos { position: absolute; left: 9px; bottom: 9px; max-width: calc(100% - 18px); min-height: 44px; display: flex; align-items: center; gap: 9px; padding: 6px 15px 6px 11px; border: 1px solid var(--trait); border-radius: 22px; background: #0b1f33e6; font-size: 15px; font-weight: 600; line-height: 1.25; }
+.bravos .icone { width: 21px; height: 21px; color: var(--jaune); }
+.visage { flex: none; width: 52px; height: 52px; border-radius: 50%; overflow: hidden; background: var(--profond); }
+.visage .portrait { width: 100%; height: 100%; min-height: 0; border-radius: 50%; }
+.vide-visage { display: grid; place-items: center; border: 1px solid var(--trait); font-size: 20px; font-weight: 700; color: var(--doux); }
+.neuf .non .icone { color: var(--alerte); }
+.centre { text-align: center; text-wrap: balance; }
+.son-image { display: flex; height: min(250px, 32dvh); }
+.son-image .portrait { flex: 1; }
+.son-image .ses-etoiles { top: auto; bottom: 9px; }
+.bandeau-medailles { display: flex; gap: 8px; margin: 0 -16px; padding: 0 16px 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.bandeau-medailles::-webkit-scrollbar { display: none; }
+.bandeau-medailles li { flex: none; width: 84px; display: grid; justify-items: center; align-content: start; text-align: center; font-size: 13px; line-height: 1.25; }
+.bandeau-medailles .medaille { width: 58px; margin-bottom: 3px; }
+.bandeau-medailles li > b { font-weight: 600; }
+.ses-seances .ligne { min-height: 54px; }
+
+/* ---- Soutenir l'app ---- */
+.i-merci { color: var(--jaune); }
+/* la seule fenêtre qui ne ressemble pas aux autres : une case de manga. Tout est visible sans animation ; le mouvement ne joue qu'à l'ouverture */
+.case-merci { display: block; width: 100%; max-width: 420px; justify-self: center; font-family: 'Inter Variable', Inter, sans-serif; }
+.case-merci .mascotte { transform-box: fill-box; transform-origin: 50% 100%; animation: hop 0.62s 0.26s cubic-bezier(0.3, 0, 0.3, 1) both; }
+.case-merci mask path { stroke-dasharray: 1.02 1.02; animation: signer 0.2s linear both; }
+@keyframes hop { 0%, 100% { transform: none; } 16% { transform: scale(1.05, 0.93); } 46% { transform: translateY(-17px) scale(0.97, 1.04); } 74% { transform: scale(1.04, 0.95); } 88% { transform: scale(0.99, 1.01); } }
+@keyframes signer { from { stroke-dashoffset: 1.02; } to { stroke-dashoffset: 0; } }
+.don { display: grid; gap: 2px; }
+.don p { margin: 0; color: var(--doux); text-wrap: pretty; }
+.don p:first-child { font-size: 19px; font-weight: 700; color: var(--encre); }
+
+/* ---- La carte commune ---- */
+.avec-carte .corps { position: relative; padding: 0; gap: 0; overflow: hidden; }
+.avec-carte .corps > .scene { flex: 1; min-height: 0; }
+.scene { position: relative; isolation: isolate; overflow: hidden; background: #6f9f58; touch-action: none; cursor: grab; }
+.scene:active { cursor: grabbing; }
+.scene > canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* Le ciel suit le zoom ; seul l’avion se déplace, pas le canevas de la carte. */
+.ciel-ville { position: absolute; top: 0; left: 0; width: 3500px; height: 4090px; transform-origin: 0 0; pointer-events: none; }
+.ciel-ville > img { position: absolute; top: 98px; left: 1350px; width: 370px; height: auto; animation: avion-ville 52s linear infinite; }
+@keyframes avion-ville { 0% { transform: translateX(0); opacity: 0; } 4% { opacity: 1; } 94% { opacity: 1; } 100% { transform: translateX(-1250px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ciel-ville > img { animation: none; transform: translateX(-300px); } }
+.qui { position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none; will-change: transform; }
+/* la zone à toucher dépasse la bulle */
+.qui::before { content: ''; position: absolute; inset: -7px -4px; }
+.qui .bulle::after { border: 0; width: 4px; height: calc(7px + var(--tige, 0px)); margin-left: -2px; bottom: calc(-7px - var(--tige, 0px)); background: var(--fond-bulle); border-radius: 0 0 2px 2px; }
+.loin .qui .bulle { height: 24px; max-width: 86px; padding: 0 8px; font-size: 13px; }
+.loin .qui .symbole { display: none; }
+.qui.cache { visibility: hidden; }
+.qui[data-plus]::after { content: attr(data-plus); position: absolute; right: -13px; top: -11px; min-width: 22px; padding: 1px 4px; border-radius: 11px; background: var(--profond); color: var(--encre); font-size: 13px; font-weight: 700; line-height: 20px; }
+.scene > .rond, .ce-que-je-montre { position: absolute; top: 12px; z-index: 2; background: #183a56e6; }
+.scene > .rond { right: 12px; z-index: 2000; }
+.ce-que-je-montre { left: 12px; }
+.sur-carte { position: absolute; left: 66px; right: 66px; top: 17px; width: fit-content; margin: auto; padding: 6px 13px; border-radius: 16px; background: #0b1f33e6; font-size: 14px; text-align: center; }
+.scene > p { position: absolute; inset: 40% 24px auto; padding: 10px 16px; border-radius: 16px; background: #0b1f33e6; text-align: center; }
+.scene > .attend { position: absolute; left: 50%; top: 45%; width: 30px; height: 30px; margin-left: -15px; border: 3px solid #ffffff66; border-top-color: #fff; border-radius: 50%; animation: tourner 0.9s linear infinite; }
+.rangee { flex: none; display: flex; gap: 2px; padding: 10px 8px 8px; border-top: 1px solid var(--trait); background: var(--profond); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.rangee::-webkit-scrollbar { display: none; }
+.rangee li { flex: none; width: 76px; }
+.rangee li > * { width: 100%; display: grid; justify-items: center; gap: 1px; padding: 2px 0; border: 0; border-radius: 14px; background: none; text-align: center; line-height: 1.25; }
+.rangee b { width: 100%; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
+.rangee small { min-height: 17px; font-size: 13px; white-space: nowrap; }
+.rangee .plus { display: grid; place-items: center; background: var(--jaune); color: var(--profond); }
+.rangee .mot { width: auto; max-width: 250px; align-self: center; padding: 0 12px; color: var(--doux); font-size: 15px; }
+
+.magasin .corps { padding: 0; gap: 0; }
+/* l'image prend la place qui reste */
+.magasin .corps > .portrait { flex: 1 1 150px; min-height: 110px; border-width: 0 0 1px; border-radius: 0; }
+.magasin .corps > .segments { margin: 11px 16px 0; }
+.magasin .segments button { padding: 0 2px; font-size: 15px; }
+.magasin .pied { min-height: 80px; display: grid; align-content: center; }
+.centre { text-align: center; }
+.a-moi { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+.a-moi .secondaire { width: auto; min-width: 130px; }
+.points { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 1px solid var(--trait); border-radius: 20px; background: var(--carte); color: var(--jaune); font-weight: 700; }
+.points .icone { width: 18px; height: 18px; color: var(--doux); }
+/* tout un rayon sur une rangée : on balaie de côté, l'article dépassant à droite dit qu'il y en a d'autres */
+.etal { display: flex; gap: 20px; padding: 9px 16px 12px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: 0 16px; scrollbar-width: none; }
+.etal::-webkit-scrollbar { display: none; }
+.etal section { flex: none; display: grid; grid-template-rows: auto 1fr; gap: 6px; }
+/* le nom du rayon reste à gauche tant qu'on y est */
+.etal h2 { position: sticky; left: 0; width: max-content; margin: 0 2px; line-height: 1.3; }
+.articles { display: flex; gap: 8px; }
+.articles li { flex: none; width: 98px; scroll-snap-align: start; }
+.articles button { width: 100%; height: 100%; display: grid; justify-items: center; align-content: start; grid-template-rows: auto 1fr auto; gap: 1px; padding: 5px 4px 6px; border: 1px solid var(--trait); border-radius: 15px; background: var(--carte); text-align: center; font-size: 13.5px; line-height: 1.18; }
+.articles [aria-pressed='true'] { border-color: var(--turquoise); box-shadow: inset 0 0 0 1px var(--turquoise); }
+.articles b { min-height: 2lh; display: grid; align-items: center; font-weight: 600; }
+.vignette { font-style: normal; width: 100%; max-width: 66px; aspect-ratio: 1; height: auto; display: grid; place-items: center; object-fit: contain; }
+.articles small { display: flex; align-items: center; gap: 4px; min-height: 20px; font-weight: 700; }
+.articles .prix { color: var(--jaune); font-size: 15px; }
+.articles .gagne { color: var(--doux); }
+.acquis { display: flex; align-items: center; gap: 4px; color: var(--turquoise); font-weight: 650; }
+.acquis .icone, .gagne .icone { width: 15px; height: 15px; stroke-width: 3; }
+.gagne .icone { stroke-width: 2; }
+.famille { display: grid; gap: 10px; }
+.famille h2 { margin: 4px 4px 0; }
+.mur { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mur li { display: grid; justify-items: center; align-content: start; gap: 2px; padding: 12px 6px 10px; border: 1px solid #2f5875; border-radius: 16px; background: #15324c; text-align: center; font-size: 14px; line-height: 1.25; }
+.mur .gagne { background: var(--carte); border-color: var(--trait); }
+.mur b { font-weight: 600; }
+.mur li:not(.gagne) > b { color: var(--doux); }
+.mur small { font-size: 13px; }
+.medaille { position: relative; display: block; width: min(76px, 100%); margin-bottom: 6px; container-type: inline-size; }
+.medaille svg { display: block; width: 100%; height: auto; }
+.medaille b { position: absolute; left: 0; right: 0; transform: translateY(-50%); text-align: center; font-family: var(--police); font-weight: 700; line-height: 1; letter-spacing: -0.03em; }

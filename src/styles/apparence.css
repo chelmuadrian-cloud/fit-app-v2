@@ -1,0 +1,87 @@
+/* Portrait du profil et de la salle. */
+:is(.magasin, .mon-perso) .barre h1:has(.fait > i) > span:first-child { max-width: none; }
+.accueil .portrait:has(.modifier) .decor { filter: brightness(.85) saturate(.86); }
+.studio {
+  isolation: isolate;
+  background: radial-gradient(ellipse 60% 92% at 48% 49%, #577b87 0%, #244859 63%, #102c41 100%);
+}
+@media (max-height: 670px) {
+  .magasin .corps > .segments { margin-top: 5px; }
+  .magasin .etal { padding-block: 4px 6px; }
+  .magasin .vignette { max-width: 46px; }
+  .magasin .pied { min-height: 68px; }
+}
+.credits-profil { display: grid; gap: 4px; padding: 5px 8px 12px; text-align: center; color: var(--doux); font-size: 13px; line-height: 1.5; }
+.credits-profil a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+.accueil .corps > .credits-profil { flex: none; margin-top: auto; padding-block: 0; }
+.accueil.mon-perso .corps > .portrait { flex: 1 1 0; min-height: 48px; }
+.mon-perso .reglages-perso { flex: none; overflow: visible; gap: 3px; }
+.mon-perso .nuancier { grid-template-columns: repeat(7,minmax(0,1fr)); }
+.mon-perso .nuancier.cinq { grid-template-columns: repeat(10,minmax(0,1fr)); }
+.mon-perso .nuancier button { height: 36px; }
+.mon-perso .nuancier i { width: 22px; height: 22px; }
+.mon-perso .nuancier [aria-pressed=true] i { width: 24px; height: 24px; }
+.choix-coiffure { display: flex; gap: 12px; align-items: center; font-weight: 600; }
+.choix-coiffure select { flex: 1; min-width: 0; min-height: 40px; background: var(--carte); border: 1px solid var(--trait); color: var(--encre); border-radius: 12px; padding: 0 10px; font: inherit; }
+
+/* Surfaces et hiérarchie communes aux deux modes. */
+:root {
+  --bord-carte: #345873;
+  --surface-carte: linear-gradient(135deg, #1a3e57, #142f47);
+}
+.barre { border-bottom-color: var(--bord-carte); }
+nav { border-top-color: var(--bord-carte); }
+nav a[aria-current] { background: #17384b; border-radius: 14px; font-weight: 720; }
+nav a[aria-current] svg { stroke-width: 2.4; }
+.segments { border-color: var(--bord-carte); }
+.segments [aria-pressed='true'] { box-shadow: 0 1px 4px #04101c40; }
+.principal:not(:disabled):not(.rouge) { box-shadow: inset 0 1px 0 #ffffff33, 0 2px 6px #07192b33; }
+
+.plan { border-color: var(--bord-carte); background: var(--surface-carte); }
+.plan .semaine-nav .rond { border-color: var(--bord-carte); background: var(--profond); }
+.plan .bande button:not([aria-current]):not(.fini):not(.rate) { border-color: transparent; background: #19394e; }
+.plan .bande button.libre:not([aria-current]):not(.fini):not(.rate) { background: transparent; }
+.plan .bande [aria-pressed='true'] { outline: 2px solid var(--turquoise); outline-offset: -2px; box-shadow: none; }
+.plan .bande button:focus-visible { outline: 3px solid var(--encre); outline-offset: -3px; }
+.plan-bas { background: linear-gradient(105deg,#1d4357,#18364c 72%); border-top-color: var(--bord-carte); }
+.plan-bas .plan-jour { color: var(--turquoise); font-weight: 650; }
+.plan-quoi b { font-weight: 725; letter-spacing: -.018em; }
+.plan time, .valeur, .exercices-programme small, .fiche-exercice { font-variant-numeric: tabular-nums; }
+
+:is(.mon-programme,.exercices-programme,.fiche-exercice,.cadre-profil) .liste,
+.feuille .groupe { border-color: var(--bord-carte); background: var(--surface-carte); }
+:is(.mon-programme,.exercices-programme,.fiche-exercice,.cadre-profil) .liste > li + li { border-top-color: #365469; }
+:is(.mon-programme,.exercices-programme) .deux-lignes b { font-weight: 720; letter-spacing: -.015em; }
+.exercices-programme .deux-lignes small { color: var(--doux); }
+.fiche-exercice h2 { color: var(--turquoise); font-weight: 680; }
+.feuille { border-color: var(--bord-carte); box-shadow: 0 -12px 44px #05152455; }
+.feuille header::before { height: 4px; width: 32px; left: calc(50% - 16px); }
+.cadre-profil .liste:has(a[href="#/moi/soutenir"]) { background: #17394c; border-color: #346675; }
+.cadre-profil .ligne > em { font-weight: 500; }
+.magasin .articles button { border-color: var(--bord-carte); background: var(--surface-carte); }
+.magasin .articles button[aria-pressed=true] { border-color: var(--turquoise); background: #1a4054; }
+.articles .vignette { transform: scale(1.08); }
+.articles small { justify-self: stretch; justify-content: center; border-radius: 8px; font-variant-numeric: tabular-nums; }
+.articles .prix { background: #112a3c; }
+.articles .acquis { color: var(--doux); }
+.articles .porte { color: var(--turquoise); background: #123643; }
+
+/* Test des personnages. Même repère de 1 200 × 1 320 que les portraits. */
+.comparatif .corps { gap: 10px; }
+.comparatif .plans { display: grid; gap: 10px; }
+.comparatif figure { margin: 0; text-align: center; }
+.comparatif figcaption { color: var(--doux); padding-top: 6px; font-weight: 650; font-size: 15px; }
+.comparatif .cadre { width: 100%; position: relative; overflow: hidden; border-radius: 16px; background: radial-gradient(ellipse at 50% 45%, #739695, #375d6c 50%, #1f3e55 88%); }
+.comparatif .portrait { position: absolute; inset: 0; min-height: 0; border: 0; border-radius: 0; background: transparent; }
+.comparatif [data-vue="visage"] .decor { display: none; }
+.comparatif .gros-plan { position: absolute; width: 100%; left: 0; }
+.comparatif .terrasse { position: absolute; aspect-ratio: 1200 / 1320; left: 50%; transform: translateX(-50%); top: -26.596%; }
+.comparatif .terrasse img { position: absolute; max-width: none; }
+.comparatif .terrasse .decor, .comparatif .calcule { position: absolute; width: 100%; inset: 0; }
+.comparatif .terrasse img:not(.decor) { z-index: 2; }
+.comparatif .terrasse .h { top: 23.61%; left: 33.3%; width: 34.28%; }
+.comparatif .terrasse .f { top: 29.49%; left: 35.05%; width: 30.49%; }
+.comparatif [data-vue="pied"] .terrasse:not(:has(.calcule))::before { content: ""; position: absolute; left: 42%; top: 80%; z-index: 1; width: 31%; height: 5%; transform: skewY(-12deg); background: radial-gradient(ellipse at 33% center, #17202b73, transparent 65%); }
+.comparatif [data-vue="salle"] .terrasse { top: -35.143%; }
+.comparatif [data-vue="salle"] .decor { filter: brightness(.85) saturate(.86); }

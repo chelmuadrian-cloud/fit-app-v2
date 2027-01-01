@@ -1,4 +1,5 @@
 import { BUTS, type But } from './profil'
+import { chronologie } from './historique'
 import { complete, texteTemps, totalDe } from './course'
 import { nomGenre, texteMinutes } from './sport'
 import { dureeSeance, estCardio, texteSeries, nombreSeries, texteDuree, texteDistance, texteKilos, texteNombre, texteSecondes, volume, volumeDe, avecNote, corrigee, sansBaisse, type Correction, type ExerciceFait, type SeanceFaite, type Serie } from './seance'
@@ -22,25 +23,46 @@ export function parDate(h: SeanceFaite[]): readonly SeanceFaite[] {
   return liste
 }
 
+const suivisParHistorique = new WeakMap<SeanceFaite[], Suivi[]>()
+
 /** Un suivi par exercice fait : d'abord ceux de la dernière séance, dans son ordre. Les séances d'un suivi vont de la plus ancienne à la plus récente. */
 export function suivis(h: SeanceFaite[]): Suivi[] {
+  const cache = suivisParHistorique.get(h)
+  if (cache) return cache
   const r = new Map<string, Suivi>()
   for (const f of parDate(h)) {
     const vus = new Map<string, Omit<Resume, 'le' | 'seance'>>()
     for (const e of f.exercices) {
-      const v = vus.get(e.exercice) ?? { series: [], volume: 0, total: 0 }
-      const mixte = v.mixte || (v.series.length > 0 && (v.deux !== e.deux || v.cote !== e.cote))
-      vus.set(e.exercice, { ...(mixte && { mixte: true }), ...(e.cote && { cote: e.cote }), series: [...v.series, ...e.series], volume: v.volume + volumeDe(e), total: v.total + e.series.reduce((x, s) => x + s.nombre, 0) * (e.cote ? 2 : 1), ...((e.deux || v.deux) && { deux: true as const }) })
-      if (!r.has(e.exercice)) r.set(e.exercice, { id: e.exercice, nom: e.nom, unite: e.unite, charge: false, seances: [] })
-      if (e.series.some((s) => (s.poids ?? 0) > 0)) r.get(e.exercice)!.charge = true
-      if (e.cote) r.get(e.exercice)!.cotes = true
-      if (e.deux) r.get(e.exercice)!.deux = true
-      if (e.series.some((s) => s.baisses)) r.get(e.exercice)!.baisses = true
+      let suivi = r.get(e.exercice)
+      if (!suivi) {
+        suivi = { id: e.exercice, nom: e.nom, unite: e.unite, charge: false, seances: [] }
+        r.set(e.exercice, suivi)
+      }
+      let v = vus.get(e.exercice)
+      if (!v) {
+        v = { series: [], volume: 0, total: 0 }
+        vus.set(e.exercice, v)
+      }
+      if (v.series.length && (v.deux !== e.deux || v.cote !== e.cote)) v.mixte = true
+      if (e.cote) suivi.cotes = true
+      if (e.deux) suivi.deux = v.deux = true
+      if (e.cote) v.cote = e.cote
+      else if (v.cote) delete v.cote
+      let total = 0
+      for (const s of e.series) {
+        v.series.push(s)
+        total += s.nombre
+        if ((s.poids ?? 0) > 0) suivi.charge = true
+        if (s.baisses) suivi.baisses = true
+      }
+      v.total += total * (e.cote ? 2 : 1)
+      v.volume += volumeDe(e)
     }
     for (const [id, v] of vus) if (v.series.length) r.get(id)!.seances.push({ le: f.debut, seance: f.id, ...v })
   }
   const liste = [...r.values()].filter((s) => s.seances.length)
   for (const s of liste) s.seances.reverse()
+  suivisParHistorique.set(h, liste)
   return liste
 }
 
@@ -102,14 +124,49 @@ export function records(s: Suivi): Record_[] {
 
 /** L'exercice qui fait avancer un but. Le poids du corps n'en a pas : ce sont les pesées. */
 export const exerciceDuBut = (q: But['quoi']): string | null => (q === 'poids' ? null : q === 'halteres' ? 'developpe-halteres' : q.replace(/-(min|km)$/, ''))
+
+type Palier = { le: number; valeur: number }
+type HistoriqueBut = { unite: typeof BUTS[But['quoi']]['unite']; paliers: Palier[] }
+const recordsParHistorique = new WeakMap<SeanceFaite[], Map<But['quoi'], Palier[]>>()
+
+/** Un seul passage pour tous les seuils. Seuls les records successifs sont
+ * utiles, aussi bien pour la première date que pour le meilleur résultat. */
+function paliersDuBut(quoi: But['quoi'], h: SeanceFaite[]): Palier[] {
+  const cache = recordsParHistorique.get(h)
+  if (cache) return cache.get(quoi) ?? []
+  const index = new Map<But['quoi'], Palier[]>()
+  const parExercice = new Map<string, HistoriqueBut[]>()
+  for (const q of Object.keys(BUTS) as But['quoi'][]) {
+    const id = exerciceDuBut(q)
+    if (!id) continue
+    const paliers: Palier[] = []
+    index.set(q, paliers)
+    // Sur une même machine, durée et distance sont deux records distincts.
+    parExercice.set(id, [...(parExercice.get(id) ?? []), { unite: BUTS[q].unite, paliers }])
+  }
+  for (const f of chronologie(h)) for (const e of f.exercices) {
+    const buts = parExercice.get(e.exercice)
+    if (!buts) continue
+    for (const { unite, paliers } of buts) {
+      const avant = paliers[paliers.length - 1]?.valeur ?? 0
+      let valeur = avant
+      // La durée reste exacte jusqu'à l'affichage, même à une seconde du seuil.
+      for (const s of e.series) {
+        valeur = Math.max(valeur, unite === 'kg' ? s.poids ?? 0 : unite === 'km' ? (s.distance ?? 0) / 1000 : unite === 'minutes' ? s.nombre / 60 : s.nombre)
+      }
+      if (valeur > avant) paliers.push({ le: f.debut, valeur })
+    }
+  }
+  recordsParHistorique.set(h, index)
+  return index.get(quoi) ?? []
+}
+
+export const premiereReussite = (b: But, h: SeanceFaite[]) =>
+  paliersDuBut(b.quoi, h).find((p) => p.valeur >= b.valeur)?.le ?? null
+
 /** Où en est la personne par rapport à son but : sa meilleure série, ou son poids le plus lourd. */
 export function avancement(b: But, h: SeanceFaite[]): { atteint: number; part: number; texte: string } {
-  const id = exerciceDuBut(b.quoi), u = BUTS[b.quoi].unite
-  // Garder les secondes réelles pour le seuil du trophée. Seul le texte est arrondi.
-  let atteint = 0
-  for (const f of h) for (const e of f.exercices) if (e.exercice === id) for (const s of e.series) {
-    atteint = Math.max(atteint, u === 'kg' ? s.poids ?? 0 : u === 'km' ? (s.distance ?? 0) / 1000 : u === 'minutes' ? s.nombre / 60 : s.nombre)
-  }
+  const liste = paliersDuBut(b.quoi, h), atteint = liste[liste.length - 1]?.valeur ?? 0
   return { atteint, part: Math.min(1, atteint / b.valeur), texte: `${texteNombre(atteint)} sur ${texteNombre(b.valeur)} ${BUTS[b.quoi].unite}` }
 }
 

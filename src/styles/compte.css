@@ -1,0 +1,79 @@
+/* ---- Gênes ---- */
+.corps-dos { display: grid; grid-template-columns: 1fr auto 1fr; padding: 10px 14px 14px; border-radius: 16px; background: #dfecf1; color: var(--profond); font-size: 14px; font-weight: 600; }
+.corps-dos > b { font-weight: 700; }
+.corps-dos > span:nth-child(3) { text-align: right; }
+.corps-dos > div { position: relative; grid-column: 1 / -1; margin: auto; height: 100%; min-height: 0; max-width: 100%; }
+/* le corps prend la hauteur qui reste : tout tient sur l'écran, sauf sur un très petit téléphone */
+.page-genes .corps { display: flex; flex-direction: column; }
+.page-genes .corps-dos { flex: 1 0 400px; min-height: 0; grid-template-rows: auto minmax(0, 1fr); }
+.corps-dos img { display: block; width: 100%; height: 100%; }
+/* Choisir par muscle : un corps neutre, pour ne pas le confondre avec la page Gênes. */
+.titre-liste { position: sticky; z-index: 1; top: 0; padding: 9px 14px 8px; background: var(--touche); }
+.titre-liste h2 { margin: 0; color: var(--encre); font-size: 14px; font-weight: 650; }
+.feuille:has(.corps-muscles), .feuille:has(.corps-muscles) > .feuille-fond { max-height: 95dvh; }
+.feuille-corps:has(> .corps-muscles) { display: flex; flex-direction: column; overflow: hidden; }
+.corps-muscles { flex: 0 1 410px; min-height: 190px; display: flex; gap: 6px; padding: 8px 8px 10px; border-radius: 16px; background: #dfecf1; color: var(--profond); }
+.corps-muscles figure { flex: 1 1 0; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.corps-muscles figcaption { font-size: 14px; font-weight: 700; text-align: center; }
+.corps-muscles svg { flex: 1; min-height: 0; width: 100%; }
+.corps-muscles path { fill: transparent; stroke: #3e709066; stroke-width: 1.6; stroke-linejoin: round; transition: fill 0.12s; }
+.corps-muscles path.oui { fill: var(--turquoise); stroke: var(--profond); stroke-width: 2.4; }
+.noms-muscles { flex: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.noms-muscles button { flex: 1 0 auto; min-height: 44px; padding: 0 12px; border: 1px solid var(--trait); border-radius: 14px; background: var(--touche); font-size: 15px; font-weight: 550; }
+.noms-muscles [aria-pressed='true'] { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); }
+.zone { position: absolute; width: 46px; height: 46px; display: grid; place-items: center; transform: translate(-50%, -50%); }
+.zone i { width: 26px; height: 26px; display: grid; place-items: center; border: 2px solid var(--profond); border-radius: 50%; background: #ffffffd9; font-style: normal; font-weight: 800; font-size: 17px; line-height: 1; }
+.zone.gene i { width: 32px; height: 32px; background: var(--jaune); }
+.zone.evite i { width: 32px; height: 32px; background: var(--rouge); color: #fff; }
+.zone .icone { width: 18px; height: 18px; stroke-width: 3.4; }
+small > .marque { display: inline; }
+small > .marque .icone { margin: 0 4px 0 2px; vertical-align: -2px; }
+.pastille { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 7px; border-radius: 50%; background: var(--jaune); color: var(--profond); font-style: normal; font-weight: 800; font-size: 13px; line-height: 1; vertical-align: 1px; }
+.pastille.evite { background: var(--rouge); color: #fff; }
+.pastille .icone { width: 12px; height: 12px; stroke-width: 3.6; }
+.marque { display: flex; align-items: center; gap: 5px; color: var(--jaune); font-weight: 600; }
+.marque .icone { flex: none; width: 15px; height: 15px; }
+
+/* ---- Les avis ---- */
+.avis-recu b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-weight: 600; }
+.avis-recu small em { margin-right: 7px; padding: 1px 8px; border-radius: 9px; background: var(--jaune); color: var(--profond); font-size: 13px; font-weight: 650; }
+.avis-recu.traite b { color: var(--doux); font-weight: 500; }
+.texte-avis { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---- Compte ---- */
+.code-affiche.long { grid-template-columns: repeat(3, 1fr); }
+textarea.code { display: block; resize: none; padding: 11px 14px; line-height: 1.4; }
+.code { text-transform: uppercase; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.code::placeholder { letter-spacing: 0.12em; }
+.code-affiche { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.code-affiche span { display: grid; place-items: center; min-height: 48px; border: 1px solid var(--trait); border-radius: 12px; background: var(--profond); font-size: 20px; font-weight: 700; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; }
+.accord { border: 1px solid var(--trait); border-radius: 16px; background: var(--carte); }
+.repli > summary { list-style: none; cursor: pointer; }
+.repli > summary::-webkit-details-marker { display: none; }
+.repli[open] > summary .icone { transform: rotate(180deg); }
+.repli > div { padding: 12px 14px; }
+.tes-donnees { display: grid; gap: 12px; font-size: 15px; }
+.tes-donnees h3 { color: var(--turquoise); }
+/* petit écran : la phrase du poids laisse la place au bouton */
+@media (max-height: 620px) {
+  .guide .conseil { padding: 6px 14px; font-size: 14px; line-height: 1.3; }
+  .guide .tableau .geant { line-height: 1; }
+}
+/* la sauvegarde : ce que le compte a déjà */
+.sauve { display: flex; align-items: center; gap: 9px; font-weight: 600; }
+.sauve .icone { color: var(--vert); stroke-width: 3; }
+
+/* on arrive par le lien de quelqu'un */
+.arrivee .corps > :not(.portrait) { flex: none; }
+.grand { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 0; font-size: 22px; font-weight: 700; color: var(--encre); text-align: center; text-wrap: balance; }
+.grand .icone { color: var(--vert); stroke-width: 3; }
+.lien { align-self: center; min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--turquoise); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.code-qr { display: block; width: min(100%, 250px); margin: 0 auto; border-radius: 14px; background: #fff; }
+
+/* le code de secours, fait pour une capture d'écran : l'app et la date se lisent sur l'image */
+.a-garder { display: flex; align-items: center; gap: 4px; }
+.a-garder span { display: grid; line-height: 1.3; }
+
+/* l'essai de la clé d'accès, à retirer ensuite */
+.essais .icone { color: var(--vert); stroke-width: 3; }
+.essais .rate .icone { color: var(--alerte); }

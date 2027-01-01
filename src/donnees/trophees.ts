@@ -1,6 +1,7 @@
 import { gains } from './boutique'
+import { chronologie } from './historique'
 import { BUTS, lireBut, type But } from './profil'
-import { avancement } from './progres'
+import { avancement, premiereReussite } from './progres'
 import { estCardio, type SeanceFaite } from './seance'
 import { minutesSport, texteMinutes } from './sport'
 
@@ -28,11 +29,17 @@ const plusTard = (t: number, ans: number) => {
   d.setFullYear(d.getFullYear() + ans)
   return d.getTime()
 }
-/** Seules les séances qui rapportent des points donnent des trophées. De la plus ancienne à la plus récente. */
-export function comptees(h: SeanceFaite[]): SeanceFaite[] {
+const parPoints = new WeakMap<ReturnType<typeof gains>, SeanceFaite[]>()
+function eligibles(h: SeanceFaite[]): SeanceFaite[] {
   const g = gains(h)
-  return h.filter((f) => !estCardio(f) && !g.get(f.id)!.refus).sort((a, b) => a.debut - b.debut)
+  const cache = parPoints.get(g)
+  if (cache) return cache
+  const l = chronologie(h).filter((f) => !estCardio(f) && !g.get(f.id)!.refus)
+  parPoints.set(g, l)
+  return l
 }
+/** Seules les séances qui rapportent des points donnent des trophées. De la plus ancienne à la plus récente. */
+export const comptees = (h: SeanceFaite[]) => eligibles(h).slice()
 
 // La carte des gains change avec l'historique. Les objectifs peuvent changer séparément.
 const parGains = new WeakMap<ReturnType<typeof gains>, { buts: ButAtteint[]; liste: Trophee[] }>()
@@ -41,8 +48,8 @@ const parGains = new WeakMap<ReturnType<typeof gains>, { buts: ButAtteint[]; lis
 export function trophees(h: SeanceFaite[], buts: ButAtteint[]): Trophee[] {
   const g = gains(h), cache = parGains.get(g)
   if (cache?.buts === buts) return cache.liste
-  const l = comptees(h)
-  const tenues = [...h].sort((a, b) => a.debut - b.debut).filter((f) => g.get(f.id)!.semaine > 0)
+  const l = eligibles(h)
+  const tenues = chronologie(h).filter((f) => g.get(f.id)!.semaine > 0)
   const r: Trophee[] = buts.map((b) => ({ id: `but-${b.quoi}-${b.valeur}`, famille: 'but', niveau: 'diamant', chiffre: String(b.valeur).replace('.', ','), nom: `${BUTS[b.quoi].nom}, ${String(b.valeur).replace('.', ',')} ${BUTS[b.quoi].unite}`, le: b.le, manque: '' }))
   for (const [n, niveau] of SEANCES) r.push({ id: `seances-${n}`, famille: 'seances', niveau, chiffre: String(n), nom: n === 1 ? '1re séance' : pluriel(n, 'séance'), le: l[n - 1]?.debut ?? null, manque: `Encore ${pluriel(n - l.length, 'séance')}` })
   for (const [n, niveau] of SEMAINES) r.push({ id: `semaines-${n}`, famille: 'semaines', niveau, chiffre: String(n), nom: pluriel(n, 'semaine'), le: tenues[n - 1]?.debut ?? null, manque: `Encore ${pluriel(n - tenues.length, 'semaine')}` })
@@ -50,17 +57,15 @@ export function trophees(h: SeanceFaite[], buts: ButAtteint[]): Trophee[] {
     const des = l[0] && plusTard(l[0].debut, n)
     r.push({ id: `ans-${n}`, famille: 'fidelite', niveau, chiffre: String(n), nom: pluriel(n, 'an'), le: (des && l.find((f) => f.debut >= des)?.debut) || null, manque: des ? `Dès le ${new Date(des).toLocaleDateString('fr-CH', { day: 'numeric', month: 'short', year: 'numeric' })}` : 'Dès ta 1re séance' })
   }
-  const sport = h.filter((f) => f.sport).sort((a, b) => a.debut - b.debut), total = minutesSport(sport)
+  const sport = chronologie(h).filter((f) => f.sport), total = minutesSport(sport)
   for (const [n, niveau] of HEURES) {
     let m = 0
     const f = sport.find((x) => (m += x.sport!.minutes) >= n * 60)
     r.push({ id: `sport-${n}`, famille: 'sport', niveau, chiffre: String(n), nom: `${n}\u00a0h de sport`, le: f?.debut ?? null, manque: `Encore ${texteMinutes(Math.max(0, n * 60 - total))}` })
   }
   for (const [quoi, valeur, niveau, nom] of FORCE) {
-    const but = { quoi, valeur }
-    // la première séance qui y arrive
-    const f = l.find((x) => avancement(but, [x]).atteint >= valeur)
-    r.push({ id: `${quoi}-${valeur}`, famille: 'force', niveau, chiffre: String(quoi === 'gainage' ? 2 : valeur), nom, le: f?.debut ?? null, manque: `Meilleur : ${String(avancement(but, l).atteint).replace('.', ',')}\u00a0${BUTS[quoi].unite === 'kg' ? 'kg' : quoi === 'gainage' ? 's' : 'rép.'}` })
+    const but = { quoi, valeur }, le = premiereReussite(but, l)
+    r.push({ id: `${quoi}-${valeur}`, famille: 'force', niveau, chiffre: String(quoi === 'gainage' ? 2 : valeur), nom, le, manque: `Meilleur : ${String(avancement(but, l).atteint).replace('.', ',')}\u00a0${BUTS[quoi].unite === 'kg' ? 'kg' : quoi === 'gainage' ? 's' : 'rép.'}` })
   }
   parGains.set(g, { buts, liste: r })
   return r
@@ -73,8 +78,8 @@ export const nouveaux = (f: SeanceFaite, h: SeanceFaite[], buts: ButAtteint[]) =
 export function butGagne(b: But | null, avant: SeanceFaite[], apres: SeanceFaite[], deja: ButAtteint[]): ButAtteint | null {
   if (!b || b.quoi === 'poids' || deja.some((x) => x.quoi === b.quoi && x.valeur === b.valeur) || avancement(b, avant).atteint >= b.valeur) return null
   const cardio = /-(min|km)$/.test(b.quoi)
-  const f = (cardio ? [...apres].filter(estCardio).sort((x, y) => x.debut - y.debut) : comptees(apres)).find((x) => avancement(b, [x]).atteint >= b.valeur)
-  return f ? { quoi: b.quoi, valeur: b.valeur, le: f.debut } : null
+  const le = premiereReussite(b, cardio ? apres.filter(estCardio) : eligibles(apres))
+  return le === null ? null : { quoi: b.quoi, valeur: b.valeur, le }
 }
 
 export const reunirButs = (a: ButAtteint[], b: ButAtteint[]) => [...a, ...b.filter((x) => !a.some((y) => y.quoi === x.quoi && y.valeur === x.valeur))].sort((x, y) => x.le - y.le)
