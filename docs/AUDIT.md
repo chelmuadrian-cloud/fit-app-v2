@@ -4,7 +4,7 @@ Référence initiale du 1er janvier 2027, commit `a327a81`. Les numéros renvoie
 
 ## Reprise
 
-**Étapes 01 à 10 en revue.** La branche `audit/10-fluidite-mobile` part de la [demande nº 85](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/85). Vérifier la base et les tests de chaque demande après intégration de la précédente. Aucune fusion automatique. Suite prévue, étape 11 · Serveur, capacité, protections et retour arrière (SEC-05, SEC-06, SEC-07, INF-01, INF-02, INF-03, INF-04, DEP-01, DEP-02).
+**Étapes 01 à 11 en revue.** La branche `audit/11-infrastructure` part de la [demande nº 86](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/86). Vérifier la base et les tests de chaque demande après intégration de la précédente. Aucune fusion automatique. Suite prévue, étape 12 · Contre-audit, essais mobiles et validation (QA-01).
 
 ## Plan de travail
 
@@ -22,7 +22,7 @@ Chaque identifiant apparaît une seule fois dans le tableau. Pour une étape par
 | 3 · Sport | 08 | Hyrox, agenda, progression, séries et coach | SPORT-02, SPORT-03, SPORT-04, SPORT-05, SPORT-06, SPORT-07, IA-01, PERF-07 | En revue |
 | 4 · Fluidité | 09 | Ouverture, mise à jour et mode hors ligne | SYNC-02, SYNC-03, PERF-01, PERF-02, PERF-06, ARCH-04 | En revue |
 | 4 · Fluidité | 10 | Rendu, historique, export et ergonomie | PERF-03, PERF-04, UX-02, UX-03, ARCH-03 | En revue |
-| 5 · Diffusion | 11 | Serveur, capacité, protections et retour arrière | SEC-05, SEC-06, SEC-07, INF-01, INF-02, INF-03, INF-04, DEP-01, DEP-02 | À faire |
+| 5 · Diffusion | 11 | Serveur, capacité, protections et retour arrière | SEC-05, SEC-06, SEC-07, INF-01, INF-02, INF-03, INF-04, DEP-01, DEP-02 | En revue |
 | 5 · Diffusion | 12 | Contre-audit, essais mobiles et validation | QA-01 | À faire |
 
 Les tests de non-régression accompagnent chaque étape. L’étape 12 les complète par des essais transversaux. Le découpage peut évoluer si une étape nécessite plusieurs petites demandes de fusion. Garder les mêmes identifiants, même en cas de changement d’ordre.
@@ -109,6 +109,15 @@ Les tests de non-régression accompagnent chaque étape. L’étape 12 les compl
 - UX-02 et UX-03. À 320 px, les jours passent de 35 à 44 px dans la salle et de 39 à 44,8 px dans le programme. Le bouton « Moi » atteint 44 × 44 px. La consigne courte et le lien de détail tiennent dans la hauteur visible. Contrôles supplémentaires à 341, 351, 381 et 391 px.
 - ARCH-03. Feuilles de styles par écran, ordre des règles et contrôles des couleurs conservés. La sauvegarde lourde est couverte à l’étape 05. 834 tests réussis dans 55 fichiers en environnement local avec SQLite de substitution. TypeScript et compilation réussis.
 - Limites. Essais sur ordinateur et navigateur simulé. Vérifier la fluidité du rendu matériel, la carte dense, la chauffe et la batterie sur les deux plateformes pendant une vraie séance longue.
+
+### 11 · SEC-05, SEC-06, SEC-07, INF-01, INF-02, INF-03, INF-04, DEP-01, DEP-02 — Serveur, capacité, protections et retour arrière
+
+- SEC-05 et DEP-01. Vérification de la réponse Cloudflare, de l’identité de la base, de la juridiction UE et du point de récupération, puis des colonnes et de la disponibilité. 0007, encore inédite, efface uniquement les copies de vitrine destinées aux amis et refuse désormais toute écriture sans révision, y compris avec l’ancien Worker. Le passage 0006 à 0008 conserve la fiche fictive. Test de restauration d’un instantané SQLite et de rejeu de 0008.
+- SEC-06 et DEP-02. Conservation temporaire de l’origine GitHub Pages pour les anciennes installations. Compteurs quotidiens des requêtes correspondantes et des erreurs 5xx des fiches et versions, sans données individuelles. Purge prévue après 30 jours. Les compteurs ne permettent ni de dénombrer les installations ni de détecter une panne complète de D1.
+- SEC-07. Politique de contenu dans le HTML compilé et référent désactivé. Connexions limitées au site et au serveur configuré. Contrôle hors réseau des en-têtes fournis. Versions standard et essai compilées et vérifiées séparément.
+- INF-01 à INF-04. Index des invitations, avis, versions et dates de purge. Tests SQLite en mémoire à 400, 1 000 et 10 000 comptes. Les lectures ciblées sont plus rapides. À 10 000 comptes, la base fictive passe de 28,17 à 34,93 Mo. Vérification de la dernière place et de la conservation de l’invitation suivante. Deux passages de purge retirent 6 000 puis 202 lignes expirées sans toucher à la ligne valide.
+- 841 tests réussis dans 57 fichiers en local avec SQLite de substitution. TypeScript et compilation réussis. Détail des mesures, hypothèses, étapes de reprise et contrôles futurs dans [le guide](EXPLOITATION.md).
+- Limites. Les en-têtes hébergés, le retrait de l’ancienne origine, la juridiction réelle, les temps sous charge D1 et un retour arrière distant demandent une validation indépendante. Aucun déploiement, aucun changement de plafond.
 
 ## À chaque reprise
 

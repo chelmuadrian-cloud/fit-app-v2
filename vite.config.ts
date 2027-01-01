@@ -70,8 +70,37 @@ function habillerEssai(): Plugin {
   }
 }
 
+/** Limite les scripts et les connexions dès la lecture du HTML, même hors ligne.
+ * Le script d’ouverture est le seul bloc intégré. Les styles React restent dynamiques. */
+function protegerPage(): Plugin {
+  let serveur = essai ? '' : 'https://fit-app-v2.fit-app-on.workers.dev'
+  return {
+    name: 'proteger-page',
+    apply: 'build',
+    configResolved: (c) => { serveur = c.env.VITE_SERVEUR ?? serveur },
+    transformIndexHtml: {
+      order: 'post',
+      handler(page) {
+        const blocs = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+        if (blocs.length !== 1 || !page.includes('<meta charset="utf-8" />')) throw new Error('Vérifier le script d’ouverture et la politique de contenu.')
+        const somme = createHash('sha256').update(blocs[0][1].replace(/\r\n?/g, '\n')).digest('base64')
+        const api = serveur ? new URL(serveur) : null
+        if (api && api.protocol !== 'https:' && !(api.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(api.hostname))) {
+          throw new Error('Le serveur doit utiliser HTTPS hors des tests locaux.')
+        }
+        const regles = [
+          "default-src 'self'", `script-src 'self' 'sha256-${somme}'`, "style-src 'self' 'unsafe-inline'",
+          "img-src 'self' data: blob:", "connect-src 'self'" + (api ? ' ' + api.origin : ''),
+          "worker-src 'self' blob:", "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-src 'none'",
+        ]
+        return page.replace('<meta charset="utf-8" />', `<meta charset="utf-8" />\n    <meta http-equiv="Content-Security-Policy" content="${regles.join('; ')}" />`)
+      },
+    },
+  }
+}
+
 export default defineConfig({
   base: CHEMIN,
-  plugins: [react(), horsLigne(), ...(essai ? [habillerEssai()] : [])],
+  plugins: [react(), horsLigne(), ...(essai ? [habillerEssai()] : []), protegerPage()],
   define: { __VERSION__: JSON.stringify(version), __ESSAI__: JSON.stringify(essai) },
 })

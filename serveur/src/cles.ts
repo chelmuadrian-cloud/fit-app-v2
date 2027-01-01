@@ -2,6 +2,7 @@
  * Les clés d'accès : le téléphone garde la clé et signe, le serveur vérifie avec la partie publique.
  * À la création, on ne vérifie aucune signature : c'est le jeton du compte qui donne le droit d'ajouter une clé, et une clé fausse n'ouvrirait que ce compte-là, à celui qui l'a posée.
  */
+import { expiration } from './entretien.ts'
 import { deBase64url, enBase64url } from '../../src/compte/codes.ts'
 import { DUREES, empreinte, essayer, ouvrir, Refus, type Base, type Contexte } from './comptes.ts'
 
@@ -116,4 +117,4 @@ export async function connexionCle(c: Contexte) {
 export const mesCles = (base: Base, id: string) => base.prepare('SELECT cree_le AS creeLe, vue_le AS dernierUsage FROM cles WHERE compte = ? ORDER BY cree_le').bind(id)
 export const effacerCles = (base: Base, id: string) => base.prepare('DELETE FROM cles WHERE compte = ?').bind(id)
 /** Chaque nuit. */
-export const nettoyerDefis = (base: Base, t: number) => base.prepare('DELETE FROM defis WHERE fin <= ?').bind(t)
+export const nettoyerDefis = (base: Base, t: number) => expiration(base, 'defis', t)

@@ -128,7 +128,7 @@ describe('se montrer', () => {
     expect(await demander(lea, 'GET', '/v1/cercle')).toMatchObject({ statut: 403, x: { erreur: 'accord' } })
     expect((await publier(lea)).statut).toBe(403)
     // une vitrine d'avant un retrait d'accord ne se montrerait pas non plus
-    await env.BASE.prepare('INSERT INTO vitrines (compte, contenu, le) VALUES (?, ?, ?)').bind(lea.id, JSON.stringify(vitrine()), temps).run()
+    await env.BASE.prepare('INSERT INTO vitrines (compte, contenu, le, revision) VALUES (?, ?, ?, 0)').bind(lea.id, JSON.stringify(vitrine()), temps).run()
     expect((await cercle(moi)).amis).toMatchObject([{ surnom: 'Léa', vitrine: null }])
     expect((await demander(moi, 'POST', `/v1/cercle/amis/${lea.id}/bravo`, { seance: 'c1' })).statut).toBe(404)
     await demander(lea, 'POST', '/v1/compte/accord', { accord: 3 })
@@ -140,6 +140,16 @@ describe('se montrer', () => {
     await publier(lea)
     expect((await demander(lea, 'DELETE', '/v1/cercle/vitrine')).statut).toBe(200)
     expect((await cercle(moi)).amis[0].vitrine).toBeNull()
+  })
+  it('DEP-01 — une ancienne écriture sans révision échoue aussi pendant la bascule', async () => {
+    const moi = await entrer(ADMIN), lea = await entrer(await inviter(moi, 'Léa'))
+    const ancienne = () => env.BASE.prepare('INSERT INTO vitrines (compte, contenu, le) VALUES (?1, ?2, ?3) ON CONFLICT (compte) DO UPDATE SET contenu = excluded.contenu, le = excluded.le')
+      .bind(lea.id, '{}', temps).run()
+    await expect(ancienne()).rejects.toThrow()
+    expect((await cercle(moi)).amis[0].vitrine).toBeNull()
+    expect((await publier(lea)).statut).toBe(200)
+    await expect(ancienne()).rejects.toThrow()
+    expect((await cercle(moi)).amis[0].vitrine).toEqual(vitrine())
   })
   it('SEC-02 — masquer sur A résiste au retour de B, même avec une ancienne app', async () => {
     const ami = await entrer(ADMIN), a = await entrer(await inviter(ami, 'Léa'))

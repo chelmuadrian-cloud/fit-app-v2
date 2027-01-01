@@ -2,6 +2,7 @@
  * Met le serveur en ligne chez Cloudflare. Lancé par GitHub Actions, avec les secrets du dépôt.
  * La première fois, il crée la base dans l'Union européenne. Ensuite, il applique les nouvelles migrations et publie.
  */
+import { verifierBase, verifierRetour } from './garde.mjs'
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 
@@ -20,13 +21,20 @@ if (!base) {
 if (!base) throw new Error('La base n’a pas été créée.')
 writeFileSync(CONFIG, readFileSync('serveur/wrangler.jsonc', 'utf8').replace('"a-remplir"', JSON.stringify(base.uuid)))
 // la page « Tes données » promet l'Union européenne : on ne publie rien si Cloudflare dit autre chose
-const fiche = await fetch(`https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/d1/database/${base.uuid}`, { headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` } }).then((r) => r.json())
-const juridiction = fiche.result?.jurisdiction
-if (juridiction && juridiction !== 'eu') throw new Error(`La base n’est pas limitée à l’Union européenne (reçu : ${juridiction}). Rien n’est publié.`)
-console.log(juridiction ? 'Base dans l’Union européenne : confirmé par Cloudflare' : 'Base dans l’Union européenne : demandé à la création, à confirmer dans le tableau de bord')
+const fiche = await fetch(`https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/d1/database/${base.uuid}`, {
+  headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` }, signal: AbortSignal.timeout(15000),
+})
+await verifierBase(fiche, base.uuid)
+// On ne publie jamais le marqueur dans les journaux du dépôt public.
+const controle = new Date().toISOString()
+verifierRetour(JSON.parse(lancer(['d1', 'time-travel', 'info', NOM, '--json', '-c', CONFIG])))
+console.log(`Juridiction UE et récupération D1 vérifiées. Repère UTC avant migration : ${controle}`)
 
 /* les tables, puis le programme */
 montrer(lancer(['d1', 'migrations', 'apply', NOM, '--remote', '-c', CONFIG]))
+// Vérifie la présence des nouvelles colonnes sans lire de contenu utilisateur.
+lancer(['d1', 'execute', NOM, '--remote', '-c', CONFIG, '--command',
+  'SELECT masque, choix_vitrine, revision_vitrine FROM comptes LIMIT 0; SELECT revision FROM vitrines LIMIT 0; SELECT origine_historique, pannes_synchro FROM bilan_service LIMIT 0;'])
 const adresse = /https:\/\/[\w.-]+\.workers\.dev/.exec(montrer(lancer(['deploy', '-c', CONFIG])))?.[0]
 if (!adresse) throw new Error('Adresse du serveur introuvable.')
 
@@ -39,7 +47,7 @@ console.log(`Code d’administrateur : ${code ? 'posé' : 'absent'}`)
 
 /* il répond ? */
 for (let i = 0; ; i++) {
-  const ok = await fetch(`${adresse}/v1/etat`).then((r) => r.json()).then((x) => x.ok === true, () => false)
+  const ok = await fetch(`${adresse}/v1/etat`, { signal: AbortSignal.timeout(5000), redirect: 'error' }).then((r) => r.ok ? r.json() : {}).then((x) => x.ok === true, () => false)
   if (ok) break
   if (i >= 20) throw new Error('Le serveur est publié mais ne répond pas.')
   await new Promise((f) => setTimeout(f, 5000))
