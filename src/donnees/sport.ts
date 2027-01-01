@@ -4,6 +4,7 @@
  */
 import { agenda, DATES_MAX, debutJour, jourDe, joursDuMois, lireDate, lireExceptions, lundi, numeroJour, plusJours, type Exception, type Fois, type Pose, type Revient } from './agenda'
 import { nouvelId } from './id'
+import { entreDates, faitesLe } from './historique'
 import type { SeanceFaite } from './seance'
 
 export const SPORT = 'sport'
@@ -177,7 +178,7 @@ export type JourSport = { t: number; faites: SeanceFaite[]; prevues: PrevuSport[
 export function semaineSport(m: MonSport, h: SeanceFaite[], t: number): JourSport[] {
   const debut = lundi(t), prevus = prevusSport(m, t)
   return Array.from({ length: 7 }, (_, i) => {
-    const j = plusJours(debut, i), faites = h.filter((f) => debutJour(f.debut) === j).sort((a, b) => a.debut - b.debut)
+    const j = plusJours(debut, i), faites = faitesLe(h, j)
     return { t: j, faites, prevues: restent(prevus, m, faites, j) }
   })
 }
@@ -215,10 +216,9 @@ export function prochainSport(m: MonSport, t: number): { c: PrevuSport; jour: nu
 export const minutesSport = (h: SeanceFaite[]) => h.reduce((n, f) => n + (f.sport?.minutes ?? 0), 0)
 /** Les n dernières semaines, de la plus ancienne à celle de t. */
 export function parSemaine(h: SeanceFaite[], t: number, n: number): { le: number; minutes: number }[] {
-  const l = h.filter(estSport)
   return Array.from({ length: n }, (_, i) => {
     const le = plusJours(lundi(t), -7 * (n - 1 - i)), fin = plusJours(le, 7)
-    return { le, minutes: minutesSport(l.filter((f) => f.debut >= le && f.debut < fin)) }
+    return { le, minutes: minutesSport(entreDates(h, le, fin).filter(estSport)) }
   })
 }
 /** Un total par sport, le plus pratiqué d'abord. */

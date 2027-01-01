@@ -1,3 +1,4 @@
+import { cssApp } from './styles-test'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { DRAPEAU } from './drapeau'
@@ -35,7 +36,7 @@ describe('l’ouverture de l’app', () => {
     // « deja » servait aussi à une règle de l'app : après un rechargement, toutes les icônes devenaient jaunes
     const classe = /documentElement\.className = '([\w-]+)'/.exec(page)![1]
     expect(page).toContain(`.${classe} #ouverture { display: none; }`)
-    expect(readFileSync('src/style.css', 'utf8')).not.toContain(`.${classe}`)
+    expect(cssApp).not.toContain(`.${classe}`)
   })
   it('l’écran d’Android a le fond de l’app et une icône à part, sans carré', () => {
     const m = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'))

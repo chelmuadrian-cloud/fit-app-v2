@@ -1,0 +1,48 @@
+/* ---- Semaine ---- */
+.ma-semaine { display: grid; gap: 6px; }
+.semaine-nav { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; }
+.semaine-nav h2 { margin: 0; font-size: 17px; color: var(--encre); font-weight: 700; }
+.semaine-nav > :is(a, button):not(.rond) { justify-self: center; min-height: 44px; padding: 2px 18px; display: grid; justify-items: center; line-height: 1.2; border: 1px solid var(--trait); border-radius: 22px; background: var(--carte); }
+.semaine-nav > :is(a, button) b { font-size: 15px; font-weight: 700; }
+.semaine-nav > :is(a, button) small { font-size: 13px; color: var(--jaune); font-weight: 600; }
+.bande { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; touch-action: pan-y; }
+.bande.suite { animation: semaine-suite 0.2s ease-out; }
+.bande.retour { animation: semaine-retour 0.2s ease-out; }
+@keyframes semaine-suite { from { opacity: 0.3; transform: translateX(34px); } }
+@keyframes semaine-retour { from { opacity: 0.3; transform: translateX(-34px); } }
+.plan .semaine-nav { padding: 8px 8px 0; }
+:is(.semaine-nav, .mois-nav) .rond .icone { width: 22px; height: 22px; color: var(--encre); stroke-width: 2.4; }
+.bande time { font-size: 16px; line-height: 1; font-weight: 600; }
+.bande button { display: grid; align-content: start; justify-items: center; gap: 5px; min-height: 66px; padding: 8px 0 6px; border: 1px solid var(--trait); border-radius: 13px; background: var(--touche); }
+.bande .libre { background: transparent; border-color: #2f5875; }
+.bande span { font-size: 13px; line-height: 1; color: var(--doux); }
+.bande .icone { width: 17px; height: 17px; stroke-width: 2.6; color: var(--doux); }
+.bande .fini { border-color: var(--turquoise); }
+.bande .fini .icone { color: var(--turquoise); }
+.bande .fini .icone { stroke-width: 3.4; }
+.bande .rate { border-color: var(--jaune); border-style: dashed; }
+.bande [aria-current] time { color: var(--profond); }
+.bande [aria-current] { background: var(--jaune); border: 1px solid var(--jaune); }
+.bande [aria-current] span, .bande [aria-current] .icone { color: var(--profond); }
+/* « Mon sport » : le symbole d'un jour fait ou d'aujourd'hui se fondait dans sa case */
+.bande [aria-pressed='true'] { box-shadow: 0 0 0 2px var(--carte), 0 0 0 4px var(--turquoise); }
+.jours { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.jours button { min-height: 46px; padding: 0; border: 1px solid var(--trait); border-radius: 13px; background: var(--carte); font-size: 14px; font-weight: 600; }
+.jours [aria-pressed='true'] { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); }
+.mois-nav { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; }
+.mois-nav h2 { margin: 0; font-size: 19px; color: var(--encre); font-weight: 700; }
+.calendrier { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; padding: 10px 8px; border: 1px solid var(--trait); border-radius: 16px; background: var(--carte); text-align: center; }
+.calendrier span { font-size: 13px; color: var(--doux); padding-bottom: 4px; }
+.calendrier button { min-height: 46px; padding: 4px 0; display: grid; justify-items: center; align-content: center; gap: 5px; border: 0; border-radius: 12px; background: none; font-weight: 600; line-height: 1; }
+.calendrier [aria-current] { color: var(--jaune); }
+.calendrier [aria-pressed='true'] { background: var(--touche); }
+.calendrier .dehors { opacity: 0.55; }
+.calendrier button:disabled { opacity: 0.35; }
+.chaque-semaine { display: grid; gap: 8px; }
+.chaque-semaine h2 { margin: 0 4px; }
+.jours button:disabled:not([aria-pressed='true']) { opacity: 0.4; }
+.calendrier i, .legende i { width: 8px; height: 8px; border-radius: 50%; border: 2px solid transparent; }
+i.fait { background: var(--turquoise); border-color: var(--turquoise) !important; }
+i.prevu { border-color: var(--jaune) !important; }
+.legende { display: flex; gap: 18px; justify-content: center; font-size: 14px; color: var(--doux); }
+.legende span { display: flex; align-items: center; gap: 6px; }

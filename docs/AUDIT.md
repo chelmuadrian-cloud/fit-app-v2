@@ -4,7 +4,7 @@ Référence initiale du 1er janvier 2027, commit `a327a81`. Les numéros renvoie
 
 ## Reprise
 
-**Étapes 01 à 09 en revue.** La branche `audit/09-ouverture-pwa` part de la [demande nº 84](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/84). Vérifier la base et les tests de chaque demande après intégration de la précédente. Aucune fusion automatique. Suite prévue, étape 10 · Rendu, historique, export et ergonomie (PERF-03, PERF-04, UX-02, UX-03, ARCH-03).
+**Étapes 01 à 10 en revue.** La branche `audit/10-fluidite-mobile` part de la [demande nº 85](https://github.com/chelmuadrian-cloud/fit-app-v2/pull/85). Vérifier la base et les tests de chaque demande après intégration de la précédente. Aucune fusion automatique. Suite prévue, étape 11 · Serveur, capacité, protections et retour arrière (SEC-05, SEC-06, SEC-07, INF-01, INF-02, INF-03, INF-04, DEP-01, DEP-02).
 
 ## Plan de travail
 
@@ -21,7 +21,7 @@ Chaque identifiant apparaît une seule fois dans le tableau. Pour une étape par
 | 2 · Récupérer | 07 | Comptes, isolation, suppression et information | SEC-03, SEC-04, CONF-01, ARCH-05, UX-05 | En revue |
 | 3 · Sport | 08 | Hyrox, agenda, progression, séries et coach | SPORT-02, SPORT-03, SPORT-04, SPORT-05, SPORT-06, SPORT-07, IA-01, PERF-07 | En revue |
 | 4 · Fluidité | 09 | Ouverture, mise à jour et mode hors ligne | SYNC-02, SYNC-03, PERF-01, PERF-02, PERF-06, ARCH-04 | En revue |
-| 4 · Fluidité | 10 | Rendu, historique, export et ergonomie | PERF-03, PERF-04, UX-02, UX-03, ARCH-03 | À faire |
+| 4 · Fluidité | 10 | Rendu, historique, export et ergonomie | PERF-03, PERF-04, UX-02, UX-03, ARCH-03 | En revue |
 | 5 · Diffusion | 11 | Serveur, capacité, protections et retour arrière | SEC-05, SEC-06, SEC-07, INF-01, INF-02, INF-03, INF-04, DEP-01, DEP-02 | À faire |
 | 5 · Diffusion | 12 | Contre-audit, essais mobiles et validation | QA-01 | À faire |
 
@@ -101,6 +101,14 @@ Les tests de non-régression accompagnent chaque étape. L’étape 12 les compl
 - ARCH-04. Démarrage extrait dans src/demarrage.ts. Une lecture impossible ou annulée ne déclenche pas les services de compte. Le partage conserve ses contrôles d’identité.
 - 819 tests en copie SQLite et compilation réussis. Dans Chrome mobile simulé, suppression locale de three.min.js puis retour hors ligne. État affiché correct pour les trois lots. Le programme, la sauvegarde JSON, les progrès et la page du compte restent accessibles.
 - Limites. Une ancienne version déjà ouverte peut afficher seulement une attente. Mesurer les temps réels sur téléphones physiques et vérifier les mises à jour entre versions installées.
+
+### 10 · PERF-03, PERF-04, UX-02, UX-03, ARCH-03 — Rendu, historique, export et ergonomie
+
+- PERF-03. Résolution adaptative, mode léger, arrêt du rendu en arrière-plan et dessin de secours si le contexte graphique manque ou devient trop lent. Chrome tactile simulé à 320 × 568, processeur ralenti quatre fois. Le chronomètre reste utilisable avec un rendu logiciel, sans WebGL ou avec les scripts 3D suspendus. Le départ avec charge attend la confirmation.
+- PERF-04. Index en mémoire par historique, date et exercice. Sur 1 500 séances et 36 000 séries fictives, médianes Node de sept passages après deux échauffements. Points de 24,1 à 17,7 ms, trophées après les points de 9,2 à 3,1 ms, calendrier sport de 19,6 à 0,2 ms avec index réutilisé. Six objectifs de 1,16 à 1,25 ms. À 6 500 séances, les points prennent encore 68 ms à froid. Ces mesures portent sur les calculs seuls.
+- UX-02 et UX-03. À 320 px, les jours passent de 35 à 44 px dans la salle et de 39 à 44,8 px dans le programme. Le bouton « Moi » atteint 44 × 44 px. La consigne courte et le lien de détail tiennent dans la hauteur visible. Contrôles supplémentaires à 341, 351, 381 et 391 px.
+- ARCH-03. Feuilles de styles par écran, ordre des règles et contrôles des couleurs conservés. La sauvegarde lourde est couverte à l’étape 05. 834 tests réussis dans 55 fichiers en environnement local avec SQLite de substitution. TypeScript et compilation réussis.
+- Limites. Essais sur ordinateur et navigateur simulé. Vérifier la fluidité du rendu matériel, la carte dense, la chauffe et la batterie sur les deux plateformes pendant une vraie séance longue.
 
 ## À chaque reprise
 

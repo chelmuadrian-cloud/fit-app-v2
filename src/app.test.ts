@@ -1,3 +1,4 @@
+import { cssApp } from './styles-test'
 import { existsSync, readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
@@ -73,10 +74,10 @@ describe('installation', () => {
     for (const [, id] of MERCI.matchAll(/url\(#([\w-]+)\)/g)) expect(MERCI).toContain(`id="${id}"`)
     for (const [, id] of MERCI.matchAll(/ id="([\w-]+)"/g)) expect(id).toMatch(/^merci-/)
     // cachée seulement par l'animation : « moins d'animations » la laisse entière
-    expect(readFileSync('src/style.css', 'utf8').match(/stroke-dashoffset: 1\.02/g)).toHaveLength(1)
+    expect(cssApp.match(/stroke-dashoffset: 1\.02/g)).toHaveLength(1)
   })
   it('un appui long ne propose de copier que dans « Tes données » et là où l’on écrit', () => {
-    const css = readFileSync('src/style.css', 'utf8'), regles = css.split('\n').filter((l) => /user-select/.test(l) && !l.startsWith('/*'))
+    const css = cssApp, regles = css.split('\n').filter((l) => /user-select/.test(l) && !l.startsWith('/*'))
     expect(regles.filter((l) => !/user-select: none/.test(l))).toEqual([expect.stringContaining(`${PERMIS}, .tes-donnees *`)])
     expect(css).toMatch(/^body \{ user-select: none;/m)
     const dans = (x: string) => ({ closest: (s: string) => (s.split(', ').includes(x) ? {} : null) }) as unknown as EventTarget

@@ -1,0 +1,57 @@
+/* ---- Questions ---- */
+.question .entete { padding: 0; border: 0; }
+.avance { display: block; height: 6px; background: var(--carte); overflow: hidden; }
+.avance i { display: block; height: 100%; background: var(--jaune); transition: width 0.3s; }
+.grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 12px; }
+.grille .choix { min-height: 84px; justify-items: center; text-align: center; }
+.grille b { font-size: 28px; font-weight: 700; }
+.personnages { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.personnages .choix { padding: 6px 6px 12px; justify-items: center; gap: 8px; }
+.personnages img { width: 100%; height: auto; max-height: 34dvh; aspect-ratio: 450/700; object-fit: contain; background: radial-gradient(ellipse, #406c77, #16344c); border-radius: 11px; display: block; }
+.feuille .personnages img { max-height: 24dvh; }
+.materiel { display: grid; gap: 9px; }
+.cases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cases .choix { min-height: 46px; padding: 4px 6px; border-radius: 13px; text-align: center; font-size: 14px; line-height: 1.2; font-weight: 600; }
+
+/* ---- Boutique et trophées ---- */
+/* ---- Mon personnage en image : le décor livré, la personne par-dessus ---- */
+.portrait { position: relative; flex: 1 1 150px; min-height: 96px; border: 1px solid var(--trait); border-radius: 20px; background: var(--profond); overflow: hidden; }
+.cadre-photo { position: absolute; inset: 0; }
+.portrait .decor { position: absolute; max-width: none; }
+/* Sur la terrasse de Ma salle, la perspective du sol commence au pied des haltères. */
+.terrasse { transform-origin: 0 0; overflow: hidden; }
+.terrasse::after {
+  content: ''; position: absolute; inset: 0; background: inherit;
+  clip-path: inset(54% 0 0); transform-origin: 100% 54%;
+  transform: perspective(1200px) rotateX(18deg);
+}
+.portrait .moi, .portrait .plein { position: absolute; inset: 0; width: 100%; height: 100%; }
+.portrait .plein { object-fit: cover; object-position: 50% 42%; }
+.portrait .moi { object-fit: contain; animation: venir 0.3s; }
+.portrait .attend { position: absolute; left: 50%; bottom: 14px; width: 26px; height: 26px; margin-left: -13px; border: 3px solid #ffffff66; border-top-color: #fff; border-radius: 50%; animation: tourner 0.9s linear infinite; }
+@keyframes tourner { to { transform: rotate(1turn); } }
+.portrait p { position: absolute; inset: auto 12px 12px; width: fit-content; margin: auto; padding: 5px 14px; border-radius: 16px; background: #0b1f33d9; font-size: 14px; font-weight: 600; text-align: center; }
+.modifier { position: absolute; right: 9px; top: 9px; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--trait); border-radius: 50%; background: #0b1f33d9; }
+.modifier .icone { width: 20px; height: 20px; }
+.couleurs { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: grid; grid-template-columns: repeat(2, 42px); border-radius: 16px; padding: 3px; background: #0b1f33ce; }
+@media (max-height: 670px) {
+  .magasin .couleurs button { height: 39px; }
+  .magasin .pied { padding-block: 6px; }
+}
+.couleurs button, .nuancier button { flex: 1; max-width: 46px; height: 46px; display: grid; place-items: center; padding: 0; border: 0; background: none; }
+.couleurs i, .nuancier i { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; border: 2px solid #ffffffb3; box-shadow: 0 1px 5px #0009; }
+.couleurs i.fond { background: #0b1f33e6; color: #fff; }
+.couleurs [aria-pressed='true'] i, .nuancier [aria-pressed='true'] i { width: 36px; height: 36px; border-color: #fff; box-shadow: 0 0 0 3px var(--turquoise); }
+.nuancier { display: flex; justify-content: space-between; }
+.nuancier.cinq { display: grid; grid-template-columns: repeat(10, 1fr); }
+.nuancier i { border-color: var(--trait); box-shadow: none; }
+.coiffures { display: flex; flex-wrap: wrap; gap: 7px; }
+.coiffures button { min-height: 44px; padding: 0 13px; border: 1px solid var(--trait); border-radius: 22px; background: var(--carte); font-size: 15px; font-weight: 600; }
+.coiffures [aria-pressed='true'] { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); }
+.mon-perso .portrait { flex: 1 1 170px; }
+.symbole { width: 16px; height: 16px; fill: currentColor; stroke: none; }
+.bulle { position: relative; display: inline-flex; align-items: center; gap: 5px; max-width: 170px; height: 32px; padding: 0 13px; border-radius: 16px; font-size: 15px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 7px #0007; }
+.bulle::after { content: ''; position: absolute; left: 50%; bottom: -6px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: var(--fond-bulle); }
+.bulle.contour-simple { outline: 2px solid #fff; outline-offset: 2px; }
+.bulle.contour-or { outline: 3px solid #f2c230; outline-offset: 1px; box-shadow: 0 0 0 5px #7a5205, 0 2px 9px #0009; }
+.sa-bulle { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); }

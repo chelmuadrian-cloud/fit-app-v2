@@ -1,0 +1,222 @@
+/* ---- Séance ---- */
+.seance { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: calc(12px + var(--haut)) 16px calc(16px + var(--bas)); user-select: none; -webkit-user-select: none; }
+.effort { background: var(--turquoise); color: var(--profond); cursor: pointer; }
+.calme { background: var(--profond); }
+.seance header { flex: none; display: grid; grid-template-columns: auto 1fr minmax(34px, auto); align-items: center; gap: 12px; }
+.seance header .rond { width: 48px; height: 48px; }
+/* clair sur fond sombre, sombre sur fond clair : on le trouve d'un coup d'œil */
+.bouton-pause { display: flex; align-items: center; gap: 7px; min-height: 48px; padding: 0 17px 0 12px; border: 0; border-radius: 24px; background: var(--encre); color: var(--profond); font-weight: 700; }
+.bouton-pause .icone { stroke-width: 4.6; }
+.seance header > b { text-align: center; }
+.etapes { display: flex; gap: 5px; }
+.etapes i { flex: 1; height: 6px; border-radius: 3px; background: #7f9db033; box-shadow: inset 0 0 0 1px #7f9db088; }
+.effort .etapes i, .prepare .etapes i { background: #0b1f3344; box-shadow: none; }
+.etapes .fini { background: var(--turquoise); box-shadow: none; }
+.etapes .ici { background: var(--jaune); box-shadow: none; }
+.effort .etapes .fini, .prepare .etapes .fini { background: #0b1f33aa; }
+.effort .etapes .ici, .prepare .etapes .ici { background: var(--profond); }
+.compte { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+.milieu { flex: 1; display: grid; align-content: center; justify-items: center; text-align: center; gap: 4px; }
+.milieu h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.025em; }
+.temps-repos { flex: none; display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 8px; }
+.temps-repos button, .outils button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 50px; padding: 4px 6px; border: 1px solid var(--trait); border-radius: 14px; background: var(--touche); color: var(--encre); font-weight: 600; }
+.temps-repos button { min-height: 58px; padding: 4px 2px; white-space: nowrap; }
+.outils { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.feuille .outils > * { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 60px; padding: 6px 4px; font-size: 15px; }
+.feuille .outils .danger { color: var(--alerte); }
+.outils .oui { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); }
+.noms .segments button { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+.en-pause .outils { grid-auto-columns: minmax(0, 1fr); }
+.en-pause .outils button { display: grid; justify-items: center; align-content: center; gap: 5px; padding: 12px 3px; font-size: 15px; }
+@media (max-width: 350px) {
+  .en-pause .outils { gap: 6px; }
+  .en-pause .outils button { font-size: 14px; }
+}
+.en-pause .principal { min-height: 64px; }
+.serie { font-size: 19px; font-weight: 600; }
+.geant { font-weight: 750; font-size: clamp(72px, 25vw, 132px); line-height: 1; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.repos .geant { font-size: clamp(84px, 30vw, 156px); }
+#app:has(.un-exercice) :is(nav, .en-cours) { display: none; }
+.onglets { display: flex; gap: 7px; }
+.onglets button { flex: 1 1 0; display: flex; align-items: center; gap: 7px; min-height: 50px; padding: 4px 8px; border: 1px solid var(--trait); border-radius: 14px; background: var(--carte); text-align: left; font-size: 14.5px; line-height: 1.2; font-weight: 650; letter-spacing: -0.01em; }
+.onglets button > span:last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.onglets [aria-pressed='true'] { background: var(--turquoise); border-color: var(--turquoise); color: var(--profond); }
+.onglets .dessin { width: 38px; height: 38px; }
+.onglets .secondaire { width: 48px; flex: none; padding: 0; }
+/* Quatre réglages courants. Les détails s'ouvrent par-dessus la séance. */
+.creation-exo .corps > .groupe.defile { min-height: 48px; }
+.creation-exo .ligne-choix { grid-template-columns: auto minmax(0, 1fr); }
+.creation-exo .corps .nom { flex: none; width: 100%; }
+.creation-exo .corps h2 { margin: 0; }
+.creation-exo .ligne-choix select { min-width: 0; }
+@media (max-height: 520px) {
+  .creation-exo .corps .precision-exo { display: none; }
+  .creation-exo .corps:has(input:focus) > :is(h2, .segments, .groupe) { display: none; }
+}
+@media (max-height: 610px) {
+  .fiche-exercice:has(.onglets) .corps { gap: 4px; }
+  .fiche-exercice:has(.onglets) .identite-exo small { display: none; }
+  .creation-exo .ligne-choix { min-height: 46px; }
+}
+.un-exercice .corps { gap: 10px; padding: 12px 16px; }
+.un-exercice .pied { padding: 10px 16px calc(10px + var(--bas)); }
+.un-exercice .pied .principal { min-height: 52px; }
+.identite-exo { display: flex; align-items: center; gap: 12px; padding: 0 3px; min-height: 70px; }
+.fiche-mouvement { flex: 1; display: flex; gap: inherit; align-items: center; min-height: 44px; }
+.identite-exo .dessin { width: 64px; height: 64px; }
+.fiche-mouvement > span:nth-child(2) { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.identite-exo b, .titre-mouvement { font-size: 20px; letter-spacing: -0.025em; overflow-wrap: anywhere; line-height: 1.15; }
+.identite-exo b, .titre-mouvement, .identite-exo small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.identite-exo small { color: var(--doux); font-size: 14px; -webkit-line-clamp: 1; }
+.fiche-mouvement > .icone, .perso-exo .ligne > .icone:first-child, .perso-exo strong { color: var(--turquoise); }
+.un-exercice .compteur { grid-template-columns: minmax(0, 1fr) 44px 86px 44px; min-height: 57px; padding: 3px 11px; font-size: 15px; font-weight: 600; }
+.un-exercice .compteur button { width: 44px; height: 44px; }
+.un-exercice .compteur output, .un-exercice .compteur input { font-size: 16px; letter-spacing: -0.025em; }
+.quantite-exo { display: grid; grid-template-columns: 1fr 174px; align-items: center; padding: 5px 11px; min-height: 57px; color: var(--encre); font-size: 15px; font-weight: 600; }
+.quantite-exo b { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; border-radius: 13px; border: 1px solid var(--trait); background: var(--touche); font-size: 16px; }
+.quantite-exo .icone { width: 34px; height: 34px; padding: 6px; border-radius: 50%; border: 1px solid var(--trait); background: var(--carte); }
+.fiche-exercice h2 { margin: 2px 3px 0; font-size: 14px; }
+.perso-exo .ligne { min-height: 51px; padding: 4px 11px; gap: 8px; font-size: 15px; }
+.perso-exo .ligne > .icone:first-child { width: 19px; height: 19px; }
+.perso-exo .ligne .nom-ligne { flex: 1 0 auto; }
+.perso-exo .ligne em { text-align: right; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conseil-exo { padding-inline: 4px; color: var(--doux); font-size: 14px; }
+.suggestion-exo { display: flex; flex: none; gap: 8px; align-items: center; justify-content: space-between; padding: 4px 4px 4px 10px; border-radius: 12px; background: var(--carte); font-size: 13px; color: var(--doux); }
+.suggestion-exo button { flex: none; min-height: 44px; max-width: 46%; padding: 4px 8px; border: 1px solid var(--turquoise); border-radius: 10px; background: var(--touche); color: var(--turquoise); font-weight: 700; }
+.suggestion-exo button:active { filter: brightness(1.2); }
+.precision-exo { padding: 5px 10px; border-left: 3px solid var(--turquoise); color: var(--doux); font-size: 14px; }
+.detail-exercice .corps > .poids-series, .detail-exercice .corps > .options-exo { min-height: 60px; }
+.poids-series .compteur { scroll-snap-align: start; }
+.options-exo { display: grid; gap: 12px; grid-auto-rows: max-content; grid-template-columns: minmax(0, 1fr); }
+.options-exo .segments { margin: 6px; }
+.options-exo .precision-exo { margin: 0 12px 8px; }
+.options-exo .ligne[aria-pressed] { width: 100%; }
+.options-exo .ligne[aria-pressed=true] .icone { color: var(--turquoise); }
+@media (min-height: 681px) and (max-height: 850px) {
+  .fiche-exercice .corps { gap: 8px; padding-block: 8px; }
+  .identite-exo { min-height: 56px; }
+  .identite-exo .dessin { width: 54px; height: 54px; }
+  .fiche-exercice .compteur, .quantite-exo { min-height: 50px; padding-block: 2px; }
+  .perso-exo .ligne { min-height: 47px; }
+}
+@media (max-height: 680px) {
+  .un-exercice .corps { padding-block: 6px; gap: 6px; }
+  .un-exercice .pied { padding-block: 6px calc(6px + var(--bas)); }
+  .un-exercice .pied .principal { min-height: 48px; }
+  .identite-exo { min-height: 46px; gap: 8px; }
+  .identite-exo .dessin { width: 46px; height: 46px; }
+  .identite-exo b { font-size: 17px; }
+  .fiche-exercice .compteur, .quantite-exo, .perso-exo .ligne { min-height: 45px; padding-block: 0; }
+  .fiche-exercice:has(.onglets) h2 { display: none; }
+  .fiche-exercice .onglets button, .fiche-exercice .onglets .secondaire { min-height: 44px; padding-block: 2px; }
+  .fiche-exercice .onglets .dessin { display: none; }
+}
+@media (max-height: 600px) {
+  .fiche-exercice .corps { padding-block: 4px; gap: 4px; }
+  .suggestion-exo { line-height: 1.2; }
+}
+@media (max-width: 370px) {
+  .un-exercice .corps { padding-inline: 10px; }
+  .un-exercice .compteur { grid-template-columns: minmax(0, 1fr) 44px 78px 44px; font-size: 14px; padding-inline: 8px; }
+  .quantite-exo { grid-template-columns: 1fr 166px; padding-inline: 8px; font-size: 14px; }
+  .perso-exo .ligne { padding-inline: 8px; gap: 5px; font-size: 14px; }
+  .perso-exo .ligne em, .perso-exo strong { font-size: 13px; }
+  .onglets button { padding-inline: 6px; font-size: 13px; }
+  .onglets .dessin { display: none; }
+}
+@media (max-height: 525px) {
+  .fiche-exercice .corps:has(input:focus) > :is(h2, .onglets, .identite-exo, .choix-exo, .perso-exo, .suggestion-exo, .conseil-exo) { display: none; }
+}
+
+.pied-choix { display: grid; gap: 10px; }
+@media (max-width: 380px) {
+  .pied-choix .principal { font-size: 16px; padding-inline: 6px; }
+}
+.pied-choix p { font-size: 15px; color: var(--doux); }
+/* superset : ce qu'on vient de faire, au-dessus de ce qu'on fait maintenant */
+.juste-avant { position: relative; flex: none; overflow: visible; color: var(--encre); cursor: default; }
+.juste-avant .compteur { min-height: 54px; }
+.juste-avant .compteur > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 15px; font-weight: 600; }
+.juste-avant > .fait { position: absolute; z-index: 1; top: -7px; left: -12px; }
+.groupe.juste-avant > .fait + .compteur { border-top: 0; }
+/* avec un drop set, trois lignes : le dessin laisse sa place */
+.effort:has(.juste-avant .compteur + .compteur) .milieu .dessin { display: none; }
+.geant.kilos { font-size: clamp(48px, 18vw, 96px); }
+.geant.kilos small { color: inherit; font-size: 0.42em; letter-spacing: -0.02em; font-weight: 650; }
+.paliers { width: 100%; }
+.paliers .compteur { min-height: 50px; }
+.guide .paliers .compteur { min-height: 46px; }
+.guide .paliers .compteur button { width: 44px; height: 44px; }
+.nombre { display: grid; grid-template-columns: 60px 1fr 60px; gap: 8px; align-items: center; }
+.nombre button { height: 60px; border: 1px solid var(--trait); border-radius: 50%; background: var(--touche); color: var(--encre); font-size: 28px; line-height: 1; }
+.nombre button:disabled { opacity: 0.35; }
+.effort .nombre button, .effort header .bouton-pause, .prepare header .bouton-pause, .effort header .rond { background: var(--fond); border-color: var(--fond); color: var(--encre); }
+.nombre label { display: grid; justify-items: center; font-weight: 600; cursor: text; }
+.nombre input { width: 100%; min-height: 46px; padding: 0; border: 0; border-radius: 10px; background: none; text-align: center; font-size: 36px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.nombre input::placeholder { color: inherit; }
+.nombre span { font-size: 14px; line-height: 1.2; text-align: center; }
+.effort :focus-visible { outline-color: var(--profond); }
+.avant { text-align: center; text-wrap: balance; }
+.effort .principal, .invite { min-height: 68px; background: var(--profond); color: var(--encre); }
+.invite { border: 0; border-radius: 16px; font-size: 18px; font-weight: 700; }
+.correction { gap: 8px; padding: 10px 14px; }
+.notee { display: grid; justify-items: center; line-height: 1.3; }
+.notee b { display: flex; align-items: center; font-size: 17px; }
+/* sur fond clair, jamais de jaune ni de gris */
+.effort .conseil, .depart .conseil { color: inherit; text-align: center; text-wrap: balance; }
+.correction .nombre { grid-template-columns: 50px 1fr 50px; }
+.correction .nombre button { height: 50px; }
+.correction .nombre input { font-size: 28px; min-height: 40px; }
+.apres { display: flex; align-items: center; justify-content: center; gap: 14px; line-height: 1.3; }
+.apres p { display: grid; }
+.apres b { font-size: 19px; font-weight: 650; }
+.seance > .principal, .seance > .secondaire, .seance > .deux, .seance > .outils, .seance > .liste, .seance > .texte-danger { flex: none; }
+.seance > .exercices-passes { flex: 0 1 auto; overflow-y: auto; min-height: 56px; }
+@media (max-height: 640px) {
+  .seance:has(> .exercices-passes) .milieu .serie { display: none; }
+}
+.bravo { display: grid; justify-items: center; gap: 6px; padding: 18px 0 8px; text-align: center; }
+.bravo span { width: 72px; height: 72px; display: grid; place-items: center; border-radius: 50%; background: var(--turquoise); color: var(--profond); }
+.bravo span .icone { width: 40px; height: 40px; stroke-width: 3; }
+.bravo b { font-size: 30px; font-weight: 700; letter-spacing: -0.03em; }
+
+/* ---- Séance guidée ---- */
+.guide { padding: 0; gap: 0; }
+.guide.prepare { background: var(--jaune); color: var(--profond); }
+.tableau { padding: calc(12px + var(--haut)) 16px 12px; display: grid; justify-items: center; text-align: center; gap: 2px; }
+.tableau header { width: 100%; }
+.tableau h1 { font-size: 24px; font-weight: 700; margin-top: 4px; }
+.guide .geant { font-size: clamp(68px, 23vw, 116px); }
+.salle3d { flex: 1; min-height: 120px; position: relative; overflow: hidden; background: var(--profond); color: var(--encre); }
+.salle3d canvas { position: absolute; inset: 0; }
+.toile { position: absolute; inset: 0; }
+.cachee { visibility: hidden; }
+/* discrète, sur le sol, là où il n'y a personne. Les trois couleurs du corps (MUSCLES_3D) ; le muscle visé un peu plus grand. */
+.legende-muscles { --c1: #ee8a24; --c2: #3e7090; --c3: #efe6bd; position: absolute; left: 0; right: 0; bottom: 8px; z-index: 1; width: max-content; max-width: calc(100% - 16px); margin: auto; min-height: 28px; padding: 3px 12px; display: flex; align-items: center; border: 1px solid var(--trait); border-radius: 14px; background: #0b1f33b3; color: var(--encre); font-size: 13px; line-height: 1.4; white-space: nowrap; animation: venir 0.6s; }
+/* la zone à toucher est plus grande que ce qu'on voit */
+.legende-muscles::before { content: ''; position: absolute; inset: -9px -8px; }
+.legende-muscles > i { position: relative; flex: none; width: 13px; height: 13px; display: grid; place-items: center; transition: margin 0.36s cubic-bezier(0.5, 0, 0.2, 1); }
+.legende-muscles > i::before { content: ''; width: 9px; height: 9px; border-radius: 50%; }
+.legende-muscles .vise { z-index: 1; }
+.legende-muscles .vise::before { width: 13px; height: 13px; background: var(--c1); }
+.legende-muscles .aide::before { background: var(--c2); box-shadow: 0 0 0 1px #ffffff80; }
+.legende-muscles .stabilise::before { background: var(--c3); }
+.legende-muscles .aide, .legende-muscles .stabilise { margin-left: 13px; }
+/* la pastille réunie : les trois couleurs en parts égales */
+.legende-muscles .vise::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--c1) 33.3%, var(--c2) 0 66.6%, var(--c3) 0); opacity: 0; transform: rotate(-120deg) scale(0.7); transition: opacity 0.16s, transform 0.36s cubic-bezier(0.3, 0, 0.2, 1.4); }
+.legende-muscles > span { display: grid; grid-template-columns: 1fr; margin-left: 5px; transition: grid-template-columns 0.36s cubic-bezier(0.5, 0, 0.2, 1), margin 0.36s, opacity 0.24s; }
+.legende-muscles b { overflow: hidden; font-weight: 500; }
+.legende-muscles .seul, .reunie > span { grid-template-columns: 0fr; margin-left: 0; opacity: 0; }
+.reunie > .seul { grid-template-columns: 1fr; margin-left: 7px; opacity: 1; transition-delay: 0.14s; }
+.reunie .aide, .reunie .stabilise { margin-left: -13px; }
+.reunie .vise::after { opacity: 1; transform: none; transition-delay: 0.2s, 0.12s; }
+.salle3d p { position: absolute; inset: auto 20px 50%; text-align: center; z-index: 1; }
+.guide .consigne { flex: 1; display: grid; place-content: center; padding: 20px; text-align: center; font-size: 21px; font-weight: 600; background: var(--profond); color: var(--encre); }
+.guide .conseil { padding: 10px 20px; text-align: center; background: var(--profond); }
+.commandes { display: grid; gap: 10px; padding: 12px 16px calc(14px + var(--bas)); background: var(--profond); color: var(--encre); border-top: 1px solid var(--trait); }
+.commandes:empty { display: none; }
+.commandes .nombre { grid-template-columns: 52px 1fr 52px; }
+.guide .commandes .nombre button { height: 52px; background: var(--touche); border-color: var(--trait); }
+.commandes .nombre input { font-size: 28px; min-height: 40px; }
+.guide .commandes .invite { background: var(--turquoise); color: var(--profond); min-height: 58px; }
+.guide .commandes .principal { min-height: 58px; background: var(--jaune); color: var(--profond); }

@@ -26,14 +26,15 @@ function enPlace(B,id,u,tm){const M=MOUV[id];if(M.sol)return auSol(B,id,u,tm);if
  return{...tronc(a.P,b.P,k),hand:a.P.hand.map((h,j)=>main(h,b.P.hand[j],k)),foot:a.P.foot.map(pas),barre:a.b&&b.b&&li(a.b,b.b,k),nuque:b.P.nuque}}
 
 let pret=null;const calme=matchMedia('(prefers-reduced-motion: reduce)').matches;
-window.Scene3D={ouvrir:()=>pret??=(async()=>{
+window.Scene3D={ouvrir:(leger=false)=>pret??=(async()=>{
  const S=new Fit3D.Scene(),cv=S.r.domElement;cv.style.cssText='width:100%;height:100%;display:block;background:#231c18';S.corps('h');Salle.ambiance(S);const room=Salle.salle([]);S.s.add(room);
  S.s.fog=new T.Fog(new T.Color('#0b1f33').convertSRGBToLinear(),6,13);S.r.setClearColor('#0b1f33',1);S.fl.material.visible=false;S.s.children.forEach(l=>{if(l.isHemisphereLight)l.intensity=.06});
- S.k.intensity=2;S.k.shadow.mapSize.set(2048,2048);S.k.shadow.radius=3;Object.assign(S.k.shadow.camera,{left:-2.2,right:2.2,top:2.4,bottom:-1.6,near:.5,far:12});S.k.shadow.camera.updateProjectionMatrix();S.rim.intensity=1.5;S.fil.intensity=.25;
+ const ombre=leger?512:2048;
+ S.k.intensity=2;S.k.shadow.mapSize.set(ombre,ombre);S.k.shadow.radius=3;Object.assign(S.k.shadow.camera,{left:-2.2,right:2.2,top:2.4,bottom:-1.6,near:.5,far:12});S.k.shadow.camera.updateProjectionMatrix();S.rim.intensity=1.5;S.fil.intensity=.25;
  const av0=S.s.children.length,ct=Salle.contacts(S),ombres=S.s.children.slice(av0);S.avant=()=>{ct();S.k.position.set(1.9,3.7,2.7);S.k.target.position.set(0,.7,0);S.rim.position.set(-2.3,2.6,-1.8);S.fil.position.set(-2.5,1.6,2.5)};
  /* la personne : teint, cheveux et couleurs ; pendant l'exercice, une tenue près du corps laisse voir les muscles */const VE=Fit3D.vestiaire,li2=Fit3D.tenue.lin,habiller=e=>{const l=e.look,k=JSON.stringify(l);if(k==mis||!l)return;mis=k;S.corps(l.perso);const B=S.B=S.corps(l.perso),u=Fit3D.uni;u.uNu.value=0;u.uT.value=1;u.cP.value.copy(li2(VE.PEAU[l.peau]??VE.PEAU[3]));u.cB.value.copy(li2(VE.TISSUS[l.chaut]||VE.TISSUS.noir)).multiplyScalar(.85);u.cH.value.copy(li2(VE.TISSUS[l.cbas]||VE.TISSUS.noir)).multiplyScalar(.85);
   const te=li2(VE.CHEVEUX[l.teinte]||VE.CHEVEUX.chatain);B.px.sourcils.material.color.copy(te).multiplyScalar(.75);VE.coiffure(B,l.cheveux).then(c=>{if(mis!=k)return;if(B.chev&&B.chev!=c)B.g.remove(B.chev);B.chev=c;c.material.color.copy(te).multiplyScalar(2.4);B.g.add(c);B.px.cheveux.visible=false}).catch(()=>{/* sans réseau : la coiffure livrée */B.px.cheveux.material.color.copy(te).multiplyScalar(2)})};room.mettre(['lumieres','rack']);let mis='';
- let etat=null,id0=0,av=0,lent=0,nb=0,dpr=Math.min(2,devicePixelRatio||1),fond=1;
+ let etat=null,id0=0,av=null,fond=1,regler,repli;
  /* que montrer maintenant ? { id, u: place au sol, ph, force: couleur des muscles } */
  const lib=(id,t)=>MOUV[id].libre?(Math.max(0,t)*1000/MOUV[id].dur)%1:null;
  const choisir=e=>{const sol=x=>!!(MOUV[x].sol||MOUV[x].repos);
@@ -45,17 +46,34 @@ window.Scene3D={ouvrir:()=>pret??=(async()=>{
   if(e.t<sw&&e.reste>TR)return{id:e.id,u:cl(leve),ph:0,force:cl(1-e.t),f:cl((sw-e.t)/.25)};
   const n=e.suivant,a=e.t-sw,dispo=e.t+e.reste-sw-(sol(n)?TR+.6:.8)-1.6,fois=Math.max(0,Math.min(8,Math.floor(dispo/DEMO))),D=n=='gain4'?0:fois*DEMO,dem=D>0&&e.reste<=1.6+D&&e.reste>1.6;
   return{id:n,u:sol(n)?Math.max(cl((a-.5)/TR),cl(1-(e.reste-.8)/TR)):1,ph:dem?lib(n,D-(e.reste-1.6))??1-((e.reste-1.6)/DEMO)%1:0,force:dem?1:cl(1-e.reste),f:cl(a/.25)}};
- const image=t=>{id0=requestAnimationFrame(image);if(document.hidden||t-av<30)return;const dt=(t-av)/1000;av=t;const p=cv.parentElement,e=etat?.();if(!p||!e)return;const w=p.clientWidth,h=p.clientHeight;if(!w||h<40)return;
+ const dessiner=t=>{
+  if(av!==null&&t-av<(leger?40:30))return;
+  const p=cv.parentElement,e=etat?.();if(!p||!e)return;const w=p.clientWidth,h=p.clientHeight;if(!w||h<40){av=null;return}
+  const ms=av===null?0:t-av,dt=ms/1000,dpr=regler(ms);av=t;
+  if(!dpr){repli();return}
   const c=choisir(e);habiller(e);S.corps(e.perso);S.load(c.id,e.perso);const M=MOUV[c.id],sol=M.sol?ea(c.u):0,B=S.B,tm=t/1000;S.tm=tm;B.rep=c.rep||0;
   S.M={...M,sol:M.sol&&c.u>.3,at:(ph,b,m)=>(M.sol||M.repos)&&c.u<1?enPlace(b,c.id,c.u,m):M.at(ph,b,m),cam:M.vue||li([34,.86,4.55,5,0,.78],[50,.20,4.2,15,0,1.06],sol)};
   /* couleurs des muscles : elles s'effacent ou reviennent en douceur */const uc=Fit3D.uni.uCo,vc=e.couleurs===false?0:1;uc.value=calme||Math.abs(vc-uc.value)<.01?vc:uc.value+(vc-uc.value)*Math.min(1,dt*7);
   Fit3D.uni.uZ.value=ea(c.force);S.draw(c.ph,w,h,0,dpr,true,1);
   const f=c.f??1;if(f!=fond){fond=f;cv.style.opacity=f}
-  if(dt<.5&&++nb>20){lent=lent*.93+dt*.07;if(nb%45==0&&lent>.045&&dpr>1.05){dpr=Math.max(1,dpr*.82);lent=.03}}};
+ };
+ const image=t=>{
+  if(!etat||document.hidden)return;
+  try{dessiner(t)}catch{repli();return}
+  if(etat)id0=requestAnimationFrame(image);
+ };
+ const visibilite=()=>{
+  cancelAnimationFrame(id0);av=null;
+  if(etat&&!document.hidden)id0=requestAnimationFrame(image);
+ };
  return{canvas:cv,textures:()=>S.pret(),
   /** f rend l'état de la séance à chaque image */
-  montrer(f){etat=f;Fit3D.uni.uCo.value=f().couleurs===false?0:1;S.corps(f().perso);cancelAnimationFrame(id0);id0=requestAnimationFrame(image)},
-  arreter(){etat=null;cancelAnimationFrame(id0);cv.remove()},
+  montrer(f,densite=()=>Math.min(2,devicePixelRatio||1),secours=()=>{}){
+   etat=f;regler=densite;repli=secours;
+   Fit3D.uni.uCo.value=f().couleurs===false?0:1;S.corps(f().perso);
+   document.addEventListener('visibilitychange',visibilite);visibilite();
+  },
+  arreter(){etat=null;regler=repli=null;document.removeEventListener('visibilitychange',visibilite);cancelAnimationFrame(id0);cv.remove()},
  }})()};
 window.Scene3D.enPlace=enPlace;
 })();

@@ -30,7 +30,7 @@ export function Salle(props: DuProgramme) {
         <div className="portrait"><img className="plein" src={`${import.meta.env.BASE_URL}3d/lieux/depart.webp`} alt="Deux personnages dans la salle en plein air" /></div>
         {ESSAI && <a className="secondaire" href="#/salle/amis">Voir ma ville</a>}
         {SERVEUR && <a className="secondaire" href="#/moi/compte">J’ai un compte ou un code</a>}
-        {!installee() && <Installer />}
+        {!installee() && <Installer compact />}
       </Ecran>
     )
   }
