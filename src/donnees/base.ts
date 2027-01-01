@@ -221,6 +221,18 @@ export function enFile<T>(faire: () => Promise<T>): Promise<T> {
   return suite
 }
 
+/** Vérifier à nouveau si un autre geste s'est ajouté pendant la lecture. */
+export async function apresEcritures<T>(lire: () => Promise<T>): Promise<T> {
+  for (;;) {
+    const derniere = file
+    await derniere
+    if (file !== derniere) continue
+    // Deux contrôles simultanés ne se remettent pas l'un l'autre dans la file.
+    const valeur = await lire()
+    if (file === derniere) return valeur
+  }
+}
+
 /**
  * L'état d'une fiche. le : quand elle a changé ici. n : augmente à chaque changement, pour savoir si elle a bougé pendant un envoi.
  * rev : la dernière version vue du serveur, 0 si aucune. sale : à envoyer. archiver : la version du serveur a perdu, il doit la garder.

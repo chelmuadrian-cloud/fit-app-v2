@@ -6,13 +6,15 @@
 import { peindreDrapeau, NUIT } from './drapeau'
 import { NOM, PREFIXE } from './identite'
 
-export const DUREE = 3500
+export const DUREE = 1700
+export const RAPIDE = 450
 /** Le nom est en place : l'accueil n'apparaît pas avant d'être prêt. */
-export const DAMIER = DUREE - 500
+export const DAMIER = DUREE - 380
 export const LOGO_FIXE = 1240
 /** Points d'écran par unité du drapeau, au départ : la taille qu'il a sur l'écran d'ouverture d'Android. */
 export const TAILLE = 1.6
 const DEJA = `${PREFIXE}ouverte`
+const VUE = `${PREFIXE}animation-vue`
 
 /** anime : une vraie ouverture. fixe : le téléphone demande moins d'animations. non : on y revient, ou la page se recharge. */
 export const commentOuvrir = (x: { deja: boolean; recharge: boolean; calme: boolean }): 'anime' | 'fixe' | 'non' => (x.deja || x.recharge ? 'non' : x.calme ? 'fixe' : 'anime')
@@ -49,12 +51,13 @@ export function ouvrirApp() {
   const voile = document.getElementById('ouverture')
   const partir = () => { voile?.remove(); finir() }
   if (!voile) return partir()
-  let deja = false
+  let deja = false, vue = false
   // sans stockage de session, l'animation se joue : sans gravité
   try { deja = !!sessionStorage.getItem(DEJA); sessionStorage.setItem(DEJA, '1') } catch { /* sans gravité */ }
   const recharge = ['reload', 'back_forward'].includes((performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined)?.type ?? '')
   const comment = commentOuvrir({ deja, recharge, calme: matchMedia('(prefers-reduced-motion: reduce)').matches })
   if (comment === 'non') return partir()
+  try { vue = !!localStorage.getItem(VUE); localStorage.setItem(VUE, '1') } catch { /* stockage facultatif */ }
 
   let id = 0, fini = false
   couper = () => { if (fini) return; fini = true; cancelAnimationFrame(id); partir() }
@@ -67,8 +70,10 @@ export function ouvrirApp() {
     finir()
     for (const e of ['pointerup', 'pointercancel']) voile.addEventListener(e, () => setTimeout(partir, 160))
   })
-  if (comment === 'fixe') {
-    const voir = () => (accueilPret ? couper() : (id = requestAnimationFrame(voir)))
+  if (comment === 'fixe' || vue) {
+    // Au retour, garder brièvement le drapeau immobile. Aucun canvas ni dessin à relancer.
+    const fin = performance.now() + (comment === 'fixe' ? 0 : RAPIDE)
+    const voir = () => (accueilPret && performance.now() >= fin ? couper() : (id = requestAnimationFrame(voir)))
     return voir()
   }
   const toile = document.createElement('canvas'), g = toile.getContext('2d')
