@@ -2,7 +2,7 @@
 
 ## Où on en est
 
-**2.76.0 sur `essai` uniquement** — Demande du propriétaire, après le retour d'une personne qui change de poids à chaque série. Règles validées le 2 janvier 2027.
+**2.76.0 · mise en production autorisée le 2 janvier 2027** — Demande du propriétaire, après le retour d'une personne qui change de poids à chaque série. Règles validées, puis essai le même jour.
 
 - **Réglage « Programme » (d'office) ou « Dernière séance »**, au départ d'une séance, sous Libre / Guidé. Gardé sur le téléphone avec les autres réglages de séance (`depart`), ni dans la sauvegarde ni sur le serveur. Le format 27 ne change pas.
 - **« Dernière séance »** : chaque série reprend le poids et les répétitions de la même série, pour le même exercice à la même place. Une série de plus reprend la dernière faite. « prévu 12 » et « prévu 40 » rappellent le programme dès qu'on s'en écarte. Le programme ne change jamais.
@@ -11,6 +11,7 @@
 - **« Programme », sans poids dans la fiche** : chaque série part de la sienne, au lieu du dernier poids partout. Commencer plus lourd décale les suivantes du même écart.
 - Limite connue : la fiche garde la date d'un changement de poids, pas celle d'un changement de répétitions. Après un tel changement seul, les répétitions de la dernière fois restent proposées, avec « prévu » dessous.
 - **Essai seulement** : un programme « 6 séances test » et six séances fictives sur cinq semaines arrivent une fois, dès qu'il y a un profil. « 6 séances test » dans Mon profil les enlève ou les remet. `outils/qa/parcours.cjs` vérifie que la vraie app ne les contient pas.
+- Mise à jour simulée de la 2.75.3 à cette version, avec une séance ouverte et des données fictives : programme, historique et réglages identiques. « Programme » reste choisi d'office. Le choix « Dernière séance » est gardé, sans changer le programme.
 
 **2.75.3 · mise en production autorisée le 2 janvier 2027** — Retour d'une personne qui utilise l'app. Le propriétaire a demandé la publication après l'essai de la 2.75.2 ; la 2.75.3 enlève seulement « série 1 » du repère d'un cardio. En mode Libre, les répétitions se règlent avant « Série finie », et deux repères s'affichent sous le poids.
 
