@@ -3,6 +3,11 @@ import { PREFIXE } from './identite'
 /** Trois lignes au plus, courtes, dites du côté de la personne. La plus récente en premier. À compléter quand une publication change quelque chose de visible. */
 export type Nouveaute = { version: string; lignes: [string, string?, string?] }
 export const NOUVEAUTES: Nouveaute[] = [
+  { version: '2.76.0', lignes: [
+    'Au départ : « Programme » ou « Dernière séance ».',
+    'Dernière séance : chaque série reprend ce que tu avais fait.',
+    'L’objectif de ton programme reste écrit dessous.',
+  ] },
   { version: '2.75.0', lignes: [
     'Note tes répétitions avant de toucher « Série finie ».',
     'Compare-toi à la même série de la dernière fois, et à ton record.',

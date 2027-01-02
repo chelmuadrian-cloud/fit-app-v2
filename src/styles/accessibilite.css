@@ -5,14 +5,14 @@
 }
 @media (max-height: 800px) {
   .effort:has(.kilos) .milieu .dessin { width: 84px; height: 84px; }
-  .effort:has(.reperes):has(.avant + .avant) .milieu .dessin { width: 84px; height: 84px; }
+  .effort:has(.reperes):has(:is(.avant, .conseil) + .avant) .milieu .dessin { width: 84px; height: 84px; }
   .effort:has(.juste-avant):has(.reperes) .milieu .dessin { width: 76px; height: 76px; }
-  .effort:has(.juste-avant):has(.reperes):has(.avant + .avant) .milieu .dessin { display: none; }
+  .effort:has(.juste-avant):has(.reperes):has(:is(.avant, .conseil) + .avant) .milieu .dessin { display: none; }
 }
 @media (max-height: 700px) {
   .effort .milieu .dessin { width: 104px; height: 104px; }
   .effort:has(.reperes) .milieu .dessin { width: 84px; height: 84px; }
-  .effort:has(.reperes):is(:has(.juste-avant), :has(.avant + .avant)) .milieu .dessin { display: none; }
+  .effort:has(.reperes):is(:has(.juste-avant), :has(:is(.avant, .conseil) + .avant)) .milieu .dessin { display: none; }
 }
 @media (max-height: 640px) {
   .geant, .repos .geant, .en-grand input { font-size: 70px; }

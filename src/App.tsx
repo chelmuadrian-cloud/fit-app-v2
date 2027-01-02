@@ -14,7 +14,8 @@ import { seancePrete } from './donnees/semaine'
 import { CARDIO, commencer, mettreEnPause, revenirEnSeance, type Preferences } from './donnees/seance'
 import { signaler } from './coche'
 import { noterVue, type Nouveaute } from './nouveautes'
-import { ESSAI } from './identite'
+import { ESSAI, PREFIXE } from './identite'
+import { ajouterExemple, exempleLa } from './donnees/exemple-essai'
 import { Boutique } from './ecrans/Boutique'
 import { Ecran as Cadre, Feuille, Icone, TRACES } from './ecrans/Cadre'
 import { Personnage } from './ecrans/Dessin'
@@ -180,6 +181,17 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
     if (!sortie || conflit || 'fin' in lieu || !e || e.pause || e.course || e.phase === 'bilan') return
     enregistrer({ encours: mettreEnPause(e, Date.now()) }).catch(() => {})
   }, [lieu, enregistrer, conflit])
+  // version d'essai : les six séances test arrivent seules, une fois. Ensuite, Mon profil les enlève ou les remet.
+  const pourExemple = ESSAI && !!d?.profil && !d.encours
+  useEffect(() => {
+    const x = actuelles.current
+    if (!ESSAI || !pourExemple || !x) return
+    try {
+      if (localStorage.getItem(`${PREFIXE}exemple`)) return
+      localStorage.setItem(`${PREFIXE}exemple`, '1')
+    } catch { return }
+    if (!exempleLa(x)) enregistrer(ajouterExemple(x, Date.now()), undefined, true).catch(() => {})
+  }, [pourExemple, enregistrer])
   const personnage = d?.profil?.personnage
   useLayoutEffect(() => {
     if (personnage) surPersonnage(personnage)
