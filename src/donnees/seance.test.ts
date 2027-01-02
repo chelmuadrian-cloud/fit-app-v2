@@ -198,6 +198,8 @@ describe('mode Guidé', () => {
   it('garde des préférences valables', () => {
     expect(lirePreferences(undefined)).toEqual({ mode: 'libre', tempo: 3, couleurs: true })
     expect(lirePreferences({ mode: 'guide', tempo: 99 })).toEqual({ mode: 'guide', tempo: 3, couleurs: true })
+    expect(lirePreferences({ depart: 'derniere' }).depart).toBe('derniere')
+    expect(lirePreferences({ depart: 'autre' })).not.toHaveProperty('depart')
     // les muscles sont en couleur tant que la personne ne les a pas cachés
     expect(lirePreferences({ mode: 'guide', tempo: 3, couleurs: false }).couleurs).toBe(false)
     expect([2, 7, 7.5].map((tempo) => lirePreferences({ mode: 'guide', tempo }).tempo)).toEqual([2, 7, 3])

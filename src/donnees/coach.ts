@@ -19,6 +19,7 @@ export type Conseil = {
   nombres: number[]
   variante?: string
   depart?: true // attendre une confirmation en guidé
+  autres?: true // les poids notés ne sont pas ceux du programme
   proposition?: { poids: number } | { repetitions: number[] }
 }
 
@@ -81,7 +82,7 @@ export function conseiller(l: Objectif, e: Exercice, h: SeanceFaite[], t: number
     // Une séance faite à une autre charge ne suffit pas à imposer une confirmation en Guidé.
     const dernier = poidsReference(d, l)
     if (dernier !== null && comparable(d, l, dernier) && !difficile(d)) return null
-    return { ...garder('Vérifie le poids de chaque série.'), depart: true }
+    return { ...garder('Vérifie le poids de chaque série.'), depart: true, autres: true }
   }
 
   const deux = avant && d.le - avant.le >= REPOS && d.le - avant.le < PAUSE && comparable(avant, l, poids)

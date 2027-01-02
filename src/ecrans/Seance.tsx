@@ -1,7 +1,7 @@
 import { MinutesEtKm, Nombre, PAS_KG, pasNombre, UNITES } from './Nombre'
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import type { Donnees, Ecriture } from '../donnees/base'
-import { POIDS_MAX } from '../donnees/charges'
+import { POIDS_MAX, poidsProgramme, poidsSerie } from '../donnees/charges'
 import { catalogue, nomMuscle } from '../donnees/exercices'
 import { lookDe, maTenue } from '../atelier'
 import { gains, REFUS } from '../donnees/boutique'
@@ -13,7 +13,7 @@ import { conseilGene, geneDe, menager } from '../donnees/genes'
 import { equivalents, nouvelleLigne, reglagesRemplacement, texteQuantite } from '../donnees/programme'
 import {
   aFaire, aFaireIci, ajouterSerie, annoter, apresSerie, automatique, changerRepos, chargeARevoir, choisirPoids, cibleAjout, confirmerCotes, corriger, cotesAConfirmer, derniereFaite, derniereFois, derniereNotee, dureeSeance, estCardio, faireQuandMeme, faitesEnCours, horloge, justeAvant, laisserLeTemps, lancerGuide, mettreEnPause, nombreSeries,
-  paliers, pasFinie, passerBaisse, passerExercice, passerRepos, poidsSuivant, PREFERENCES, PREPARATION, preparation, remplacer, repetitions, reprendre, sauterEchauffement, seriesDuTour, terminer, texteCote, texteDuree, texteKilos, texteNombre, texteSeries, totalRepetitions, volume,
+  paliers, pasFinie, passerBaisse, passerExercice, passerRepos, poidsSuivant, repsProposees, PREFERENCES, PREPARATION, preparation, remplacer, repetitions, reprendre, sauterEchauffement, seriesDuTour, terminer, texteCote, texteDuree, texteKilos, texteNombre, texteSeries, totalRepetitions, volume,
   type Correction, type EnCours, type ExerciceFait, type Ressenti, type SeanceFaite,
 } from '../donnees/seance'
 import { joursPrevus, nomCardio } from '../donnees/semaine'
@@ -216,7 +216,7 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
   const suite = e.phase === 'serie' ? apresSerie(e) : null
   const ensuite = !a.chauffe && suite && suite.repos === 0 && suite.i !== e.i ? e.lignes[suite.i] : undefined
   const suivant = ensuite && aFaire(ensuite)
-  const texteEnsuite = ensuite && suivant && <p className="avant">Ensuite : <b>{ensuite.nom}, {texteQuantite(suivant.min, suivant.max, ensuite.unite)}{ensuite.unite === 'rep' ? ' fois' : ''}</b></p>
+  const texteEnsuite = ensuite && suivant && <p className="avant">Ensuite : <b>{ensuite.nom}, {ensuite.unite === 'rep' ? `${repsProposees(e, ensuite)} fois` : texteQuantite(suivant.min, suivant.max, ensuite.unite)}</b></p>
   const cote = l.cote ? ` ${texteCote(l.cote)}` : ''
   const mouvementActuel = cat.get(l.exercice)
   const gene = mouvementActuel && d.genes.length ? geneDe(mouvementActuel, d.genes) : null
@@ -413,7 +413,7 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
           <p className="geant" role="timer">{horloge(reste)}</p>
         </div>
         {correction}
-        <div className="apres"><Dessin id={l.exercice} /><p><small>À la fin du repos</small><b>{l.nom}</b><small>{quelleSerie(a, l.groupe)} · {texteQuantite(a.min, a.max, l.unite)}{cote}{e.poids !== null && ` · ${texteKilos(e.poids, l.deux)}`}</small></p></div>
+        <div className="apres"><Dessin id={l.exercice} /><p><small>À la fin du repos</small><b>{l.nom}</b><small>{quelleSerie(a, l.groupe)} · {l.unite === 'rep' ? e.nombre : texteQuantite(a.min, a.max, l.unite)}{cote}{e.poids !== null && ` · ${texteKilos(e.poids, l.deux)}`}</small></p></div>
         {temps}
       </>
     ))
@@ -446,6 +446,8 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
   const vraie = !a.chauffe && !baisse
   // les répétitions se notent avant de toucher « Série finie ». L'échauffement ne se note pas.
   const aNoter = l.unite === 'rep' && !a.chauffe
+  // l'objectif du programme reste visible dès que la valeur proposée ou choisie s'en écarte
+  const prevu = vraie ? poidsSerie(l, a.k, poidsProgramme(l, l.charge)) : null
   const noterReps = (nombre: number | null) => { if (nombre !== null) changer({ ...actuel.current, nombre }) }
   return cadre('effort', (
     <>
@@ -463,7 +465,7 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
         {!(baisse && e.poids !== null) && <p className="serie">{chrono !== null && chrono >= 0 ? `objectif ${texteQuantite(a.min, a.max, 's')}` : UNITES[l.unite] + cote}{baisse ? ', sans repos' : aNoter && e.nombre !== a.min && ` · prévu ${a.min}`}</p>}
       </div>
       {baisse && e.poids !== null && <Nombre nom="Répétitions" unite={`répétitions${cote}, sans repos`} valeur={e.nombre} pas={1} max={1000} changer={noterReps} />}
-      {l.charge && <Nombre nom="Poids" unite="kg" deux={l.deux} valeur={e.poids} pas={PAS_KG} max={POIDS_MAX} vide changer={(poids) => changer({ ...actuel.current, poids })} />}
+      {l.charge && <Nombre nom="Poids" unite={prevu !== null && prevu !== e.poids ? `kg · prévu ${texteNombre(prevu)}` : 'kg'} deux={l.deux} valeur={e.poids} pas={PAS_KG} max={POIDS_MAX} vide changer={(poids) => changer({ ...actuel.current, poids })} />}
       {baisse && <p className="avant">20{'\u00a0'}% de moins, au demi-kilo.</p>}
       {vraie && (comparer.derniere || comparer.record) && (
         <button className="reperes" onClick={() => aller('seance/historique')}>

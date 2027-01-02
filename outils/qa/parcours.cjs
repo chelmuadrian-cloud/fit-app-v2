@@ -2,7 +2,7 @@
 // Profil Chrome jetable, sans compte. Seul le service worker de dist/ peut servir
 // l’application après la coupure. Aucun serveur HTTP, même local, n’est nécessaire.
 const assert = require('node:assert/strict')
-const { readFileSync, realpathSync, statSync } = require('node:fs')
+const { readdirSync, readFileSync, realpathSync, statSync } = require('node:fs')
 const { join, sep } = require('node:path')
 const { chromium } = require('playwright-core')
 const exemple = require('../../src/donnees/anciennes/format-27.json')
@@ -211,7 +211,15 @@ async function parcours(navigateur) {
   console.log('Export hors ligne et restauration complète de la séance sur un second profil vierge')
 }
 
+// Les séances fictives de la version d’essai ne doivent jamais arriver dans la vraie app.
+function sansExemple() {
+  for (const f of readdirSync(join(dist, 'assets')).filter((f) => f.endsWith('.js'))) {
+    assert.ok(!/essai6seances|séances test/.test(readFileSync(join(dist, 'assets', f), 'utf8')), 'Exemple de l’essai trouvé dans ' + f)
+  }
+}
+
 async function verifier() {
+  sansExemple()
   const navigateur = await chromium.launch({
     channel: 'chrome', args: ['--disable-background-networking', '--host-resolver-rules=MAP * ~NOTFOUND', '--disable-webgl'],
   })

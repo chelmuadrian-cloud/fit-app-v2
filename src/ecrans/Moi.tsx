@@ -5,6 +5,7 @@ import { texteNombre } from '../donnees/seance'
 import { SPORTS } from '../donnees/sport'
 import { SERVEUR, useConnexion, useCoupe, type Connexion } from '../compte/client'
 import { ESSAI } from '../identite'
+import { ajouterExemple, enleverExemple, exempleLa } from '../donnees/exemple-essai'
 import type { Disponibilite } from '../hors-ligne/enregistrer'
 import { NOMBRE_QUESTIONS } from '../navigation'
 import { useSynchro } from '../synchro/moteur'
@@ -81,6 +82,7 @@ export function Moi({ d, page, pret, enregistrer, ecrire, dire, effacer }: Props
           </ul>
           <ul className="liste">
             {ESSAI && <Ligne nom="Comparer les personnages" vers="moi/personnages" />}
+            {ESSAI && p && !d.encours && <Ligne nom="6 séances test" valeur={exempleLa(d) ? 'Enlever' : 'Ajouter'} onClick={() => ecrire(exempleLa(d) ? enleverExemple(d) : ajouterExemple(d, Date.now()))} />}
             <li><span className="ligne"><span>Version</span><em>{__VERSION__}{ESSAI ? ' · essai' : ''}</em></span></li>
             <Ligne nom="Hors ligne" vers="moi/hors-ligne" valeur={!pret ? 'Non vérifié' : pret.coeur && pret.trois && pret.carte ? 'Prêt' : pret.chargement ? 'Préparation…' : pret.coeur ? 'Partiel' : 'Incomplet'} />
             {(p || d.historique.length > 0) && <Ligne nom="Tout effacer" ton="danger" vers="moi/effacer" />}
