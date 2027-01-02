@@ -2,7 +2,7 @@
 
 ## Où on en est
 
-**2.75.2 sur `essai` uniquement** — Retour d'une personne qui utilise l'app, proposition demandée par le propriétaire. En mode Libre, les répétitions se règlent avant « Série finie », et deux repères s'affichent sous le poids.
+**2.75.3 · mise en production autorisée le 2 janvier 2027** — Retour d'une personne qui utilise l'app. Le propriétaire a demandé la publication après l'essai de la 2.75.2 ; la 2.75.3 enlève seulement « série 1 » du repère d'un cardio. En mode Libre, les répétitions se règlent avant « Série finie », et deux repères s'affichent sous le poids.
 
 - **Répétitions.** Le grand nombre a ses boutons − et +, alignés sur ceux du poids. Le toucher permet de l'écrire. « prévu 12 » apparaît seulement si le nombre change. La série suivante repart du programme. Aussi pour chaque baisse d'un drop set. Pas pour l'échauffement, qui ne se note pas. La correction pendant le repos et le bandeau du superset restent.
 - **« Dernière fois, série 2 »** : la même série de la dernière séance, à la même place, dans l'ordre (demande du propriétaire après la 2.75.0, qui montrait la meilleure). Si la dernière séance en avait moins, sa dernière série, avec son numéro. Dans un superset, « tour 2 ». Elle remplace la liste de toutes les séries, qui disparaissait après la première série et manquait dans un superset. Le détail reste dans Progrès.
@@ -10,7 +10,8 @@
 - **Historique** (demande du propriétaire) : les deux repères forment un bouton avec un petit « i ». Il ouvre un panneau, `#/seance/historique` : le record et sa date, puis les dix dernières séances de l'exercice. « OK », un toucher à côté, le retour du téléphone ou le glissement le ferme. On lit seulement ; on corrige dans Progrès. Un chrono continue derrière.
 - **Meilleure série** (`meilleureSerie`) : la plus lourde, puis le plus de répétitions. Sans poids, la plus longue. D'un drop set, le premier palier. Pas de formule : c'est une vraie série, pas une estimation.
 - Mode Guidé inchangé. Aucun changement du format 27, des programmes ou du serveur.
-- Vérifié en 385 × 752, 360 × 740, 360 × 690 et 320 × 568 avec des touchers simulés et des données fictives : superset de deux et de trois, nom long, drop set, échauffement, par jambe, sans poids, en secondes. À confirmer sur un vrai téléphone.
+- Vérifié en 385 × 752, 360 × 740, 360 × 690 et 320 × 568 avec des touchers simulés et des données fictives : superset de deux et de trois, nom long, drop set, échauffement, par jambe, sans poids, en secondes.
+- Mise à jour simulée de la 2.74.1 à cette version, avec une séance ouverte : l'app attend la fin de la séance, puis programme, historique et séries sont identiques. Repères et historique vérifiés hors ligne. Avec 1000 séances fictives, le calcul prend moins de 10 ms. Cardio, Hyrox et Guidé ouverts sans changement.
 - À valider par le propriétaire avant de construire : préremplir chaque série avec les répétitions et le poids de la dernière séance. Aujourd'hui, sans poids choisi dans le programme, l'app reprend le poids de la dernière série pour toutes. Proposition : un réglage « Programme » (d'office) ou « Dernière séance » au départ d'une séance, sans jamais changer le programme.
 - À trancher par le propriétaire : garder ou non, en Libre, le bandeau qui corrige l'exercice d'avant dans un superset, puisque les répétitions se notent maintenant avant.
 
@@ -536,6 +537,7 @@ Exercices animés : squat haltères, squat au poids du corps, pompes, gainage. L
 - 29 décembre 2026 : la grande page d'un exercice, un exercice qui revient, ajouter en superset, version 2.45.0, format 25.
 
 ## Idées
+- Un cardio en mode Libre affiche « 1200 secondes » avant de démarrer : « 20 min » serait plus lisible. Déjà le cas avant la version 2.75.
 - « Pause » dans « Mon sport », du … au …, pour les vacances : ce qui revient chaque semaine s'arrête puis reprend. Le propriétaire a dit « pas maintenant » le 29 décembre 2026 ; ses règles sont écrites dans sa liste 3 du projet. À reprendre avec lui.
 - Un compte sans invitation, avec un bouton pour l'ouvrir ou le fermer dans « Comptes ». Le propriétaire craint les inscriptions en masse : pas pour maintenant. Il faudrait d'abord une page qui dit qui gère les données.
 - Courbe du temps total et de l'allure au kilomètre d'une course Hyrox à l'autre ; trophée pour une course finie.

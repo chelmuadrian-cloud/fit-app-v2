@@ -467,7 +467,7 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
       {baisse && <p className="avant">20{'\u00a0'}% de moins, au demi-kilo.</p>}
       {vraie && (comparer.derniere || comparer.record) && (
         <button className="reperes" onClick={() => aller('seance/historique')}>
-          {comparer.derniere && <span><small>Dernière fois, {l.groupe ? 'tour' : 'série'}{'\u00a0'}{comparer.derniere.n}</small><b>{texteRepere(comparer.derniere, l.unite)}</b></span>}
+          {comparer.derniere && <span><small>Dernière fois{!cardio && `, ${l.groupe ? 'tour' : 'série'}\u00a0${comparer.derniere.n}`}</small><b>{texteRepere(comparer.derniere, l.unite)}</b></span>}
           <Icone n="info" />
           {comparer.record && <span><small>Record</small><b>{texteRepere(comparer.record, l.unite)}</b></span>}
         </button>
