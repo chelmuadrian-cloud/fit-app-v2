@@ -263,7 +263,7 @@ function Ecrans({ surPersonnage }: { surPersonnage: (x: Profil['personnage']) =>
   }
 
   if ('seance' in lieu && d.encours?.course) return <CourseEnCours e={d.encours} d={d} menu={lieu.seance === 'plus'} enregistrer={enregistrer} probleme={probleme} />
-  if ('seance' in lieu && d.encours && profil) return <SeanceEnCours e={d.encours} d={d} ouvert={lieu.seance === 'remplacer' || lieu.seance === 'note' ? lieu.seance : null} enregistrer={enregistrer} probleme={probleme} />
+  if ('seance' in lieu && d.encours && profil) return <SeanceEnCours e={d.encours} d={d} ouvert={lieu.seance === 'remplacer' || lieu.seance === 'note' || lieu.seance === 'historique' ? lieu.seance : null} enregistrer={enregistrer} probleme={probleme} />
   if ('fin' in lieu) {
     const f = d.historique.find((x) => x.id === lieu.fin)
     if (f?.course) return <FinCourse f={f} historique={d.historique} buts={d.buts} enregistrer={enregistrer} />

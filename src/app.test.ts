@@ -22,6 +22,7 @@ describe('navigation', () => {
     expect(lireAdresse('#/questions/7')).toEqual({ ecran: 'salle', page: [] })
     expect(lireAdresse('#/seance/remplacer')).toEqual({ seance: 'remplacer' })
     expect(lireAdresse('#/seance/note')).toEqual({ seance: 'note' })
+    expect(lireAdresse('#/seance/historique')).toEqual({ seance: 'historique' })
     expect(lireAdresse('#/programme/a1/ligne/b2/c3')).toEqual({ ecran: 'programme', page: ['a1', 'ligne', 'b2', 'c3'] })
     expect(lireAdresse('#/programme/a1/cardio/tapis-marche')).toEqual({ ecran: 'programme', page: ['a1', 'cardio', 'tapis-marche'] })
   })

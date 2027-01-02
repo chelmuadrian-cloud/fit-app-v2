@@ -5,8 +5,8 @@ export type Nouveaute = { version: string; lignes: [string, string?, string?] }
 export const NOUVEAUTES: Nouveaute[] = [
   { version: '2.75.0', lignes: [
     'Note tes répétitions avant de toucher « Série finie ».',
-    'Dernière fois : la même série de ta séance d’avant.',
-    'Record : ta meilleure série de toutes tes séances.',
+    'Compare-toi à la même série de la dernière fois, et à ton record.',
+    'Touche ces repères pour voir l’historique de l’exercice.',
   ] },
   { version: '2.74.0', lignes: [
     'Pour repartager, décoche « Me cacher » dans « Ce que je montre ».',

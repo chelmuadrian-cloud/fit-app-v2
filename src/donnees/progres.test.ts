@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avancement, corrigerSerie, enleverSerie, forceEstimee, meilleureSerie, mesures, points, records, reperes, suivis, texteMesure, texteRepere } from './progres'
+import { avancement, corrigerSerie, dernieresFois, enleverSerie, forceEstimee, meilleureSerie, mesures, points, records, reperes, suivis, texteMesure, texteRepere } from './progres'
 import type { ExerciceFait, SeanceFaite } from './seance'
 import { gains } from './boutique'
 import { suiviCible } from './objectifs'
@@ -94,6 +94,14 @@ describe('repères pendant la séance', () => {
   it('un exercice qui revient : sa dernière fois est à sa place, son record est commun', () => {
     const h = [f('a', 1, ex('incline', 'rep', [36, 6]), { ...ex('incline', 'rep', [20, 15]), place: 'fin' })]
     expect(lire(reperes(h, { exercice: 'incline', place: 'fin' }, 0))).toEqual(['20 kg × 15', '36 kg × 6'])
+  })
+  it('l’historique de l’exercice : la plus récente en premier, une ligne par place', () => {
+    const revient = f('c', 9, ex('incline', 'rep', [36, 6]), ex('squat', 'rep', [80, 5]), { ...ex('incline', 'rep', [20, 15]), place: 'fin' })
+    const r = dernieresFois([...incline, revient, f('d', 10, ex('squat', 'rep', [80, 5]))], 'incline')
+    expect(r.map((x) => [x.id, x.fait.length])).toEqual([['c', 2], ['b', 1], ['a', 1]])
+    expect(dernieresFois(incline, 'squat')).toEqual([])
+    // à égalité, le record garde sa première date
+    expect(reperes([revient, ...incline], { exercice: 'incline' }, 0).record!.serie).toBe(incline[0].exercices[0].series[1])
   })
   it('ne compare pas un haltère à deux, ni un côté à deux', () => {
     const h = [f('a', 1, ex('fentes', 'rep', [40, 10])), f('b', 2, { ...ex('fentes', 'rep', [20, 10]), deux: true, cote: 'jambe' })]

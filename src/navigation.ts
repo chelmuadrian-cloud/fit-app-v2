@@ -8,7 +8,7 @@ export const ECRANS = [
 export type Ecran = (typeof ECRANS)[number]['id']
 
 /** page : ce qui est ouvert dans l'écran, panneaux compris. questions : le parcours du début. */
-export type Lieu = { ecran: Ecran; page: string[] } | { seance: 'encours' | 'remplacer' | 'note' | 'plus' } | { fin: string } | { questions: number } | { rejoindre: string }
+export type Lieu = { ecran: Ecran; page: string[] } | { seance: 'encours' | 'remplacer' | 'note' | 'historique' | 'plus' } | { fin: string } | { questions: number } | { rejoindre: string }
 
 export const NOMBRE_QUESTIONS = 6
 
@@ -22,6 +22,7 @@ export function lireAdresse(hash: string): Lieu {
   if (hash === '#/seance') return { seance: 'encours' }
   if (hash === '#/seance/remplacer') return { seance: 'remplacer' }
   if (hash === '#/seance/note') return { seance: 'note' }
+  if (hash === '#/seance/historique') return { seance: 'historique' }
   if (hash === '#/seance/plus') return { seance: 'plus' }
   const f = /^#\/seance\/fin\/([a-z0-9]+)$/.exec(hash)
   if (f) return { fin: f[1] }
