@@ -7,6 +7,7 @@ import { lookDe, maTenue } from '../atelier'
 import { gains, REFUS } from '../donnees/boutique'
 import { nouveaux, type ButAtteint } from '../donnees/trophees'
 import { proposer } from '../donnees/coach'
+import { reperes, texteRepere } from '../donnees/progres'
 import { avancerChrono, raccourciActif, validerSerie } from '../donnees/chrono-seance'
 import { conseilGene, geneDe, menager } from '../donnees/genes'
 import { equivalents, nouvelleLigne, reglagesRemplacement, texteQuantite } from '../donnees/programme'
@@ -144,6 +145,8 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
     else taire()
   }, [e.phase, e.finRepos, e.chrono, e.pause, a.min, a.max, total, l.unite, auto, tempo, sonRelance])
 
+  const comparer = useMemo(() => reperes(d.historique, l, e.lignes.flatMap((z) => (z.exercice === l.exercice && !!z.deux === !!l.deux && z.cote === l.cote ? z.faites : []))), [d.historique, l, e.lignes])
+
   const finir = async () => {
     const prevus = d.profil && joursPrevus(d.programme, d.profil, Date.now())
     // un cardio ne compte pour la semaine que si elle n'est faite que de cardio
@@ -156,10 +159,12 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
 
   const raccourci = raccourciActif(e, d.preferences)
   const toucher = (x: MouseEvent) => {
-    if ((x.target as Element).closest('button,input,textarea,label,a,.juste-avant') || ecrivait.current) return
+    if ((x.target as Element).closest('button,input,textarea,label,a,.nombre,.juste-avant') || ecrivait.current) return
     agir()
   }
   const agir = () => {
+    // un nombre encore ouvert au clavier compte aussi : sur iPhone, toucher un bouton ne ferme pas le champ
+    if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
     const m = Date.now(), x = actuel.current
     const suite = validerSerie(x, historique.current, m, dernierTic.current, changeA.current)
     if (suite === x) return
@@ -437,7 +442,10 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
   const avant = derniereFois(l.exercice, d.historique, l.place)
   const chrono = l.unite === 's' && e.chrono !== null ? Math.floor((t - e.chrono) / 1000) : null
   const invite = l.unite === 'm' ? 'Distance finie' : l.unite !== 's' ? 'Série finie' : e.chrono === null ? 'Démarrer' : chrono! < 0 ? 'En place…' : 'Arrêter'
-  const rappel = l.faites.length > 0 ? ['Aujourd’hui', texteSeries(l.faites, l.unite, l.deux)] : avant ? ['Dernière fois', texteSeries(avant.series, l.unite, avant.deux)] : null
+  const vraie = !a.chauffe && !baisse
+  // les répétitions se notent avant de toucher « Série finie ». L'échauffement ne se note pas.
+  const aNoter = l.unite === 'rep' && !a.chauffe
+  const noterReps = (nombre: number | null) => { if (nombre !== null) changer({ ...actuel.current, nombre }) }
   return cadre('effort', (
     <>
       {haut}
@@ -449,15 +457,24 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
         {!baisse && (a.chauffe || l.series > 1 || groupe.length > 1) && <p className="serie">{ou}</p>}
         {baisse && e.poids !== null ? <p className="geant kilos">{l.deux ? '2\u00a0×\u00a0' : ''}{texteNombre(e.poids)}<small>{'\u00a0'}kg</small></p> : chrono !== null
           ? <p className="geant" role="timer">{chrono < 0 ? -chrono : horloge(chrono)}</p>
+          : aNoter ? <Nombre geant nom="Répétitions" unite="" valeur={e.nombre} pas={1} max={1000} changer={noterReps} />
           : <p className="geant">{a.min === a.max ? a.min : `${a.min} à ${a.max}`}</p>}
-        <p className="serie">{baisse ? `${texteQuantite(a.min, a.max, 'rep')} répétitions${cote}, sans repos` : chrono !== null && chrono >= 0 ? `objectif ${texteQuantite(a.min, a.max, 's')}` : UNITES[l.unite] + cote}</p>
+        {!(baisse && e.poids !== null) && <p className="serie">{chrono !== null && chrono >= 0 ? `objectif ${texteQuantite(a.min, a.max, 's')}` : UNITES[l.unite] + cote}{baisse ? ', sans repos' : aNoter && e.nombre !== a.min && ` · prévu ${a.min}`}</p>}
       </div>
+      {baisse && e.poids !== null && <Nombre nom="Répétitions" unite={`répétitions${cote}, sans repos`} valeur={e.nombre} pas={1} max={1000} changer={noterReps} />}
       {l.charge && <Nombre nom="Poids" unite="kg" deux={l.deux} valeur={e.poids} pas={PAS_KG} max={POIDS_MAX} vide changer={(poids) => changer({ ...actuel.current, poids })} />}
       {baisse && <p className="avant">20{'\u00a0'}% de moins, au demi-kilo.</p>}
+      {vraie && (comparer.derniere || comparer.record) && (
+        <dl className="reperes" aria-label="Tes meilleures séries">
+          {comparer.derniere && <div><dt>Dernière fois</dt><dd>{texteRepere(comparer.derniere, l.unite)}</dd></div>}
+          {comparer.record && <div><dt>Record</dt><dd>{texteRepere(comparer.record, l.unite)}</dd></div>}
+        </dl>
+      )}
       {conseil && <p className="conseil">{conseil}</p>}
-      {!a.chauffe && !baisse && texteEnsuite && l.faites.length > 0 && rappel && <p className="avant">{rappel[0]} <b>{rappel[1]}</b></p>}
-      {a.chauffe || baisse ? texteEnsuite : texteEnsuite ? texteEnsuite
-        : l.kg && !rappel ? <p className="avant">Charge officielle : {texteKg(l.exercice, l.kg)}. Commence plus léger si besoin.</p> : rappel ? <p className="avant">{rappel[0]} <b>{rappel[1]}</b></p> : l.charge && e.poids === null && <p className="avant">Choisis un poids facile à maîtriser.</p>}
+      {vraie && l.faites.length > 0 && <p className="avant">Aujourd’hui <b>{texteSeries(l.faites, l.unite, l.deux)}</b></p>}
+      {texteEnsuite || (vraie && !avant && !l.faites.length && (l.kg
+        ? <p className="avant">Charge officielle : {texteKg(l.exercice, l.kg)}. Commence plus léger si besoin.</p>
+        : l.charge && e.poids === null && <p className="avant">Choisis un poids facile à maîtriser.</p>))}
       {sauter}
       {sansElle}
       <button className="principal" onClick={agir}>{baisse ? 'Baisse finie' : invite}</button>

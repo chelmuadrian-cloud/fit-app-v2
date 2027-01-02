@@ -39,6 +39,11 @@ describe('déroulement', () => {
     expect(dureeSeance(f)).toBe(210_000)
     expect(lireSeanceFaite(JSON.parse(JSON.stringify(f)))).toEqual(f)
   })
+  it('garde les répétitions choisies avant « Série finie », puis revient au programme', () => {
+    const e = seriefinie({ ...debut(), poids: 50, nombre: 9 }, [], T)
+    expect(e.lignes[0].faites).toMatchObject([{ poids: 50, nombre: 9 }])
+    expect(e.nombre).toBe(12)
+  })
   it('reprend la charge précédente et les répétitions programmées', () => {
     let e = debut([passee])
     expect([e.poids, e.nombre]).toEqual([60, 12])

@@ -1,9 +1,15 @@
 /* ---- Petits écrans et mouvement réduit ---- */
+/* le dessin laisse sa place aux nombres : superset, puis deux lignes sous les repères */
+@media (max-height: 800px) {
+  .effort:has(.reperes):has(.avant + .avant) .milieu .dessin { width: 120px; height: 120px; }
+  .effort:has(.juste-avant):has(.reperes) .milieu .dessin { width: 76px; height: 76px; }
+  .effort:has(.juste-avant):has(.reperes):has(.avant + .avant) .milieu .dessin { display: none; }
+}
 @media (max-height: 700px) {
   .effort .milieu .dessin { width: 104px; height: 104px; }
 }
 @media (max-height: 640px) {
-  .geant, .repos .geant { font-size: 70px; }
+  .geant, .repos .geant, .en-grand input { font-size: 70px; }
   .milieu h1 { font-size: 24px; }
   .seance { gap: 9px; }
   .effort .principal { min-height: 56px; }
@@ -12,6 +18,8 @@
   /* un tour de superset à corriger : le nom est déjà dans le choix, le titre « Repos » se devine au chrono */
   .repos:has(.noms) h1, .guide.calme:has(.noms) h1, .correction:has(.noms) .notee small { display: none; }
   .effort:has(.juste-avant) .milieu .dessin { display: none; }
+  .effort:has(.reperes):has(.avant + .avant) .milieu .dessin { display: none; }
+  .effort:has(.juste-avant):has(.reperes) .avant:has(+ .avant) { display: none; }
   /* un drop set avant l'exercice suivant : trois lignes à noter, le bouton doit rester visible */
   .effort:has(.juste-avant .compteur + .compteur) :is(.conseil, .avant) { display: none; }
   .effort:has(.juste-avant .compteur + .compteur) .geant { font-size: 50px; }
@@ -62,6 +70,7 @@
   .seances-sport .corps { gap: 9px; padding-block: 9px; }
 }
 @media (max-width: 350px) {
+  .reperes dd { font-size: 15px; }
   .accueil .ses-etoiles .etoiles svg { width: 14px; height: 14px; }
   .compteur { grid-template-columns: 1fr 44px 74px 44px; }
   .compteur .fois { min-width: 42px; padding: 0 8px; }

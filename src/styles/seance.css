@@ -154,6 +154,14 @@
 .nombre label { display: grid; justify-items: center; font-weight: 600; cursor: text; }
 .nombre input { width: 100%; min-height: 46px; padding: 0; border: 0; border-radius: 10px; background: none; text-align: center; font-size: 36px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
 .nombre input::placeholder { color: inherit; }
+/* les répétitions, en grand au milieu : mêmes boutons et même place que le poids, juste dessous */
+.milieu .nombre { width: 100%; }
+.en-grand input { height: 1em; min-height: 0; font-size: clamp(72px, 25vw, 132px); font-weight: 750; letter-spacing: -0.055em; }
+/* à quoi se comparer : on lit, rien ne se touche, donc pas de contour */
+.reperes { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 0; text-align: center; line-height: 1.3; }
+.reperes div + div { border-left: 1px solid #0b1f3366; }
+.reperes dt { font-size: 14px; }
+.reperes dd { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .nombre span { font-size: 14px; line-height: 1.2; text-align: center; }
 .effort :focus-visible { outline-color: var(--profond); }
 .avant { text-align: center; text-wrap: balance; }

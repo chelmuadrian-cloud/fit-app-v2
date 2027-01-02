@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { avancement, corrigerSerie, enleverSerie, forceEstimee, mesures, points, records, suivis, texteMesure } from './progres'
+import { avancement, corrigerSerie, enleverSerie, forceEstimee, meilleureSerie, mesures, points, records, reperes, suivis, texteMesure, texteRepere } from './progres'
 import type { ExerciceFait, SeanceFaite } from './seance'
 import { gains } from './boutique'
 import { suiviCible } from './objectifs'
@@ -61,5 +61,42 @@ describe('progrès', () => {
     expect(enleverSerie(h[0], 1, 0)!.exercices[1].series).toHaveLength(1)
     expect(enleverSerie(h[2], 0, 0)).toBeNull()
     expect(h[0]).toEqual(avant)
+  })
+})
+
+describe('repères pendant la séance', () => {
+  const serie = (poids: number | null, nombre: number) => ({ poids, nombre, le: 1 })
+  const lire = (r: ReturnType<typeof reperes>, u: ExerciceFait['unite'] = 'rep') => [r.derniere, r.record].map((x) => x && normal(texteRepere(x, u)))
+  const incline = [
+    f('a', 1, ex('incline', 'rep', [30, 12], [36, 6], [34, 8])),
+    f('b', 8, ex('incline', 'rep', [32, 12], [34, 7], [34, 8], [32, 9])),
+  ]
+  it('la plus lourde, puis celle où l’on en a fait le plus', () => {
+    expect(meilleureSerie([])).toBeNull()
+    expect(meilleureSerie([serie(34, 7), serie(34, 8), serie(32, 12)])).toMatchObject({ poids: 34, nombre: 8 })
+    expect(meilleureSerie([serie(null, 12), serie(null, 15)])).toMatchObject({ nombre: 15 })
+    // une série sans répétition n'est pas un record
+    expect(meilleureSerie([serie(40, 0), serie(34, 8)])).toMatchObject({ poids: 34 })
+  })
+  it('donne la dernière fois et le record, séance du jour comprise', () => {
+    expect(lire(reperes(incline, { exercice: 'incline' }))).toEqual(['34 kg × 8', '36 kg × 6'])
+    expect(lire(reperes(incline, { exercice: 'incline' }, [serie(36, 7)]))).toEqual(['34 kg × 8', '36 kg × 7'])
+    expect(lire(reperes(incline, { exercice: 'squat' }))).toEqual([null, null])
+    expect(lire(reperes(incline, { exercice: 'squat' }, [serie(50, 5)]))).toEqual([null, '50 kg × 5'])
+  })
+  it('un exercice qui revient : sa dernière fois est à sa place, son record est commun', () => {
+    const h = [f('a', 1, ex('incline', 'rep', [36, 6]), { ...ex('incline', 'rep', [20, 15]), place: 'fin' })]
+    expect(lire(reperes(h, { exercice: 'incline', place: 'fin' }))).toEqual(['20 kg × 15', '36 kg × 6'])
+  })
+  it('ne compare pas un haltère à deux, ni un côté à deux', () => {
+    const h = [f('a', 1, ex('fentes', 'rep', [40, 10])), f('b', 2, { ...ex('fentes', 'rep', [20, 10]), deux: true, cote: 'jambe' })]
+    expect(lire(reperes(h, { exercice: 'fentes', deux: true, cote: 'jambe' }))).toEqual(['2 × 20 kg × 10', '2 × 20 kg × 10'])
+    expect(lire(reperes(h, { exercice: 'fentes' }))[1]).toBe('40 kg × 10')
+  })
+  it('se lit sans poids, en secondes, et sans les baisses d’un drop set', () => {
+    const h = [f('a', 1, ex('pompes', 'rep', [null, 20]), ex('gainage', 's', [null, 50], [null, 60]), { ...ex('curl', 'rep'), series: [{ ...serie(20, 10), baisses: [serie(16, 8)] }] })]
+    expect(lire(reperes(h, { exercice: 'pompes' }))[0]).toBe('20 fois')
+    expect(lire(reperes(h, { exercice: 'gainage' }), 's')[1]).toBe('60 s')
+    expect(lire(reperes(h, { exercice: 'curl' }))[1]).toBe('20 kg × 10')
   })
 })
