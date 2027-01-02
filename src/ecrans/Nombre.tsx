@@ -11,10 +11,11 @@ export const pasNombre = (u: Exercice['unite'], n: number) => (u === 'rep' ? 1 :
 /**
  * Un nombre qu'on change avec − et +, ou qu'on écrit en le touchant.
  * rang : sur une ligne, comme les autres réglages. depart : ce que donne le premier + quand il n'y a rien. plus : à côté du nom.
+ * geant : le grand nombre au milieu de l'écran, avec son unité écrite à part.
  * court : ce qui se lit à la place du nom, quand la place manque.
  * Un poids avance par demi-kilo ; en gardant le doigt dessus, de kilo en kilo. deux : c'est celui d'un haltère, et il y en a deux.
  */
-export function Nombre({ nom, unite, valeur, pas, min = 0, max, vide, rang, court, depart, deux, plus, changer }: { deux?: boolean; plus?: ReactNode; nom: string; court?: string; unite: string; valeur: number | null; pas: number; min?: number; max: number; vide?: boolean; rang?: boolean; depart?: number; changer: (n: number | null) => void }) {
+export function Nombre({ nom, unite, valeur, pas, min = 0, max, vide, rang, geant, court, depart, deux, plus, changer }: { geant?: boolean; deux?: boolean; plus?: ReactNode; nom: string; court?: string; unite: string; valeur: number | null; pas: number; min?: number; max: number; vide?: boolean; rang?: boolean; depart?: number; changer: (n: number | null) => void }) {
   const [texte, setTexte] = useState<string | null>(null)
   const bas = min || (vide ? 0 : 1)
   const poser = (x: number) => changer(Math.round(Math.max(bas, Math.min(max, x)) * 100) / 100)
@@ -58,7 +59,7 @@ export function Nombre({ nom, unite, valeur, pas, min = 0, max, vide, rang, cour
     setTexte(null)
   }
   return (
-    <div className={rang ? 'compteur' : 'nombre'} role="group" aria-label={nom}>
+    <div className={rang ? 'compteur' : geant ? 'nombre en-grand' : 'nombre'} role="group" aria-label={nom}>
       {rang && <span className={plus ? 'avec-plus' : ''}>{court ?? nom}{plus}</span>}
       <button aria-label={`${nom} : moins`} disabled={(valeur ?? 0) <= bas} {...bouton(-1)}>−</button>
       <label>
@@ -66,7 +67,7 @@ export function Nombre({ nom, unite, valeur, pas, min = 0, max, vide, rang, cour
           value={texte ?? (valeur === null ? '' : `${deux && !rang ? '2\u00a0×\u00a0' : ''}${texteNombre(valeur)}${rang && unite ? `\u00a0${unite}` : ''}`)}
           onFocus={(x) => { setTexte(valeur === null ? '' : texteNombre(valeur)); const c = x.currentTarget; requestAnimationFrame(() => c.select()) }}
           onChange={(x) => setTexte(x.target.value)} onBlur={valider} onKeyDown={(x) => x.key === 'Enter' && x.currentTarget.blur()} />
-        {!rang && <span>{unite}</span>}
+        {!rang && !geant && <span>{unite}</span>}
       </label>
       <button aria-label={`${nom} : plus`} disabled={(valeur ?? 0) >= max} {...bouton(1)}>+</button>
     </div>

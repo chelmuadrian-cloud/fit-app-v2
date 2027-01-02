@@ -7,19 +7,20 @@ import { lookDe, maTenue } from '../atelier'
 import { gains, REFUS } from '../donnees/boutique'
 import { nouveaux, type ButAtteint } from '../donnees/trophees'
 import { proposer } from '../donnees/coach'
+import { dernieresFois, reperes, texteDate, texteRepere } from '../donnees/progres'
 import { avancerChrono, raccourciActif, validerSerie } from '../donnees/chrono-seance'
 import { conseilGene, geneDe, menager } from '../donnees/genes'
 import { equivalents, nouvelleLigne, reglagesRemplacement, texteQuantite } from '../donnees/programme'
 import {
   aFaire, aFaireIci, ajouterSerie, annoter, apresSerie, automatique, changerRepos, chargeARevoir, choisirPoids, cibleAjout, confirmerCotes, corriger, cotesAConfirmer, derniereFaite, derniereFois, derniereNotee, dureeSeance, estCardio, faireQuandMeme, faitesEnCours, horloge, justeAvant, laisserLeTemps, lancerGuide, mettreEnPause, nombreSeries,
   paliers, pasFinie, passerBaisse, passerExercice, passerRepos, poidsSuivant, PREFERENCES, PREPARATION, preparation, remplacer, repetitions, reprendre, sauterEchauffement, seriesDuTour, terminer, texteCote, texteDuree, texteKilos, texteNombre, texteSeries, totalRepetitions, volume,
-  type Correction, type EnCours, type Ressenti, type SeanceFaite,
+  type Correction, type EnCours, type ExerciceFait, type Ressenti, type SeanceFaite,
 } from '../donnees/seance'
 import { joursPrevus, nomCardio } from '../donnees/semaine'
 import { signaler } from '../coche'
 import { aller, enArriere, remplacerPar, retour } from '../navigation'
 import { BoutonNote, ChoixDifficulte, FeuilleNote } from './Avis'
-import { Compteur, defile, Ecran, Fait, Icone, Segments } from './Cadre'
+import { Compteur, defile, Ecran, Fait, Feuille, Icone, Segments } from './Cadre'
 import { Dessin } from './Dessin'
 import { Marque } from './Genes'
 import { texteKg } from '../donnees/hyrox'
@@ -28,8 +29,8 @@ import { Salle3D } from './Salle3D'
 import { Medaille } from './Trophees'
 import { bipsChrono, bipsRepetitions, bipsRepos, programmer, reveillerSon, taire } from '../sons'
 
-/** ouvert : la liste des exercices équivalents, ou la note, est par-dessus la séance. */
-type Props = { e: EnCours; d: Donnees; ouvert: 'remplacer' | 'note' | null; enregistrer: (x: Ecriture) => Promise<void>; probleme: string }
+/** ouvert : la liste des exercices équivalents, la note ou l'historique est par-dessus la séance. */
+type Props = { e: EnCours; d: Donnees; ouvert: 'remplacer' | 'note' | 'historique' | null; enregistrer: (x: Ecriture) => Promise<void>; probleme: string }
 /** Garde l'écran allumé tant que la séance est affichée. */
 export function useEcranAllume(actif: boolean) {
   useEffect(() => {
@@ -67,8 +68,8 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
   /** Dans un superset, la série du tour qu'on corrige. */
   const [vise, setVise] = useState<{ le: number; i: number } | null>(null)
   const enChoix = useRef(false)
-  // rien ne démarre pendant qu'on choisit un autre exercice ou qu'on écrit
-  enChoix.current = ouvert !== null
+  // rien ne démarre pendant qu'on choisit un autre exercice ou qu'on écrit ; lire l'historique n'arrête pas un chrono
+  enChoix.current = ouvert !== null && ouvert !== 'historique'
   const dernierTic = useRef<number | null>(null)
   const historique = useRef(d.historique)
   historique.current = d.historique
@@ -144,6 +145,8 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
     else taire()
   }, [e.phase, e.finRepos, e.chrono, e.pause, a.min, a.max, total, l.unite, auto, tempo, sonRelance])
 
+  const comparer = useMemo(() => reperes(d.historique, l, l.faites.length, e.lignes.flatMap((z) => (z.exercice === l.exercice && !!z.deux === !!l.deux && z.cote === l.cote ? z.faites : []))), [d.historique, l, e.lignes])
+
   const finir = async () => {
     const prevus = d.profil && joursPrevus(d.programme, d.profil, Date.now())
     // un cardio ne compte pour la semaine que si elle n'est faite que de cardio
@@ -156,10 +159,12 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
 
   const raccourci = raccourciActif(e, d.preferences)
   const toucher = (x: MouseEvent) => {
-    if ((x.target as Element).closest('button,input,textarea,label,a,.juste-avant') || ecrivait.current) return
+    if ((x.target as Element).closest('button,input,textarea,label,a,.nombre,.juste-avant') || ecrivait.current) return
     agir()
   }
   const agir = () => {
+    // un nombre encore ouvert au clavier compte aussi : sur iPhone, toucher un bouton ne ferme pas le champ
+    if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
     const m = Date.now(), x = actuel.current
     const suite = validerSerie(x, historique.current, m, dernierTic.current, changeA.current)
     if (suite === x) return
@@ -181,6 +186,7 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
     </div>
     {/* hors de la séance : toucher le panneau ne doit pas compter pour une série */}
     {ouvert === 'note' && note && <FeuilleNote nom={e.lignes[note.i].nom} note={e.lignes[note.i].note} fermer="seance" changer={(x) => changer(annoter(actuel.current, x, note.i), true)} />}
+    {ouvert === 'historique' && <FeuilleHistorique nom={l.nom} exercice={l.exercice} unite={l.unite} historique={d.historique} record={comparer.record} />}
     </>
   )
 
@@ -437,7 +443,10 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
   const avant = derniereFois(l.exercice, d.historique, l.place)
   const chrono = l.unite === 's' && e.chrono !== null ? Math.floor((t - e.chrono) / 1000) : null
   const invite = l.unite === 'm' ? 'Distance finie' : l.unite !== 's' ? 'Série finie' : e.chrono === null ? 'Démarrer' : chrono! < 0 ? 'En place…' : 'Arrêter'
-  const rappel = l.faites.length > 0 ? ['Aujourd’hui', texteSeries(l.faites, l.unite, l.deux)] : avant ? ['Dernière fois', texteSeries(avant.series, l.unite, avant.deux)] : null
+  const vraie = !a.chauffe && !baisse
+  // les répétitions se notent avant de toucher « Série finie ». L'échauffement ne se note pas.
+  const aNoter = l.unite === 'rep' && !a.chauffe
+  const noterReps = (nombre: number | null) => { if (nombre !== null) changer({ ...actuel.current, nombre }) }
   return cadre('effort', (
     <>
       {haut}
@@ -449,20 +458,46 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
         {!baisse && (a.chauffe || l.series > 1 || groupe.length > 1) && <p className="serie">{ou}</p>}
         {baisse && e.poids !== null ? <p className="geant kilos">{l.deux ? '2\u00a0×\u00a0' : ''}{texteNombre(e.poids)}<small>{'\u00a0'}kg</small></p> : chrono !== null
           ? <p className="geant" role="timer">{chrono < 0 ? -chrono : horloge(chrono)}</p>
+          : aNoter ? <Nombre geant nom="Répétitions" unite="" valeur={e.nombre} pas={1} max={1000} changer={noterReps} />
           : <p className="geant">{a.min === a.max ? a.min : `${a.min} à ${a.max}`}</p>}
-        <p className="serie">{baisse ? `${texteQuantite(a.min, a.max, 'rep')} répétitions${cote}, sans repos` : chrono !== null && chrono >= 0 ? `objectif ${texteQuantite(a.min, a.max, 's')}` : UNITES[l.unite] + cote}</p>
+        {!(baisse && e.poids !== null) && <p className="serie">{chrono !== null && chrono >= 0 ? `objectif ${texteQuantite(a.min, a.max, 's')}` : UNITES[l.unite] + cote}{baisse ? ', sans repos' : aNoter && e.nombre !== a.min && ` · prévu ${a.min}`}</p>}
       </div>
+      {baisse && e.poids !== null && <Nombre nom="Répétitions" unite={`répétitions${cote}, sans repos`} valeur={e.nombre} pas={1} max={1000} changer={noterReps} />}
       {l.charge && <Nombre nom="Poids" unite="kg" deux={l.deux} valeur={e.poids} pas={PAS_KG} max={POIDS_MAX} vide changer={(poids) => changer({ ...actuel.current, poids })} />}
       {baisse && <p className="avant">20{'\u00a0'}% de moins, au demi-kilo.</p>}
+      {vraie && (comparer.derniere || comparer.record) && (
+        <button className="reperes" onClick={() => aller('seance/historique')}>
+          {comparer.derniere && <span><small>Dernière fois{!cardio && `, ${l.groupe ? 'tour' : 'série'}\u00a0${comparer.derniere.n}`}</small><b>{texteRepere(comparer.derniere, l.unite)}</b></span>}
+          <Icone n="info" />
+          {comparer.record && <span><small>Record</small><b>{texteRepere(comparer.record, l.unite)}</b></span>}
+        </button>
+      )}
       {conseil && <p className="conseil">{conseil}</p>}
-      {!a.chauffe && !baisse && texteEnsuite && l.faites.length > 0 && rappel && <p className="avant">{rappel[0]} <b>{rappel[1]}</b></p>}
-      {a.chauffe || baisse ? texteEnsuite : texteEnsuite ? texteEnsuite
-        : l.kg && !rappel ? <p className="avant">Charge officielle : {texteKg(l.exercice, l.kg)}. Commence plus léger si besoin.</p> : rappel ? <p className="avant">{rappel[0]} <b>{rappel[1]}</b></p> : l.charge && e.poids === null && <p className="avant">Choisis un poids facile à maîtriser.</p>}
+      {vraie && l.faites.length > 0 && <p className="avant">Aujourd’hui <b>{texteSeries(l.faites, l.unite, l.deux)}</b></p>}
+      {texteEnsuite || (vraie && !avant && !l.faites.length && (l.kg
+        ? <p className="avant">Charge officielle : {texteKg(l.exercice, l.kg)}. Commence plus léger si besoin.</p>
+        : l.charge && e.poids === null && <p className="avant">Choisis un poids facile à maîtriser.</p>))}
       {sauter}
       {sansElle}
       <button className="principal" onClick={agir}>{baisse ? 'Baisse finie' : invite}</button>
     </>
   ))
+}
+
+const FOIS = 10
+/** Ce qu'on a fait avant, sans quitter la séance. Tout se corrige dans Progrès. */
+function FeuilleHistorique({ nom, exercice, unite, historique, record }: { nom: string; exercice: string; unite: ExerciceFait['unite']; historique: SeanceFaite[]; record: ReturnType<typeof reperes>['record'] }) {
+  const fois = dernieresFois(historique, exercice)
+  const duRecord = record && fois.find((x) => x.fait.some((z) => z.series.includes(record.serie)))
+  return (
+    <Feuille titre={nom} fermer="seance">
+      {record && <ul className="liste"><li><span className="ligne"><span className="deux-lignes"><b>Record</b><small>{duRecord ? texteDate(duRecord.le) : 'Aujourd’hui'}</small></span><em>{texteRepere(record, unite)}</em></span></li></ul>}
+      {fois.length > 0 && <>
+        <h3>Dernières séances</h3>
+        <ul className="liste fois-precedentes">{fois.slice(0, FOIS).map((x) => <li key={x.id}><span className="ligne"><span className="deux-lignes"><small>{texteDate(x.le)}</small>{x.fait.map((z, i) => <b key={i}>{texteSeries(z.series, z.unite, z.deux)}{z.cote && ` ${texteCote(z.cote)}`}</b>)}</span></span></li>)}</ul>
+      </>}
+    </Feuille>
+  )
 }
 
 const RESSENTIS: Record<Ressenti, string> = { facile: 'Facile', juste: 'Juste', dur: 'Dur' }

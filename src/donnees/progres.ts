@@ -2,7 +2,7 @@ import { BUTS, type But } from './profil'
 import { chronologie } from './historique'
 import { complete, texteTemps, totalDe } from './course'
 import { nomGenre, texteMinutes } from './sport'
-import { dureeSeance, estCardio, texteSeries, nombreSeries, texteDuree, texteDistance, texteKilos, texteNombre, texteSecondes, volume, volumeDe, avecNote, corrigee, sansBaisse, type Correction, type ExerciceFait, type SeanceFaite, type Serie } from './seance'
+import { derniereFois, dureeSeance, estCardio, texteSeries, nombreSeries, texteDuree, texteDistance, texteKilos, texteNombre, texteSecondes, volume, volumeDe, avecNote, corrigee, sansBaisse, type Correction, type ExerciceFait, type SeanceFaite, type Serie } from './seance'
 
 /** Force estimée sur une répétition (formule d'Epley) : poids × (1 + répétitions ÷ 30). Pour une répétition, c'est le poids lui-même. */
 export const forceEstimee = (poids: number, repetitions: number) => (repetitions <= 1 ? poids : poids * (1 + repetitions / 30))
@@ -121,6 +121,38 @@ export function records(s: Suivi): Record_[] {
   }
   return r
 }
+
+/** La plus lourde ; à poids égal, celle où l'on en a fait le plus. Sans poids, la plus longue. D'un drop set, seul le premier palier compte. */
+export const meilleureSerie = (l: readonly Serie[]): Serie | null =>
+  l.reduce<Serie | null>((a, s) => {
+    if (!s.nombre) return a
+    const ecart = (s.poids ?? 0) - (a?.poids ?? 0)
+    return !a || ecart > 0 || (ecart === 0 && s.nombre > a.nombre) ? s : a
+  }, null)
+
+type Repere = { serie: Serie; deux?: boolean }
+/**
+ * À quoi se comparer pendant la séance : la même série de la dernière fois (la première avec la première, la deuxième avec
+ * la deuxième), à la même place, et la meilleure de toutes, séance du jour comprise. k : la série à faire, à partir de 0.
+ * S'il y en avait moins la dernière fois, c'est la dernière faite ; n dit laquelle on montre.
+ * Le record ne mélange pas un et deux haltères, ni un et deux côtés.
+ */
+export function reperes(h: SeanceFaite[], l: Pick<ExerciceFait, 'exercice' | 'place' | 'deux' | 'cote'>, k: number, aujourdhui: readonly Serie[] = []): { derniere: (Repere & { n: number }) | null; record: Repere | null } {
+  const avant = derniereFois(l.exercice, h, l.place), n = Math.min(k + 1, avant?.series.length ?? 0)
+  // de la plus ancienne à la plus récente : à égalité, le record garde sa première date
+  const pareil = [...parDate(h)].reverse().flatMap((f) => f.exercices.filter((e) => e.exercice === l.exercice && !!e.deux === !!l.deux && e.cote === l.cote).flatMap((e) => e.series))
+  const record = meilleureSerie([...pareil, ...aujourdhui])
+  return { derniere: n ? { serie: avant!.series[n - 1], deux: avant!.deux, n } : null, record: record && { serie: record, deux: l.deux } }
+}
+/** Les dernières fois qu'on a fait cet exercice, la plus récente en premier. Deux lignes pour une séance où il revient. */
+export const dernieresFois = (h: SeanceFaite[], exercice: string): { id: string; le: number; fait: ExerciceFait[] }[] =>
+  parDate(h).flatMap((f) => {
+    const fait = f.exercices.filter((e) => e.exercice === exercice && e.series.length)
+    return fait.length ? [{ id: f.id, le: f.debut, fait }] : []
+  })
+/** 34 kg × 8 ; sans poids, 20 fois, 45 s ou 500 m. */
+export const texteRepere = ({ serie: { baisses: _, ...s }, deux }: Repere, u: ExerciceFait['unite']) =>
+  texteSeries([s], u, deux) + (u === 'rep' && s.poids === null ? ' fois' : '')
 
 /** L'exercice qui fait avancer un but. Le poids du corps n'en a pas : ce sont les pesées. */
 export const exerciceDuBut = (q: But['quoi']): string | null => (q === 'poids' ? null : q === 'halteres' ? 'developpe-halteres' : q.replace(/-(min|km)$/, ''))
