@@ -78,25 +78,32 @@ describe('repères pendant la séance', () => {
     // une série sans répétition n'est pas un record
     expect(meilleureSerie([serie(40, 0), serie(34, 8)])).toMatchObject({ poids: 34 })
   })
+  it('compare la même série de la dernière fois, dans l’ordre', () => {
+    const r = [0, 1, 2, 3].map((k) => reperes(incline, { exercice: 'incline' }, k))
+    expect(r.map((x) => lire(x)[0])).toEqual(['32 kg × 12', '34 kg × 7', '34 kg × 8', '32 kg × 9'])
+    expect(r.map((x) => x.derniere!.n)).toEqual([1, 2, 3, 4])
+    // une série de plus que la dernière fois : la dernière faite, avec son numéro
+    expect(reperes(incline, { exercice: 'incline' }, 6).derniere).toMatchObject({ n: 4, serie: { poids: 32, nombre: 9 } })
+  })
   it('donne la dernière fois et le record, séance du jour comprise', () => {
-    expect(lire(reperes(incline, { exercice: 'incline' }))).toEqual(['34 kg × 8', '36 kg × 6'])
-    expect(lire(reperes(incline, { exercice: 'incline' }, [serie(36, 7)]))).toEqual(['34 kg × 8', '36 kg × 7'])
-    expect(lire(reperes(incline, { exercice: 'squat' }))).toEqual([null, null])
-    expect(lire(reperes(incline, { exercice: 'squat' }, [serie(50, 5)]))).toEqual([null, '50 kg × 5'])
+    expect(lire(reperes(incline, { exercice: 'incline' }, 0))).toEqual(['32 kg × 12', '36 kg × 6'])
+    expect(lire(reperes(incline, { exercice: 'incline' }, 1, [serie(36, 7)]))).toEqual(['34 kg × 7', '36 kg × 7'])
+    expect(lire(reperes(incline, { exercice: 'squat' }, 0))).toEqual([null, null])
+    expect(lire(reperes(incline, { exercice: 'squat' }, 1, [serie(50, 5)]))).toEqual([null, '50 kg × 5'])
   })
   it('un exercice qui revient : sa dernière fois est à sa place, son record est commun', () => {
     const h = [f('a', 1, ex('incline', 'rep', [36, 6]), { ...ex('incline', 'rep', [20, 15]), place: 'fin' })]
-    expect(lire(reperes(h, { exercice: 'incline', place: 'fin' }))).toEqual(['20 kg × 15', '36 kg × 6'])
+    expect(lire(reperes(h, { exercice: 'incline', place: 'fin' }, 0))).toEqual(['20 kg × 15', '36 kg × 6'])
   })
   it('ne compare pas un haltère à deux, ni un côté à deux', () => {
     const h = [f('a', 1, ex('fentes', 'rep', [40, 10])), f('b', 2, { ...ex('fentes', 'rep', [20, 10]), deux: true, cote: 'jambe' })]
-    expect(lire(reperes(h, { exercice: 'fentes', deux: true, cote: 'jambe' }))).toEqual(['2 × 20 kg × 10', '2 × 20 kg × 10'])
-    expect(lire(reperes(h, { exercice: 'fentes' }))[1]).toBe('40 kg × 10')
+    expect(lire(reperes(h, { exercice: 'fentes', deux: true, cote: 'jambe' }, 0))).toEqual(['2 × 20 kg × 10', '2 × 20 kg × 10'])
+    expect(lire(reperes(h, { exercice: 'fentes' }, 0))[1]).toBe('40 kg × 10')
   })
   it('se lit sans poids, en secondes, et sans les baisses d’un drop set', () => {
     const h = [f('a', 1, ex('pompes', 'rep', [null, 20]), ex('gainage', 's', [null, 50], [null, 60]), { ...ex('curl', 'rep'), series: [{ ...serie(20, 10), baisses: [serie(16, 8)] }] })]
-    expect(lire(reperes(h, { exercice: 'pompes' }))[0]).toBe('20 fois')
-    expect(lire(reperes(h, { exercice: 'gainage' }), 's')[1]).toBe('60 s')
-    expect(lire(reperes(h, { exercice: 'curl' }))[1]).toBe('20 kg × 10')
+    expect(lire(reperes(h, { exercice: 'pompes' }, 0))[0]).toBe('20 fois')
+    expect(lire(reperes(h, { exercice: 'gainage' }, 0), 's')[1]).toBe('60 s')
+    expect(lire(reperes(h, { exercice: 'curl' }, 0))[1]).toBe('20 kg × 10')
   })
 })

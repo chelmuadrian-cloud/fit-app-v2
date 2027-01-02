@@ -2,10 +2,10 @@
 
 ## Où on en est
 
-**2.75.0 sur `essai` uniquement** — Retour d'une personne qui utilise l'app, proposition demandée par le propriétaire. En mode Libre, les répétitions se règlent avant « Série finie », et deux repères s'affichent sous le poids.
+**2.75.1 sur `essai` uniquement** — Retour d'une personne qui utilise l'app, proposition demandée par le propriétaire. En mode Libre, les répétitions se règlent avant « Série finie », et deux repères s'affichent sous le poids.
 
 - **Répétitions.** Le grand nombre a ses boutons − et +, alignés sur ceux du poids. Le toucher permet de l'écrire. « prévu 12 » apparaît seulement si le nombre change. La série suivante repart du programme. Aussi pour chaque baisse d'un drop set. Pas pour l'échauffement, qui ne se note pas. La correction pendant le repos et le bandeau du superset restent.
-- **« Dernière fois »** : la meilleure série de la dernière séance, à la même place. Elle remplace la liste de toutes les séries, qui disparaissait après la première série et manquait dans un superset. Le détail reste dans Progrès.
+- **« Dernière fois, série 2 »** : la même série de la dernière séance, à la même place, dans l'ordre (demande du propriétaire après la 2.75.0, qui montrait la meilleure). Si la dernière séance en avait moins, sa dernière série, avec son numéro. Dans un superset, « tour 2 ». Elle remplace la liste de toutes les séries, qui disparaissait après la première série et manquait dans un superset. Le détail reste dans Progrès.
 - **« Record »** : la meilleure série de toutes les séances, celle du jour comprise. Un et deux haltères, ou un et deux côtés, ne se comparent pas.
 - **Meilleure série** (`meilleureSerie`) : la plus lourde, puis le plus de répétitions. Sans poids, la plus longue. D'un drop set, le premier palier. Pas de formule : c'est une vraie série, pas une estimation.
 - Mode Guidé inchangé. Aucun changement du format 27, des programmes ou du serveur.

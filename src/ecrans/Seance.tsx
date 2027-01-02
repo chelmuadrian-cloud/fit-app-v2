@@ -145,7 +145,7 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
     else taire()
   }, [e.phase, e.finRepos, e.chrono, e.pause, a.min, a.max, total, l.unite, auto, tempo, sonRelance])
 
-  const comparer = useMemo(() => reperes(d.historique, l, e.lignes.flatMap((z) => (z.exercice === l.exercice && !!z.deux === !!l.deux && z.cote === l.cote ? z.faites : []))), [d.historique, l, e.lignes])
+  const comparer = useMemo(() => reperes(d.historique, l, l.faites.length, e.lignes.flatMap((z) => (z.exercice === l.exercice && !!z.deux === !!l.deux && z.cote === l.cote ? z.faites : []))), [d.historique, l, e.lignes])
 
   const finir = async () => {
     const prevus = d.profil && joursPrevus(d.programme, d.profil, Date.now())
@@ -465,8 +465,8 @@ export function SeanceEnCours({ e, d, ouvert, enregistrer, probleme }: Props) {
       {l.charge && <Nombre nom="Poids" unite="kg" deux={l.deux} valeur={e.poids} pas={PAS_KG} max={POIDS_MAX} vide changer={(poids) => changer({ ...actuel.current, poids })} />}
       {baisse && <p className="avant">20{'\u00a0'}% de moins, au demi-kilo.</p>}
       {vraie && (comparer.derniere || comparer.record) && (
-        <dl className="reperes" aria-label="Tes meilleures séries">
-          {comparer.derniere && <div><dt>Dernière fois</dt><dd>{texteRepere(comparer.derniere, l.unite)}</dd></div>}
+        <dl className="reperes" aria-label="Pour te comparer">
+          {comparer.derniere && <div><dt>Dernière fois, {l.groupe ? 'tour' : 'série'}{'\u00a0'}{comparer.derniere.n}</dt><dd>{texteRepere(comparer.derniere, l.unite)}</dd></div>}
           {comparer.record && <div><dt>Record</dt><dd>{texteRepere(comparer.record, l.unite)}</dd></div>}
         </dl>
       )}

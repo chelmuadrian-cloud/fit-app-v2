@@ -132,14 +132,16 @@ export const meilleureSerie = (l: readonly Serie[]): Serie | null =>
 
 type Repere = { serie: Serie; deux?: boolean }
 /**
- * À quoi se comparer pendant la séance : la meilleure série de la dernière fois, à la même place,
- * et la meilleure de toutes, séance du jour comprise. Le record ne mélange pas un et deux haltères, ni un et deux côtés.
+ * À quoi se comparer pendant la séance : la même série de la dernière fois (la première avec la première, la deuxième avec
+ * la deuxième), à la même place, et la meilleure de toutes, séance du jour comprise. k : la série à faire, à partir de 0.
+ * S'il y en avait moins la dernière fois, c'est la dernière faite ; n dit laquelle on montre.
+ * Le record ne mélange pas un et deux haltères, ni un et deux côtés.
  */
-export function reperes(h: SeanceFaite[], l: Pick<ExerciceFait, 'exercice' | 'place' | 'deux' | 'cote'>, aujourdhui: readonly Serie[] = []): { derniere: Repere | null; record: Repere | null } {
-  const avant = derniereFois(l.exercice, h, l.place), derniere = avant && meilleureSerie(avant.series)
+export function reperes(h: SeanceFaite[], l: Pick<ExerciceFait, 'exercice' | 'place' | 'deux' | 'cote'>, k: number, aujourdhui: readonly Serie[] = []): { derniere: (Repere & { n: number }) | null; record: Repere | null } {
+  const avant = derniereFois(l.exercice, h, l.place), n = Math.min(k + 1, avant?.series.length ?? 0)
   const pareil = h.flatMap((f) => f.exercices.filter((e) => e.exercice === l.exercice && !!e.deux === !!l.deux && e.cote === l.cote).flatMap((e) => e.series))
   const record = meilleureSerie([...pareil, ...aujourdhui])
-  return { derniere: derniere && { serie: derniere, deux: avant!.deux }, record: record && { serie: record, deux: l.deux } }
+  return { derniere: n ? { serie: avant!.series[n - 1], deux: avant!.deux, n } : null, record: record && { serie: record, deux: l.deux } }
 }
 /** 34 kg × 8 ; sans poids, 20 fois, 45 s ou 500 m. */
 export const texteRepere = ({ serie: { baisses: _, ...s }, deux }: Repere, u: ExerciceFait['unite']) =>
